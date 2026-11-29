@@ -10,9 +10,11 @@ import { APP_URL, projectInviteUrl, projectUrl, shareOrCopy } from '../../lib/pr
 import { Button } from '../../components/Button'
 import { ProjectIcon } from '../../components/ProjectIcon'
 import { runSafe } from '../../lib/runSafe'
+import { grantLabel } from '../learning/engine/access'
 import { GuestCard } from './GuestCard'
 import { ProjectInviteRow, PublicLinkRow } from './InviteRows'
-import { listBox, type Area, type Guest } from './shared'
+import { LearningInvites } from './LearningInvites'
+import { listBox, type Area, type Guest, type LearningInvite } from './shared'
 import { Card } from '../../components/Card'
 import { Chip } from '../../components/Chip'
 import { PageHeader } from '../../components/PageHeader'
@@ -34,11 +36,21 @@ import { SyncCard } from '../../components/SyncCard'
 // id the client uses when migrating pre-area local data).
 const DEFAULT_AREA_ID = '00000000-0000-0000-0000-000000000001'
 
+// Learning is shared per course (learning_course_grants) with its own per-course links (learning_invites), not
+// the single project link; every other invitable project keeps one link each.
+const LEARNING_ID = 'learning'
+const learningProject = shareable.find((p) => p.id === LEARNING_ID)
+const singleLinkProjects = shareable.filter((p) => p.id !== LEARNING_ID)
+
+const learningInviteText = (courses: string, token: string) =>
+  `Join my 🎓 Learning (${courses}) on my dashboard — open the link and sign in with your email: ${projectInviteUrl(token)}`
+
 export function Sharing() {
   const session = useAuth()
   const owner = useOwner()
   const [guests, setGuests] = useState<Guest[] | null>(null)
   const [areas, setAreas] = useState<Area[]>([])
+  const [learningInvites, setLearningInvites] = useState<LearningInvite[]>([])
   const [email, setEmail] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [shopOn, setShopOn] = useState(true)
@@ -49,11 +61,13 @@ export function Sharing() {
 
   const load = useCallback(async () => {
     if (!supabase) return
-    const [allowed, members, areaRows, areaMembers] = await Promise.all([
+    const [allowed, members, areaRows, areaMembers, grants, invites] = await Promise.all([
       supabase.from('allowed_emails').select('email').eq('role', 'guest'),
       supabase.from('project_members').select('project_id, email'),
       supabase.from('shop_areas').select('id, name, created_at').order('created_at'),
       supabase.from('shop_area_members').select('area_id, email'),
+      supabase.from('learning_course_grants').select('email, course_id'),
+      supabase.from('learning_invites').select('id, share_token, course_ids, created_at').order('created_at'),
     ])
     if (allowed.error || members.error || areaRows.error || areaMembers.error) {
       setError((allowed.error ?? members.error ?? areaRows.error ?? areaMembers.error)!.message)
@@ -65,6 +79,12 @@ export function Sharing() {
         name: a.name as string,
       })),
     )
+    // The Learning tables are best effort: before their migration is applied they just read as empty.
+    setLearningInvites(
+      (invites.error ? [] : invites.data).map((i) => ({ id: i.id, token: i.share_token, courses: i.course_ids })),
+    )
+    const course = new Map<string, string[]>()
+    for (const g of grants.error ? [] : grants.data) course.set(g.email, [...(course.get(g.email) ?? []), g.course_id])
     const proj = new Map<string, string[]>()
     const area = new Map<string, string[]>()
     for (const g of allowed.data) {
@@ -78,6 +98,7 @@ export function Sharing() {
         email: e,
         memberships: p,
         areas: area.get(e) ?? [],
+        courses: (course.get(e) ?? []).sort(),
       })),
     )
   }, [])
@@ -213,6 +234,17 @@ export function Sharing() {
     })
   }
 
+  // The guest's Learning courses, exactly (set_learning_courses also keeps her a 'learning' member).
+  async function setCourses(guest: Guest, courses: string[]) {
+    await run(async () => {
+      const { error: err } = await supabase!.rpc('set_learning_courses', {
+        guest_email: guest.email,
+        course_ids: courses,
+      })
+      if (err) throw err
+    })
+  }
+
   async function removeGuest(guest: Guest) {
     await run(async () => {
       // Revoke through the RPCs first so every invite link that could re-add
@@ -232,6 +264,10 @@ export function Sharing() {
         if (err) throw err
       }
       // Then drop whatever is left, including an owner-invited whitelist row.
+      if (guest.courses.length > 0) {
+        const { error: eg } = await supabase!.from('learning_course_grants').delete().eq('email', guest.email)
+        if (eg) throw eg
+      }
       const { error: e0 } = await supabase!.from('shop_area_members').delete().eq('email', guest.email)
       if (e0) throw e0
       const { error: e1 } = await supabase!.from('project_members').delete().eq('email', guest.email)
@@ -286,6 +322,56 @@ export function Sharing() {
         p.id,
         `Join my ${p.emoji} ${p.name} on my dashboard — open the link and sign in with your email: ${projectInviteUrl(data)}`,
       )
+    })
+  }
+
+  // A new Learning link bound to these courses, shared right away. false = it could not be made.
+  async function createLearningInvite(courses: string[]): Promise<boolean> {
+    let ok = false
+    await run(async () => {
+      const { data, error: err } = await supabase!.rpc('create_learning_invite', { course_ids: courses })
+      if (err) throw err
+      if (!data) throw new Error('Could not create the invite link.')
+      ok = true
+      await shareFor('learning:new', learningInviteText(grantLabel(courses), data))
+    })
+    return ok
+  }
+
+  async function shareLearningInvite(inv: LearningInvite) {
+    await shareFor(inv.id, learningInviteText(grantLabel(inv.courses), inv.token)).catch((err) =>
+      setError(err instanceof Error ? err.message : String(err)),
+    )
+  }
+
+  async function resetLearningInvite(inv: LearningInvite) {
+    const ok = await confirm({
+      title: 'Reset this Learning link?',
+      body: `${grantLabel(inv.courses)}. The link you already sent stops working. Guests who already joined keep their courses.`,
+      confirmLabel: 'Reset',
+      danger: true,
+    })
+    if (!ok) return
+    await run(async () => {
+      const { data, error: err } = await supabase!.rpc('rotate_learning_invite', { invite_id: inv.id })
+      if (err) throw err
+      if (!data) throw new Error('Could not reset the invite link.')
+      setNotice({ id: inv.id, text: 'Old link reset' })
+      await shareFor(inv.id, learningInviteText(grantLabel(inv.courses), data))
+    })
+  }
+
+  async function deleteLearningInvite(inv: LearningInvite) {
+    const ok = await confirm({
+      title: 'Delete this Learning link?',
+      body: `${grantLabel(inv.courses)}. The link stops working. Guests who already joined keep their courses.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
+    await run(async () => {
+      const { error: err } = await supabase!.rpc('delete_learning_invite', { invite_id: inv.id })
+      if (err) throw err
     })
   }
 
@@ -397,6 +483,7 @@ export function Sharing() {
                   onToggleShop={(on) => void runSafe(toggleShop)(g, on)}
                   onToggleMembership={(pid) => void runSafe(toggleMembership)(g, pid)}
                   onToggleArea={(aid) => void runSafe(toggleArea)(g, aid)}
+                  onSetCourses={(courses) => void runSafe(setCourses)(g, courses)}
                 />
               ))}
             </ul>
@@ -407,10 +494,23 @@ export function Sharing() {
             <h2 className="mb-1 text-sm font-semibold">Invite links</h2>
             <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
               One link per project. Whoever opens it enters their email and gets that project only. Removing a guest
-              resets the link; Reset kills links you already sent. Shop areas have their own links in the Shop List.
+              resets the link; Reset kills links you already sent. Learning has one link per set of courses (removing a
+              Learning guest resets all of them). Shop areas have their own links in the Shop List.
             </p>
             <div className={listBox}>
-              {shareable.map((p) => (
+              {learningProject && (
+                <LearningInvites
+                  project={learningProject}
+                  invites={learningInvites}
+                  busy={busy}
+                  notice={notice}
+                  onCreate={createLearningInvite}
+                  onShare={(inv) => void runSafe(shareLearningInvite)(inv)}
+                  onReset={(inv) => void runSafe(resetLearningInvite)(inv)}
+                  onDelete={(inv) => void runSafe(deleteLearningInvite)(inv)}
+                />
+              )}
+              {singleLinkProjects.map((p) => (
                 <ProjectInviteRow
                   key={p.id}
                   project={p}

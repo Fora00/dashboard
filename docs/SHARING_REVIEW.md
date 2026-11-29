@@ -11,7 +11,8 @@ Analysis only, no code. Sources: `src/lib/projects.ts`, `docs/ARCHITECTURE.md`,
 | shop-list (`shop_items`, `shop_areas`) | **Per-area members** (`shop_area_members`, own invite links; token now in `shop_area_tokens`) |
 | events page + crawled data | **Public** (bundle data, works signed out) |
 | events: `event_marks`, `event_prefs`, `custom_events`, `event_interest`, `event_interest_profile` | **Owner-only** (`is_owner()`); a guest's pushes are rejected (42501) and stay local |
-| life (`life_*`), learning (`learning_*`), meal-diary (`meal_entries`) | **Owner-only** |
+| life (`life_*`), meal-diary (`meal_entries`) | **Owner-only** |
+| learning (`learning_*`) | **Per user and per course** since L23 (`user_id = auth.uid()` and `has_course()`; grants in `learning_course_grants`, per-course links in `learning_invites`) |
 | `project_prefs` (home grid stars/hidden) | **Per user** (`user_id = auth.uid()`) |
 | `project_members`, `project_invites`, `allowed_emails` | Owner-managed, `/sharing` is owner-only |
 | settings | Device-only |
@@ -27,7 +28,7 @@ Analysis only, no code. Sources: `src/lib/projects.ts`, `docs/ARCHITECTURE.md`,
 - **A read-only list of events** (e.g. "events I'm going to", for a friend).
   A read-only share link on the owner's "going" marks, or just the existing
   share-from-card action. Cheap: no new table, a signed/tokenised view.
-- **Life / Learning / meal-diary.** Keep owner-only. Sensitive, and
+- **Life / meal-diary.** Keep owner-only (Learning became shareable per course in L23, each learner with her own progress). Sensitive, and
   `~/life` must never leave the Mac. If a partner ever needs a slice (e.g.
   weekly chores), expose that table only, via `project_members`.
 - **Shop-list vs others.** Two systems is the real cost: shop areas have

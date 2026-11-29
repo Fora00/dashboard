@@ -1,5 +1,5 @@
 // Learner state of the vocabulary in Dexie: reads via useLiveQuery, writes only through learningSync.ts
-// (the same learningCards rows as the course flashcards, so the marks sync owner-only like every learningCards row).
+// (the same learningCards rows as the course flashcards, so the marks sync per user like every learningCards row).
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { db, type LearningCard } from '../../../lib/db'

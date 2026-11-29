@@ -5,6 +5,8 @@ import { db, type OutboxTable } from './db'
 // to remove it from the device right after a sign-out; it is NEVER run
 // automatically. Keep in sync with the owner-only synced tables (Life incl. Life Engines, Meal
 // Diary, Soldi, Siti, Learning progress, the owner's custom events, event marks/prefs, event interests and the interest profile).
+// Learning progress is per user since L23 (a guest's own progress is just as private on a shared device), and
+// learningAccess goes with it: whose rows they were and a guest's cached course grants (learningAccess.ts).
 // NOT here on purpose: learningSketches (learningLocal.ts). The photo diary is
 // local-only with no cloud copy, so "remove from this device" would destroy it
 // for good, and it is written signed out too.
@@ -21,6 +23,7 @@ const PRIVATE_TABLES = [
   db.learningChecks,
   db.learningPosition,
   db.learningReviews,
+  db.learningAccess,
   db.meals,
   db.moneyTotals,
   db.moneyBudgets,

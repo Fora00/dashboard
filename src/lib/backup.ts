@@ -12,7 +12,9 @@ import { watchedEngines } from './syncHealth'
 // good photos with broken rows). The photo diary is local-only and is NOT in
 // the backup; its ticks (learningChecks) are plain JSON and are.
 // Blob tables are left out: JSON turns a Blob into {} and a restore would overwrite the real file.
-const SKIPPED = new Set(['outbox', 'learningSketches', 'files'])
+// learningAccess is a per-device cache (whose learning rows these are, a guest's grants): restoring it on another
+// device could make that device push one account's rows as another's.
+const SKIPPED = new Set(['outbox', 'learningSketches', 'files', 'learningAccess'])
 const FORMAT = 'dashboard-backup'
 
 export interface Backup {

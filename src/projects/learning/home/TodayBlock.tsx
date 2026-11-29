@@ -8,6 +8,8 @@ import { db } from '../../../lib/db'
 import { courseMetaById, loadCourse, loadedCourse } from '../courses/registry'
 import { useReviewQueue } from '../review/content'
 import { useToday } from '../../../lib/useToday'
+import { useCourseAccess } from '../../../lib/learningAccess'
+import { visibleRows } from '../engine/access'
 
 const TAB_LABEL = {
   lesson: 'lezione',
@@ -51,10 +53,11 @@ function Row({
 
 /** The most recently opened module across all courses (synced), with its title once the course chunk loads. */
 function useLastPosition() {
+  const access = useCourseAccess()
   const last = useLiveQuery(async () => {
-    const all = await db.learningPosition.toArray()
+    const all = visibleRows(access, await db.learningPosition.toArray())
     return all.filter((p) => courseMetaById(p.courseId)).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null
-  }, [])
+  }, [access])
   const [, setLoaded] = useState(0)
   useEffect(() => {
     if (!last || loadedCourse(last.courseId)) return

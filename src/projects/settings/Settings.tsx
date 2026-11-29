@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, requestPersistentStorage, type ProjectPref } from '../../lib/db'
 import { formatBytes } from '../../lib/format'
-import { projects } from '../../lib/projects'
+import { isPermitted, projects } from '../../lib/projects'
 import { NEVER_HIDDEN, isHidden, setHidden, useApplyHiddenDefaults } from '../../lib/projectStats'
 import { sync as projectPrefsSync } from '../../lib/projectPrefsSync'
 import { syncEnabled } from '../../lib/sync'
 import { useAuth } from '../../lib/useAuth'
 import { useOwner } from '../../lib/useOwner'
+import { useHasLearningGrants } from '../../lib/learningAccess'
 import { Button } from '../../components/Button'
 import { ProjectIcon } from '../../components/ProjectIcon'
 import { Card } from '../../components/Card'
@@ -35,11 +36,12 @@ import {
 // the never-hideable projects (this page and Sharing).
 function ProjectVisibility() {
   const owner = useOwner()
+  const learningGrants = useHasLearningGrants()
   const applyDefaults = useApplyHiddenDefaults()
   const prefs = useLiveQuery(() => db.projectPrefs.toArray())
   if (prefs === undefined) return null
   const prefsById = new Map<string, ProjectPref>(prefs.map((p) => [p.id, p]))
-  const hideable = projects.filter((p) => (!p.ownerOnly || owner) && !NEVER_HIDDEN.has(p.id))
+  const hideable = projects.filter((p) => isPermitted(p, { owner, learningGrants }) && !NEVER_HIDDEN.has(p.id))
 
   return (
     <section>

@@ -10,7 +10,7 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
 | `src/lib/projects.ts` | Registry (home grid); `isInvitable()` decides what `/sharing` can grant |
 | `src/App.tsx` | One route per project (HashRouter, `base: '/dashboard/'`) |
 | `src/projects/<id>/` | One folder per project (UI, model, tests) |
-| `src/projects/learning/` | Folder map and how to write a course: `docs/COURSES.md` (home/, course/, module/, review/, vocab/, engine/, ui/, figures/, courses/). Course engine: static content in `courses/` (one folder `courses/<id>/` + one line per course; shared helpers in `courses/kit.ts`), learner state in Dexie (`learning*` tables, synced owner-only by `learningSync.ts`; plus `learning_checks` ticks, `learning_position` "Riprendi da…" and `learning_reviews`, the Ripasso schedule (`review.ts`, `ReviewPage.tsx`); except `learningSketches`, the photo diary, which is local-only via `learningLocal.ts`, not synced, not in the JSON backup) |
+| `src/projects/learning/` | Folder map and how to write a course: `docs/COURSES.md` (home/, course/, module/, review/, vocab/, engine/, ui/, figures/, courses/). Course engine: static content in `courses/` (one folder `courses/<id>/` + one line per course; shared helpers in `courses/kit.ts`), learner state in Dexie (`learning*` tables, synced per user by `learningSync.ts`, a guest sees only her granted courses (`engine/access.ts`, `ui/CourseGate.tsx`); plus `learning_checks` ticks, `learning_position` "Riprendi da…" and `learning_reviews`, the Ripasso schedule (`review.ts`, `ReviewPage.tsx`); except `learningSketches`, the photo diary, which is local-only via `learningLocal.ts`, not synced, not in the JSON backup) |
 | `src/lib/db.ts` | The ONE shared Dexie database (local-first, every page works offline/signed out) |
 | `src/lib/cloudSync.ts` | Generic sync engine: Dexie outbox, flush on reconnect/foreground, pull remote as truth, realtime |
 | `src/lib/*Sync.ts` | Per-project glue on top of the engine (below) |
@@ -40,22 +40,39 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
 | `customEventsSync.ts` / `eventMarksSync.ts` | `custom_events` / `event_marks` (+ `event_prefs`) (owner-only) |
 | `eventInterestSync.ts` | `event_interest` (owner-only: the 👍 / 👎 on /events with a feature snapshot; a 👎 also writes an `event_marks` hide; never pruned with the events) |
 | `eventInterestProfileSync.ts` | `event_interest_profile` (owner-only: per feature key of the interest model, the seed, a starting guess that fades, and the up/down/mute pins; edited on `/events/interests`, scored by `src/projects/events/interestScore.ts`) |
-| `learningSync.ts` | `learning_quiz`, `learning_cards`, `learning_practice`, `learning_checks`, `learning_position`, `learning_reviews` (Ripasso schedule) (owner-only: the learner's progress; content is static bundle data) |
+| `learningSync.ts` | `learning_quiz`, `learning_cards`, `learning_practice`, `learning_checks`, `learning_position`, `learning_reviews` (Ripasso schedule) (per user since L23: each learner's own progress, the owner never sees a guest's; content is static bundle data). `learningAccess.ts`: whose rows the device holds (an account switch clears them before any push) and the guest's cached `learning_course_grants` |
 | `lifeSync.ts` | `life_entries`, `life_weeks`, `life_day_focus`, `life_engines` (owner-only; `life_engines` is the monthly Life Engines audit in Life → Month) |
 | `mealDiarySync.ts` | `meal_entries` (owner-only) |
 | `moneySync.ts` | `money_totals` (owner-only: Soldi, monthly totals per GreenBooks category mirrored from `~/life/money/data/monthly-totals.csv` by the import link; written only by `applyMoneyImport`), `money_budgets` (owner-only: budget rules set on /soldi, category + cents per month + from/to month, never overlapping per category; never touched by the import; exported to `~/life/money/data/budgets-dashboard.csv` only via the clipboard and `npm run life:money-budgets`), `money_budget_choices` (owner-only: per `month:category`, GreenBooks or dashboard when the two budgets differ, with both values at pick time so a later change reopens the conflict; logic in `src/projects/money/moneyBudgets.ts`), `money_goals` (owner-only, MO13: the yearly savings goal as a rate of income kept, id = the year `YYYY`, `rate_bp` in basis points; a year without its own row inherits the latest earlier one, decided in `src/projects/money/moneyGoals.ts` `goalFor`; written by `setMoneyGoal` / `clearMoneyGoal`), `money_balances` (owner-only, MO17: Patrimonio on /soldi/patrimonio, month-end balance per GreenBooks account and its group liquidita/risparmi/investimenti, id = `month:account`, mirrored from `~/life/money/data/account-balances.csv` by its own import link (`npm run life:money-balances-link` → /soldi/patrimonio/import, format `v: 'balances-1'`, never mixed with the totals link); written only by `applyBalancesImport`; pure logic in `src/projects/money/balances*.ts`) |
 | `sitiSync.ts` | `sites` (owner-only, SI1: Siti on /siti, every website the owner publishes; repo rows come from GitHub via the import link `npm run sites:link` → /siti/import, format `v: 'sites-1'`, made on the Mac with the gh CLI, no token in the link; the import refreshes only the GitHub fields and flags a repo no longer listed `gone_from_github`, never deletes; owner fields name/notes/pinned/status and manual sites (no repo) are edited only on the page; repo rows have a uuid v5 id from the lowercased repo; pure logic in `src/projects/siti/sites*.ts`), `site_notes` (owner-only, SI3: changes and ideas per site, kind change/idea, optional page path, done; child of `sites` with `on delete cascade`, removed locally by `deleteSite` via `removeCascade`; logged from the floating + sheet or the site's list on /siti, never from the websites themselves) |
 | `projectPrefsSync.ts` | `project_prefs` (per user: the home grid's `starred`/`hidden`; open counts stay in local-only Dexie `projectStats`) |
-| `projectInvites.ts` | `project_invites`, `shareable_projects` + invite RPCs (not an engine table; per-project invite links) |
+| `projectInvites.ts` | `project_invites`, `shareable_projects` + invite RPCs (not an engine table; per-project invite links); Learning's per-course links are `learning_invites` on the same `#/join/p/<token>` page |
 | `transferSync.ts` | transfer files (signed links) |
 
-## Who can see a table (two systems, know which)
+## Who can see a table (three systems, know which)
 
 - **`project_members`**: per project, managed on `/sharing`, plus per-project
   invite links (`#/join/p/<token>`). Applies to almost every synced project.
   A new synced project needs a row in `public.shareable_projects`.
 - **`shop_area_members`**: per shop area (shop-list only), its own invite links.
-- **Owner-only**: Life, Learning, meal-diary, Soldi (`money`) and Siti (`siti`) (`ownerOnly` in the registry), plus `/sharing`; settings is device-only.
+- **`learning_course_grants`** (L23): per Learning course, on top of a
+  `project_members` row for `learning`. RLS on every `learning_*` table is
+  `user_id = auth.uid() and has_course(course_id)` (owner: every course), so
+  each learner reads and writes only HER OWN progress (the owner never sees a
+  guest's) and only in granted courses. `course_id` is a course id or
+  `vocabolario` (Vocabolario, its own grant); a course group is only a UI
+  shortcut on `/sharing`. Invite links are `learning_invites`, several per
+  project, each bound to its course list; redeem/join grant them (another
+  link adds courses); removing a Learning guest drops her grants and rotates
+  every Learning link. Client: `src/lib/learningAccess.ts` (grants cached in
+  Dexie `learningAccess` for offline; whose rows the device holds, so a
+  different account clears them instead of pushing them as its own) and
+  `src/projects/learning/engine/access.ts` (the pure filter). Signed out and
+  the owner see every course. Realtime DELETEs carry the old primary key
+  `(user_id, id)`: the engine applies one only when the `user_id` is ours
+  (`realtimeDeletes: 'own'`). Migrations `20261129120000_learning_grants.sql`,
+  `20261129130000_learning_per_user.sql`.
+- **Owner-only**: Life, meal-diary, Soldi (`money`) and Siti (`siti`) (`ownerOnly` in the registry), plus `/sharing`; settings is device-only. Learning is `grantGated` instead: on the home grid for the owner and for a guest holding a grant.
   Also gated by `is_owner()` while their page is public: the events tables
   `custom_events`, `event_marks`, `event_prefs`, `event_interest` and
   `event_interest_profile`. On any

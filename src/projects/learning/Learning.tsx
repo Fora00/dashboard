@@ -7,7 +7,9 @@ import { GroupPage } from './home/GroupPage'
 import { HomePage } from './home/HomePage'
 import { ModulePage } from './module/ModulePage'
 import ReviewPage from './review/ReviewPage'
+import { CourseGate } from './ui/CourseGate'
 import { CourseLoading } from './ui/CourseLoading'
+import { VOCAB_COURSE_ID } from './vocab/progress'
 import { useVocabKeyMigration } from './vocab/store'
 
 // Routes only; see docs/COURSES.md for the folder map.
@@ -24,9 +26,11 @@ export function Learning() {
       <Route
         path="vocabolario/*"
         element={
-          <Suspense fallback={<CourseLoading />}>
-            <VocabPage />
-          </Suspense>
+          <CourseGate courseId={VOCAB_COURSE_ID}>
+            <Suspense fallback={<CourseLoading />}>
+              <VocabPage />
+            </Suspense>
+          </CourseGate>
         }
       />
       <Route path="ripasso" element={<ReviewPage />} />
@@ -34,10 +38,32 @@ export function Learning() {
       {courseGroups.map((g) => (
         <Route key={g.id} path={g.id} element={<GroupPage groupId={g.id} />} />
       ))}
-      <Route path=":courseId" element={<CoursePage />} />
+      {/* A guest only reaches her granted courses (CourseGate); signed out and the owner reach every course. */}
+      <Route
+        path=":courseId"
+        element={
+          <CourseGate>
+            <CoursePage />
+          </CourseGate>
+        }
+      />
       {/* Static segment: ranks above :moduleId, so no module can shadow it. */}
-      <Route path=":courseId/diario" element={<DiaryPage />} />
-      <Route path=":courseId/:moduleId" element={<ModulePage />} />
+      <Route
+        path=":courseId/diario"
+        element={
+          <CourseGate>
+            <DiaryPage />
+          </CourseGate>
+        }
+      />
+      <Route
+        path=":courseId/:moduleId"
+        element={
+          <CourseGate>
+            <ModulePage />
+          </CourseGate>
+        }
+      />
     </Routes>
   )
 }

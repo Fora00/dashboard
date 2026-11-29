@@ -3,10 +3,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../../../components/Card'
 import { FOCUS_RING_INSET } from '../../../components/focus'
-import { courseGroups, courseMetas, loadedCourse, type CourseGroupId, type CourseMeta } from '../courses/registry'
+import { EmptyState } from '../../../components/EmptyState'
+import { courseGroups, loadedCourse, type CourseGroupId, type CourseMeta } from '../courses/registry'
 import { courseProgress } from '../engine/progress'
 import { useCourseState } from '../engine/store'
 import { loadAllThemes, loadedThemes, visibleThemes } from '../vocab/index'
+import { VOCAB_COURSE_ID } from '../vocab/progress'
+import { useVisibleCourses } from './useVisibleCourses'
 
 /** "Spagnolo: da A1 a B2" -> name "Spagnolo", detail "da A1 a B2". */
 function splitTitle(title: string): { name: string; detail: string } {
@@ -72,26 +75,37 @@ export function VocabRow() {
   )
 }
 
-// Extra rows at the end of a group (not courses).
-const groupExtras: Partial<Record<CourseGroupId, { node: ReactNode; name: string }>> = {
-  lingue: { node: <VocabRow />, name: 'Vocabolario' },
+// Extra rows at the end of a group (not courses); `id` is what a guest must be granted to see it.
+const groupExtras: Partial<Record<CourseGroupId, { node: ReactNode; name: string; id: string }>> = {
+  lingue: { node: <VocabRow />, name: 'Vocabolario', id: VOCAB_COURSE_ID },
 }
 
-/** One area's rows (its page, /learning/<groupId>). */
+/** The group's extra row, if this viewer may see it. */
+function visibleExtra(groupId: CourseGroupId, vocab: boolean) {
+  const extra = groupExtras[groupId]
+  return extra && (extra.id !== VOCAB_COURSE_ID || vocab) ? extra : undefined
+}
+
+/** One area's rows (its page, /learning/<groupId>): only the courses this viewer sees. */
 export function GroupRows({ groupId }: { groupId: CourseGroupId }) {
-  const metas = courseMetas.filter((m) => m.group === groupId)
+  const { access, metas: visible, vocab } = useVisibleCourses()
+  if (!access) return null
+  const metas = visible.filter((m) => m.group === groupId)
+  const extra = visibleExtra(groupId, vocab)
+  if (metas.length === 0 && !extra) return <EmptyState emoji="🔒" title="Nessun corso condiviso con te in quest'area" />
   return (
     <Card className="divide-y divide-slate-200 overflow-hidden p-0! dark:divide-slate-800">
       {metas.map((m) => (
         <CourseRow key={m.id} meta={m} />
       ))}
-      {groupExtras[groupId]?.node}
+      {extra?.node}
     </Card>
   )
 }
 
-/** The areas on the Learning home: one row each, opening the area's page. */
+/** The areas on the Learning home: one row each, opening the area's page (areas with nothing visible are left out). */
 export function GroupTiles() {
+  const { metas: visible, vocab } = useVisibleCourses()
   return (
     <section aria-labelledby="learning-aree">
       <h2
@@ -102,9 +116,10 @@ export function GroupTiles() {
       </h2>
       <Card className="divide-y divide-slate-200 overflow-hidden p-0! dark:divide-slate-800">
         {courseGroups.map((g) => {
+          const extra = visibleExtra(g.id, vocab)
           const names = [
-            ...courseMetas.filter((m) => m.group === g.id).map((m) => splitTitle(m.title).name),
-            ...(groupExtras[g.id] ? [groupExtras[g.id]!.name] : []),
+            ...visible.filter((m) => m.group === g.id).map((m) => splitTitle(m.title).name),
+            ...(extra ? [extra.name] : []),
           ]
           if (names.length === 0) return null
           return (

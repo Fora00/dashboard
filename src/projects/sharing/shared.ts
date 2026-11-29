@@ -12,6 +12,15 @@ export interface Guest {
   memberships: string[]
   // shop_area_members the guest belongs to (area ids).
   areas: string[]
+  // learning_course_grants: the Learning courses (and 'vocabolario') she may use.
+  courses: string[]
+}
+
+/** A Learning per-course invite link (learning_invites). */
+export interface LearningInvite {
+  id: string
+  token: string
+  courses: string[]
 }
 
 // Card look without Card's padding, for divided row lists.

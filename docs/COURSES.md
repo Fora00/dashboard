@@ -18,7 +18,7 @@ src/projects/learning/
   ui/                 small shared pieces (ProgressBar, CourseLoading, NotFound)
   figures/            SVG figures for Disegno (`<fig id="...">` in lesson HTML)
   courses/            CONTENT: one folder per course + registry + kit + tests
-src/lib/learningSync.ts   every write (outbox + Supabase, owner-only)
+src/lib/learningSync.ts   every write (outbox + Supabase, per user; a guest only in her granted courses)
 src/lib/learningLocal.ts  local-only photo diary
 ```
 
@@ -80,5 +80,7 @@ Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) an
 | `learningSketches` | — | photo diary, local only |
 
 Row ids are `courseId:moduleId:itemId` (Ripasso: `kind:` in front), so devices converge by
-last-writer-wins. A new synced table needs a migration (owner-only RLS, `ignore_stale_update`, realtime),
+last-writer-wins. A new synced table needs a migration (per-user RLS `user_id = auth.uid() and has_course(course_id)`, primary key
+`(user_id, id)` as in `20261129130000_learning_per_user.sql`, `ignore_stale_update`, realtime), `realtimeDeletes: 'own'`,
+`LEARNING_REMOTES` in `learningAccess.ts`,
 a Dexie version, a `TableSync` in `learningSync.ts`, `privateData.ts`, and `npm run db:types`.

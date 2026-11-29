@@ -10,6 +10,7 @@ import { Card } from '../../components/Card'
 import { InstallHint } from '../../components/InstallHint'
 import { PageHeader } from '../../components/PageHeader'
 import { runSafe } from '../../lib/runSafe'
+import { grantLabel } from '../learning/engine/access'
 
 // Landing page for a per-project invite link (…#/join/p/<token>), the
 // project-level twin of shop-list/JoinArea.tsx. The link IS the invitation:
@@ -55,6 +56,18 @@ export function JoinProject() {
 
   const projectId = lookup.state === 'ok' ? lookup.projectId : null
   const project = projectId ? projects.find((p) => p.id === projectId) : undefined
+  // A Learning link carries its own courses (learning_invites): name them. Best effort, signed out too.
+  const [courses, setCourses] = useState<string[] | null>(null)
+  useEffect(() => {
+    if (!supabase || !token || projectId !== 'learning') return
+    let live = true
+    void Promise.resolve(supabase.rpc('get_learning_invite_courses', { token }))
+      .then(({ data }) => live && Array.isArray(data) && setCourses(data))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [token, projectId])
 
   // Which project is this invite for? Works signed out (anon RPC). A network
   // failure is kept distinct from a dead link so the guest can retry.
@@ -217,6 +230,11 @@ export function JoinProject() {
       ) : (
         <Card className="space-y-3 text-sm">
           {project?.description && <p className="text-slate-600 dark:text-slate-300">{project.description}</p>}
+          {courses && courses.length > 0 && (
+            <p className="text-slate-600 dark:text-slate-300">
+              Corsi: <span className="font-medium">{grantLabel(courses)}</span>
+            </p>
+          )}
           {stage === 'email' ? (
             <>
               <p className="text-slate-500 dark:text-slate-400">

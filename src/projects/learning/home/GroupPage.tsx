@@ -1,12 +1,14 @@
 // One area of Learning (/learning/lingue, /learning/sviluppo, ...): its courses as compact rows.
-import { courseGroups, courseMetas, type CourseGroupId } from '../courses/registry'
+import { courseGroups, type CourseGroupId } from '../courses/registry'
 import { GroupRows } from './CourseRows'
 import { useLoadCourses } from './useLoadCourses'
+import { useVisibleCourses } from './useVisibleCourses'
 import { BackLink } from '../../../components/PageHeader'
 
 export function GroupPage({ groupId }: { groupId: CourseGroupId }) {
   const g = courseGroups.find((x) => x.id === groupId)!
-  useLoadCourses(courseMetas.filter((m) => m.group === groupId).map((m) => m.id))
+  const { metas } = useVisibleCourses()
+  useLoadCourses(metas.filter((m) => m.group === groupId).map((m) => m.id))
   return (
     <div className="flex flex-col gap-4">
       <div>

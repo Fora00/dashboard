@@ -91,7 +91,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect((await db.shopAreas.get(DEFAULT_AREA_ID))?.name).toBe('Groceries')
     const items = await db.shopItems.orderBy('createdAt').toArray()
     expect(items.map((i) => [i.id, i.text, i.areaId])).toEqual([
@@ -132,7 +132,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'links', op: 'upsert', rowId: 'l1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.eventMarks.count()).toBe(2)
     // Prefs written before v15 get updatedAt 0 ("merge me" on the server).
     expect(await db.eventPrefs.get('prefs')).toEqual({ id: 'prefs', favouriteCategories: ['music'], updatedAt: 0 })
@@ -170,7 +170,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'links', op: 'upsert', rowId: 'l1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.projectPrefs.orderBy('id').toArray()).toEqual([
       { id: 'events', starred: 0, hidden: 1, updatedAt: 0 },
       { id: 'links', starred: 1, hidden: null, updatedAt: 0 },
@@ -218,7 +218,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'event_marks', op: 'upsert', rowId: 'e1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.eventInterest.count()).toBe(0)
     expect(await db.eventMarks.get('e1')).toMatchObject({ state: 'hidden', updatedAt: 5 })
     expect(await db.projectPrefs.get('links')).toEqual({ id: 'links', starred: 1, hidden: null, updatedAt: 3 })
@@ -236,7 +236,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'event_interest', op: 'upsert', rowId: 'e1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.eventInterestProfile.count()).toBe(0)
     expect(await db.eventInterest.get('e1')).toMatchObject({ value: -1, updatedAt: 7 })
     expect(await db.eventMarks.get('e1')).toMatchObject({ state: 'hidden', updatedAt: 7 })
@@ -266,7 +266,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'life_day_focus', op: 'upsert', rowId: '2026-10-31:0', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.lifeEngines.count()).toBe(0)
     expect(await db.lifeDayFocus.get('2026-10-31:0')).toMatchObject({ title: 'Engine test' })
     expect(await db.lifeWeeks.count()).toBe(1)
@@ -304,7 +304,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'learning_practice', op: 'upsert', rowId: 'disegno:m1:p1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.learningChecks.count()).toBe(0)
     expect(await db.learningPosition.count()).toBe(0)
     expect(await db.learningReviews.count()).toBe(0) // v25: Ripasso, empty until the first grading
@@ -389,7 +389,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.moneyGoals.count()).toBe(0)
     expect(await db.moneyBudgets.get('b1')).toMatchObject({ monthly: 100 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['money_budgets b1'])
@@ -417,7 +417,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.moneyBalances.count()).toBe(0)
     expect(await db.moneyGoals.get('2026')).toMatchObject({ rateBp: 2500 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['money_goals 2026'])
@@ -460,7 +460,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(31)
+    expect(db.verno).toBe(32)
     expect(await db.sites.count()).toBe(0)
     expect(await db.moneyBalances.count()).toBe(1)
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual([
@@ -486,5 +486,69 @@ describe('db upgrade paths', () => {
     })
     expect(await db.sites.where('repo').equals('example-user/demo').count()).toBe(1)
     expect(await db.siteNotes.count()).toBe(0) // v31
+  })
+
+  it('v31 → current: an empty local-only learningAccess appears; learning progress and outbox kept', async () => {
+    await writeOld(
+      31,
+      {
+        files: 'id, name, createdAt, synced',
+        shopItems: 'id, done, createdAt, areaId',
+        shopAreas: 'id, createdAt',
+        outbox: '++seq, rowId',
+        climbSessions: 'id, date',
+        climbs: 'id, sessionId, date',
+        habits: 'id, createdAt',
+        habitChecks: 'id, habitId, day, [habitId+day]',
+        todos: 'id, done, createdAt',
+        bookIdeas: 'id, createdAt',
+        boardgameIdeas: 'id, createdAt',
+        links: 'id, read, createdAt, *tags',
+        projectStats: 'id, opens',
+        lifeWeeks: 'id, importedAt',
+        lifeEntries: 'id, week, [week+kind]',
+        eventsCache: 'id',
+        eventMarks: 'id, state, updatedAt',
+        eventPrefs: 'id',
+        tripIdeas: 'id, done, createdAt, *companionIds',
+        tripCompanions: 'id, createdAt',
+        customEvents: 'id, start, updatedAt',
+        meals: 'id, day, createdAt',
+        projectPrefs: 'id',
+        eventInterest: 'id, value',
+        eventInterestProfile: 'id',
+        lifeDayFocus: 'id, day',
+        learningQuiz: 'id, courseId, [courseId+moduleId]',
+        learningCards: 'id, courseId, [courseId+moduleId]',
+        learningPractice: 'id, courseId, [courseId+moduleId]',
+        lifeEngines: 'id, month',
+        learningChecks: 'id, courseId, [courseId+moduleId]',
+        learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
+        learningPosition: 'id',
+        learningReviews: 'id, courseId',
+        moneyTotals: 'id, month',
+        moneyBudgets: 'id, category',
+        moneyBudgetChoices: 'id, month',
+        moneyGoals: 'id',
+        moneyBalances: 'id, month',
+        sites: 'id, repo',
+        siteNotes: 'id, siteId, createdAt',
+      },
+      async (old) => {
+        await old.table('learningCards').add({
+          id: 'disegno:m1:c1',
+          courseId: 'disegno',
+          moduleId: 'm1',
+          itemId: 'c1',
+          updatedAt: 1,
+        })
+        await old.table('outbox').add({ table: 'learning_cards', op: 'upsert', rowId: 'disegno:m1:c1', ts: 1 })
+      },
+    )
+    await db.open()
+    expect(db.verno).toBe(32)
+    expect(await db.learningAccess.count()).toBe(0)
+    expect(await db.learningCards.get('disegno:m1:c1')).toBeDefined()
+    expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_cards disegno:m1:c1'])
   })
 })

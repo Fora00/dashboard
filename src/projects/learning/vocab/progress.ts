@@ -1,5 +1,5 @@
 // Learner state of the shared vocabulary: "known" marks are learningCards rows (the same table and the same
-// mutations as the course flashcards, so they sync owner-only through learningSync.ts with no migration):
+// mutations as the course flashcards, so they sync per user through learningSync.ts with no migration):
 // courseId `vocabolario`, moduleId VOCAB_MODULE_ID (fixed, NOT the theme), itemId = `<wordId>.<lang>`, so a word
 // moved to another theme keeps its marks and its Ripasso schedule. Per-theme counts derive from the theme's words.
 // Rows written before 2026-11-18 carried the theme as moduleId; vocabRekeyPlan below turns them into the fixed key

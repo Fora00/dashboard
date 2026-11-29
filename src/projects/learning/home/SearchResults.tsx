@@ -1,7 +1,8 @@
 // Search results across every course (engine/courseSearch.ts); a hit opens the module at its tab/section.
 import { Link } from 'react-router-dom'
 import { Card } from '../../../components/Card'
-import { courseMetas, loadedCourse } from '../courses/registry'
+import { loadedCourse } from '../courses/registry'
+import { useVisibleCourses } from './useVisibleCourses'
 import { countCourseHits, searchCourses, type CourseHit } from '../engine/courseSearch'
 
 const KIND_LABEL: Record<CourseHit['kind'], string> = {
@@ -17,17 +18,18 @@ const hitLink = (h: CourseHit) =>
   `/learning/${h.course.id}/${h.module.id}?tab=${h.tab}${h.section === undefined ? '' : `&sec=${h.section}`}`
 
 export function SearchResults({ query, ready }: { query: string; ready: number }) {
-  // Courses already loaded (all of them once `ready` reaches the total).
-  const loaded = courseMetas.map((m) => loadedCourse(m.id)).filter((c) => c !== undefined)
+  // Only the courses this viewer sees; those already loaded (all of them once `ready` reaches the total).
+  const { metas } = useVisibleCourses()
+  const loaded = metas.map((m) => loadedCourse(m.id)).filter((c) => c !== undefined)
   const hits = searchCourses(loaded, query)
   const total = hits.length < 60 ? hits.length : countCourseHits(loaded, query)
-  const loading = ready < courseMetas.length
+  const loading = ready < metas.length
   return (
     <div className="flex flex-col gap-2" aria-live="polite">
       <p className="text-sm text-slate-500">
         {query.trim().length < 2
           ? 'Scrivi almeno 2 lettere.'
-          : `${total} risultati${total > hits.length ? ` (primi ${hits.length})` : ''}${loading ? ` · carico i corsi ${ready}/${courseMetas.length}…` : ''}`}
+          : `${total} risultati${total > hits.length ? ` (primi ${hits.length})` : ''}${loading ? ` · carico i corsi ${ready}/${metas.length}…` : ''}`}
       </p>
       <ul className="flex flex-col gap-2">
         {hits.map((h, i) => (

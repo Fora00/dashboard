@@ -545,8 +545,8 @@ export interface LifeEngine {
   updatedAt: number
 }
 
-// Learning (src/projects/learning): the learner's state (synced, owner-only,
-// via learningSync.ts).
+// Learning (src/projects/learning): the learner's state (synced PER USER since
+// L23 — the owner and each guest have their own progress — via learningSync.ts).
 // Course content is static bundle data; `id` is `${courseId}:${moduleId}:${itemId}`
 // (see learning/progress.ts `itemKey`, itemId = the item's stable id in the
 // course data), so one row per item, two devices answering the same item
@@ -581,7 +581,7 @@ export interface LearningPractice {
 }
 
 // Learning checklist ticks of one practice item (same id as learningPractice),
-// synced owner-only by learningSync.ts since v24.
+// synced by learningSync.ts since v24 (per user since L23).
 export interface LearningCheck {
   id: string
   courseId: string
@@ -602,7 +602,7 @@ export interface LearningPosition {
 }
 
 /**
- * Ripasso schedule of one item (src/projects/learning/review.ts), synced owner-only. Written only when the
+ * Ripasso schedule of one item (src/projects/learning/review.ts), synced per user. Written only when the
  * learner grades the item; items never graded get a computed due date. id = `${kind}:${courseId}:${moduleId}:${itemId}`.
  */
 export interface LearningReview {
@@ -619,6 +619,22 @@ export interface LearningReview {
   /** 'YYYY-MM-DD' of the last grading ('' = never): counts toward the daily limit. */
   reviewedOn: string
   updatedAt: number
+}
+
+/**
+ * Learning access, LOCAL ONLY (src/lib/learningAccess.ts), never synced or backed up. Two kinds of row:
+ *   id 'user'              whose learning rows this device holds (the last account that synced them), so a
+ *                          different account clears them instead of pushing them as its own (learningSync.ts);
+ *   id `grants:<userId>`   that guest's granted course ids (learning_course_grants), cached so a guest sees
+ *                          her courses offline after the first sign-in.
+ */
+export interface LearningAccessRow {
+  id: string
+  userId: string
+  /** Granted course ids (grants rows only). */
+  courses?: string[]
+  /** ms epoch of the write. */
+  at: number
 }
 
 // Learning photo diary, LOCAL ONLY (src/lib/learningLocal.ts): never synced,
@@ -985,6 +1001,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   moneyBalances: EntityTable<MoneyBalance, 'id'>
   sites: EntityTable<Site, 'id'>
   siteNotes: EntityTable<SiteNote, 'id'>
+  learningAccess: EntityTable<LearningAccessRow, 'id'>
 }
 
 /** Pure, in-place row-shape upgrades keyed by Dexie table name: the backfills
@@ -1954,6 +1971,53 @@ db.version(31).stores({
   moneyBalances: 'id, month',
   sites: 'id, repo',
   siteNotes: 'id, siteId, createdAt',
+})
+
+// v32: learningAccess (L23), local-only: which account the learning rows belong to and a guest's cached course
+// grants. Brand-new and empty; the first signed-in sync adopts the rows already here.
+db.version(32).stores({
+  files: 'id, name, createdAt, synced',
+  shopItems: 'id, done, createdAt, areaId',
+  shopAreas: 'id, createdAt',
+  outbox: '++seq, rowId',
+  climbSessions: 'id, date',
+  climbs: 'id, sessionId, date',
+  habits: 'id, createdAt',
+  habitChecks: 'id, habitId, day, [habitId+day]',
+  todos: 'id, done, createdAt',
+  bookIdeas: 'id, createdAt',
+  boardgameIdeas: 'id, createdAt',
+  links: 'id, read, createdAt, *tags',
+  projectStats: 'id, opens',
+  lifeWeeks: 'id, importedAt',
+  lifeEntries: 'id, week, [week+kind]',
+  eventsCache: 'id',
+  eventMarks: 'id, state, updatedAt',
+  eventPrefs: 'id',
+  tripIdeas: 'id, done, createdAt, *companionIds',
+  tripCompanions: 'id, createdAt',
+  customEvents: 'id, start, updatedAt',
+  meals: 'id, day, createdAt',
+  projectPrefs: 'id',
+  eventInterest: 'id, value',
+  eventInterestProfile: 'id',
+  lifeDayFocus: 'id, day',
+  learningQuiz: 'id, courseId, [courseId+moduleId]',
+  learningCards: 'id, courseId, [courseId+moduleId]',
+  learningPractice: 'id, courseId, [courseId+moduleId]',
+  lifeEngines: 'id, month',
+  learningChecks: 'id, courseId, [courseId+moduleId]',
+  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
+  learningPosition: 'id',
+  learningReviews: 'id, courseId',
+  moneyTotals: 'id, month',
+  moneyBudgets: 'id, category',
+  moneyBudgetChoices: 'id, month',
+  moneyGoals: 'id',
+  moneyBalances: 'id, month',
+  sites: 'id, repo',
+  siteNotes: 'id, siteId, createdAt',
+  learningAccess: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

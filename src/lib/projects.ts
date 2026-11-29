@@ -26,6 +26,10 @@ export interface ProjectMeta {
   status: 'live' | 'planned'
   // Shown on the home grid only to the signed-in owner.
   ownerOnly?: boolean
+  // Shared per item, not per project (Learning: per course, learning_course_grants): on the home grid for the
+  // owner and for a guest holding at least one grant; hidden signed out like ownerOnly (the route still works,
+  // local-first). Still invitable (isInvitable), with its own per-course links on /sharing.
+  grantGated?: boolean
   // Public: local-only public data, usable by anyone with the plain link — no
   // login, no invite. Never offered as a grantable project on /sharing.
   public?: boolean
@@ -45,6 +49,14 @@ const NOT_INVITABLE = new Set(['shop-list', 'settings'])
 // per-project invite link (#/join/p/<token>). MUST match the seeded rows of
 // public.shareable_projects (supabase/migrations/20260930150000_project_invites.sql);
 // a new synced project inserts its own row there (docs/NEW_PROJECT.md step 5).
+/** Whether the home grid (and sidebar, palette, Settings switches) lists `p` for this viewer. */
+export function isPermitted(p: ProjectMeta, viewer: { owner: boolean | undefined; learningGrants: boolean }): boolean {
+  if (viewer.owner) return true
+  if (p.ownerOnly) return false
+  if (p.grantGated) return viewer.learningGrants
+  return true
+}
+
 export function isInvitable(p: ProjectMeta): boolean {
   return p.status === 'live' && !p.ownerOnly && !p.public && !NOT_INVITABLE.has(p.id)
 }
@@ -246,11 +258,11 @@ export const projects: ProjectMeta[] = [
     icon: 'graduation-cap',
     color: '#8b5cf6',
     description:
-      'Courses with lessons, quizzes, flashcards and spoken practice. Synced across your devices. Owner only.',
+      'Courses with lessons, quizzes, flashcards and spoken practice. Synced across your devices; shareable per course.',
     path: '/learning',
     status: 'live',
     layout: 'narrow',
-    ownerOnly: true,
+    grantGated: true,
   },
   {
     id: 'siti',

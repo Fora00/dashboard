@@ -2,6 +2,8 @@ import { syncNow as syncBoardgameIdeas } from './boardgameIdeasSync'
 import { syncNow as syncBookIdeas } from './bookIdeasSync'
 import { syncNow as syncClimbing } from './climbSync'
 import { syncNow as syncHabits } from './habitSync'
+import { refreshGrants } from './learningAccess'
+import { syncNow as syncLearning } from './learningSync'
 import { syncNow as syncLinks } from './linksSync'
 import { syncNow as syncTodo } from './todoSync'
 import { syncNow as syncTrips } from './tripsSync'
@@ -12,6 +14,7 @@ import { syncNow as syncTrips } from './tripsSync'
 
 export const APP_URL = 'https://fora00.github.io/dashboard/'
 
+/** Same page for a project's single link and for a Learning per-course link (learning_invites). */
 export function projectInviteUrl(token: string): string {
   return `${APP_URL}#/join/p/${token}`
 }
@@ -34,6 +37,11 @@ const syncByProject: Record<string, () => Promise<void>> = {
   'boardgame-ideas': syncBoardgameIdeas,
   links: syncLinks,
   trips: syncTrips,
+  // The link's courses: fetch the new grants first (the course filter reads them), then pull their rows.
+  learning: async () => {
+    await refreshGrants()
+    await syncLearning()
+  },
   // local-transfer lists remote files when its page mounts; nothing to kick.
 }
 

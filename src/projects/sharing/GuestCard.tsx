@@ -3,6 +3,7 @@ import { Button } from '../../components/Button'
 import { ProjectIcon } from '../../components/ProjectIcon'
 import { Card } from '../../components/Card'
 import { Chip } from '../../components/Chip'
+import { CoursePicker } from './CoursePicker'
 import type { Area, Guest } from './shared'
 
 interface GuestCardProps {
@@ -14,6 +15,8 @@ interface GuestCardProps {
   onToggleShop: (enabled: boolean) => void
   onToggleMembership: (projectId: string) => void
   onToggleArea: (areaId: string) => void
+  // Replace the guest's Learning courses (set_learning_courses).
+  onSetCourses: (courses: string[]) => void
 }
 
 export function GuestCard({
@@ -24,6 +27,7 @@ export function GuestCard({
   onToggleShop,
   onToggleMembership,
   onToggleArea,
+  onSetCourses,
 }: GuestCardProps) {
   const shopEnabled = g.areas.length > 0 || g.memberships.includes('shop-list')
   return (
@@ -64,6 +68,17 @@ export function GuestCard({
             {g.areas.length === 0 && (
               <p className="text-xs text-amber-700 dark:text-amber-400">
                 No area granted yet — tap one above so this guest can see items.
+              </p>
+            )}
+          </div>
+        )}
+        {g.memberships.includes('learning') && (
+          <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <p className="text-xs text-slate-500">Learning courses this guest can use (her own progress)</p>
+            <CoursePicker selected={g.courses} disabled={busy} onChange={onSetCourses} />
+            {g.courses.length === 0 && (
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                No course granted yet — tick one above so this guest can see it.
               </p>
             )}
           </div>

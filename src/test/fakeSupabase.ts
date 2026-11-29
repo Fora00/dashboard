@@ -14,9 +14,9 @@
 //   fake.rejectWith((t, op, id) => ...)  // persistent per-call rejection (returns a FakeError or null)
 //   const release = fake.holdSelects()   // selects snapshot NOW, deliver on release() (pull race)
 //   fake.selectOverride.todos = [...]    // raw rows select() returns, malformed ones included
-//   select(cols).gt('id', x).order('id').limit(n) // keyset paging, honoured (as is .range(a, b));
+//   select(cols).gt('id', x).order('id').limit(n) // keyset paging, honoured (as is .range(a, b) and .eq(col, v));
 //                                        // any response is capped at fake.limits.maxRows (1000)
-//   fake.signIn('other-user')            // switch the session's user
+//   fake.signIn('other-user', 'a@b.c')   // switch the session's user (optionally with an email)
 //   fake.emit('todos', { eventType: 'UPDATE', new: row, old: null })  // a realtime event
 // Responses carry `status` like supabase-js (201/204/200; errors default to 400).
 export interface FakeError {
@@ -42,7 +42,7 @@ export function createFakeSupabase() {
   /** What select() returns, per remote table. Upserts/deletes also apply to it. */
   const remote: Record<string, { id: string }[]> = {}
   const failures: { op: FakeOp; error: FakeError; table?: string }[] = []
-  let session: { user: { id: string } } | null = { user: { id: 'test-user' } }
+  let session: { user: { id: string; email?: string } } | null = { user: { id: 'test-user' } }
   let sessionThrows = false
   const channels: string[] = []
   let network: 'up' | 'down' = 'up'
@@ -103,6 +103,7 @@ export function createFakeSupabase() {
           let win: [number, number] | null = null
           let max: number | null = null
           const above: [string, string][] = []
+          const equal: [string, string][] = []
           const cell = (r: unknown, col: string) => {
             const v = (r as Record<string, unknown> | null)?.[col]
             return typeof v === 'string' || typeof v === 'number' ? String(v) : ''
@@ -113,6 +114,7 @@ export function createFakeSupabase() {
             // Snapshot at request time, deliver after the gate (like a real round trip).
             let snapshot: unknown[] = selectOverride[table] ?? (remote[table] ?? []).map((r) => ({ ...r }))
             for (const [col, v] of above) snapshot = snapshot.filter((r) => cell(r, col) > v)
+            for (const [col, v] of equal) snapshot = snapshot.filter((r) => cell(r, col) === v)
             if (orderBy) {
               const col = orderBy
               const key = (r: unknown) => cell(r, col)
@@ -127,6 +129,10 @@ export function createFakeSupabase() {
           const query = {
             gt(col: string, value: string) {
               above.push([col, value])
+              return query
+            },
+            eq(col: string, value: string) {
+              equal.push([col, value])
               return query
             },
             limit(n: number) {
@@ -202,8 +208,8 @@ export function createFakeSupabase() {
       session = null
     },
     /** Sign in (optionally as another user, to simulate a user switch). */
-    signIn(userId = 'test-user') {
-      session = { user: { id: userId } }
+    signIn(userId = 'test-user', email?: string) {
+      session = email ? { user: { id: userId, email } } : { user: { id: userId } }
     },
     /** getSession() throws (the engine must still release its lock). */
     setSessionThrows(v: boolean) {

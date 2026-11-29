@@ -425,6 +425,7 @@ export type Database = {
           item_id: string
           module_id: string
           updated_at: number
+          user_id: string
         }
         Insert: {
           course_id: string
@@ -432,6 +433,7 @@ export type Database = {
           item_id: string
           module_id: string
           updated_at: number
+          user_id?: string
         }
         Update: {
           course_id?: string
@@ -439,6 +441,7 @@ export type Database = {
           item_id?: string
           module_id?: string
           updated_at?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -450,6 +453,7 @@ export type Database = {
           item_id: string
           module_id: string
           updated_at: number
+          user_id: string
         }
         Insert: {
           checked?: number[]
@@ -458,6 +462,7 @@ export type Database = {
           item_id: string
           module_id: string
           updated_at: number
+          user_id?: string
         }
         Update: {
           checked?: number[]
@@ -466,6 +471,46 @@ export type Database = {
           item_id?: string
           module_id?: string
           updated_at?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      learning_course_grants: {
+        Row: {
+          course_id: string
+          created_at: string
+          email: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          email: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
+      learning_invites: {
+        Row: {
+          course_ids: string[]
+          created_at: string
+          id: string
+          share_token: string
+        }
+        Insert: {
+          course_ids: string[]
+          created_at?: string
+          id?: string
+          share_token?: string
+        }
+        Update: {
+          course_ids?: string[]
+          created_at?: string
+          id?: string
+          share_token?: string
         }
         Relationships: []
       }
@@ -476,6 +521,7 @@ export type Database = {
           module_id: string
           tab: string
           updated_at: number
+          user_id: string
         }
         Insert: {
           course_id: string
@@ -483,6 +529,7 @@ export type Database = {
           module_id: string
           tab: string
           updated_at: number
+          user_id?: string
         }
         Update: {
           course_id?: string
@@ -490,6 +537,7 @@ export type Database = {
           module_id?: string
           tab?: string
           updated_at?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -502,6 +550,7 @@ export type Database = {
           module_id: string
           notes: string
           updated_at: number
+          user_id: string
         }
         Insert: {
           course_id: string
@@ -511,6 +560,7 @@ export type Database = {
           module_id: string
           notes?: string
           updated_at: number
+          user_id?: string
         }
         Update: {
           course_id?: string
@@ -520,6 +570,7 @@ export type Database = {
           module_id?: string
           notes?: string
           updated_at?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -532,6 +583,7 @@ export type Database = {
           module_id: string
           selected: number
           updated_at: number
+          user_id: string
         }
         Insert: {
           correct: boolean
@@ -541,6 +593,7 @@ export type Database = {
           module_id: string
           selected: number
           updated_at: number
+          user_id?: string
         }
         Update: {
           correct?: boolean
@@ -550,6 +603,7 @@ export type Database = {
           module_id?: string
           selected?: number
           updated_at?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -564,6 +618,7 @@ export type Database = {
           reviewed_on: string | null
           step: number
           updated_at: number
+          user_id: string
         }
         Insert: {
           course_id: string
@@ -575,6 +630,7 @@ export type Database = {
           reviewed_on?: string | null
           step: number
           updated_at: number
+          user_id?: string
         }
         Update: {
           course_id?: string
@@ -586,6 +642,7 @@ export type Database = {
           reviewed_on?: string | null
           step?: number
           updated_at?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -1314,14 +1371,33 @@ export type Database = {
     Functions: {
       area_share_token: { Args: { aid: string }; Returns: string }
       can_access_area: { Args: { aid: string }; Returns: boolean }
+      create_learning_invite: {
+        Args: { course_ids: string[] }
+        Returns: string
+      }
+      delete_learning_invite: {
+        Args: { invite_id: string }
+        Returns: undefined
+      }
       event_categories_valid: { Args: { cats: string[] }; Returns: boolean }
       get_invite: { Args: { token: string }; Returns: string }
+      get_learning_invite_courses: {
+        Args: { token: string }
+        Returns: string[]
+      }
       get_project_invite: { Args: { token: string }; Returns: string }
+      grant_learning_invite: {
+        Args: { e: string; token: string }
+        Returns: undefined
+      }
+      has_course: { Args: { cid: string }; Returns: boolean }
       is_member: { Args: { pid: string }; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
       join_area: { Args: { token: string }; Returns: undefined }
       join_project: { Args: { token: string }; Returns: string }
       jwt_email: { Args: never; Returns: string }
+      learning_course_ids_norm: { Args: { ids: string[] }; Returns: string[] }
+      learning_course_ids_valid: { Args: { ids: string[] }; Returns: boolean }
       life_engines_whys_ok: { Args: { w: string[] }; Returns: boolean }
       links_tags_within_length: { Args: { tags: string[] }; Returns: boolean }
       project_invite_token: { Args: { pid: string }; Returns: string }
@@ -1342,7 +1418,12 @@ export type Database = {
         Returns: string
       }
       rotate_area_token: { Args: { aid: string }; Returns: string }
+      rotate_learning_invite: { Args: { invite_id: string }; Returns: string }
       rotate_project_invite: { Args: { pid: string }; Returns: string }
+      set_learning_courses: {
+        Args: { course_ids: string[]; guest_email: string }
+        Returns: undefined
+      }
       trips_ids_within_length: { Args: { ids: string[] }; Returns: boolean }
     }
     Enums: {

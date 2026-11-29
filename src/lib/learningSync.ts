@@ -8,6 +8,7 @@ import {
   type LearningReview,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
+import { claimLearningRows, startLearningAccess } from './learningAccess'
 import { useSyncStatus } from './useSyncStatus'
 import { itemKey } from '../projects/learning/engine/progress'
 import { MAX_STEP, reviewId, schedule, type Grade, type ReviewSource } from '../projects/learning/engine/review'
@@ -18,17 +19,29 @@ import type { QuizQuestion } from '../projects/learning/engine/types'
 /** What answerQuiz / answerReviewQuiz need of a question: the right shown slot and the shuffle. */
 type QuizKey = Pick<QuizQuestion, 'answer' | 'order'>
 
-// Local-first sync for the Learning project (owner-only: it is the owner's
-// personal progress), built on the generic engine in cloudSync.ts. Content is
-// static bundle data and never synced; only the learner's rows are.
+// Local-first sync for the Learning project, built on the generic engine in
+// cloudSync.ts. Content is static bundle data and never synced; only the
+// learner's rows are. PER USER since L23: the owner and every guest have their
+// own progress (primary key (user_id, id), user_id defaulting to auth.uid(),
+// RLS `user_id = auth.uid()` and the row's course granted — has_course();
+// supabase/migrations/20261129130000_learning_per_user.sql). The client never
+// sends user_id, so the engine still addresses rows by `id` alone.
+//
+// Two per-user details (src/lib/learningAccess.ts):
+//   * Realtime DELETEs reach every subscriber (no RLS on deletes) with the old
+//     primary key: realtimeDeletes 'own' applies one only when its user_id is
+//     ours, so un-knowing a card or resetting a quiz still propagates across
+//     one user's devices and never removes another user's row of the same id.
+//   * beforeSync claims the local rows for the signed-in user: another
+//     account's rows are cleared, never pushed as this one's.
 //
 // Row ids are deterministic (`${courseId}:${moduleId}:${itemId}`), so two
 // devices answering the same item converge on one row by last-writer-wins on
 // updatedAt. A known card is a row that exists (un-knowing deletes it); quiz
 // answers are locked until the module quiz is reset (a real delete).
 //
-// Remote access is is_owner() only (see the migration): on any other account
-// pushes are rejected with 42501 and dead-lettered, the local rows stay.
+// A guest's push for a course she was not granted is rejected with 42501 and
+// dead-lettered; the local row stays (and the UI hides that course anyway).
 
 /** MUST match the check on learning_practice.notes in the migration. */
 export const MAX_NOTES_LENGTH = 2000
@@ -102,6 +115,7 @@ const quizTable: TableSync<LearningQuizAnswer, QuizRow> = {
   table: () => db.learningQuiz,
   columns: 'id, course_id, module_id, item_id, selected, correct, updated_at',
   realtime: true,
+  realtimeDeletes: 'own',
   updatedAt: (r) => r.updatedAt,
   toRow: (r) => ({
     id: r.id,
@@ -128,6 +142,7 @@ const cardsTable: TableSync<LearningCard, CardRow> = {
   table: () => db.learningCards,
   columns: 'id, course_id, module_id, item_id, updated_at',
   realtime: true,
+  realtimeDeletes: 'own',
   updatedAt: (r) => r.updatedAt,
   toRow: (r) => ({
     id: r.id,
@@ -150,6 +165,7 @@ const practiceTable: TableSync<LearningPractice, PracticeRow> = {
   table: () => db.learningPractice,
   columns: 'id, course_id, module_id, item_id, done, notes, updated_at',
   realtime: true,
+  realtimeDeletes: 'own',
   updatedAt: (r) => r.updatedAt,
   toRow: (r) => ({
     id: r.id,
@@ -179,6 +195,7 @@ const checksTable: TableSync<LearningCheck, CheckRow> = {
   table: () => db.learningChecks,
   columns: 'id, course_id, module_id, item_id, checked, updated_at',
   realtime: true,
+  realtimeDeletes: 'own',
   updatedAt: (r) => r.updatedAt,
   toRow: (r) => ({
     id: r.id,
@@ -206,6 +223,7 @@ const positionTable: TableSync<LearningPosition, PositionRow> = {
   table: () => db.learningPosition,
   columns: 'id, course_id, module_id, tab, updated_at',
   realtime: true,
+  realtimeDeletes: 'own',
   updatedAt: (r) => r.updatedAt,
   toRow: (r) => ({
     id: r.id,
@@ -231,6 +249,7 @@ const reviewsTable: TableSync<LearningReview, ReviewRow> = {
   table: () => db.learningReviews,
   columns: 'id, kind, course_id, module_id, item_id, step, due, reviewed_on, updated_at',
   realtime: true,
+  realtimeDeletes: 'own',
   updatedAt: (r) => r.updatedAt,
   toRow: (r) => ({
     id: r.id,
@@ -263,6 +282,9 @@ const reviewsTable: TableSync<LearningReview, ReviewRow> = {
 const engine = createCloudSync({
   projectId: 'learning',
   tables: [quizTable, cardsTable, practiceTable, checksTable, positionTable, reviewsTable],
+  beforeSync: async (userId) => {
+    await claimLearningRows(userId)
+  },
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
@@ -577,5 +599,13 @@ export const syncNow = engine.syncNow
 export const sync = engine
 /** Bound React hook: this project's live SyncStatus. */
 export const useStatus = () => useSyncStatus(engine)
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startLearningSync = engine.start
+/** Start syncing (call when a session exists), plus the guest's course grants refresh: a change re-pulls, so a
+ *  newly granted course's rows arrive and a revoked one's leave. Returns a stop function. */
+export function startLearningSync(): () => void {
+  const stopEngine = engine.start()
+  const stopAccess = startLearningAccess(() => void engine.syncNow())
+  return () => {
+    stopEngine()
+    stopAccess()
+  }
+}

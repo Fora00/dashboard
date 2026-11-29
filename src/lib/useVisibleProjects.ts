@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type ProjectPref, type ProjectStat } from './db'
-import { projects, type ProjectMeta } from './projects'
+import { isPermitted, projects, type ProjectMeta } from './projects'
 import { isHidden, useApplyHiddenDefaults } from './projectStats'
 import { useOwner } from './useOwner'
+import { useHasLearningGrants } from './learningAccess'
 
 export interface VisibleProjects {
   /** Raw per-device stats; undefined while the first Dexie read is loading. */
@@ -20,7 +21,7 @@ export interface VisibleProjects {
 }
 
 // The project list Home and the sidebar both show: ownerOnly projects only for
-// the owner, then the hidden filter (per-user prefs, synced when signed in). Local Dexie read only, no
+// the owner, Learning (grantGated) for the owner and guests with a course grant, then the hidden filter (per-user prefs, synced when signed in). Local Dexie read only, no
 // network: works offline and signed out.
 export function useVisibleProjects(): VisibleProjects {
   const owner = useOwner()
@@ -31,7 +32,8 @@ export function useVisibleProjects(): VisibleProjects {
   const prefsById = new Map<string, ProjectPref>((prefs ?? []).map((p) => [p.id, p]))
   // Hidden projects drop out after the ownerOnly filter. While prefs load,
   // prefsById is empty so only the defaults apply — no flash of every tile.
-  const permitted = projects.filter((p) => !p.ownerOnly || owner)
+  const learningGrants = useHasLearningGrants()
+  const permitted = projects.filter((p) => isPermitted(p, { owner, learningGrants }))
   const visible = permitted.filter((p) => !p.tool && !isHidden(p.id, prefsById.get(p.id), applyDefaults))
   return {
     stats,

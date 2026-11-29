@@ -633,3 +633,33 @@ describe('realtime (last-writer-wins)', () => {
     expect((await db.todos.get('r'))?.text).toBe('local')
   })
 })
+
+describe('beforeSync (per-user tables, L23)', () => {
+  it('runs with the user id before anything is pushed; a throw aborts both flush and pull', async () => {
+    const seen: string[] = []
+    let fail = true
+    const eng2 = createCloudSync({
+      projectId: 'todo',
+      tables: [todosTable],
+      beforeSync: async (userId) => {
+        seen.push(userId)
+        if (fail) throw new Error('not yours')
+      },
+    })
+    await db.todos.put(todo('local1'))
+    fake.remote.todos = []
+    await eng2.upsert('todos', todo('n1'))
+    await eng2.syncNow()
+    await drain(async () => `${fake.calls.length}|${await db.outbox.count()}|${eng2.getStatus().syncing}`)
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every((u) => u === 'test-user')).toBe(true)
+    expect(fake.calls).toEqual([]) // no push, no select
+    expect(await db.todos.get('local1')).toBeDefined() // the aborted pull deleted nothing
+    expect(await db.outbox.count()).toBe(1)
+
+    fail = false
+    await eng2.syncNow()
+    await drain(async () => `${fake.calls.length}|${await db.outbox.count()}|${eng2.getStatus().syncing}`)
+    expect(serverRows().map((r) => r.id)).toEqual(['n1'])
+  })
+})

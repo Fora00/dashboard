@@ -12,18 +12,31 @@ import { OfflineDownload } from './OfflineDownload'
 import { SearchResults } from './SearchResults'
 import { TodayBlock } from './TodayBlock'
 import { useLoadCourses } from './useLoadCourses'
-
-const ALL_IDS = courseMetas.map((m) => m.id)
+import { useVisibleCourses } from './useVisibleCourses'
+import { CourseLoading } from '../ui/CourseLoading'
 
 export function HomePage() {
   const [query, setQuery] = useState('')
   const searching = query.trim() !== ''
-  const ready = useLoadCourses(ALL_IDS, searching)
+  // A guest sees only her granted courses (engine/access.ts); signed out and the owner see them all.
+  const { access, metas, vocab } = useVisibleCourses()
+  const ready = useLoadCourses(
+    metas.map((m) => m.id),
+    searching,
+  )
   return (
     <div>
       <PageHeader emoji="🎓" title="Learning" subtitle="Lezioni, quiz, flashcard e ripasso, anche offline." />
-      {courseMetas.length === 0 ? (
+      {!access ? (
+        <CourseLoading />
+      ) : courseMetas.length === 0 ? (
         <EmptyState emoji="🎓" title="Nessun corso" />
+      ) : metas.length === 0 && !vocab ? (
+        <EmptyState
+          emoji="🔒"
+          title="Nessun corso condiviso con te"
+          hint="Chiedi un link d'invito: i corsi condivisi compaiono qui."
+        />
       ) : (
         <div className="flex flex-col gap-5">
           <TodayBlock />

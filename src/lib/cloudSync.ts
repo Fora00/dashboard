@@ -75,8 +75,12 @@ export interface TableSync<L extends { id: string } = { id: string }, R = unknow
    *  subscriber gets every DELETE with just the old primary key: another
    *  user's row going away (e.g. an account deleted, FK cascade) would delete
    *  OUR row of the same id. Such tables never delete from the client; the
-   *  next pull reconciles any real removal. */
-  realtimeDeletes?: boolean
+   *  next pull reconciles any real removal.
+   *  'own' = apply a DELETE only when its old primary key carries the signed-in
+   *  user's `user_id` (tables keyed (user_id, id) whose client DOES delete,
+   *  e.g. the learning_* tables: the default replica identity sends the whole
+   *  primary key, user_id included). An event without user_id is ignored. */
+  realtimeDeletes?: boolean | 'own'
 }
 
 // Erased variant for heterogeneous config lists (each entry keeps its own L/R
@@ -94,6 +98,13 @@ export interface SyncConfig {
   /** Runs inside the engine lock after every complete pull (e.g. a local
    *  dedupe). Must only touch Dexie; an error is logged, never fatal. */
   afterPull?: () => Promise<void>
+  /** Runs inside the engine lock with the signed-in user's id before every
+   *  flush and every pull, before anything is pushed or read. For per-user
+   *  tables whose local rows belong to whoever last synced on this device
+   *  (learningSync.ts: a different account clears them first, so the previous
+   *  user's rows are never pushed as the new user's). A throw aborts that
+   *  flush or pull (nothing pushed, nothing deleted). */
+  beforeSync?: (userId: string) => Promise<void>
 }
 
 /** Live, observable sync state for one engine instance (one project). */
@@ -407,7 +418,16 @@ export function createCloudSync(config: SyncConfig): CloudSync {
       flushQueued = null
       flushing = true
       try {
-        if (!(await sessionUserId())) return
+        const userId = await sessionUserId()
+        if (!userId) return
+        if (config.beforeSync) {
+          try {
+            await config.beforeSync(userId)
+          } catch (err) {
+            console.warn(`cloudSync(${config.projectId}): beforeSync failed`, err)
+            return
+          }
+        }
         setStatus({ syncing: true })
         do {
           rerun = false
@@ -471,6 +491,14 @@ export function createCloudSync(config: SyncConfig): CloudSync {
       // as "the server has nothing" would wipe local data. Never pull then.
       const userId = await sessionUserId()
       if (!userId) return false
+      if (config.beforeSync) {
+        try {
+          await config.beforeSync(userId)
+        } catch (err) {
+          console.warn(`cloudSync(${config.projectId}): beforeSync failed`, err)
+          return false
+        }
+      }
       const results = await Promise.all(config.tables.map((t) => selectAll(t).catch(() => null)))
       // If any table (or any page of it) errored, abort the whole pull — never
       // partial-delete based on an incomplete remote view.
@@ -564,6 +592,11 @@ export function createCloudSync(config: SyncConfig): CloudSync {
 
     if (payload.eventType === 'DELETE') {
       if (tc.realtimeDeletes === false) return
+      if (tc.realtimeDeletes === 'own') {
+        // Realtime skips RLS for deletes: every subscriber gets every user's.
+        const owner = (payload.old as { user_id?: unknown } | null)?.user_id
+        if (typeof owner !== 'string' || owner !== (await sessionUserId())) return
+      }
       await tc.table().delete(id)
       return
     }

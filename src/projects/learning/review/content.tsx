@@ -5,6 +5,7 @@ import { courseMetaById, loadCourse, loadedCourse } from '../courses/registry'
 import { HtmlText } from '../engine/HtmlText'
 import type { Queue, QueueItem } from '../engine/review'
 import { useQueue } from './useQueue'
+import { useCourseAccess } from '../../../lib/learningAccess'
 import { loadAllThemes, loadedWord } from '../vocab/index'
 import { VOCAB_COURSE_ID } from '../vocab/progress'
 import { LANG_FLAG, LANG_LABEL, LANGS, type Lang } from '../vocab/types'
@@ -96,10 +97,11 @@ export function useReviewQueue(day: string): {
   q: Queue | undefined
   ready: boolean
 } {
-  const raw = useQueue(day)
+  const access = useCourseAccess()
+  const raw = useQueue(day, access)
   const ready = useContent(raw?.items)
   const keep = useMemo(() => (ready ? (i: QueueItem) => lookup(i) !== null : undefined), [ready])
-  const q = useQueue(day, keep)
+  const q = useQueue(day, access, keep)
   // Undefined until the content is loaded: an unfiltered count would flash a number the page then disagrees with.
   return { q: ready ? q : undefined, ready }
 }
