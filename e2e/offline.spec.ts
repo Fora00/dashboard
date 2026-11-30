@@ -29,6 +29,8 @@ test('every route renders without an error screen, signed out', async ({ page })
     'shop-list',
     'links',
     'gift-ideas',
+    'places',
+    'climb-wishlist',
     'life',
     'learning',
     'meal-diary',

@@ -146,6 +146,7 @@ describe('engine registry', () => {
         'eventInterestProfile',
         'giftIdeas',
         'giftPeople',
+        'climbWishlist',
       ].sort(),
     )
   })

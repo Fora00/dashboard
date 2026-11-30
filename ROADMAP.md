@@ -504,7 +504,7 @@ Order: R1, R2 first (cheap, safe), then R5a/c/d (quick wins), R3, R5b, R6, R7, R
       discriminated union of item kinds and a per-course `progressModel` (single bar vs "Sapere/Saper
       fare") so `progress.ts`, `CoursePage` and `ModulePage` stop special-casing. Needs a Dexie
       read-compat check: row keys `courseId:moduleId:itemId` must not change.
-- [ ] R5 **Engine features** (owner, 2026-11-17: do R5 a/c/d, then R1+R2 (+R6 asked when reached),
+- [x] R5 **Engine features** (all of a-e DONE by 2026-11-17; closed 2026-11-30 F1) (owner, 2026-11-17: do R5 a/c/d, then R1+R2 (+R6 asked when reached),
       then R5e search, then R5b Ripasso; one at a time). a/c/d DONE 2026-11-17:
       `resetWrongQuiz` ("Rifai le sbagliate (n)" + "Rifai tutto"), prev/next module nav under every tab
       (scroll to top on open), "In questa lezione" jump list from the `<h3>`s (`headingsOf`, anchors via
@@ -1311,86 +1311,6 @@ with the options was built locally (not published).
       route and test with HashRouter (Safari may ignore it). Manifest
       `shortcuts` for Mac Chrome/Android long-press (iOS does not support them).
 
-## Adaptive layout: phone / iPad / Mac (analysis 2026-10-08)
-
-Analysis only, nothing built. Rule of thumb: **capture on the phone stays
-simple; planning and reading on iPad/Mac earns complexity.**
-
-State today: every page lives in one centred column (`max-w-3xl`, 768 px) on
-every device; only five `sm:` breakpoints exist (Home 2-col grid, Sheet turns
-from bottom sheet to centred panel); no `md`/`lg`/`xl`; keyboard handling in 4
-files; no hover/pointer-specific styling. On a Mac window or iPad landscape
-(1180 px+) that is a narrow strip with dead space, and every project is a
-round trip through Home.
-
-Principles: layout driven by **width, not device** (iPad Stage Manager and Mac
-windows resize; breakpoints md 768 / lg 1024 / xl 1280, container queries for
-components); one component adapts, no per-device forks; `hover: hover` /
-`pointer: fine` for hover and shortcuts; touch targets stay 40 px; local-first
-and offline unaffected; test at 375 / 820 / 1180 / 1440 px. Layout prefs
-(sidebar collapsed, view mode) persist per device like `dashboard:home-order`.
-
-### Worth it, in order of value per effort
-
-- [x] **UI1 App shell** [sonnet, M] — from `lg`: persistent left sidebar
-      → done 2026-10-08: sidebar from lg (1024px), collapsible rail (`dashboard:sidebar-collapsed`), narrow/wide content per project, skip link, nav landmark; seen in screenshots at 375/820/1180/1440. Owner choices still open: sidebar keeps the fixed registry order (not "most used"), and a hidden project you open shows no sidebar entry. Not built: phone bottom tab bar (not requested). Follow-ups: `new-project` should emit `layout`/`--layout`; sidebar sync-pending indicator.
-      (starred projects first, then the rest, plus sync/online status), wider
-      content area; below `lg` the current header. Per-page max width: read /
-      capture pages (todo, shop-list, habits, climbing) stay narrow; dense
-      pages (events, life, meal-diary, sharing) use the full width. Phone: a
-      bottom tab bar with the starred projects so you stop going via Home
-      (decide with the owner). Benefits every project at once.
-- [x] **UI2 Events master-detail** [sonnet, M-L] — the densest, most-used
-      → done 2026-10-08: lg+ filter rail | list | sticky detail panel, keyboard Arrow/Home/End/Esc, shared FilterPanel/EventActions/EventBadges; below lg unchanged. Screenshot-checked with a real crawl fixture at 375/820/1180/1440 + dark; not tested on a real iPad/Safari. Open: week/month grid view, `/` to focus search and shift-click multi-select (UI5), some rail labels truncate at 1180.
-      list. `lg`+: filters as a permanent left rail (no sheet), list in the
-      middle, selected event detail (image, map link, add-to-calendar, marks)
-      on the right; optional week/month grid view. Phone: unchanged (list +
-      filter sheet). Reuse `EventsList`/`FilterSheet` content.
-- [x] **UI3 Life week dashboard** [sonnet, M] — the owner's weekly ritual and
-      → done 2026-10-08: week 2 cols at lg / 3 at xl, chart aside, import side by side, History chart beside list. Not seen: the Food section with meals, narrow widths of Import/History at 820/1440 only generated. No separate recap card (WeekRecap stays in Sunday/History).
-      the richest data. `lg`+: 2-3 columns (focus + trackers | tasks + check-ins
-      | recap + History chart with hover readout); import screen shows plan
-      JSON and preview side by side. Phone stays one column (daily taps).
-- [x] **UI4 Home "Today" panel** [sonnet, M] — a live summary above the grid:
-      → done 2026-10-08: `TodayPanel` (habits, todos, next 3 cached events, Life for the owner, pending sync from `db.outbox`), toggle `dashboard:home-today`, grid 2/3/4 columns. Not seen on screen: the owner-only Life card and the Sync card (no session).
-      habits due, next events, Life focus of the day (owner only), pending
-      sync state; from `lg` the project grid goes to 3-4 columns. Pure Dexie
-      reads, works offline.
-- [x] **UI5 Mac pointer + keyboard** [sonnet, M] — `⌘K` jump to project /
-      → done 2026-10-08: `useHotkey` + one list `shortcuts.ts`; `⌘K`/`Ctrl K` command palette (fuzzy, accent-aware, also a header button below lg), `?` help sheet, `[` collapses the sidebar, a hidden project you open shows in the sidebar; `/` focuses search and `n` adds on Events/Links/Todo/Shop List/Habits; Events `j`/`k` and shift-click range select; Local Transfer drops files anywhere on the page. Scripted browser checks at 1440 passed. Not done: drag-to-reorder Life tasks (they come from the imported plan: reordering would rewrite the plan, needs a decision), dark-mode shots of the page hints. Known nit: on `/todo` signed-out the email input autofocuses, so plain `?`/`[` are ignored there (`⌘K` still works); consider not autofocusing it. Follow-up: component tests need a render setup (UI palette, sidebar, Today panel).
-      search events, `/` focus search, `n` new item, `j`/`k` list navigation,
-      `Esc` closes (native `<dialog>` already does), hover affordances behind
-      `hover: hover`; drag-and-drop files onto Local Transfer; shift-click
-      multi-select in Events; drag to reorder Life tasks.
-- [x] **UI6 Cheap grids** [sonnet, S] — Links, Trips, Book/Boardgame ideas:
-      → done 2026-10-08: Links/Trips/ideas 2-3 columns, Meal Diary sticky trends beside the list, Sharing two columns. Not seen: the Sharing owner layout (needs a session), an expanded row inside a grid cell, ragged idea-card heights.
-      `grid-cols-2/3` on `md`/`lg`; Sharing: guests | projects two columns;
-      Meal diary: day list beside the trends chart.
-
-### Not worth it
-
-shop-list, todo, habits, climbing logging and local-transfer are used one-
-handed on the phone, in a shop or at a crag: keep them single-column with big
-targets; at most centre them in the wider shell. No per-device code paths, no
-iPad-only gestures, no separate "desktop app".
-
-### Device view
-
-- **Phone:** capture and check, one hand, bottom sheets, FAB, safe areas.
-  Only change worth making: bottom tab bar (UI1).
-- **iPad:** portrait ≈ phone with more width (2-col grids), landscape = the
-  Mac layout. Keep 40 px touch targets because it is often touch-only; allow
-  Stage Manager window resizing (width-driven layout covers it).
-- **Mac:** installed from Safari (Add to Dock) or a browser tab; sidebar,
-  master-detail, keyboard, hover, drag and drop. Highest ceiling, lowest risk
-  to phone use because it sits behind `lg:`.
-
-Risk: more states to test and no React component-test setup exists. Add a
-Playwright/screenshot smoke at the four widths with UI1, or verify manually
-with the browser tooling. Order: UI1 -> UI2 -> UI4 -> UI3 -> UI5 -> UI6.
-Needs an owner answer first: which devices do you really use for Events
-and Life (desk Mac, iPad on the sofa)? That decides UI2/UI3 priority.
-
 ## Engineering quality (audit 2026-07-05)
 
 Not new features — gaps found while auditing the current codebase against
@@ -1519,47 +1439,6 @@ Low-confidence — flagged for completeness, not verified as real problems:
       per screen before treating it as a bug list. Effort to scope: S just
       to figure out if there's anything real here.
 
-## Life Engines (owner, 2026-11-01, handoff from ~/life)
-
-Monthly audit of seven life areas (physical-health, emotions, mind,
-relationships, career, money, environment), scored 1-10, one lead engine per
-month, iceberg sheet per engine. Lives in Life → Month only; Habits, Today,
-Week, Board and the habit model are NOT touched. Defaults for the open
-questions (owner may override): (a) Month view only; (b) scores stay editable
-after the month ends; (c) whys show in the sheet only, never in the export.
-
-- [x] **EN1 Engines audit in Life → Month** [opus, M] DONE 2026-11-01 (migration
-  pushed, types regenerated) — Dexie table
-  `lifeEngines` keyed `${month}:${engineKey}` (version bump + upgrade test),
-  synced via `lifeSync.ts` + owner-only `life_engines` migration, seven cards
-  (score stepper, previous score + trend, lead toggle), iceberg sheet, `##
-  Engines` in the month export (counts + lever only), documented in
-  `.claude/commands/month.md`. Unit tests + one e2e smoke. No personal text.
-- [x] **EN2 Engine tag on habits** DONE 2026-11-01 (single tag = one of the 7
-  engines; migration pushed, types regenerated) —
-  (owner, 2026-11-01) every habit, existing and new, can carry one engine key
-  (optional field `engine` on `habits`, nullable column + migration, picker in
-  HabitForm, existing habits untagged until he tags them). Engines audit shows
-  the habits of each engine; export gets per-engine habit counts. Questions for
-  the owner first: one tag or several? tag = the 7 engines or free labels?
-
-- [x] **EN3 Board: two lifeboards** DONE 2026-11-01 (forever + experiments by
-  `kind`, lifetime, legend grouped by engine) — (owner,
-  2026-11-01) in Board, two categories of view: a "lifetime board" with squares
-  (one square per period, per habit/engine) and the same for experiments.
-  Open questions for the owner when we reach it: what is one square (day, week,
-  month)? lifetime = from first log, or a fixed span? experiments = the habit
-  cycles, or a new thing? grouped by engine?
-
-- [x] **EN4 Habits import link** DONE 2026-11-01 [opus, M] — (owner, 2026-11-01; freeze of
-  30/10 on Habits features lifted by the owner for THIS feature only) a script
-  reads `~/life/_sync/habits-plan.json`, prints a `#/habits/import?d=…` link;
-  the page previews creates (`+ new`) and updates (before → after, merged onto
-  the existing habit by name), applies only on tap via `addHabit`/`updateHabit`,
-  idempotent, never archives/deletes, never touches checks. Copy the streaks
-  link (`scripts/life-streaks-link.ts`, `streaksLink.ts`, `LifeStreaks`). Spec:
-  `~/life/_sync/handoff-dashboard-habits-import.md`. No schema change.
-
 ## Phone-first week and home (owner, 2026-11-05)
 
 Context: the owner travels to Milan 9-13 Nov with no Mac. Needs: add focus lines from the phone,
@@ -1585,52 +1464,6 @@ run a week without `/settimana`, rearrange the home, study offline.
 - [x] ~~Learning offline before leaving~~ PAST (closed 2026-11-30; the real-device pass is L9) [owner]: after the deploy open the app online on iPhone and
       iPad, accept the update prompt, open one module of each course, test one in airplane mode.
       iOS keeps the Home Screen icon from install time: a new icon needs remove + re-add (sync first).
-
-## From Things: project "Dashboard roadmap" (imported 2026-11-18)
-
-Owner's capture list in Things (id `8XD9VzRW5mZaKzQGpCdzXe`). Things is the inbox; once a to-do
-is here it is tracked here. Re-read Things before the next import (owner reorganizes it often).
-
-- [x] TH1 **Daily habits: every past day shows its state** [sonnet, S] (Things: "Abitudini **DONE 2026-11-18** inside HB2 (`displayCell`; missed = light rose ✕; legend row "Missed, not marked").
-      automaticamente skippate se non fatte e sono giornaliere"; decided 2026-11-18).
-      Owner: a past day of a daily (`target` 7, direction `do`) habit is never blank: missed
-      shows as missed (✗), skip shows as skip; **blank only for today**. Stats do NOT change
-      (`habitStats.ts` already counts an empty past day as a miss, skip as neutral): this is
-      display only, derived, no schema/sync change. Not before the habit started (`createdAt` /
-      `cycleStart`) nor after `cycleEnd`/archive. Apply everywhere day cells are drawn: Habits
-      page week view + calendar, Life → Habits (`HabitsLiveSection`, `HabitRecap`), Life month
-      view. Accept: a test on the derived state (empty past day → 'fail'-looking, today → blank),
-      screenshots iPhone width light/dark, `npm run check` + build green.
-- [x] HB1 **Vacation for one habit** DONE 2026-11-18. Owner: from day X to day Y
-      the habit is always a rest day ('skip') with a reason (default 🏖 Vacation, any rest reason),
-      whatever the days held before (confirm if some had a state). Future days allowed; "Clear
-      these days" empties the range. `setRestRange` / `daysInRange` in `src/lib/habitSync.ts`
-      (max 92 days, one upsertMany, synced like any check), `VacationForm` in `HabitDetail.tsx`,
-      reason `vacation` in `REST_REASONS`, 4 tests in `habitSync.test.ts`. Audit fixes: planned future
-      rest days don't lower the current period yet (`habitRecapData.ts`), the overwrite warning
-      counts stored checks only, the calendar browses up to 3 months ahead.
-- [x] HB2 **Life → Habits identical to the Habits page** [opus, M] (owner, 2026-11-18). Plan (audit **DONE 2026-11-18** (useHabitDays/deriveHabitDays, HabitsPanel + HabitSheets, Habits.tsx 570→105 lines; Life shows the same panel, defaults to the week tab; reasons kept on re-pick; e2e `habits-panel.spec.ts`). End day = archive day, or cycleEnd only when the verdict is closed.
-      2026-11-18, habits + life agents agree), in order:
-      a. `habits/useHabitDays(today)` hook: habits, checks, states/notes/counts/slips, boardData,
-         wins. Replaces 6 copies of the derivation (Habits.tsx:56-79, HabitsLiveSection:25-36,
-         MonthView:163-189 and 259-261, liveHabitRatios x2) and the extra live queries. [sonnet, S]
-      b. `HabitsPanel` (tabs today/week/month/board, tiles, legend, archived) + `HabitSheets`
-         (slip, pick-reason, reset, detail; one `useHabitSheets` reducer) moved out of Habits.tsx.
-         Habits.tsx keeps header, SyncCard, New/Rules, hotkeys (~120 lines). Life =
-         `<CollapsibleSection><HabitsPanel viewKey="life:habits-view"/></CollapsibleSection>`.
-         Week/month tabs interactive on BOTH pages (today the Habits page week tab shows no counts
-         or slips). No more `navigate('/habits')` from Life (a slip tapped in Life is lost today).
-         `useToday()` on both (Habits.tsx:51 goes stale after midnight).
-      c. `onSetDay` carries a reason; re-picking a day keeps its note (today `setDayState` wipes
-         it: a 🏖 Vacation day changed from the picker loses "vacation").
-      d. TH1 inside it: pure `displayCell` in habitDayStates.ts (stored state / future / today
-         blank / before start / after end / daily `do` habit past empty → `missed`), one
-         `habitStartDay`/`habitEndDay` (3 versions disagree today), `missed` in STATE_CELL,
-         CELL_STROKE, HabitLegend; used by buildRecap, HabitRecap, tile weekCells, HabitDetail.
-      e. MonthView's habits card reuses the panel read-only. Accept: same e2e flow on `#/habits`
-         and `#/life` (tap, hold → reason, open detail); check + build; iPhone screenshots.
-- [x] TH2 **Refactor: general audit** DONE 2026-11-18 (7 read-only agents). Result: the section
-      "Audit 2026-11-18" below. Step 2 (owner picks, one at a time) lives there.
 
 ## Audit 2026-11-18 — overlaps, bugs, refactors (from TH2)
 
@@ -1710,7 +1543,8 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       local one in SyncCard); `friendlyError` in Sharing/AreaManager & co.; JoinArea join effect `joining` ref guard.
 
 ### D. Per-project refactors
-- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page); ShopList empty state, Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor` DONE 2026-11-30; `flag` option (gift ideas). `labels` option DONE 2026-11-30 (English defaults). Open [sonnet]: places / climbing wishlist configs; rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
+- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page); ShopList empty state, Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor` DONE 2026-11-30; `flag` option (gift ideas). `labels` option DONE 2026-11-30 (English defaults); places + climb-wishlist configs DONE 2026-11-30. Open [sonnet]: show all tags on collapsed rows (only the first few now); TagEditor clears the input after the
+      async save, so a tag typed right after Enter can be wiped (e2e waits for it; make the clear synchronous); rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
       sections, notes, editable title, tags (from links), people (from trips), groups, random pick;
       `useGuestViewer()` + list empty state (7 copies). Then Todo, book/boardgame, later Shop.
       Makes gift ideas / places / climbing wishlist config-only. Then update the scaffolder
@@ -1751,8 +1585,10 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
 
 ### F. Roadmap/doc hygiene [orchestrator, S]
 - [ ] F1 Tick/compact stale items. DONE 2026-11-30: "not committed" notes, title +Russo, Milan items
-      past, home stars-sync note, francese.c drafts deleted, Events [x] blocks archived (289 → 187 lines).
-      Open: Learning R5, L17 → R4/R6/R7, refactor-plan header, archive L19 a–f, L18b; Life one [owner]
+      past, home stars-sync note, francese.c drafts deleted, Events [x] blocks archived (289 → 187 lines);
+      round 2: R5 closed, 5 fully done sections archived (Adaptive layout, Life Engines, From Things, Measured
+      habits, Habits views; ROADMAP 2317 → 1994 lines).
+      Open: L17 → R4/R6/R7, refactor-plan header, archive L19 a–f, L18b; Life one [owner]
       line, LF5 "Tuesday"; backup follow-up, IC3 notes, L9 → won't-fix; F1/L10 reopen-or-split; Events
       open items → short list (recurring places [owner], spot.json cleanup, source/interest follow-ups),
       facts to docs/EVENTS.md.
@@ -1814,76 +1650,15 @@ local part already works for anyone with the link; the cloud part still needs an
         "Deforma" panel + "Maniglie per deformare", two-finger stretch, e2e zine-text-deform). Follow-ups [sonnet, XS]:
         slider values; width handle away from rotate on short texts; on-canvas deform toggle; phone stage keeps the
         selected element below the header after the sheet closes; real-device check of two-finger stretch [owner].
-  - [ ] c [opus, L] Per-word style: select part of the text and change font, colour, size, bold,
+  - [x] c [opus, L] **DONE 2026-11-30** (`zine/runs.ts` + `richEdit.ts`, "Stile parole" bar over the page while
+        writing, a cursor styles its word, ransom ignores run font only, e2e zine-word-style). Follow-ups [sonnet, XS]:
+        hint when a button does nothing; fade/arrows on narrow bar rows; [owner] real iPhone check of selection
+        handles + bar. Was: Per-word style: select part of the text and change font, colour, size, bold,
         underline (rich runs in the doc; ransom mode, print and PDF must still work).
   - [ ] d [opus, M] Zine effects: text on a curve/circle, vertical text, smudged/crooked photocopy letters.
 - [ ] T5 Zine e2e [sonnet, S]: test in `e2e/` that clicks Scarica PDF and checks page count and
       MediaBox; adapt the T2 Playwright scripts (session scratchpad, may be gone: rewrite).
 - [ ] T6 Zine "Qualità" option [sonnet, XS, optional]: 200 / 300 dpi in the PDF dialog.
-
-## Measured habits 📏 (owner, 2026-11-22)
-
-"Non estendere telefono" (avoid habit) reads as kept whenever the owner forgets to mark a slip,
-which is exactly the days they scroll. Owner wants the habit **verified from data**: the screen
-time entered in the Sunday check (Life week, `screen-avg` / `screen-total`, `model/screenTime.ts`)
-gives a daily average for the week; over the limit = the week failed. Phone only for now (steps,
-weight later, same field). Unentered = **unverified**, never counted as a success.
-
-- [x] M1 App-limits-verified habit [opus, M], done 2026-11-22 (migration 20261122120000_habit_measure pushed + db:types; 1558 tests, build green; UI not browser-checked; Lifeboard and tile streak stay ticks-only on purpose; limits plan in ~/life/_sync/habits-plan-app-limits.json, apply by link after deploy) (redesigned 2026-11-22: the habit is "don't press
-      extend 15 min" on iOS app limits — Tinder 10, YouTube 40, Reddit 20, Instagram 15, Hinge 10,
-      Baba Is You 30 min/day): `Habit.measure?: 'app-limits'` + `measureLimits?: {app, minutes}[]`;
-      migration `measure text` + `measure_limits jsonb`, `habitSync.ts` mapping. From the Sunday
-      top-apps answer (`parseApps`, weekly minutes): per limited app, min extensions =
-      max(0, ceil((weekly - 7×limit) / 15)); week slips = max(manual ticks, verified sum), then the
-      normal grace rule. No top-apps answer = unverified (never a success). Manual ticks stay.
-      HabitForm: "Verifica: a mano / limiti app" + app/minutes rows. Recap, tile, week + month
-      exports show manual vs verified and which apps went over. Offline/signed out (Dexie only).
-      Also: the Sunday top-apps question always shows a locked row per limited app (minutes
-      required, 0 ok; apps cap 7 + limited apps), and the habits plan import accepts `measure` +
-      `measureLimits` so the orchestrator can set limits by link (owner added Bumble 10 min).
-      Habits with `measure` carry a "complessa" tag (tile, list, detail, export bracket) and
-      HabitDetail gets a per-app view (limit, weekly minutes vs 7×limit, min extensions, recent weeks).
-- [x] M2 Habit detail route [opus, M], done 2026-11-22 (1571 tests, build, e2e habits/offline 10/10 desktop+iPhone, dev demo driven headlessly: chips ✓ ≥3✕ ✓ ?; demo has a complex habit + Sunday apps weeks; owner review round: shared HabitOverview block = tiles + week bars + calendar in BOTH sheet and page, measured habits use verified weeks only, week chip per row for every habit, Vacanza in the sheet, experiment recap in the sheet, limits view collapsible; 1582 tests, e2e 12/12) (after M1; owner 2026-11-22): every habit, simple or
-      complex, gets a page `/habits/:id` (route in App.tsx, HashRouter, works offline/signed out,
-      unknown id → back to /habits). The page = overview (stats, month calendar with day states,
-      suggestions, recap) + granular management (rest ranges, archive/delete, per-measure view and
-      editors such as M1's AppLimitsView / limits editor, keyed on `measure`). The sheet opened
-      from a tile shrinks to the basics (name, emoji, target/grace, quick day state) plus an
-      "Apri dettaglio" link. Today's `HabitDetail` sheet (via `HabitSheets.tsx`) is the source to
-      split. Back button returns to /habits; 40px targets, safe areas.
-      Owner 2026-11-22: the sheet has too much, the month calendar above all → calendar moves to
-      the page. For a measured habit the calendar must reflect the data: unticked days of a week
-      are not auto-"kept" (neutral "da verificare" until the week has a Sunday apps answer), and
-      each week row carries a week chip (✓ / "≥N estensioni" ✕ / ?) from `habitMeasure.ts`,
-      since proven extensions can't be placed on a specific day.
-- [x] M3 Habit page polish [sonnet, S], done 2026-11-22 (1582 tests, build, habits e2e 5 specs desktop+iPhone; page/sheet/form/calendar/legend in Italian incl. shared rest/miss reason labels, so Life exports now carry Italian reasons; legend shows "da verificare" + week chips via shared classes in habitStates.ts; HabitsPanel `recapOpens` prop, /habits recap opens the page; kept English: Engine, New habit dialog, Close, error toasts, week/month recap strings, slip/reset sheets, HabitRules) (from M2): Italian for the remaining English on the page
-      (Numbers, calendar state picker, Vacation, form labels); ⋯ aria-label "Scheda rapida per X"
-      (update `e2e/habits-panel.spec.ts`); `HabitLegend` gets the "da verificare" cell and week
-      chips; optional: HabitRecap "Open" on /habits goes straight to the page (sheet stays in Life).
-
-## Habits views 🗂️ (owner, 2026-11-25)
-
-"Ci serve una vista per le habits che stanno per scadere. Una vista recap diviso per categorie
-delle habits presenti, passate e future." One at a time: V1 first, then V2's questions.
-
-- [x] V1 Scadenze tab [orchestrator, S], done 2026-11-25 (1610 tests, build, e2e
-      `habit-expiring.spec.ts` + habits specs 6/6 desktop+iPhone): fifth tab "Scadenze" in
-      `HabitsPanel` (so /habits AND Life → Habits) with an amber count; lists active habits whose
-      `cycleEnd` is within 14 days (`EXPIRING_WINDOW`) or past it with no verdict, overdue first.
-      Row: engine · giorno N/M · weeks hit in the cycle (not for measured habits), "finisce tra N
-      giorni" + date or "scaduta da N giorni · dai il verdetto"; tap opens the habit (page on
-      /habits, sheet in Life). Pure logic `habits/habitExpiry.ts` (+ test), UI `HabitExpiring.tsx`.
-      Tabs now scroll (flex track) instead of a 4-column grid.
-- [x] V2 Categorie tab [orchestrator, M], done 2026-11-25 (1614 tests, build, e2e habits +
-      offline 14/14 desktop+iPhone; owner answers: new tab, all four row details, past =
-      archived or verdict 'closed'): sixth tab "Categorie" in `HabitsPanel`, every habit (archived
-      and planned too) grouped by engine in ENGINES order, then "Senza engine"; header counts
-      "N in corso · N future · N passate"; per phase rows with dates (start → end, or "dal …"),
-      present = giorno N/M + weeks hit in the cycle + verdict if set, future = "inizia tra N
-      giorni", past = verdict or "archiviata" + weeks hit up to the end. A cycle past its end with
-      no verdict stays "in corso" (and shows in Scadenze). Pure logic `habitCategoryGroups.ts`
-      (+ test, `cycleWeeks` shared with Scadenze), UI `HabitCategories.tsx`. Measured habits skip
-      the weeks figure (ticks only). Not eyeballed in a browser beyond e2e.
 
 ## Soldi 💶 (owner, 2026-11-24)
 
@@ -2128,8 +1903,7 @@ Start AFTER L23 (Learning sharing): it touches the same engine and Learning is t
       (C4, done 2026-11-30). Owner decisions 2026-11-30:
       existing guests NOT pre-seeded (they switch on themselves); joining by invite link turns sync on for
       that project unless already chosen. Check + build + e2e green.
-      Follow-ups [sonnet]: "Solo su questo dispositivo" badge on home tiles; translate the rest of SyncCard;
-      one shared `friendly()` error helper (JoinProject + SyncSwitchRow). [owner] real-device test: Life off
+      Follow-ups DONE 2026-11-30 (home badge, SyncCard in Italian, shared friendlyError). [owner] real-device test: Life off
       with "Elimina dal cloud" on one device, other device keeps local rows, back on -> rows return to cloud.
 
 ## Ideas / later
@@ -2169,11 +1943,11 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       bought/given. Deliberately NOT shared (the giftee must never see it):
       local-only or owner-only sync. Simplest possible table. Effort S.
       *Top pick of this batch.*
-- [ ] **🗺️ Places wishlist** [sonnet] — restaurants/trips/spots to try, with
+- [x] **🗺️ Places wishlist** [sonnet] **DONE 2026-11-30** as `/places` "Posti da provare" (ListPage, shareable via project_members, tags, notes, visitato, 🎲 Scegli tu; migration `20261130140000_places` PUSHED, Dexie v35) — restaurants/trips/spots to try, with
       visited flag and a "pick one at random" date-night button;
       `todos`-shaped, couple-shareable. Pairs with the reading list idea.
       Effort S.
-- [ ] **🎯 Climbing wishlist** [sonnet] — "want to climb" list that links to a
+- [x] **🎯 Climbing wishlist** [sonnet] **DONE 2026-11-30** as `/climb-wishlist` "Vie da fare" (ListPage, owner-only, place + grade as tags, chiusa; migration `20261130150000_climb_wishlist` PUSHED, Dexie v36; no link to `climbs` yet) — "want to climb" list that links to a
       `climbs` entry when sent. Effort S–M.
 - [ ] **🎒 Gear tracker** [sonnet] — climbing gear wear/retire dates,
       cross-referencing `climbSessions` counts. Effort M.

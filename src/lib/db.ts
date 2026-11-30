@@ -299,6 +299,32 @@ export interface GiftPerson {
   updatedAt: number
 }
 
+// Posti da provare (places, shared through project_members, synced by
+// placesSync.ts): a place to try. tags = its kind ("ristorante", "gita"),
+// visited = "visitato" (the ListPage done state).
+export interface Place {
+  id: string
+  text: string
+  notes: string
+  tags: string[]
+  visited: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+// Vie da fare (climb-wishlist, owner-only sync by climbWishlistSync.ts): a
+// route or boulder to climb. tags = place/crag/gym and grade, closed =
+// "chiusa" (the ListPage done state).
+export interface ClimbWish {
+  id: string
+  text: string
+  notes: string
+  tags: string[]
+  closed: boolean
+  createdAt: number
+  updatedAt: number
+}
+
 export interface MealEntry {
   id: string
   // Local-date string 'YYYY-MM-DD' so an entry belongs to the day the user saw.
@@ -902,6 +928,8 @@ export interface OutboxMap {
   site_notes: SiteNote
   gift_ideas: GiftIdea
   gift_people: GiftPerson
+  places: Place
+  climb_wishlist: ClimbWish
 }
 
 // Remote table names the engine can push to — also the discriminator on an
@@ -1047,6 +1075,8 @@ export const db = new Dexie('dashboard') as Dexie & {
   learningAccess: EntityTable<LearningAccessRow, 'id'>
   giftIdeas: EntityTable<GiftIdea, 'id'>
   giftPeople: EntityTable<GiftPerson, 'id'>
+  places: EntityTable<Place, 'id'>
+  climbWishlist: EntityTable<ClimbWish, 'id'>
 }
 
 /** Pure, in-place row-shape upgrades keyed by Dexie table name: the backfills
@@ -1393,6 +1423,16 @@ db.version(33).stores({
 db.version(34).stores({
   giftIdeas: 'id, createdAt, *personIds',
   giftPeople: 'id, createdAt',
+})
+
+// v35: places, Posti da provare (synced, shared through project_members by placesSync.ts). Brand-new and empty.
+db.version(35).stores({
+  places: 'id, createdAt, *tags',
+})
+
+// v36: climbWishlist, Vie da fare (synced owner-only by climbWishlistSync.ts). Brand-new and empty.
+db.version(36).stores({
+  climbWishlist: 'id, createdAt, *tags',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

@@ -7,6 +7,8 @@ import { sync as eventInterest } from './eventInterestSync'
 import { sync as eventInterestProfile } from './eventInterestProfileSync'
 import { sync as eventMarks } from './eventMarksSync'
 import { sync as giftIdeas } from './giftIdeasSync'
+import { sync as places } from './placesSync'
+import { sync as climbWishlist } from './climbWishlistSync'
 import { sync as habits } from './habitSync'
 import { startLearningSync, sync as learning } from './learningSync'
 import { sync as life } from './lifeSync'
@@ -68,6 +70,8 @@ export const engines: readonly SyncEngine[] = [
   { label: 'Soldi', path: '/soldi', sync: money, privateScope: 'owner' },
   { label: 'Siti', path: '/siti', sync: siti, privateScope: 'owner' },
   { label: 'Idee regalo', path: '/gift-ideas', sync: giftIdeas, privateScope: 'owner' },
+  { label: 'Posti da provare', path: '/places', sync: places },
+  { label: 'Vie da fare', path: '/climb-wishlist', sync: climbWishlist, privateScope: 'owner' },
   { label: 'Trips', path: '/trips', sync: trips },
   { label: 'Events', path: '/events', sync: customEvents, privateScope: 'owner' },
   { label: 'Events', path: '/events', sync: eventMarks, privateScope: 'owner' },

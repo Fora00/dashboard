@@ -138,6 +138,36 @@ export type Database = {
         }
         Relationships: []
       }
+      climb_wishlist: {
+        Row: {
+          closed: boolean
+          created_at: number
+          id: string
+          notes: string
+          tags: string[]
+          text: string
+          updated_at: number
+        }
+        Insert: {
+          closed?: boolean
+          created_at: number
+          id: string
+          notes?: string
+          tags?: string[]
+          text: string
+          updated_at: number
+        }
+        Update: {
+          closed?: boolean
+          created_at?: number
+          id?: string
+          notes?: string
+          tags?: string[]
+          text?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       climbs: {
         Row: {
           created_at: number
@@ -1057,6 +1087,36 @@ export type Database = {
         }
         Relationships: []
       }
+      places: {
+        Row: {
+          created_at: number
+          id: string
+          notes: string
+          tags: string[]
+          text: string
+          updated_at: number
+          visited: boolean
+        }
+        Insert: {
+          created_at: number
+          id: string
+          notes?: string
+          tags?: string[]
+          text: string
+          updated_at: number
+          visited?: boolean
+        }
+        Update: {
+          created_at?: number
+          id?: string
+          notes?: string
+          tags?: string[]
+          text?: string
+          updated_at?: number
+          visited?: boolean
+        }
+        Relationships: []
+      }
       project_invites: {
         Row: {
           created_at: string
@@ -1431,6 +1491,10 @@ export type Database = {
     Functions: {
       area_share_token: { Args: { aid: string }; Returns: string }
       can_access_area: { Args: { aid: string }; Returns: boolean }
+      climb_wishlist_tags_within_length: {
+        Args: { tags: string[] }
+        Returns: boolean
+      }
       create_learning_invite: {
         Args: { course_ids: string[] }
         Returns: string
@@ -1465,6 +1529,7 @@ export type Database = {
       learning_course_ids_valid: { Args: { ids: string[] }; Returns: boolean }
       life_engines_whys_ok: { Args: { w: string[] }; Returns: boolean }
       links_tags_within_length: { Args: { tags: string[] }; Returns: boolean }
+      places_tags_within_length: { Args: { tags: string[] }; Returns: boolean }
       project_invite_token: { Args: { pid: string }; Returns: string }
       redeem_invite: {
         Args: { guest_email: string; token: string }

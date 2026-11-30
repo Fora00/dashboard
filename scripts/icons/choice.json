@@ -123,6 +123,16 @@
       "icon": "gift",
       "color": "#e11d48",
       "area": "svago"
+    },
+    "places": {
+      "icon": "map-pinned",
+      "color": "#0d9488",
+      "area": "svago"
+    },
+    "climb-wishlist": {
+      "icon": "target",
+      "color": "#f97316",
+      "area": "sport"
     }
   },
   "extras": {

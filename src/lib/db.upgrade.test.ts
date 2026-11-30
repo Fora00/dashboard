@@ -65,7 +65,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 34
+const CURRENT_VERSION = 36
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -115,10 +115,15 @@ const CURRENT_STORES: Record<string, string> = {
   transferDeletes: 'path, fileId',
   giftIdeas: 'id, createdAt, *personIds',
   giftPeople: 'id, createdAt',
+  places: 'id, createdAt, *tags',
+  climbWishlist: 'id, createdAt, *tags',
 }
 
+const V34_STORES = Object.fromEntries(
+  Object.entries(CURRENT_STORES).filter(([name]) => name !== 'places' && name !== 'climbWishlist'),
+)
 const V33_STORES = Object.fromEntries(
-  Object.entries(CURRENT_STORES).filter(([name]) => name !== 'giftIdeas' && name !== 'giftPeople'),
+  Object.entries(V34_STORES).filter(([name]) => name !== 'giftIdeas' && name !== 'giftPeople'),
 )
 const V32_STORES = Object.fromEntries(Object.entries(V33_STORES).filter(([name]) => name !== 'transferDeletes'))
 
@@ -168,7 +173,7 @@ describe('current schema', () => {
     expect(declaredSchema()).toEqual(CURRENT_STORES)
   })
 
-  it('a fresh install and upgrades from v1, v17, v32 and v33 leave the same stores and indexes on disk', async () => {
+  it('a fresh install and upgrades from v1, v17, v32, v33 and v34 leave the same stores and indexes on disk', async () => {
     await db.open()
     const fresh = await diskSchema()
     expect(Object.keys(fresh).sort()).toEqual(Object.keys(CURRENT_STORES).sort())
@@ -177,6 +182,7 @@ describe('current schema', () => {
       [17, V17_STORES],
       [32, V32_STORES],
       [33, V33_STORES],
+      [34, V34_STORES],
     ]
     for (const [version, stores] of starts) {
       db.close()
@@ -428,6 +434,8 @@ describe('db upgrade paths', () => {
     expect(await db.siteNotes.count()).toBe(0) // v31: Siti changes/ideas
     expect(await db.giftIdeas.count()).toBe(0) // v34: Idee regalo
     expect(await db.giftPeople.count()).toBe(0)
+    expect(await db.places.count()).toBe(0) // v35: Posti da provare
+    expect(await db.climbWishlist.count()).toBe(0) // v36: Vie da fare
     expect(await db.learningSketches.count()).toBe(0)
     expect(await db.learningPractice.get('disegno:m1:p1')).toMatchObject({ done: 1 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_practice disegno:m1:p1'])

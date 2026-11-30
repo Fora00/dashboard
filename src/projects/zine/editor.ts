@@ -39,6 +39,25 @@ import {
   type ShadowKind,
   type TextStyle,
 } from './textStyle'
+import {
+  allHave,
+  applyStyle,
+  clearStyle,
+  commonValue,
+  fixRuns,
+  mapRange,
+  plainOf,
+  replaceText,
+  runCss,
+  runsOf,
+  setRuns,
+  stepSize,
+  wordAt,
+  type Run,
+  type RunPatch,
+  type RunStyle,
+} from './runs'
+import { insertPlain, readRuns, renderEditable, selectOffsets, selectionOffsets } from './richEdit'
 
 const MM = 96 / 25.4 // px per mm (CSS)
 const PW = 148,
@@ -68,6 +87,26 @@ const FONTS: Record<string, string> = {
   serif: 'Tabloid',
   block: 'Blocco',
   ransom: 'Lettera anonima',
+}
+/** A run font (T11c) as inline CSS: the same face, weight and case as the .f-* class in zine.css. */
+const RUN_FONT: Record<string, Partial<CSSStyleDeclaration>> = {
+  typewriter: { fontFamily: "'Special Elite', monospace" },
+  mono: { fontFamily: "'Courier Prime', monospace" },
+  marker: { fontFamily: "'Permanent Marker', cursive" },
+  hand: { fontFamily: "'Rock Salt', cursive" },
+  stencil: { fontFamily: "'Stardos Stencil', sans-serif", fontWeight: '700' },
+  impact: { fontFamily: "'Anton', sans-serif", textTransform: 'uppercase' },
+  serif: { fontFamily: "'Playfair Display', serif", fontWeight: '900' },
+  block: { fontFamily: "'Rubik Mono One', sans-serif" },
+}
+const COLOR_NAMES: Record<string, string> = {
+  ink: 'Inchiostro',
+  paper: 'Carta',
+  red: 'Rosso',
+  blue: 'Blu',
+  pink: 'Rosa',
+  yellow: 'Giallo',
+  green: 'Verde',
 }
 const RANSOM_FONTS = [
   "'Anton'",
@@ -116,7 +155,10 @@ interface ElBase {
 }
 interface TextEl extends ElBase, TextStyle, TextDeform {
   type: 'text'
+  /** Plain text; with `runs` always their concatenation (runs.ts). */
   text: string
+  /** Per-word styles (T11c); absent = the whole text in the element style. */
+  runs?: Run[]
   font: string
   size: number
   color: string
@@ -375,6 +417,7 @@ function loadDoc(z: Partial<ZineDoc> & { margin?: number; gutter?: number }): Zi
   const doc: ZineDoc & { margin?: number; gutter?: number } = { ...blankZine(), ...z, margins: marginsOf(z) }
   delete doc.margin
   delete doc.gutter
+  for (const p of doc.pages) for (const el of p.els) if (el.type === 'text') fixRuns(el)
   return doc
 }
 
@@ -795,6 +838,15 @@ export function mountZine(root: HTMLElement): () => void {
   let sheetDrag: { sy: number; dy: number; box: HTMLElement; moved: boolean } | null = null
   let sheetTimer: ReturnType<typeof setTimeout> | undefined
   let editNode: HTMLElement | null = null
+  // Per-word style while writing (T11c): the edited .txt and element, the last selection in it (plain-text
+  // offsets, kept when a bar button takes the focus) and whether a bar button is being pressed.
+  let editT: HTMLElement | null = null,
+    editEl: TextEl | null = null,
+    wordSel: [number, number] | null = null,
+    barPress = false,
+    barRow: 'color' | 'font' = 'color'
+  const wordBar = h('div', { class: 'z-wordbar', role: 'toolbar', 'aria-label': 'Stile parole', hidden: true })
+  stage.append(wordBar)
   const compact = () => mode !== 'desktop'
 
   function save() {
@@ -1038,42 +1090,51 @@ export function mountZine(root: HTMLElement): () => void {
   }
 
   /* ---------- rendering ---------- */
-  function ransom(text: string, s: number, upper = false) {
+  // Ransom letters. Per-word styles (runs.ts) go on top of each letter's random look: size multiplies it, bold
+  // and underline apply, colour is the ink (letter colour, or the cut-out on inverted letters); font is ignored.
+  // The random draws never depend on the runs, so styling a word does not reshuffle the letters.
+  function ransom(runs: readonly Run[], s: number, upper = false) {
     const rnd = mulberry32(s)
     const out: HTMLElement[] = []
     let word: HTMLElement | null = null
-    const letter = (ch: string) => {
+    const letter = (ch: string, r: RunStyle) => {
       const b = rnd()
-      const cls = 'rs' + (b < 0.28 ? ' rs-inv' : b < 0.42 ? ' rs-yel' : b < 0.75 ? ' rs-paper' : '')
-      return h(
-        'span',
-        {
-          class: cls,
-          style: {
-            fontFamily: RANSOM_FONTS[Math.floor(rnd() * RANSOM_FONTS.length)],
-            fontSize: (0.8 + rnd() * 0.45).toFixed(2) + 'em',
-            transform: `rotate(${((rnd() - 0.5) * 12).toFixed(1)}deg) translateY(${((rnd() - 0.5) * 0.15).toFixed(2)}em)`,
-            // rnd() is always drawn so the letters keep their look when "Tutto maiuscolo" toggles.
-            textTransform: rnd() < 0.55 || upper ? 'uppercase' : 'lowercase',
-          },
-        },
-        ch,
-      )
-    }
-    for (const ch of text) {
-      if (ch === '\n' || ch === ' ') {
-        word = null
-        out.push(ch === '\n' ? h('br') : h('span', { class: 'rs-space' }, ' '))
-        continue
+      const inv = b < 0.28
+      const cls = 'rs' + (inv ? ' rs-inv' : b < 0.42 ? ' rs-yel' : b < 0.75 ? ' rs-paper' : '')
+      const fontFamily = RANSOM_FONTS[Math.floor(rnd() * RANSOM_FONTS.length)]!
+      const size = (0.8 + rnd() * 0.45) * (r.size ?? 1)
+      const style: Partial<CSSStyleDeclaration> = {
+        fontFamily,
+        fontSize: size.toFixed(2) + 'em',
+        transform: `rotate(${((rnd() - 0.5) * 12).toFixed(1)}deg) translateY(${((rnd() - 0.5) * 0.15).toFixed(2)}em)`,
+        // rnd() is always drawn so the letters keep their look when "Tutto maiuscolo" toggles.
+        textTransform: rnd() < 0.55 || upper ? 'uppercase' : 'lowercase',
       }
-      if (!word) {
-        word = h('span', { class: 'rs-word' })
-        out.push(word)
-      }
-      word.append(letter(ch))
+      if (r.color) style[inv ? 'background' : 'color'] = colorVar(r.color)
+      if (r.bold) style.fontWeight = '700'
+      if (r.underline)
+        Object.assign(
+          style,
+          runCss({ underline: true }, colorVar, () => undefined),
+        )
+      return h('span', { class: cls, style }, ch)
     }
+    for (const r of runs)
+      for (const ch of r.text) {
+        if (ch === '\n' || ch === ' ') {
+          word = null
+          out.push(ch === '\n' ? h('br') : h('span', { class: 'rs-space' }, ' '))
+          continue
+        }
+        if (!word) {
+          word = h('span', { class: 'rs-word' })
+          out.push(word)
+        }
+        word.append(letter(ch, r))
+      }
     return out
   }
+  const runStyleCss = (r: RunPatch) => runCss(r, colorVar, (k) => RUN_FONT[k])
 
   function applyElStyle(d: HTMLElement, el: El) {
     d.style.left = el.x + 'mm'
@@ -1098,9 +1159,19 @@ export function mountZine(root: HTMLElement): () => void {
       const t = h('div', { class: `txt f-${el.font}`, style: { textAlign: el.align, color: colorVar(el.color) } })
       const inverse = el.color === 'paper' ? 'var(--c-ink)' : 'var(--paper)'
       Object.assign(t.style, textStyleCss(el, colorVar))
-      if (el.font === 'ransom') t.append(...ransom(el.text, el.seed, el.upper))
-      else if (el.bg === 'strips')
-        t.append(h('span', { class: 'strip', style: { background: colorVar(el.color), color: inverse } }, el.text))
+      if (el.font === 'ransom') t.append(...ransom(runsOf(el), el.seed, el.upper))
+      else if (el.bg === 'strips') {
+        // One strip per run; a run colour is its strip, as the element colour is for the plain text.
+        for (const r of runsOf(el)) {
+          const c = r.color ?? el.color
+          const { color: _c, ...rest } = r
+          const css = Object.assign(runStyleCss(rest), {
+            background: colorVar(c),
+            color: c === 'paper' ? 'var(--c-ink)' : 'var(--paper)',
+          })
+          t.append(h('span', { class: 'strip', style: css }, r.text))
+        }
+      } else if (el.runs) t.append(...el.runs.map((r) => h('span', { style: runStyleCss(r) }, r.text)))
       else t.textContent = el.text
       if (el.bg === 'block' && el.font !== 'ransom')
         Object.assign(t.style, { background: colorVar(el.color), color: inverse, padding: '.35em .5em' })
@@ -1748,6 +1819,37 @@ export function mountZine(root: HTMLElement): () => void {
     )
   }
 
+  // Per-word style (T11c): the controls are the bar shown while writing in the text; here the how-to and a reset.
+  function wordStylePanel(el: TextEl): Node[] {
+    return [
+      h('h3', { class: ui.heading }, 'Stile parole'),
+      h(
+        'p',
+        { class: ui.hint },
+        'Doppio tocco sul testo per scrivere, seleziona una o più parole (o metti il cursore in una parola) e usa la barra in basso: grassetto, sottolineato, grandezza, colore, font.' +
+          (el.font === 'ransom' ? ' Con la lettera anonima ogni lettera tiene il suo font a caso.' : ''),
+      ),
+      h(
+        'div',
+        { class: 'row' },
+        h('button', { class: ui.btn, 'data-act': 'el-edit' }, 'Scrivi'),
+        el.runs
+          ? h(
+              'button',
+              {
+                class: ui.btn,
+                onclick: () =>
+                  change(() => {
+                    setRuns(el, [{ text: el.text }])
+                  }),
+              },
+              'Togli stili parole',
+            )
+          : null,
+      ),
+    ]
+  }
+
   // Spacing and lines (textStyle.ts): sliders are live, toggles re-render the panel to show their options.
   function textStylePanel(el: TextEl): Node[] {
     const out: Node[] = [
@@ -1892,7 +1994,8 @@ export function mountZine(root: HTMLElement): () => void {
             value: el.text,
             oninput: (e: Event) =>
               liveChange(() => {
-                el.text = target<HTMLTextAreaElement>(e).value
+                // Keeps the per-word styles of the parts not retyped (runs.ts replaceText).
+                setRuns(el, replaceText(runsOf(el), target<HTMLTextAreaElement>(e).value))
               }),
           }),
         ),
@@ -1968,7 +2071,7 @@ export function mountZine(root: HTMLElement): () => void {
             ),
           ),
         )
-      out.push(...textStylePanel(el), ...deformPanel(el))
+      out.push(...wordStylePanel(el), ...textStylePanel(el), ...deformPanel(el))
     } else if (el.type === 'image') {
       const reprocess = async (fn: () => void) => {
         pushHistory()
@@ -2438,16 +2541,29 @@ export function mountZine(root: HTMLElement): () => void {
     const el = found.el
     const t = elD.querySelector<HTMLElement>('.txt')
     if (!t) return
-    t.textContent = el.text
+    // One span per run (richEdit.ts): typing inside a word keeps its style, the bar styles the selection.
+    renderEditable(t, runsOf(el), runStyleCss)
     t.style.background = ''
     t.style.color = ''
     t.style.padding = ''
-    // innerText applies text-transform: show what is typed, or the blur would store it uppercased.
+    // Show what is typed, not the uppercased look (the text is read back from the nodes, not innerText).
     if (el.upper) t.style.textTransform = 'none'
     t.contentEditable = 'plaintext-only'
-    if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true'
+    if (t.contentEditable !== 'plaintext-only') {
+      t.contentEditable = 'true'
+      // Paste is always plain text (plaintext-only does that by itself).
+      t.addEventListener('paste', (e) => {
+        e.preventDefault()
+        insertPlain(e.clipboardData?.getData('text/plain') ?? '')
+      })
+    }
     editing = true
     editNode = elD
+    editT = t
+    editEl = el
+    wordSel = null
+    barRow = 'color'
+    renderWordBar()
     // Compact: the keyboard needs the room; the visualViewport handler keeps the text above it.
     if (compact()) setSheet('none')
     t.focus()
@@ -2457,21 +2573,200 @@ export function mountZine(root: HTMLElement): () => void {
     s?.removeAllRanges()
     s?.addRange(rg)
     setTimeout(ensureSelVisible, 350)
-    t.addEventListener(
-      'blur',
-      () => {
-        editing = false
-        editNode = null
-        const v = t.innerText.replace(/\n$/, '')
-        if (v !== el.text)
-          change(() => {
-            el.text = v
-          })
-        else render()
-      },
-      { once: true },
-    )
+    const onBlur = () => {
+      // A press on the style bar takes the focus for a moment; the bar gives it back (applyWord / endBarPress).
+      if (barPress) return
+      t.removeEventListener('blur', onBlur)
+      editing = false
+      editNode = null
+      editT = null
+      editEl = null
+      wordSel = null
+      wordBar.hidden = true
+      const runs = readRuns(t)
+      const probe: { text: string; runs?: Run[] } = { text: '' }
+      setRuns(probe, runs)
+      if (probe.text !== el.text || JSON.stringify(probe.runs ?? null) !== JSON.stringify(el.runs ?? null))
+        change(() => {
+          setRuns(el, runs)
+        })
+      else render()
+    }
+    t.addEventListener('blur', onBlur)
   }
+
+  /** The range the bar acts on: the selection, or the word around the cursor. */
+  function wordRange(text: string): [number, number] {
+    let [a, b] = wordSel ?? [0, text.length]
+    a = clamp(a, 0, text.length)
+    b = clamp(b, 0, text.length)
+    return a === b ? wordAt(text, a) : [a, b]
+  }
+
+  /** One bar action: the typing so far plus the style on the range, as one undo step; editing goes on. */
+  function applyWord(fn: (runs: Run[], a: number, b: number) => Run[]) {
+    const t = editT,
+      el = editEl
+    barPress = false
+    if (!t || !el) return
+    const runs = readRuns(t)
+    const [a, b] = wordRange(plainOf(runs))
+    if (a < b) {
+      const snap = structuredClone(zine)
+      setRuns(el, fn(runs, a, b))
+      pushHistory(snap)
+      save()
+      renderEditable(t, runsOf(el), runStyleCss)
+      renderNavSoon()
+    }
+    t.focus()
+    selectOffsets(t, a, b)
+    wordSel = [a, b]
+    renderWordBar()
+  }
+  // The press ended without a click (finger slid off): give the focus back to the text.
+  function endBarPress() {
+    if (!barPress) return
+    barPress = false
+    if (editT && document.activeElement !== editT) {
+      editT.focus()
+      if (wordSel) selectOffsets(editT, ...wordSel)
+    }
+  }
+
+  // Style bar over the bottom of the page area while writing: bold, underline, size, clear, colours / fonts.
+  function renderWordBar() {
+    const t = editT,
+      el = editEl
+    if (!t || !el) {
+      wordBar.hidden = true
+      return
+    }
+    // From the nodes, not the doc: what is typed is only saved when writing ends (or on a bar action).
+    const runs = readRuns(t)
+    const [a, b] = wordRange(plainOf(runs))
+    const bold = allHave(runs, a, b, 'bold'),
+      under = allHave(runs, a, b, 'underline')
+    const color = commonValue(runs, a, b, 'color') ?? el.color
+    const font = commonValue(runs, a, b, 'font') ?? el.font
+    const btn = (
+      label: string,
+      aria: string,
+      fn: () => void,
+      pressed?: boolean,
+      style?: Partial<CSSStyleDeclaration>,
+    ) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: pressed == null ? ui.btn : ui.toggle(pressed),
+          'aria-label': aria,
+          title: aria,
+          'aria-pressed': pressed == null ? null : String(pressed),
+          style,
+          onclick: fn,
+        },
+        label,
+      )
+    const row1 = h(
+      'div',
+      { class: 'z-wordbar-row' },
+      btn('G', 'Grassetto', () => applyWord((r, x, y) => applyStyle(r, x, y, { bold: !bold })), bold, {
+        fontWeight: '700',
+      }),
+      btn('S', 'Sottolineato', () => applyWord((r, x, y) => applyStyle(r, x, y, { underline: !under })), under, {
+        textDecoration: 'underline',
+      }),
+      btn('A−', 'Più piccolo', () =>
+        applyWord((r, x, y) => mapRange(r, x, y, (st) => ({ ...st, size: stepSize(st.size, -1) }))),
+      ),
+      btn('A+', 'Più grande', () =>
+        applyWord((r, x, y) => mapRange(r, x, y, (st) => ({ ...st, size: stepSize(st.size, 1) }))),
+      ),
+      btn(
+        '🎨',
+        'Colore parole',
+        () => {
+          barRow = 'color'
+          renderWordBar()
+          endBarPress()
+        },
+        barRow === 'color',
+      ),
+      el.font === 'ransom'
+        ? null
+        : btn(
+            'Aa',
+            'Font parole',
+            () => {
+              barRow = 'font'
+              renderWordBar()
+              endBarPress()
+            },
+            barRow === 'font',
+          ),
+      btn('⌫', 'Togli stile parole', () => applyWord((r, x, y) => clearStyle(r, x, y))),
+    )
+    const row2 =
+      barRow === 'font' && el.font !== 'ransom'
+        ? h(
+            'div',
+            { class: 'z-wordbar-row' },
+            Object.entries(FONTS)
+              .filter(([k]) => k !== 'ransom')
+              .map(([k, label]) =>
+                btn(
+                  label,
+                  `Font: ${label}`,
+                  () => applyWord((r, x, y) => applyStyle(r, x, y, { font: k === el.font ? undefined : k })),
+                  k === font,
+                  Object.assign({}, RUN_FONT[k], { textTransform: '' }),
+                ),
+              ),
+          )
+        : h(
+            'div',
+            { class: 'z-wordbar-row' },
+            COLOR_KEYS.map((k) =>
+              h('button', {
+                type: 'button',
+                class: ui.swatch(k === color) + ' z-wordbar-sw',
+                title: COLOR_NAMES[k],
+                'aria-label': `Colore: ${COLOR_NAMES[k]}`,
+                'aria-pressed': String(k === color),
+                style: { background: colorHex(k) },
+                onclick: () => applyWord((r, x, y) => applyStyle(r, x, y, { color: k === el.color ? undefined : k })),
+              }),
+            ),
+          )
+    wordBar.replaceChildren(row1, row2)
+    wordBar.hidden = false
+  }
+  // Keep focus and selection in the text: no focus change on press, and the stage never sees the press.
+  wordBar.addEventListener('pointerdown', (e) => {
+    e.stopPropagation()
+    e.preventDefault()
+    barPress = true
+  })
+  wordBar.addEventListener('mousedown', (e) => e.preventDefault())
+  const barRelease = () => {
+    if (barPress) setTimeout(endBarPress, 300)
+  }
+  on(window, 'pointerup', barRelease)
+  on(window, 'pointercancel', barRelease)
+  document.addEventListener(
+    'selectionchange',
+    () => {
+      if (!editT || barPress) return
+      const o = selectionOffsets(editT)
+      if (!o) return
+      const changed = !wordSel || o[0] !== wordSel[0] || o[1] !== wordSel[1]
+      wordSel = o
+      if (changed) renderWordBar()
+    },
+    { signal: ac.signal },
+  )
 
   /* ---------- events ---------- */
   const signal = ac.signal
