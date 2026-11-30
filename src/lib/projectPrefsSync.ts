@@ -142,7 +142,6 @@ export function setSyncPref(projectId: string, on: boolean | null): Promise<void
 // --- Sync engine ------------------------------------------------------------
 
 export const flush = engine.flush
-export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine

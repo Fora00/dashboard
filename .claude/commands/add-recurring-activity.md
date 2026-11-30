@@ -24,7 +24,7 @@ tell the owner and add nothing.
    `url` (official page), one honest `summary`, `weekdays`, `time`, `from`,
    `until` (a season's first and last day), optional `durationMin`,
    `everyWeeks`, `skip` (holidays), `tags`, `category` (boardgames, creative,
-   courses, outdoor…). New town? Add it to `scripts/events/areas.ts` too.
+   courses, outdoor…). New town? Add it to `src/projects/events/shared/places.ts` too.
 4. Run `EVENTS_ONLY=recurring npm run events:crawl` (seconds) and check in
    `public/events.json` that the dates are right (weekday, time, no meetings
    after `until`) and that the records carry `recurring` and one `series.id`.

@@ -170,8 +170,15 @@ clients keying local state by id should tolerate a vanished id.
 
 ### Areas and rings
 
-Both are set by the crawler from `scripts/events/areas.ts` (one file: area
-ids and labels, a town → area map, the ring-2 interest list).
+Both are set by the crawler from `scripts/events/areas.ts` (the ring-2 interest
+list and the town → area map built from `src/projects/events/shared/places.ts`;
+area, category and subcategory ids/labels live once in `shared/vocabulary.ts`,
+which must stay free of `import.meta.env`, React and the DOM: the crawler
+imports it with an explicit `.ts`). One row per town in `places.ts`: `area`
+required, `aka` spellings, `sourceArea: true` keeps the adapter's area for that
+name ("Lago di Garda", "Castelnuovo"), `zone` (Trentino only), `rovereto` /
+`trento` minutes. `scripts/events/vocabulary.test.ts` fails on an unknown town
+or category in spot/curated/recurring or the adapters.
 
 - **`area`**: the town map wins when it knows `city`; otherwise the source's
   own area applies (default `trentino`; `bolzano` is `alto-adige`, `verona`
@@ -533,8 +540,8 @@ It is type-checked by `npm run build` (`tsconfig.node.json`) and linted by
    `time.ts`. Give `seriesKey` to occurrences of one series.
 4. Outside Trentino, give it an `area` (and `ring: 'near'` for a ring-2
    town); all three forms (`openpa`, `ical`, a hand-written `Adapter`) take
-   both. Add its towns to `TOWNS` in `scripts/events/areas.ts` if they are
-   new.
+   both. Add its towns to `src/projects/events/shared/places.ts` if they
+   are new.
 5. Add it to `ADAPTERS`, run `EVENTS_ONLY=<id> npm run events:crawl`, check
    the output, then document it in the table above.
 
@@ -587,7 +594,7 @@ you verify it and drop the flag. The file is validated with zod
 with the entry named, the crawl carries the previous spot events over. Entries stay in the file and appear
 when they come into the spot horizon (540 days, not the 90 of the crawled sources).
 Spot events get `ring: "spot"`; their `area` comes from the town map in
-`scripts/events/areas.ts`, so add a new town there (else it lands in
+`src/projects/events/shared/places.ts`, so add a new town there (else it lands in
 `abroad`).
 
 ## Adjacent interests
@@ -621,7 +628,7 @@ Add one entry to `CATEGORIES` in `scripts/events/tags.ts` (id, label,
 keywords) at the priority position you want, and add the id to the
 `CategoryId` union. For the dashboard page to offer it as a chip, add the
 same id and label, in the same order, to `CATEGORIES` in
-`src/projects/events/model.ts`. Keywords are written lowercase without accents; `word*`
+`src/projects/events/shared/vocabulary.ts`. Keywords are written lowercase without accents; `word*`
 matches a prefix. That is all — consumers treat unknown ids as `other` until
 they learn the new one.
 

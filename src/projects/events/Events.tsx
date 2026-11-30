@@ -1,73 +1,54 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useSearchParams } from 'react-router-dom'
-import { db, type CustomEvent } from '../../lib/db'
-import { deleteCustomEvent, pruneCustomEvents, sync as customSync } from '../../lib/customEventsSync'
+import { db } from '../../lib/db'
+import { pruneCustomEvents, sync as customSync } from '../../lib/customEventsSync'
 import { hideEvents, pruneEventMarks, restoreEventMark } from '../../lib/eventMarksSync'
-import { Kbd } from '../../components/Kbd'
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { SyncCard } from '../../components/SyncCard'
 import { PageHeader } from '../../components/PageHeader'
-import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/Button'
-import { Chip } from '../../components/Chip'
-import { FOCUS_RING_INSET } from '../../components/focus'
 import { Snackbar } from '../../components/Snackbar'
-import { formatDate } from '../../lib/dates'
 import { SkeletonList } from '../../components/Skeleton'
-import { zoneLabel } from './zones'
 import { FilterSheet } from './FilterSheet'
 import { FilterPanel, type FilterPanelProps } from './FilterPanel'
-import { subLabel } from './subcategories'
 import { EventDetail } from './EventDetail'
-import { isTypingTarget, listKeyAction, moveSelection, rangeBetween, visibleOrder } from './selection'
+import { visibleOrder } from './selection'
 import { useWide } from './useWide'
 import { CustomEventSheet } from './CustomEventSheet'
-import { PREFILL_KEYS, mergeEvents, parsePrefill, type CustomEventForm } from './custom'
-import { DATE_CHIPS } from './filters'
-import { NEAR_MINUTES, minutesLabel } from './distance'
-import { formatLabel } from './format'
+import { mergeEvents } from './custom'
 import { SelectionBar, WeekSections } from './EventsList'
 import { DAY_CAP } from './dayCap'
 import { ListChecksIcon, PlusIcon, XIcon } from './icons'
-import { isPastEvent } from './marks'
-import { useEventFilters, type View } from './useEventFilters'
+import { useEventFilters } from './useEventFilters'
 import type { EventItem } from './types'
 import type { InterestValue } from './interest'
-import { categoryLabel, groupByWeek, isKidsEvent, isNew, relativeTime } from './model'
+import { groupByWeek, isKidsEvent, isNew, relativeTime } from './model'
 import { recordVisit } from './visit'
 import { useEventsFile } from './useEventsFile'
 import { EventsNav } from './EventsNav'
 import { useEventActions } from './useEventActions'
 import { isScreening } from './screenings'
 import { canOrderForYou, explain, makeScorer } from './interestScore'
-import { interestModelFrom } from './useInterestModel'
+import { interestModelFrom, useInterestRows } from './useInterestModel'
 import { useForYouSetting } from './forYou'
-import { SegmentedTabs } from '../../components/SegmentedTabs'
-
-/** The add/edit sheet: closed, adding (with an optional prefill) or editing a row. */
-type Editor =
-  | { open: false }
-  | {
-      open: true
-      editing: CustomEvent | null
-      prefill: Partial<CustomEventForm> | null
-    }
+import { useActiveEvent, useMultiSelect } from './useEventSelection'
+import { useCustomEditor } from './useCustomEditor'
+import { ActiveFilterChips, EventsControls } from './EventsControls'
+import { EventsListEmpty, EventsNoFile, EventsNotices } from './EventsNotices'
 
 export function Events() {
   const { cache, fetchState, now } = useEventsFile()
-  const marksRaw = useLiveQuery(() => db.eventMarks.toArray())
   const prefs = useLiveQuery(() => db.eventPrefs.get('prefs'), [], null)
-  const customRows = useLiveQuery(() => db.customEvents.toArray())
-  // The owner's 👍 / 👎 (they feed "Ordina per te", interestScore.ts). Never
-  // pruned with the events: the snapshot outlives events.json.
-  const interestRows = useLiveQuery(() => db.eventInterest.toArray())
+  // The owner's 👍 / 👎 (they feed "Ordina per te", interestScore.ts), marks,
+  // hand-added events and the learned profile, as the interest model reads
+  // them. Never pruned with the events: the snapshot outlives events.json.
+  const rows = useInterestRows()
+  const marksRaw = rows?.marks
+  const customRows = rows?.custom
   const interest = useMemo(
-    () => new Map<string, InterestValue>((interestRows ?? []).map((r) => [r.id, r.value])),
-    [interestRows],
+    () => new Map<string, InterestValue>((rows?.signals ?? []).map((r) => [r.id, r.value])),
+    [rows?.signals],
   )
-  const profileRows = useLiveQuery(() => db.eventInterestProfile.toArray())
-  const [editor, setEditor] = useState<Editor>({ open: false })
 
   // Hand-added events disappear two weeks after their last day; saved/hidden
   // marks the day after the event (locally and on the server); going marks stay as the history.
@@ -75,26 +56,11 @@ export function Events() {
     void pruneCustomEvents().catch(() => {})
     void pruneEventMarks().catch(() => {})
   }, [])
-  const [searchParams, setSearchParams] = useSearchParams()
 
-  // Deep link from a Shortcut / share sheet: #/events?add=1&url=…&title=…
-  // Opens the add sheet prefilled, then strips the keys so a reload or Back
-  // doesn't open it again.
-  useEffect(() => {
-    const prefill = parsePrefill(searchParams)
-    if (!PREFILL_KEYS.some((k) => searchParams.has(k))) return
-    // oxlint-disable-next-line react/set-state-in-effect -- syncs the URL deep-link params into the add sheet, then strips them
-    if (prefill) setEditor({ open: true, editing: null, prefill })
-    const next = new URLSearchParams(searchParams)
-    for (const k of PREFILL_KEYS) next.delete(k)
-    setSearchParams(next, { replace: true })
-  }, [searchParams, setSearchParams])
-
+  const { triggerUndo, pendingUndo, confirmUndo, onToggleSave, onToggleGoing, onToggleHide, onInterest } =
+    useEventActions()
+  const { editor, onEdit, openAdd, closeEditor, onDeleteCustom } = useCustomEditor(triggerUndo)
   const [sheetOpen, setSheetOpen] = useState(false)
-  // Multi-select: pick several cards, hide them in one go.
-  const [selecting, setSelecting] = useState(false)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
-  const [showSources, setShowSources] = useState(false)
   // Baseline for "New" (visit.ts): read once on mount, before this visit is
   // recorded, so it stays the same for the whole visit (and reloads within it).
   // The toggle is never persisted with the filters: it would go stale.
@@ -128,14 +94,8 @@ export function Events() {
   // per refresh (`now`) and when the switch flips, not on every 👍 / save, so
   // cards never jump under the finger; the gate and the counts stay live.
   const [forYouSetting, setForYou] = useForYouSetting()
-  const interestReady = Boolean(interestRows && marksRaw && customRows && profileRows)
-  const liveModel = useMemo(
-    () =>
-      interestRows && marksRaw && customRows && profileRows
-        ? interestModelFrom({ signals: interestRows, marks: marksRaw, custom: customRows, profile: profileRows }, now)
-        : null,
-    [interestRows, marksRaw, customRows, profileRows, now],
-  )
+  const interestReady = rows !== undefined
+  const liveModel = useMemo(() => (rows ? interestModelFrom(rows, now) : null), [rows, now])
   const forYouAvailable = liveModel !== null && canOrderForYou(liveModel.nSignals)
   const forYou = forYouSetting && forYouAvailable
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- frozen on purpose (see above): rebuilt per refresh, switch flip or first load
@@ -149,23 +109,8 @@ export function Events() {
     persist: Boolean(file),
     scoreOf,
   })
-  const {
-    view,
-    query,
-    nq,
-    dateChip,
-    showHidden,
-    maxMin,
-    selectedCats,
-    selectedFormats,
-    selectedSubs,
-    activeCats,
-    activeZones,
-    zonesTouched,
-    favourites,
-    filtering,
-    filterCount,
-  } = filters
+  const { view, nq, dateChip, showHidden, maxMin, selectedFormats, selectedSubs, activeCats, activeZones } = filters
+  const { zonesTouched, favourites, filtering } = filters
   const { visibleGroups, total, limit, repeats } = groups
   const weeks = useMemo(() => groupByWeek(visibleGroups, now), [visibleGroups, now])
   // Weeks the user folded away (all open by default).
@@ -177,92 +122,22 @@ export function Events() {
       return next
     })
 
-  // Master-detail (lg+, UI2): the event shown in the detail panel. Local UI
-  // state only; below lg cards expand inline as before and this stays unused.
   const wide = useWide()
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const listRef = useRef<HTMLDivElement>(null)
   const order = useMemo(() => visibleOrder(weeks, collapsedWeeks), [weeks, collapsedWeeks])
-  // The shown event, even after it leaves the list (hidden, filtered out) so
-  // Unhide/Save stay at hand; a saved one may only exist as its mark snapshot.
-  const activeEvent = useMemo(() => {
-    if (activeId === null) return null
-    return events.find((e) => e.id === activeId) ?? marksRaw?.find((m) => m.id === activeId)?.event ?? null
-  }, [activeId, events, marksRaw])
-  const onActivate = useCallback((e: EventItem) => {
-    setActiveId(e.id)
-    // Safari doesn't focus a clicked button: keep the keyboard on the list so
-    // the arrows work right after a click (no ring: the list has no outline).
-    const list = listRef.current
-    if (list && !list.contains(document.activeElement)) list.focus({ preventScroll: true })
-  }, [])
-  const focusCard = (id: string) => {
-    const btn = listRef.current?.querySelector<HTMLElement>(`[data-event-id="${CSS.escape(id)}"]`)
-    btn?.focus({ preventScroll: true })
-    btn?.scrollIntoView({ block: 'nearest' })
-  }
-  const onListKeyDown = (ev: KeyboardEvent<HTMLElement>) => {
-    if (ev.defaultPrevented || selecting || isTypingTarget(ev.target as HTMLElement)) return
-    const action = listKeyAction(ev)
-    if (!action) return
-    if (action.kind === 'clear') {
-      if (activeId === null) return
-      ev.preventDefault()
-      const prev = activeId
-      setActiveId(null)
-      // Focus was maybe inside the panel that is about to empty: back to the card.
-      if (!listRef.current?.contains(document.activeElement)) focusCard(prev)
-      return
-    }
-    const next = moveSelection(order, activeId, action.move)
-    if (next === null) return
-    ev.preventDefault()
-    setActiveId(next)
-    focusCard(next)
-  }
+  const { selecting, setSelecting, selectedIds, setSelectedIds, onSelect, exitSelect } = useMultiSelect(order)
+  const { activeId, setActiveId, activeEvent, onActivate, onListKeyDown, listRef } = useActiveEvent(
+    order,
+    events,
+    marksRaw,
+    selecting,
+  )
 
-  const { triggerUndo, pendingUndo, confirmUndo, onToggleSave, onToggleGoing, onToggleHide, onInterest } =
-    useEventActions()
-  // Shift-click range select: the last card picked is the anchor; the list
-  // order is read through a ref so onSelect stays stable for the memoised cards.
-  const orderRef = useRef(order)
-  useEffect(() => {
-    orderRef.current = order
-  })
-  const anchorRef = useRef<string | null>(null)
-  const onSelect = useCallback((e: EventItem, range = false) => {
-    const from = anchorRef.current
-    anchorRef.current = e.id
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (range && from !== null) {
-        for (const id of rangeBetween(orderRef.current, from, e.id)) next.add(id)
-      } else if (!next.delete(e.id)) next.add(e.id)
-      return next
-    })
-  }, [])
-  const exitSelect = () => {
-    anchorRef.current = null
-    setSelecting(false)
-    setSelectedIds(new Set())
-  }
-  const onEdit = useCallback((e: EventItem) => {
-    void db.customEvents.get(e.id).then((row) => {
-      if (row) setEditor({ open: true, editing: row, prefill: null })
-    })
-  }, [])
-  const openAdd = () => setEditor({ open: true, editing: null, prefill: null })
   const searchRef = useRef<HTMLInputElement>(null)
   // '/' focuses the search field, 'n' opens the add-event sheet.
   useListHotkeys({
     onSearch: () => searchRef.current?.focus(),
     onNew: openAdd,
   })
-  const closeEditor = () => setEditor({ open: false })
-  const onDeleteCustom = (row: CustomEvent) => {
-    closeEditor()
-    void deleteCustomEvent(row.id).then((undo) => triggerUndo('Event deleted', undo))
-  }
 
   const hideSelected = () => {
     const picked = visibleGroups.flatMap((g) => g.events).filter((e) => selectedIds.has(e.id))
@@ -277,8 +152,6 @@ export function Events() {
     })
   }
   const selectAllVisible = () => setSelectedIds(new Set(visibleGroups.flatMap((g) => g.events).map((e) => e.id)))
-
-  const failed = file?.sources.filter((s) => !s.ok) ?? []
 
   const header = (
     <>
@@ -338,18 +211,8 @@ export function Events() {
         {editorSheet}
         {fetchState === 'loading' ? (
           <SkeletonList rows={4} rowClassName="h-24" />
-        ) : fetchState === 'missing' ? (
-          <EmptyState
-            emoji="📍"
-            title="No events file found"
-            hint="In dev, run `npm run events:crawl` once to create it. When deployed, events load when you are online."
-          />
         ) : (
-          <EmptyState
-            emoji="📡"
-            title="Events load when you are online"
-            hint="Nothing is saved on this device yet. Connect once and they will be kept for offline use. Your own events (＋ Add) work offline."
-          />
+          <EventsNoFile fetchState={fetchState} />
         )}
         {pendingUndo && <Snackbar label={pendingUndo.label} onUndo={confirmUndo} />}
       </div>
@@ -393,164 +256,58 @@ export function Events() {
   }
 
   const notices = (
-    <>
-      {file && fetchState === 'offline' && (
-        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          Offline — showing copy from {formatDate(cache?.fetchedAt ?? 0, undefined, 'it-IT')}
-        </p>
-      )}
-      {failed.length > 0 && (
-        <div className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          <button
-            type="button"
-            onClick={() => setShowSources((v) => !v)}
-            aria-expanded={showSources}
-            className="min-h-10 text-left underline"
-          >
-            {failed.length} {failed.length === 1 ? 'source' : 'sources'} failed — showing their last events
-          </button>
-          {showSources && (
-            <ul className="mt-1 space-y-0.5">
-              {failed.map((s) => (
-                <li key={s.id}>
-                  {s.name}: {s.error ?? 'error'}
-                  {s.lastSuccess ? ` (last ok ${relativeTime(s.lastSuccess, now)})` : ''}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-    </>
+    <EventsNotices file={file} offline={fetchState === 'offline'} fetchedAt={cache?.fetchedAt ?? 0} now={now} />
+  )
+  const controls = (
+    <EventsControls
+      filters={filters}
+      toggles={toggles}
+      marksRaw={marksRaw}
+      now={now}
+      searchRef={searchRef}
+      newCount={newCount}
+      newOnly={newOnly}
+      onToggleNew={() => setOnlyNew((v) => !v)}
+    />
   )
 
-  // View tabs, search, date chips: on top of the list in both layouts.
-  const savedCount = marksRaw.filter((m) => m.state !== 'hidden').length
-  const wentCount = marksRaw.filter((m) => m.state === 'going' && isPastEvent(m.event, now)).length
-  const VIEW_OPTIONS: { id: View; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'open', label: 'Open now' },
-    { id: 'series', label: 'Si ripete' },
-    { id: 'saved', label: `Saved${savedCount ? ` (${savedCount})` : ''}` },
-    { id: 'went', label: `Been${wentCount ? ` (${wentCount})` : ''}` },
-  ]
-  const controls = (
-    <>
-      <SegmentedTabs
-        kind="choice"
-        variant="chips"
-        label="View"
-        className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-5"
-        options={VIEW_OPTIONS}
-        value={view}
-        onChange={toggles.setView}
-      />
-
-      <div className="relative mb-2">
-        <input
-          ref={searchRef}
-          type="text"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          aria-label="Search events"
-          placeholder="Search title, venue, city…"
-          value={query}
-          onChange={(e) => toggles.setQuery(e.target.value)}
-          className="h-10 w-full rounded-lg border-2 border-slate-200 bg-white pr-10 pl-3 text-base text-slate-900 placeholder:text-slate-500 dark:placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100"
+  const list =
+    total === 0 ? (
+      <EventsListEmpty view={view} narrowed={Boolean(filtering || dateChip || nq)} />
+    ) : (
+      <div className="space-y-5">
+        <WeekSections
+          weeks={weeks}
+          dayCap={view === 'all' && !nq && !dateChip ? DAY_CAP : undefined}
+          collapsedWeeks={collapsedWeeks}
+          onToggleWeek={toggleWeek}
+          marks={marks}
+          now={now}
+          since={since}
+          selecting={selecting}
+          selectedIds={selectedIds}
+          onToggleSave={onToggleSave}
+          onToggleGoing={onToggleGoing}
+          onToggleHide={onToggleHide}
+          interest={interest}
+          onInterest={onInterest}
+          onEdit={onEdit}
+          onSelect={onSelect}
+          master={wide}
+          activeId={activeId}
+          onActivate={onActivate}
+          repeats={repeats}
+          explain={explainFor}
         />
-        {!query && <Kbd>/</Kbd>}
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => toggles.setQuery('')}
-          className={`absolute top-0 right-0 flex size-10 items-center justify-center text-slate-500 dark:text-slate-400 ${FOCUS_RING_INSET} ${
-            query ? '' : 'invisible'
-          }`}
-        >
-          ✕
-        </button>
-      </div>
-
-      <div className="mb-2 grid grid-cols-[1fr_1fr_1fr_1.4fr] gap-2">
-        {DATE_CHIPS.map(({ id, label }) => (
-          <Chip key={id} active={dateChip === id} onClick={() => toggles.toggleDateChip(id)}>
-            {label}
-          </Chip>
-        ))}
-        {newCount > 0 && (
-          <Chip active={newOnly} count={newCount} onClick={() => setOnlyNew((v) => !v)} className="col-span-4">
-            New since last visit
-          </Chip>
+        {limit < total && (
+          <div className="flex justify-center">
+            <Button variant="ghost" onClick={toggles.showMore}>
+              Show more ({total - limit} left)
+            </Button>
+          </div>
         )}
       </div>
-    </>
-  )
-
-  const list = (
-    <>
-      {total === 0 ? (
-        <EmptyState
-          emoji={view === 'saved' ? '☆' : view === 'went' ? '✅' : view === 'series' ? '🔁' : '🔎'}
-          title={
-            view === 'saved'
-              ? 'Nothing saved yet'
-              : view === 'went'
-                ? 'Nothing logged yet'
-                : view === 'series'
-                  ? 'Nothing repeats yet'
-                  : 'No events match'
-          }
-          hint={
-            view === 'saved'
-              ? 'Open an event and tap Save to keep it here.'
-              : view === 'went'
-                ? 'Events you tap Go on are kept here once they are over.'
-                : view === 'series'
-                  ? 'Weekly and monthly activities show here after the next daily update, or when the filters let them through.'
-                  : filtering || dateChip || nq
-                    ? 'Try clearing the filters.'
-                    : 'Nothing to show right now.'
-          }
-        />
-      ) : (
-        <div className="space-y-5">
-          <WeekSections
-            weeks={weeks}
-            dayCap={view === 'all' && !nq && !dateChip ? DAY_CAP : undefined}
-            collapsedWeeks={collapsedWeeks}
-            onToggleWeek={toggleWeek}
-            marks={marks}
-            now={now}
-            since={since}
-            selecting={selecting}
-            selectedIds={selectedIds}
-            onToggleSave={onToggleSave}
-            onToggleGoing={onToggleGoing}
-            onToggleHide={onToggleHide}
-            interest={interest}
-            onInterest={onInterest}
-            onEdit={onEdit}
-            onSelect={onSelect}
-            master={wide}
-            activeId={activeId}
-            onActivate={onActivate}
-            repeats={repeats}
-            explain={explainFor}
-          />
-          {limit < total && (
-            <div className="flex justify-center">
-              <Button variant="ghost" onClick={toggles.showMore}>
-                Show more ({total - limit} left)
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-    </>
-  )
+    )
 
   const bars = (
     <>
@@ -617,62 +374,7 @@ export function Events() {
       {editorSheet}
       {notices}
       {controls}
-      <div className="-mx-4 mb-4 overflow-x-auto px-4 pb-1">
-        <div className="flex w-max items-center gap-2">
-          <Chip toggle={false} active={zonesTouched} onClick={() => setSheetOpen(true)}>
-            📍{' '}
-            {activeZones.length === 0
-              ? 'Tutte le zone'
-              : activeZones.length > 2
-                ? `${activeZones.length} zone`
-                : activeZones.map(zoneLabel).join(' + ')}
-          </Chip>
-          <Chip active={maxMin !== null} onClick={() => toggles.toggleMaxMin(maxMin ?? NEAR_MINUTES)}>
-            {maxMin === null ? `Vicino · ${NEAR_MINUTES} min` : `Entro ${minutesLabel(maxMin)} ✕`}
-          </Chip>
-          <Chip toggle={false} active={filterCount > 0} onClick={() => setSheetOpen(true)}>
-            Filters{filterCount ? ` · ${filterCount}` : ''}
-          </Chip>
-          {activeCats.map((id) => (
-            <Chip
-              key={`c-${id}`}
-              toggle={false}
-              active={false}
-              aria-label={`Remove filter ${categoryLabel(id)}`}
-              onClick={() => toggles.toggleCat(id)}
-            >
-              {categoryLabel(id)} ✕
-            </Chip>
-          ))}
-          {selectedSubs.map((id) => (
-            <Chip
-              key={`s-${id}`}
-              toggle={false}
-              active={false}
-              aria-label={`Remove filter ${subLabel(id)}`}
-              onClick={() => toggles.toggleSub(id)}
-            >
-              {subLabel(id)} ✕
-            </Chip>
-          ))}
-          {selectedFormats.map((id) => (
-            <Chip
-              key={`f-${id}`}
-              toggle={false}
-              active={false}
-              aria-label={`Remove filter ${formatLabel(id)}`}
-              onClick={() => toggles.toggleFormat(id)}
-            >
-              {formatLabel(id)} ✕
-            </Chip>
-          ))}
-          {(filtering || selectedCats !== null) && (
-            <Chip toggle={false} active={false} onClick={toggles.clearAll} className="underline">
-              Clear
-            </Chip>
-          )}
-        </div>
-      </div>
+      <ActiveFilterChips filters={filters} toggles={toggles} onOpenSheet={() => setSheetOpen(true)} />
 
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} {...filterProps} />
 

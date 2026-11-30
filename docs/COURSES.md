@@ -71,7 +71,7 @@ Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) an
 
 | Dexie | Supabase | What |
 |---|---|---|
-| `learningQuiz` | `learning_quiz` | first answer per question (locked until "Rifai") |
+| `learningQuiz` | `learning_quiz` | first answer per question (locked until "Rifai tutto" / "Rifai le sbagliate") |
 | `learningCards` | `learning_cards` | a row = card/word known (Vocabolario: courseId `vocabolario`, moduleId `_words`, itemId `<wordId>.<lang>`: keyed by word, so a word may move between themes) |
 | `learningPractice` | `learning_practice` | done + notes |
 | `learningChecks` | `learning_checks` | checklist ticks |

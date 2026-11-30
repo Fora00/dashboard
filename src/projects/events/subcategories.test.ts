@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { SUBCATEGORIES, categoryOfSubcategory, subcategoryLabel } from './subcategories'
 
-describe('subcategories mirror', () => {
-  // Pinned copy of scripts/events/subcategories.ts (the app cannot import it).
-  it('matches the crawler ids and labels', () => {
+describe('subcategories vocabulary', () => {
+  // Pinned: these ids are published in events.json (add only, never rename).
+  it('keeps the published ids and labels', () => {
     expect(SUBCATEGORIES).toEqual({
       theatre: [
         { id: 'prosa', label: 'Prosa' },

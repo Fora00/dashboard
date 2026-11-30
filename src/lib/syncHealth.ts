@@ -1,8 +1,9 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import type { CloudSync, SyncStatus } from './cloudSync'
-import { engines, type SyncEngine } from './engines'
+import type { SyncStatus } from './cloudSync'
+import { healthSources, type HealthSource, type SyncEngine } from './engines'
 
-// One place that watches every project's sync engine, so a failure shows up
+// One place that watches every project's sync engine (and the extra syncs in
+// engines.ts healthSources, e.g. Local Transfer), so a failure shows up
 // wherever the user is, not only on the failing project's own page.
 
 /** Confirm text for discarding rejected changes (DataView + SyncCard). */
@@ -57,9 +58,9 @@ export function issueFor(status: SyncStatus, stuckFor: number): { severity: Seve
 /** Pure: the issues across all engines, worst first. `since` maps an engine
  *  to when it first had pending changes (undefined = none). */
 export function collectIssues(
-  watched: readonly WatchedEngine[],
+  watched: readonly HealthSource[],
   statuses: readonly SyncStatus[],
-  since: ReadonlyMap<CloudSync, number>,
+  since: ReadonlyMap<HealthSource['sync'], number>,
   now: number,
 ): SyncIssue[] {
   const out: SyncIssue[] = []
@@ -73,19 +74,19 @@ export function collectIssues(
 
 // --- React binding ----------------------------------------------------------
 
-const since = new Map<CloudSync, number>()
+const since = new Map<HealthSource['sync'], number>()
 let cache: { key: string; issues: SyncIssue[] } = { key: '', issues: [] }
 
 function snapshot(): SyncIssue[] {
   const now = Date.now()
-  const statuses = engines.map((e) => e.sync.getStatus())
+  const statuses = healthSources.map((e) => e.sync.getStatus())
   statuses.forEach((s, i) => {
-    const e = engines[i]!.sync
+    const e = healthSources[i]!.sync
     if (s.pending > 0) {
       if (!since.has(e)) since.set(e, now)
     } else since.delete(e)
   })
-  const issues = collectIssues(engines, statuses, since, now)
+  const issues = collectIssues(healthSources, statuses, since, now)
   // useSyncExternalStore needs a stable reference while nothing changed.
   const key = JSON.stringify(issues)
   if (key !== cache.key) cache = { key, issues }
@@ -95,7 +96,7 @@ function snapshot(): SyncIssue[] {
 /** Live list of sync problems across every project; empty when healthy. */
 export function useSyncIssues(): SyncIssue[] {
   const subscribe = useCallback((onChange: () => void) => {
-    const unsubs = engines.map((e) => e.sync.subscribe(onChange))
+    const unsubs = healthSources.map((e) => e.sync.subscribe(onChange))
     // The "stuck for 2 minutes" rule needs a tick even when nothing emits.
     const timer = setInterval(onChange, 30_000)
     return () => {

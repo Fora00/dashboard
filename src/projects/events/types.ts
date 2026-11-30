@@ -19,7 +19,7 @@ export interface EventItem {
   ongoing: boolean
   venue: string | null
   city: string
-  /** Area id (added 2026-09-29). Missing in older files: see areaOf() in model.ts. */
+  /** Area id (added 2026-09-29). Missing in older files: see areaOf() in model/taxonomy.ts. */
   area?: string
   /** 'home' | 'near' | 'spot' (added 2026-09-29). Missing in older files = 'home'. */
   ring?: string

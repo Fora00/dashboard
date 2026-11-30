@@ -1,7 +1,7 @@
 // Feature keys of the events interest model (interestScore.ts). Pure and
 // dependency-free on purpose: the Events page, the eager profile sync engine
 // and scripts/events-seed-link.ts (via interestSeed.ts) all import it, so it
-// must not pull in zod, model.ts or anything Vite-only.
+// must not pull in zod, model/ or anything Vite-only.
 //
 // A feature key is `<kind>:<value>`, e.g. `cat:theatre`, `sub:jazz-blues`,
 // `city:riva del garda`, `wd:6`, `hour:evening`. The value part is

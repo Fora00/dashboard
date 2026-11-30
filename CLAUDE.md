@@ -44,12 +44,13 @@ pre-commit hook in `.githooks/`). Before declaring done: `npm run build`.
   template included. If a project needs more than those steps, fix the
   engine, not the project.
 - Sync pattern: Dexie outbox → flush on reconnect/foreground → pull remote as
-  source of truth → realtime. Generic engine: `src/lib/cloudSync.ts` (once
-  landed); shop-list (`src/lib/shopSync.ts`) is the original reference.
+  source of truth → realtime. Generic engine: `src/lib/cloudSync.ts`;
+  every engine is listed once in `src/lib/engines.ts`.
 - Auth: Supabase email OTP code (not magic link — iOS PWA), email whitelist
   via trigger, owner (franzmito@gmail.com) + per-project/per-area guests.
-- Sharing is TWO systems: `project_members` (per project, /sharing page) and
-  `shop_area_members` (per shop area, invite links). Know which one gates the
-  table you're touching.
+- Sharing is THREE systems: `project_members` (per project, /sharing page),
+  `shop_area_members` (per shop area, invite links) and
+  `learning_course_grants` (per Learning course, rows per user). Know which
+  one gates the table you're touching.
 - Deploy: push to `main` → GitHub Actions → GitHub Pages (HashRouter required,
   `base: '/dashboard/'`).

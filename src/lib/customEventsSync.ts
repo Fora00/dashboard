@@ -127,7 +127,5 @@ export async function pruneCustomEvents(now = Date.now()): Promise<number> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const syncNow = engine.syncNow
-
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine

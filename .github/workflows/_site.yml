@@ -80,24 +80,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p public
-          if curl -fsS --retry 3 --retry-delay 3 --retry-all-errors --max-time 30 \
-               -H 'Cache-Control: no-cache' \
-               -o public/events.json "https://fora00.github.io/dashboard/events.json" \
-             && node -e "const d=JSON.parse(require('fs').readFileSync('public/events.json','utf8'));if(d.schemaVersion!==1||!Array.isArray(d.events)||!Array.isArray(d.sources)||d.events.length===0)process.exit(1)"; then
-            echo "Reusing published events.json ($(node -p "JSON.parse(require('fs').readFileSync('public/events.json','utf8')).events.length") events)" | tee -a "$GITHUB_STEP_SUMMARY"
-            # Stale check (warning only, the deploy goes on): the reused file
-            # is as old as the last successful crawl-deploy. Over 3 days
-            # means the daily crawl.yml has not published since; the UI shows
-            # generatedAt as it always did, nothing is rewritten.
-            node -e "
-              const g=JSON.parse(require('fs').readFileSync('public/events.json','utf8')).generatedAt;
-              const t=Date.parse(g), days=(Date.now()-t)/864e5;
-              if(!Number.isFinite(t)){console.log('::warning title=Reused events.json has no generatedAt::cannot tell how old it is');process.exit(0)}
-              const line='events.json generatedAt '+g+' ('+days.toFixed(1)+' days old)';
-              console.log(line);require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,line+'\\n');
-              if(days>3)console.log('::warning title=Reused events.json is stale::'+line+'; the daily crawl (crawl.yml) has not published for over 3 days')" \
-              || echo '::warning title=events.json age check failed::could not read generatedAt'
-          else
+          # scripts/events/filecheck.ts reuse: exit 1 unless schemaVersion 1
+          # with events; else it logs "Reusing … (N events)" and the file's
+          # age, warning (never failing) when over 3 days old: the daily
+          # crawl.yml has not published since.
+          if ! { curl -fsS --retry 3 --retry-delay 3 --retry-all-errors --max-time 30 \
+                 -H 'Cache-Control: no-cache' \
+                 -o public/events.json "https://fora00.github.io/dashboard/events.json" \
+               && node --disable-warning=ExperimentalWarning scripts/events/filecheck.ts reuse public/events.json; }; then
             echo "::warning title=events.json reuse failed::could not fetch a valid published events.json, falling back to a full crawl"
             rm -f public/events.json
             npm run events:crawl
@@ -105,11 +95,7 @@ jobs:
 
       # Never deploy a missing, invalid or empty events.json.
       - name: Require events.json
-        run: >-
-          node -e "const d=JSON.parse(require('fs').readFileSync('public/events.json','utf8'));
-          if(d.schemaVersion!==1||!Array.isArray(d.events)||!Array.isArray(d.sources)||d.events.length===0){
-          console.error('::error title=events.json rejected::missing, not schemaVersion 1, or 0 events');process.exit(1)}
-          console.log(d.events.length+' events')"
+        run: node --disable-warning=ExperimentalWarning scripts/events/filecheck.ts require public/events.json
 
       - run: npm run build
         env:

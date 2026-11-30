@@ -1,8 +1,11 @@
 // Categories and keyword rules — the ONE place that decides what an event is
-// about (and, in DROP RULES below, which events are not published at all). Adding a category = adding one entry to CATEGORIES (and to the
-// CategoryId union). Order is priority: the first category matching the
-// TITLE becomes the primary `category` (else the first matching the whole
-// text), unless the source already decided one.
+// about (and, in DROP RULES below, which events are not published at all).
+// Adding a category = its id and label in the shared vocabulary
+// (src/projects/events/shared/vocabulary.ts, same order) + its rules in
+// CATEGORIES here (vocabulary.test.ts checks the two agree). Order is
+// priority: the first category matching the TITLE becomes the primary
+// `category` (else the first matching the whole text), unless the source
+// already decided one.
 //
 // `weak` keywords count only when one of the category's `context` keywords
 // is also in the text ("pittura" + "laboratorio" is creative; "pittura" in an
@@ -18,22 +21,9 @@
 //   'concert*'      prefix: concerto, concerti, concertistico…
 //   'board game*'   multi-word phrases are fine; spacing/punctuation is loose
 import { normalize } from './text.ts'
+import type { CategoryId } from '../../src/projects/events/shared/vocabulary.ts'
 
-export type CategoryId =
-  | 'boardgames'
-  | 'nerd'
-  | 'creative'
-  | 'courses'
-  | 'theatre'
-  | 'exhibitions'
-  | 'concerts'
-  | 'cinema'
-  | 'talks'
-  | 'food'
-  | 'tours'
-  | 'outdoor'
-  | 'festivals'
-  | 'other'
+export type { CategoryId }
 
 /**
  * Tags that are not categories: `kids` marks children's and family events
@@ -44,9 +34,9 @@ export type FormatTagId = 'social-friend' | 'social-girl' | 'solo-ok'
 /** Not a category: events about topics next to the owner's core interests (see ADJACENT). */
 export type TagId = CategoryId | 'kids' | FormatTagId | 'adjacent' | 'recurring' | 'cycle'
 
+/** The keyword rules of one category (its label: the shared vocabulary). */
 export interface Category {
   id: CategoryId
-  label: string
   keywords: string[]
   /** Match only together with one of `context`. */
   weak?: string[]
@@ -69,7 +59,6 @@ export interface Category {
 export const CATEGORIES: Category[] = [
   {
     id: 'boardgames',
-    label: 'Board games',
     keywords: [
       'gioco da tavolo',
       'giochi da tavolo',
@@ -101,7 +90,6 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 'nerd',
-    label: 'Comics & games',
     // Not 'esport*' / 'e sport*': "esportazione", "cultura e sport".
     keywords: [
       'fumett*',
@@ -130,7 +118,6 @@ export const CATEGORIES: Category[] = [
     // Hands-on making for adults. Kept precise: a bare "laboratorio" is not
     // enough (science and children's labs are everywhere), it needs a craft.
     id: 'creative',
-    label: 'Creative',
     keywords: [
       'workshop creativ*',
       'workshop fotografic*',
@@ -249,7 +236,6 @@ export const CATEGORIES: Category[] = [
     // Short text only (a long description name-drops "corso di…" in passing)
     // and always "corso di/per…", never a bare "corso" (Corso Bettini).
     id: 'courses',
-    label: 'Courses',
     keywords: [
       'corso di',
       'corsi di',
@@ -282,7 +268,6 @@ export const CATEGORIES: Category[] = [
     // sits in the theatre seasons. A bare "teatro" is usually just the venue
     // of a concert or talk, so it needs a stage word next to it.
     id: 'theatre',
-    label: 'Theatre',
     keywords: [
       'teatral*',
       'prosa',
@@ -357,7 +342,6 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 'exhibitions',
-    label: 'Exhibitions',
     keywords: [
       'mostra',
       'mostre',
@@ -374,7 +358,6 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 'concerts',
-    label: 'Concerts & music',
     keywords: [
       'concert*',
       'live',
@@ -426,12 +409,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 'cinema',
-    label: 'Cinema',
     keywords: ['cinema', 'film', 'proiezion*', 'cineforum', 'documentario', 'screening', 'kino*', 'filmvorfuhrung*'],
   },
   {
     id: 'talks',
-    label: 'Talks',
     keywords: [
       'conferenz*',
       'incontro',
@@ -456,7 +437,6 @@ export const CATEGORIES: Category[] = [
     // Rocco" stays `festivals`. Before `tours`: "SpeckSafari – visita
     // guidata per buongustai" is food.
     id: 'food',
-    label: 'Cibo e vino',
     keywords: [
       'degustazion*',
       'enogastronom*',
@@ -593,7 +573,6 @@ export const CATEGORIES: Category[] = [
     // Guided tours, city walks, underground and heritage openings (FAI).
     // A castle, church or tower counts only with a visit word next to it.
     id: 'tours',
-    label: 'Visite',
     keywords: [
       'visita guidata',
       'visite guidate',
@@ -705,7 +684,6 @@ export const CATEGORIES: Category[] = [
     // walking groups, social runs, joinable sailing. Spectator sport (matches,
     // championships, races) is dropped at crawl time, see DROP RULES.
     id: 'outdoor',
-    label: 'Outdoor',
     keywords: [
       'escursion*',
       'trekking',
@@ -775,7 +753,6 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 'festivals',
-    label: 'Festivals & food',
     keywords: [
       'sagra',
       'sagre',
@@ -795,7 +772,7 @@ export const CATEGORIES: Category[] = [
       'lunapark',
     ],
   },
-  { id: 'other', label: 'Other', keywords: [] },
+  { id: 'other', keywords: [] },
 ]
 
 function escape(s: string): string {

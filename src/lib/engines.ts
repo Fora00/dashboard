@@ -16,7 +16,7 @@ import { sync as projectPrefs } from './projectPrefsSync'
 import { sync as shop } from './shopSync'
 import { sync as siti } from './sitiSync'
 import { sync as todo } from './todoSync'
-import { startTransferSync } from './transferSync'
+import { startTransferSync, transferStatus } from './transferSync'
 import { sync as trips } from './tripsSync'
 
 // C4: THE list of sync engines. Every other list derives from it: the app-wide
@@ -74,11 +74,27 @@ export const engines: readonly SyncEngine[] = [
   { label: 'Home layout', path: '/settings', sync: projectPrefs },
 ]
 
-/** Background syncs that are not cloudSync engines (no outbox status, no
- *  switch): started with the engines, never in health or switch lists. */
+/** Background syncs that are not cloudSync engines (no outbox, no switch):
+ *  started with the engines, never in the switch lists. */
 const extraStarters: readonly (() => () => void)[] = [
   // Local Transfer: uploads files queued offline (Supabase Storage).
   startTransferSync,
+]
+
+/** What the sync health strip watches: a label, where a tap goes, and a
+ *  status in cloudSync's shape. */
+export interface HealthSource {
+  label: string
+  path: string
+  sync: Pick<CloudSync, 'getStatus' | 'subscribe'>
+}
+
+/** Every engine plus the extra syncs that report a status (D5: Local
+ *  Transfer's Storage uploads and removals). Health only: retry/discard and
+ *  the sync switch stay with `engines`. */
+export const healthSources: readonly HealthSource[] = [
+  ...engines,
+  { label: 'Local Transfer', path: '/local-transfer', sync: transferStatus },
 ]
 
 /** Start every engine and extra starter (call while a session exists).

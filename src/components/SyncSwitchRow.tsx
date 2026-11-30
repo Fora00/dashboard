@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { confirm } from '../lib/confirm'
+import { friendlyError } from '../lib/friendlyError'
 import { enginesFor } from '../lib/engines'
 import { cloudDeleteAllowed, turnSyncOff, turnSyncOn, useSyncChoice } from '../lib/syncSwitch'
 import { useOwner } from '../lib/useOwner'
@@ -12,15 +13,6 @@ import { SwitchTrack } from './Switch'
 // turning it off asks what to do with the cloud copy: keep it (frozen) or
 // delete it, the latter only where it belongs to this user alone
 // (cloudDeleteAllowed). Local data always stays.
-
-// supabase-js reports fetch failures as a plain "Failed to fetch" (or "Load
-// failed" on Safari): make that readable.
-function friendly(message: string): string {
-  if (/failed to fetch|load failed|network/i.test(message)) {
-    return 'Server non raggiungibile: controlla la connessione e riprova. La sincronizzazione resta spenta.'
-  }
-  return message
-}
 
 interface Props {
   projectId: string
@@ -46,7 +38,7 @@ export function SyncSwitchRow({ projectId, label = 'Sincronizza tra dispositivi'
     try {
       await action()
     } catch (err) {
-      setError(friendly(err instanceof Error ? err.message : String(err)))
+      setError(friendlyError(err, 'La sincronizzazione resta spenta.'))
     } finally {
       setBusy(false)
     }

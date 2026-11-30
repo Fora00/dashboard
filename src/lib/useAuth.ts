@@ -1,19 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './sync'
+import { authStore } from './authStore'
 
-/** Current Supabase session (null = signed out, undefined = still loading). */
+/** Current Supabase session (null = signed out, undefined = still loading).
+ *  Reads the one app-wide store (authStore.ts): one auth listener in total. */
 export function useAuth(): Session | null | undefined {
-  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
-
-  useEffect(() => {
-    if (!supabase) return
-    void supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s)
-    })
-    return () => sub.subscription.unsubscribe()
-  }, [])
-
-  return session
+  return useSyncExternalStore(authStore.subscribe, authStore.getSession)
 }

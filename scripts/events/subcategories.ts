@@ -2,8 +2,9 @@
 // exhibitions, talks). Optional on an event and conservative on purpose: an
 // event that no rule recognises has NO subcategory (never a guess, no "altro"
 // bucket). Other categories never get one. The ids are published in
-// events.json (`subcategory`), the app mirrors the SUBCATEGORIES map for its
-// chips — keep the two in sync and add ids only (docs/EVENTS.md).
+// events.json (`subcategory`); ids and labels live in the shared vocabulary
+// (src/projects/events/shared/vocabulary.ts, read by the page too). Add ids
+// only (docs/EVENTS.md).
 //
 // Rules are tried in tiers, the title alone first, then title + summary, then
 // the source's own character (Mart is an art museum…); inside a tier the
@@ -15,41 +16,9 @@
 import type { Event } from './types.ts'
 import type { CategoryId } from './tags.ts'
 import { compile, hayOf } from './tags.ts'
+import { SUBCATEGORIES, type Subcategory } from '../../src/projects/events/shared/vocabulary.ts'
 
-export interface Subcategory {
-  /** lowercase-kebab slug, published in events.json */
-  id: string
-  label: string
-}
-
-/** Category → its subcategories, in display order. Categories not listed here have none. */
-export const SUBCATEGORIES: Partial<Record<CategoryId, Subcategory[]>> = {
-  theatre: [
-    { id: 'prosa', label: 'Prosa' },
-    { id: 'stand-up', label: 'Stand-up e cabaret' },
-    { id: 'danza', label: 'Danza' },
-    { id: 'musical-opera', label: 'Musical e opera' },
-    { id: 'ragazzi', label: 'Teatro ragazzi' },
-  ],
-  concerts: [
-    { id: 'classica', label: 'Classica' },
-    { id: 'jazz-blues', label: 'Jazz e blues' },
-    { id: 'rock-pop', label: 'Rock e pop' },
-    { id: 'folk-cori', label: 'Folk e cori' },
-    { id: 'elettronica', label: 'Elettronica' },
-  ],
-  exhibitions: [
-    { id: 'arte', label: 'Arte' },
-    { id: 'fotografia', label: 'Fotografia' },
-    { id: 'storia', label: 'Storia' },
-    { id: 'scienza', label: 'Scienza' },
-  ],
-  talks: [
-    { id: 'conferenze', label: 'Conferenze' },
-    { id: 'libri', label: 'Libri' },
-    { id: 'dibattiti', label: 'Dibattiti' },
-  ],
-}
+export { SUBCATEGORIES, type Subcategory }
 
 interface Rule {
   id: string

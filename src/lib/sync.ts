@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
+import { normalizeEmail } from './email'
 
 // Cloud sync layer (Supabase).
 //
@@ -41,10 +42,10 @@ export function isWhitelistRejection(error: {
 /** Email a 6-digit sign-in code. Fails if the email isn't whitelisted. */
 export async function requestLoginCode(email: string): Promise<void> {
   if (!supabase) throw new Error('Sync is not configured')
-  const { error } = await supabase.auth.signInWithOtp({ email })
+  const { error } = await supabase.auth.signInWithOtp({ email: normalizeEmail(email) })
   if (error) {
     if (isWhitelistRejection(error)) {
-      throw new Error("This email isn't invited to this dashboard.")
+      throw new Error('Questa email non è invitata in questa dashboard.')
     }
     throw error
   }
@@ -54,7 +55,7 @@ export async function requestLoginCode(email: string): Promise<void> {
 export async function verifyLoginCode(email: string, code: string): Promise<void> {
   if (!supabase) throw new Error('Sync is not configured')
   const { error } = await supabase.auth.verifyOtp({
-    email,
+    email: normalizeEmail(email),
     token: code.trim(),
     type: 'email',
   })

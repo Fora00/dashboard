@@ -1797,10 +1797,13 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
 - [x] C5 Text helpers [sonnet, XS]: accent fold (10 copies → `fuzzy.normalize`), FNV hash (3), **DONE 2026-11-18** (`4102c60`).
       `useLazyChunk`, image downscale (learning `photo.ts` = events `image.ts`), Things URL (2),
       `useLinkImport` for the 4 "?d= link → preview → Save" screens (caps differ).
-- [ ] C6 Shared auth/owner store [opus, M]: 26 `useAuth` subscriptions; `useOwner` refires the
+- [x] C6 Shared auth/owner store [opus, M] **DONE 2026-11-30** (`lib/authStore.ts`, one listener, one `is_owner` per user change): 26 `useAuth` subscriptions; `useOwner` refires the
       `is_owner` RPC on every token refresh per mounted user. One `useSyncExternalStore`.
-- [ ] C7 Shared OTP login form + `friendlyError` [opus, M]: JoinProject, JoinArea, SyncCard;
+- [x] C7 Shared OTP login form + `friendlyError` [opus, M] **DONE 2026-11-30** (`OtpLoginForm`, `lib/email.ts`, `lib/friendlyError.ts`; SyncCard + join pages in Italian; fixed paste of "123 456" truncated by maxLength): JoinProject, JoinArea, SyncCard;
       email normalised differently (SyncCard trims only).
+      Follow-ups [sonnet, each XS]: translate `removePrivateDataConfirm`, `discardDeadConfirm`,
+      `PRIVATE_DATA_LABEL` "and", engine `lastError` strings; Italian `format.relativeTime` (replaces the
+      local one in SyncCard); `friendlyError` in Sharing/AreaManager & co.; JoinArea join effect `joining` ref guard.
 
 ### D. Per-project refactors
 - [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M]: generalise `IdeaList` with optional done
@@ -1808,17 +1811,19 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       `useGuestViewer()` + list empty state (7 copies). Then Todo, book/boardgame, later Shop.
       Makes gift ideas / places / climbing wishlist config-only. Then update the scaffolder
       (`scripts/new-project.mjs:135+`, dark-only classes).
-- [ ] D2 **Events vocabulary single source** [opus, M]: categories, areas, subcategories and one
+- [x] D2 **Events vocabulary single source** [opus, M] **DONE 2026-11-30** (`events/shared/vocabulary.ts` + `places.ts` 200 rows replace 5 town tables; all 1762 events same area/ring; `model/` folder; Events.tsx 688 → 390; `filecheck.ts` replaces the inline workflow validator; e2e events.spec): categories, areas, subcategories and one
       `places.ts` row per town in `src/projects/events/shared/`, imported by `scripts/events/*`
       (5 town tables today). Then split `model.ts` (513) and slim `Events.tsx` (700; reuse
       `useInterestRows`); move the `_site.yml:86-98` inline validator to a script.
+      Follow-ups [sonnet, XS]: wide-layout grid out of Events.tsx (~60 lines); fill `rovereto` minutes for
+      Lana, Chiusa, Valpolicella and Emilia towns in places.ts.
 - [ ] D3 **Life** [sonnet]: ~~lazy the `courses` import in `WeekBody.tsx:5`~~ DONE 2026-11-18 (registry +
-      `useLoadCourses`; precache 3825 → 1684 KiB, 13 course chunks runtime-cached; e2e Life offline); delete unused `week/ChoresSection.tsx` [XS]; split `lifeSync.ts` (906) after C4 [M].
-- [ ] D4 **db.ts version blocks** [opus, S]: 690 lines repeat every table per version; keep only
+      `useLoadCourses`; precache 3825 → 1684 KiB, 13 course chunks runtime-cached; e2e Life offline); ~~delete unused `week/ChoresSection.tsx`~~ DONE 2026-11-30; split `lifeSync.ts` (906) after C4 [M].
+- [x] D4 **db.ts version blocks** [opus, S] **DONE 2026-11-30** (2033 → 1346 lines, schema per version proven identical v1–v32, `CURRENT_STORES` + on-disk layout test from v1/v17/v32): 690 lines repeat every table per version; keep only
       changed tables, `db.upgrade.test.ts` as net.
-- [ ] D5 `transferSync` [opus, S–M]: offline delete leaves Storage objects, errors swallowed,
+- [x] D5 `transferSync` [opus, S–M] **DONE 2026-11-30** (Dexie v33 `transferDeletes` removal queue, status in sync health via `healthSources`, errors on the page; follow-ups [sonnet, XS]: back-off timer, per-file error, health says "file(s)"): offline delete leaves Storage objects, errors swallowed,
       not in sync health.
-- [ ] D6 DX [sonnet, S]: vitest `include` without `*.test.tsx` (blocks render tests, F1);
+- [ ] D6 DX [sonnet, S]: ~~vitest `include` without `*.test.tsx`~~ DONE 2026-11-30;
       pre-commit could run `vitest related`; lazy supabase client (L7 half); e2e not in CI.
 
 ### E. Owner decisions (asked one at a time when reached)
@@ -1848,7 +1853,7 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       (archive [x] blocks, facts to docs/EVENTS.md; open: recurring places [owner], spot.json
       cleanup (local entries → curated, ~20 past), source follow-ups, interest follow-ups
       (snapshot subcategory, zod to deps, seed alias)). Delete `docs/learning-drafts/francese.c.{1,2}.ts`.
-- [ ] F2 Docs: CLAUDE.md "cloudSync (once landed)"; ARCHITECTURE.md `.claude/` + sync.ts;
+- [ ] F2 Docs: ~~CLAUDE.md "cloudSync (once landed)"; ARCHITECTURE.md `.claude/` + sync.ts~~ DONE 2026-11-30;
       HANDOFF-life.md (decision 6, §2.2, Streaks, nothing on HabitsLive/Engines/ScreenTime);
       COURSES.md "locked until Rifai"; db.ts:41 climbing "local-only"; learning store comments.
 

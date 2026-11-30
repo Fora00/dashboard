@@ -86,7 +86,5 @@ export async function clearDoneTodos(): Promise<void> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const syncNow = engine.syncNow
-
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine

@@ -17,6 +17,9 @@ import { FOCUS_RING_INSET } from '../../components/focus'
 import { InstallHint } from '../../components/InstallHint'
 import { runSafe } from '../../lib/runSafe'
 import { TodayPanel } from './TodayPanel'
+import { useAuth } from '../../lib/useAuth'
+import { useSyncChoice } from '../../lib/syncSwitch'
+import { switchableProjectIds } from '../../lib/engines'
 
 // Within-group order shown in the home grid (starred/unstarred grouping is
 // separate and always wins — see the sort in Home()). Persisted per-device
@@ -74,6 +77,15 @@ const GRID = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4'
 // The dashboard home is itself the first "project": the entry point that
 // surfaces every subproject and a live stat pulled from its data — an example
 // of one project reading another project's data through the shared db.
+const SWITCHABLE = new Set(switchableProjectIds())
+
+/** Muted note on a tile whose sync is switched off (signed in, switchable projects only). */
+function LocalOnlyBadge({ projectId }: { projectId: string }) {
+  const choice = useSyncChoice(projectId)
+  if (choice.loading || choice.on) return null
+  return <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Solo su questo dispositivo</p>
+}
+
 export function Home() {
   // ownerOnly + hidden filtering, shared with the sidebar (useVisibleProjects).
   const { stats, statsById, prefs, visible, hiddenCount, isStarred } = useVisibleProjects()
@@ -191,6 +203,8 @@ export function Home() {
     return null
   }
 
+  const signedIn = useAuth() != null
+
   function renderCard(p: ProjectMeta, sectionIds: string[] = []) {
     const starred = isStarred(p.id)
     return (
@@ -233,6 +247,7 @@ export function Home() {
             </div>
             <h2 className="font-semibold">{p.name}</h2>
             <p className="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">{p.description}</p>
+            {signedIn && SWITCHABLE.has(p.id) && <LocalOnlyBadge projectId={p.id} />}
           </Card>
         </Link>
       </div>

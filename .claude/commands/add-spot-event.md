@@ -18,7 +18,7 @@ Add the event described in `$ARGUMENTS` to `scripts/events/spot.json`
    `title`, `start`/`end` (`YYYY-MM-DD`, inclusive), `city`, `url`, one-line
    honest `summary`; optional `venue`, `tags`, `category`, `image`
    (the page's og:image, never a logo). New town? Add it to
-   `scripts/events/areas.ts` too.
+   `src/projects/events/shared/places.ts` too.
 4. Run `EVENTS_ONLY=spot npm run events:crawl` (seconds: the og:image pass is
    skipped on partial runs) and check the event appears in
    `public/events.json` with the right `area`/`ring`.

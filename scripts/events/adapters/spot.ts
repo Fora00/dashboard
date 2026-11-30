@@ -13,7 +13,8 @@ export const spot: Adapter = {
   mayBeEmpty: true,
   // Hand-picked big events are wanted however far ahead (Arte Fiera, Play...).
   horizonDays: 540,
-  // Area comes from the city map in areas.ts (add new towns there);
+  // Area comes from the town table (src/projects/events/shared/places.ts,
+  // add new towns there; vocabulary.test.ts fails on an unknown one);
   // 'abroad' only for a town it does not know yet.
   area: 'abroad',
   ring: 'spot',

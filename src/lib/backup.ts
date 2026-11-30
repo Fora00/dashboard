@@ -14,7 +14,7 @@ import { engines } from './engines'
 // Blob tables are left out: JSON turns a Blob into {} and a restore would overwrite the real file.
 // learningAccess is a per-device cache (whose learning rows these are, a guest's grants): restoring it on another
 // device could make that device push one account's rows as another's.
-const SKIPPED = new Set(['outbox', 'learningSketches', 'files', 'learningAccess'])
+const SKIPPED = new Set(['outbox', 'learningSketches', 'files', 'learningAccess', 'transferDeletes'])
 const FORMAT = 'dashboard-backup'
 
 export interface Backup {

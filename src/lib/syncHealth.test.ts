@@ -1,7 +1,9 @@
 import '../test/fakeDb'
 import { describe, expect, it } from 'vitest'
 import type { CloudSync, SyncStatus } from './cloudSync'
+import { engines, enginesFor, healthSources, switchableProjectIds } from './engines'
 import { STUCK_AFTER_MS, collectIssues, issueFor, type WatchedEngine } from './syncHealth'
+import { transferStatus } from './transferSync'
 
 const ok: SyncStatus = {
   pending: 0,
@@ -44,6 +46,30 @@ describe('collectIssues', () => {
     expect(issues.map((i) => [i.label, i.severity])).toEqual([
       ['C', 'error'],
       ['A', 'warn'],
+    ])
+  })
+})
+
+describe('healthSources', () => {
+  it('watches every engine plus Local Transfer, which stays out of the sync switch', () => {
+    expect(healthSources.slice(0, engines.length)).toEqual(engines)
+    const transfer = healthSources.find((h) => h.sync === transferStatus)
+    expect(transfer).toMatchObject({ label: 'Local Transfer', path: '/local-transfer' })
+    expect(engines.some((e) => (e.sync as unknown) === transferStatus)).toBe(false)
+    expect(switchableProjectIds()).not.toContain('local-transfer')
+    expect(enginesFor('local-transfer')).toEqual([])
+  })
+
+  it('reports a Local Transfer failure like an engine one', () => {
+    const t = healthSources.find((h) => h.sync === transferStatus)!
+    const issues = collectIssues([t], [{ ...ok, pending: 1, retrying: 1 }], new Map(), 0)
+    expect(issues).toEqual([
+      {
+        label: 'Local Transfer',
+        path: '/local-transfer',
+        severity: 'warn',
+        message: '1 change failed to upload and will be retried',
+      },
     ])
   })
 })

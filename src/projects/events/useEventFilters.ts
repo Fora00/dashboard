@@ -88,7 +88,7 @@ interface Options {
  */
 export function useEventFilters(
   events: EventItem[],
-  marksRaw: EventMark[] | undefined,
+  marksRaw: readonly EventMark[] | undefined,
   prefs: EventPrefs | null | undefined,
   { now, persist, scoreOf = null }: Options,
 ) {

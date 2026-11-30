@@ -459,7 +459,7 @@ function detectNextDbVersion(dbTsSource) {
 
 function printTodos({ id, Name, emoji, area, icon, color, synced, thingsCamel, remoteTable, nextVersion }) {
   console.log(`
-Generated the files that are safe to generate. ${synced ? 3 : 1} manual edit${synced ? 's' : ''} left — existing files are never rewritten automatically (too fragile), so paste these in yourself:
+Generated the files that are safe to generate. 3 manual edits left — existing files are never rewritten automatically (too fragile), so paste these in yourself:
 
 1. Registry entry — src/lib/projects.ts (add to the \`projects\` array; icon must exist in src/components/projectIcons.ts, copy its SVG elements from lucide.dev if not):
 

@@ -10,6 +10,8 @@
 // (v19 adds the empty eventInterestProfile table, nothing queued) and v21
 // (v22 adds the empty lifeEngines table, nothing queued) and v22 (v23 adds the
 // empty local-only learningChecks/learningSketches tables, nothing queued).
+// 'current schema' (D4) pins the whole final schema, declared and on disk, so
+// the per-version deltas in db.ts can't silently drift from it.
 // fake-indexeddb must be installed before Dexie loads (Dexie captures
 // indexedDB when its module initialises), so this side-effect import is first.
 import 'fake-indexeddb/auto'
@@ -63,6 +65,83 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
+const CURRENT_VERSION = 33
+
+/** The full current schema, written out (D4: db.ts lists only each version's
+ *  changes, so this is the check that the sum of them is still this). */
+const CURRENT_STORES: Record<string, string> = {
+  files: 'id, name, createdAt, synced',
+  shopItems: 'id, done, createdAt, areaId',
+  shopAreas: 'id, createdAt',
+  outbox: '++seq, rowId',
+  climbSessions: 'id, date',
+  climbs: 'id, sessionId, date',
+  habits: 'id, createdAt',
+  habitChecks: 'id, habitId, day, [habitId+day]',
+  todos: 'id, done, createdAt',
+  bookIdeas: 'id, createdAt',
+  boardgameIdeas: 'id, createdAt',
+  links: 'id, read, createdAt, *tags',
+  projectStats: 'id, opens',
+  lifeWeeks: 'id, importedAt',
+  lifeEntries: 'id, week, [week+kind]',
+  eventsCache: 'id',
+  eventMarks: 'id, state, updatedAt',
+  eventPrefs: 'id',
+  tripIdeas: 'id, done, createdAt, *companionIds',
+  tripCompanions: 'id, createdAt',
+  customEvents: 'id, start, updatedAt',
+  meals: 'id, day, createdAt',
+  projectPrefs: 'id',
+  eventInterest: 'id, value',
+  eventInterestProfile: 'id',
+  lifeDayFocus: 'id, day',
+  learningQuiz: 'id, courseId, [courseId+moduleId]',
+  learningCards: 'id, courseId, [courseId+moduleId]',
+  learningPractice: 'id, courseId, [courseId+moduleId]',
+  lifeEngines: 'id, month',
+  learningChecks: 'id, courseId, [courseId+moduleId]',
+  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
+  learningPosition: 'id',
+  learningReviews: 'id, courseId',
+  moneyTotals: 'id, month',
+  moneyBudgets: 'id, category',
+  moneyBudgetChoices: 'id, month',
+  moneyGoals: 'id',
+  moneyBalances: 'id, month',
+  sites: 'id, repo',
+  siteNotes: 'id, siteId, createdAt',
+  learningAccess: 'id',
+  transferDeletes: 'path, fileId',
+}
+
+const V32_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'transferDeletes'))
+
+/** The schema Dexie declares, one "primKey, index, ..." string per table. */
+function declaredSchema(): Record<string, string> {
+  return Object.fromEntries(
+    db.tables.map((t) => [t.name, [t.schema.primKey.src, ...t.schema.indexes.map((i) => i.src)].join(', ')]),
+  )
+}
+
+/** What is really on disk in IndexedDB: every object store with its key path,
+ *  auto-increment flag and indexes (key path, multiEntry, unique). */
+async function diskSchema(): Promise<Record<string, unknown>> {
+  const idb = db.backendDB()
+  const names = [...idb.objectStoreNames].sort()
+  const tx = idb.transaction(names, 'readonly')
+  const out: Record<string, unknown> = {}
+  for (const name of names) {
+    const store = tx.objectStore(name)
+    const indexes = [...store.indexNames].sort().map((i) => {
+      const idx = store.index(i)
+      return [i, idx.keyPath, idx.multiEntry, idx.unique]
+    })
+    out[name] = { keyPath: store.keyPath, autoIncrement: store.autoIncrement, indexes }
+  }
+  return out
+}
+
 /** Create the on-disk database at `version` with `stores`, seed it, close it. */
 async function writeOld(version: number, stores: Record<string, string>, seed: (old: Dexie) => Promise<void>) {
   const old = new Dexie(db.name)
@@ -75,6 +154,32 @@ async function writeOld(version: number, stores: Record<string, string>, seed: (
 beforeEach(async () => {
   db.close()
   await db.delete()
+})
+
+describe('current schema', () => {
+  it('declares exactly the expected tables and indexes', async () => {
+    await db.open()
+    expect(db.verno).toBe(CURRENT_VERSION)
+    expect(declaredSchema()).toEqual(CURRENT_STORES)
+  })
+
+  it('a fresh install and upgrades from v1, v17 and v32 leave the same stores and indexes on disk', async () => {
+    await db.open()
+    const fresh = await diskSchema()
+    expect(Object.keys(fresh).sort()).toEqual(Object.keys(CURRENT_STORES).sort())
+    const starts: [number, Record<string, string>][] = [
+      [1, { files: 'id, name, createdAt, synced', shopItems: 'id, done, createdAt' }],
+      [17, V17_STORES],
+      [32, V32_STORES],
+    ]
+    for (const [version, stores] of starts) {
+      db.close()
+      await db.delete()
+      await writeOld(version, stores, async () => {})
+      await db.open()
+      expect(await diskSchema(), `from v${version}`).toEqual(fresh)
+    }
+  })
 })
 
 describe('db upgrade paths', () => {
@@ -91,7 +196,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect((await db.shopAreas.get(DEFAULT_AREA_ID))?.name).toBe('Groceries')
     const items = await db.shopItems.orderBy('createdAt').toArray()
     expect(items.map((i) => [i.id, i.text, i.areaId])).toEqual([
@@ -132,7 +237,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'links', op: 'upsert', rowId: 'l1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.eventMarks.count()).toBe(2)
     // Prefs written before v15 get updatedAt 0 ("merge me" on the server).
     expect(await db.eventPrefs.get('prefs')).toEqual({ id: 'prefs', favouriteCategories: ['music'], updatedAt: 0 })
@@ -170,7 +275,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'links', op: 'upsert', rowId: 'l1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.projectPrefs.orderBy('id').toArray()).toEqual([
       { id: 'events', starred: 0, hidden: 1, updatedAt: 0 },
       { id: 'links', starred: 1, hidden: null, updatedAt: 0 },
@@ -218,7 +323,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'event_marks', op: 'upsert', rowId: 'e1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.eventInterest.count()).toBe(0)
     expect(await db.eventMarks.get('e1')).toMatchObject({ state: 'hidden', updatedAt: 5 })
     expect(await db.projectPrefs.get('links')).toEqual({ id: 'links', starred: 1, hidden: null, updatedAt: 3 })
@@ -236,7 +341,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'event_interest', op: 'upsert', rowId: 'e1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.eventInterestProfile.count()).toBe(0)
     expect(await db.eventInterest.get('e1')).toMatchObject({ value: -1, updatedAt: 7 })
     expect(await db.eventMarks.get('e1')).toMatchObject({ state: 'hidden', updatedAt: 7 })
@@ -266,7 +371,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'life_day_focus', op: 'upsert', rowId: '2026-10-31:0', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.lifeEngines.count()).toBe(0)
     expect(await db.lifeDayFocus.get('2026-10-31:0')).toMatchObject({ title: 'Engine test' })
     expect(await db.lifeWeeks.count()).toBe(1)
@@ -304,7 +409,7 @@ describe('db upgrade paths', () => {
       await old.table('outbox').add({ table: 'learning_practice', op: 'upsert', rowId: 'disegno:m1:p1', ts: 1 })
     })
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.learningChecks.count()).toBe(0)
     expect(await db.learningPosition.count()).toBe(0)
     expect(await db.learningReviews.count()).toBe(0) // v25: Ripasso, empty until the first grading
@@ -389,7 +494,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.moneyGoals.count()).toBe(0)
     expect(await db.moneyBudgets.get('b1')).toMatchObject({ monthly: 100 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['money_budgets b1'])
@@ -417,7 +522,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.moneyBalances.count()).toBe(0)
     expect(await db.moneyGoals.get('2026')).toMatchObject({ rateBp: 2500 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['money_goals 2026'])
@@ -460,7 +565,7 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.sites.count()).toBe(0)
     expect(await db.moneyBalances.count()).toBe(1)
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual([
@@ -546,9 +651,34 @@ describe('db upgrade paths', () => {
       },
     )
     await db.open()
-    expect(db.verno).toBe(32)
+    expect(db.verno).toBe(CURRENT_VERSION)
     expect(await db.learningAccess.count()).toBe(0)
     expect(await db.learningCards.get('disegno:m1:c1')).toBeDefined()
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_cards disegno:m1:c1'])
+  })
+
+  it('v32 → current: an empty local-only transferDeletes appears; files and outbox kept', async () => {
+    await writeOld(32, V32_STORES, async (old) => {
+      await old.table('files').add({
+        id: 'f1',
+        name: 'a.txt',
+        type: 'text/plain',
+        size: 1,
+        blob: new Blob(['a']),
+        createdAt: 1,
+        synced: 1,
+        remoteUrl: 'u1/f1_a.txt',
+      })
+      await old.table('learningAccess').add({ id: 'owner' })
+      await old.table('outbox').add({ table: 'todos', op: 'delete', rowId: 't1', ts: 1 })
+    })
+    await db.open()
+    expect(db.verno).toBe(CURRENT_VERSION)
+    expect(await db.transferDeletes.count()).toBe(0)
+    expect((await db.files.get('f1'))?.remoteUrl).toBe('u1/f1_a.txt')
+    expect(await db.learningAccess.count()).toBe(1)
+    expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['todos t1'])
+    await db.transferDeletes.put({ path: 'u1/f1_a.txt', fileId: 'f1', queuedAt: 2 })
+    expect(await db.transferDeletes.where('fileId').equals('f1').count()).toBe(1)
   })
 })

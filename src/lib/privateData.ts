@@ -33,7 +33,11 @@ const privateTables = (): Table[] => privateTableNames().map((name) => db.table(
 
 /** What the private-data texts (Settings, SyncCard) call it: one place, next
  *  to the table list above, so a new area is not forgotten in the copy. */
-export const PRIVATE_DATA_LABEL = 'Life, Learning, Meal Diary, Soldi, Siti and your events'
+export const PRIVATE_DATA_LABEL = joinLabels([...new Set(engines.filter((e) => e.privateScope).map((e) => e.label))])
+
+function joinLabels(labels: string[]): string {
+  return labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+}
 
 /** Confirm text for "remove private data from this device" (Settings + SyncCard). */
 export function removePrivateDataConfirm(unsynced: number): { title: string; body: string } {

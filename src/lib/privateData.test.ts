@@ -2,7 +2,7 @@
 // private tables and their outbox entries, and nothing else.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, resetDb } from '../test/fakeDb'
-import { clearPrivateData, privateDataSummary } from './privateData'
+import { clearPrivateData, PRIVATE_DATA_LABEL, privateDataSummary } from './privateData'
 import type { EventInterest, EventMark, LifeWeek, MealEntry, Todo } from './db'
 
 beforeEach(resetDb)
@@ -75,5 +75,13 @@ describe('private data on this device', () => {
     await clearPrivateData()
     expect(await db.learningChecks.count()).toBe(0)
     expect(await db.learningSketches.count()).toBe(1)
+  })
+})
+
+describe('PRIVATE_DATA_LABEL', () => {
+  it('lists the private engines once each, from the registry', () => {
+    expect(PRIVATE_DATA_LABEL).toBe(
+      'Life, Learning, Meal diary, Soldi, Siti, Events, Event interests and Interest profile',
+    )
   })
 })

@@ -17,6 +17,17 @@ export interface TransferFile {
   remoteUrl?: string | undefined
 }
 
+/** A Local Transfer Storage object waiting to be removed from the cloud
+ *  (transferSync.ts): queued by a delete, removed on the next signed-in,
+ *  online pass, so an offline delete never leaves the object behind. */
+export interface TransferDelete {
+  /** The object's Storage path ("<uid>/<id>_<name>", or legacy "<id>_<name>"). */
+  path: string
+  /** The file's local id: a re-upload of the same file cancels the removal. */
+  fileId: string
+  queuedAt: number
+}
+
 export interface ShopItem {
   id: string
   text: string
@@ -965,6 +976,7 @@ export interface CustomEvent {
 
 export const db = new Dexie('dashboard') as Dexie & {
   files: EntityTable<TransferFile, 'id'>
+  transferDeletes: EntityTable<TransferDelete, 'path'>
   shopItems: EntityTable<ShopItem, 'id'>
   shopAreas: EntityTable<ShopArea, 'id'>
   outbox: EntityTable<OutboxEntry, 'seq'>
@@ -1038,23 +1050,24 @@ export function upgradeRowShape(table: string, row: Record<string, unknown>): vo
   if (Object.hasOwn(rowShapeUpgrades, table)) rowShapeUpgrades[table as keyof typeof rowShapeUpgrades](row)
 }
 
+// Schema history. Each version lists ONLY the tables it adds or changes: Dexie
+// carries every other table over from the version before (a table is removed
+// only by declaring it `null`). So the current schema of a table is its last
+// mention below. Never edit or drop a published version; append a new one.
+// db.upgrade.test.ts checks the final schema and the upgrade paths.
 db.version(1).stores({
   files: 'id, name, createdAt, synced',
   shopItems: 'id, done, createdAt',
 })
 
 db.version(2).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt',
   outbox: '++seq, rowId',
 })
 
 db.version(3)
   .stores({
-    files: 'id, name, createdAt, synced',
     shopItems: 'id, done, createdAt, areaId',
     shopAreas: 'id, createdAt',
-    outbox: '++seq, rowId',
   })
   .upgrade(async (tx) => {
     await tx.table('shopAreas').add({
@@ -1066,10 +1079,6 @@ db.version(3)
   })
 
 db.version(4).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
   climbSessions: 'id, date',
   climbs: 'id, sessionId, date',
   habits: 'id, createdAt',
@@ -1082,63 +1091,23 @@ db.version(4).stores({
 // existing rows so every todo has a valid updatedAt before it can be pushed.
 // This upgrade never deletes data.
 db.version(5)
-  .stores({
-    files: 'id, name, createdAt, synced',
-    shopItems: 'id, done, createdAt, areaId',
-    shopAreas: 'id, createdAt',
-    outbox: '++seq, rowId',
-    climbSessions: 'id, date',
-    climbs: 'id, sessionId, date',
-    habits: 'id, createdAt',
-    habitChecks: 'id, habitId, day, [habitId+day]',
-    todos: 'id, done, createdAt',
-  })
+  .stores({})
   .upgrade(async (tx) => {
     await tx.table('todos').toCollection().modify(rowShapeUpgrades.todos)
   })
 
 // v6: adds bookIdeas — a brand-new empty table, so no backfill upgrade needed.
 db.version(6).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
   bookIdeas: 'id, createdAt',
 })
 
 // v7: adds boardgameIdeas — a brand-new empty table, so no backfill upgrade needed.
 db.version(7).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
   boardgameIdeas: 'id, createdAt',
 })
 
 // v8: adds links — a brand-new empty table, so no backfill upgrade needed.
 db.version(8).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
   links: 'id, read, createdAt',
 })
 
@@ -1150,17 +1119,6 @@ db.version(8).stores({
 // todos.updatedAt backfill; this upgrade never deletes data.
 db.version(9)
   .stores({
-    files: 'id, name, createdAt, synced',
-    shopItems: 'id, done, createdAt, areaId',
-    shopAreas: 'id, createdAt',
-    outbox: '++seq, rowId',
-    climbSessions: 'id, date',
-    climbs: 'id, sessionId, date',
-    habits: 'id, createdAt',
-    habitChecks: 'id, habitId, day, [habitId+day]',
-    todos: 'id, done, createdAt',
-    bookIdeas: 'id, createdAt',
-    boardgameIdeas: 'id, createdAt',
     links: 'id, read, createdAt, *tags',
   })
   .upgrade(async (tx) => {
@@ -1170,58 +1128,18 @@ db.version(9)
 // v10: adds projectStats — a brand-new empty table, so no backfill upgrade
 // needed. Deliberately local-only: never added to OutboxTable/OutboxPayload.
 db.version(10).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
   projectStats: 'id, starred, opens',
 })
 
 // v11: adds lifeWeeks + lifeEntries — brand-new empty tables, so no backfill
 // upgrade needed. lifeEntries is read per week (and per kind within a week).
 db.version(11).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, starred, opens',
   lifeWeeks: 'id, importedAt',
   lifeEntries: 'id, week, [week+kind]',
 })
 
 // v12: events (project 12) — brand-new empty tables, no upgrade needed.
 db.version(12).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, starred, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
   eventsCache: 'id',
   eventMarks: 'id, state, updatedAt',
   eventPrefs: 'id',
@@ -1230,24 +1148,6 @@ db.version(12).stores({
 // v13: trips (travel ideas + companions) — two brand-new empty tables, so no
 // upgrade callback is needed. `*companionIds` is a multiEntry index.
 db.version(13).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, starred, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
   tripIdeas: 'id, done, createdAt, *companionIds',
   tripCompanions: 'id, createdAt',
 })
@@ -1255,26 +1155,6 @@ db.version(13).stores({
 // v14: events — customEvents (hand-added events, owner-only sync). A brand-new
 // empty table, so no upgrade callback is needed.
 db.version(14).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, starred, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
   customEvents: 'id, start, updatedAt',
 })
 
@@ -1288,29 +1168,7 @@ db.version(14).stores({
 // (updatedAt 0, see EventPrefs). On a device that never signs in as the owner
 // the entries just stay queued or dead-lettered, and the local rows stay.
 db.version(15)
-  .stores({
-    files: 'id, name, createdAt, synced',
-    shopItems: 'id, done, createdAt, areaId',
-    shopAreas: 'id, createdAt',
-    outbox: '++seq, rowId',
-    climbSessions: 'id, date',
-    climbs: 'id, sessionId, date',
-    habits: 'id, createdAt',
-    habitChecks: 'id, habitId, day, [habitId+day]',
-    todos: 'id, done, createdAt',
-    bookIdeas: 'id, createdAt',
-    boardgameIdeas: 'id, createdAt',
-    links: 'id, read, createdAt, *tags',
-    projectStats: 'id, starred, opens',
-    lifeWeeks: 'id, importedAt',
-    lifeEntries: 'id, week, [week+kind]',
-    eventsCache: 'id',
-    eventMarks: 'id, state, updatedAt',
-    eventPrefs: 'id',
-    tripIdeas: 'id, done, createdAt, *companionIds',
-    tripCompanions: 'id, createdAt',
-    customEvents: 'id, start, updatedAt',
-  })
+  .stores({})
   .upgrade(async (tx) => {
     const ts = Date.now()
     const marks = (await tx.table('eventMarks').toArray()) as EventMark[]
@@ -1340,27 +1198,6 @@ db.version(15)
 // v16: meal diary (synced owner-only since, via mealDiarySync.ts; no schema
 // change was needed for that). New table only; nothing is migrated or removed.
 db.version(16).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, starred, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
   meals: 'id, day, createdAt',
 })
 
@@ -1375,28 +1212,7 @@ db.version(16).stores({
 // unset is no choice at all and is not copied. Nothing else is touched.
 db.version(17)
   .stores({
-    files: 'id, name, createdAt, synced',
-    shopItems: 'id, done, createdAt, areaId',
-    shopAreas: 'id, createdAt',
-    outbox: '++seq, rowId',
-    climbSessions: 'id, date',
-    climbs: 'id, sessionId, date',
-    habits: 'id, createdAt',
-    habitChecks: 'id, habitId, day, [habitId+day]',
-    todos: 'id, done, createdAt',
-    bookIdeas: 'id, createdAt',
-    boardgameIdeas: 'id, createdAt',
-    links: 'id, read, createdAt, *tags',
     projectStats: 'id, opens',
-    lifeWeeks: 'id, importedAt',
-    lifeEntries: 'id, week, [week+kind]',
-    eventsCache: 'id',
-    eventMarks: 'id, state, updatedAt',
-    eventPrefs: 'id',
-    tripIdeas: 'id, done, createdAt, *companionIds',
-    tripCompanions: 'id, createdAt',
-    customEvents: 'id, start, updatedAt',
-    meals: 'id, day, createdAt',
     projectPrefs: 'id',
   })
   .upgrade(async (tx) => {
@@ -1433,90 +1249,18 @@ db.version(17)
 // v18: eventInterest, the owner's 👍 / 👎 on events (eventInterestSync.ts).
 // A brand-new empty table: no upgrade callback, nothing else changes.
 db.version(18).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
   eventInterest: 'id, value',
 })
 
 // v19: eventInterestProfile, the owner's interest seed and pins
 // (eventInterestProfileSync.ts). A brand-new empty table: no upgrade callback.
 db.version(19).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
   eventInterestProfile: 'id',
 })
 
 // v20: lifeDayFocus, today's focus lines (lifeSync.ts). A brand-new empty
 // table: no upgrade callback.
 db.version(20).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
   lifeDayFocus: 'id, day',
 })
 
@@ -1524,32 +1268,6 @@ db.version(20).stores({
 // learningSync.ts). Brand-new empty
 // tables: no upgrade callback.
 db.version(21).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
   learningQuiz: 'id, courseId, [courseId+moduleId]',
   learningCards: 'id, courseId, [courseId+moduleId]',
   learningPractice: 'id, courseId, [courseId+moduleId]',
@@ -1558,35 +1276,6 @@ db.version(21).stores({
 // v22: lifeEngines, the monthly Life Engines audit (lifeSync.ts). A brand-new
 // empty table: no upgrade callback.
 db.version(22).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
   lifeEngines: 'id, month',
 })
 
@@ -1594,36 +1283,6 @@ db.version(22).stores({
 // (learningLocal.ts: checklist ticks and the photo diary). Brand-new empty
 // tables: no upgrade callback, nothing queued.
 db.version(23).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
   learningChecks: 'id, courseId, [courseId+moduleId]',
   learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
 })
@@ -1634,38 +1293,6 @@ db.version(23).stores({
 // server".
 db.version(24)
   .stores({
-    files: 'id, name, createdAt, synced',
-    shopItems: 'id, done, createdAt, areaId',
-    shopAreas: 'id, createdAt',
-    outbox: '++seq, rowId',
-    climbSessions: 'id, date',
-    climbs: 'id, sessionId, date',
-    habits: 'id, createdAt',
-    habitChecks: 'id, habitId, day, [habitId+day]',
-    todos: 'id, done, createdAt',
-    bookIdeas: 'id, createdAt',
-    boardgameIdeas: 'id, createdAt',
-    links: 'id, read, createdAt, *tags',
-    projectStats: 'id, opens',
-    lifeWeeks: 'id, importedAt',
-    lifeEntries: 'id, week, [week+kind]',
-    eventsCache: 'id',
-    eventMarks: 'id, state, updatedAt',
-    eventPrefs: 'id',
-    tripIdeas: 'id, done, createdAt, *companionIds',
-    tripCompanions: 'id, createdAt',
-    customEvents: 'id, start, updatedAt',
-    meals: 'id, day, createdAt',
-    projectPrefs: 'id',
-    eventInterest: 'id, value',
-    eventInterestProfile: 'id',
-    lifeDayFocus: 'id, day',
-    learningQuiz: 'id, courseId, [courseId+moduleId]',
-    learningCards: 'id, courseId, [courseId+moduleId]',
-    learningPractice: 'id, courseId, [courseId+moduleId]',
-    lifeEngines: 'id, month',
-    learningChecks: 'id, courseId, [courseId+moduleId]',
-    learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
     learningPosition: 'id',
   })
   .upgrade(async (tx) => {
@@ -1681,120 +1308,18 @@ db.version(24)
 // v25: learningReviews, the Ripasso schedule (synced owner-only by learningSync.ts). Brand-new and empty: rows are
 // written only on grading, so there is nothing to queue.
 db.version(25).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
   learningReviews: 'id, courseId',
 })
 
 // v26: moneyTotals, the Soldi page's monthly totals per category (synced owner-only by moneySync.ts). Brand-new
 // and empty: rows arrive only through the import link.
 db.version(26).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
-  learningReviews: 'id, courseId',
   moneyTotals: 'id, month',
 })
 
 // v27: moneyBudgets + moneyBudgetChoices, Soldi budgets set from the dashboard and the per-month pick when
 // they disagree with GreenBooks (synced owner-only by moneySync.ts). Brand-new and empty.
 db.version(27).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
-  learningReviews: 'id, courseId',
-  moneyTotals: 'id, month',
   moneyBudgets: 'id, category',
   moneyBudgetChoices: 'id, month',
 })
@@ -1802,226 +1327,37 @@ db.version(27).stores({
 // v28: moneyGoals, the Soldi yearly savings goal as a rate of income (synced owner-only by moneySync.ts).
 // Brand-new and empty.
 db.version(28).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
-  learningReviews: 'id, courseId',
-  moneyTotals: 'id, month',
-  moneyBudgets: 'id, category',
-  moneyBudgetChoices: 'id, month',
   moneyGoals: 'id',
 })
 
 // v29: moneyBalances, the Soldi month-end balances per GreenBooks account (MO17, synced owner-only by
 // moneySync.ts). Brand-new and empty.
 db.version(29).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
-  learningReviews: 'id, courseId',
-  moneyTotals: 'id, month',
-  moneyBudgets: 'id, category',
-  moneyBudgetChoices: 'id, month',
-  moneyGoals: 'id',
   moneyBalances: 'id, month',
 })
 
 // v30: sites, the Siti list of published websites (SI1, synced owner-only by sitiSync.ts).
 // Brand-new and empty.
 db.version(30).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
-  learningReviews: 'id, courseId',
-  moneyTotals: 'id, month',
-  moneyBudgets: 'id, category',
-  moneyBudgetChoices: 'id, month',
-  moneyGoals: 'id',
-  moneyBalances: 'id, month',
   sites: 'id, repo',
 })
 
 // v31: siteNotes, the Siti changes/ideas per site (SI3, synced owner-only by sitiSync.ts).
 // Brand-new and empty.
 db.version(31).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
-  learningReviews: 'id, courseId',
-  moneyTotals: 'id, month',
-  moneyBudgets: 'id, category',
-  moneyBudgetChoices: 'id, month',
-  moneyGoals: 'id',
-  moneyBalances: 'id, month',
-  sites: 'id, repo',
   siteNotes: 'id, siteId, createdAt',
 })
 
 // v32: learningAccess (L23), local-only: which account the learning rows belong to and a guest's cached course
 // grants. Brand-new and empty; the first signed-in sync adopts the rows already here.
 db.version(32).stores({
-  files: 'id, name, createdAt, synced',
-  shopItems: 'id, done, createdAt, areaId',
-  shopAreas: 'id, createdAt',
-  outbox: '++seq, rowId',
-  climbSessions: 'id, date',
-  climbs: 'id, sessionId, date',
-  habits: 'id, createdAt',
-  habitChecks: 'id, habitId, day, [habitId+day]',
-  todos: 'id, done, createdAt',
-  bookIdeas: 'id, createdAt',
-  boardgameIdeas: 'id, createdAt',
-  links: 'id, read, createdAt, *tags',
-  projectStats: 'id, opens',
-  lifeWeeks: 'id, importedAt',
-  lifeEntries: 'id, week, [week+kind]',
-  eventsCache: 'id',
-  eventMarks: 'id, state, updatedAt',
-  eventPrefs: 'id',
-  tripIdeas: 'id, done, createdAt, *companionIds',
-  tripCompanions: 'id, createdAt',
-  customEvents: 'id, start, updatedAt',
-  meals: 'id, day, createdAt',
-  projectPrefs: 'id',
-  eventInterest: 'id, value',
-  eventInterestProfile: 'id',
-  lifeDayFocus: 'id, day',
-  learningQuiz: 'id, courseId, [courseId+moduleId]',
-  learningCards: 'id, courseId, [courseId+moduleId]',
-  learningPractice: 'id, courseId, [courseId+moduleId]',
-  lifeEngines: 'id, month',
-  learningChecks: 'id, courseId, [courseId+moduleId]',
-  learningSketches: 'id, courseId, [courseId+moduleId+itemId], createdAt',
-  learningPosition: 'id',
-  learningReviews: 'id, courseId',
-  moneyTotals: 'id, month',
-  moneyBudgets: 'id, category',
-  moneyBudgetChoices: 'id, month',
-  moneyGoals: 'id',
-  moneyBalances: 'id, month',
-  sites: 'id, repo',
-  siteNotes: 'id, siteId, createdAt',
   learningAccess: 'id',
+})
+
+// v33: transferDeletes (D5), local-only: Local Transfer cloud objects still to be removed (transferSync.ts).
+// Brand-new and empty.
+db.version(33).stores({
+  transferDeletes: 'path, fileId',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

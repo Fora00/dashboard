@@ -7,8 +7,8 @@ import { FEATURE_KEY_RE, featureKeyProblem } from './featureKeys.ts'
 // chunk: zod never reaches the Events page) and scripts/events-seed-link.ts,
 // so both validate with the same schema. Feature-key rules: featureKeys.ts.
 //
-// Keep this file free of model.ts / Vite imports: scripts are type-checked by
-// tsconfig.node.json, which has no `import.meta.env` (model.ts uses it).
+// Keep this file free of model/ / Vite imports: scripts are type-checked by
+// tsconfig.node.json, which has no `import.meta.env` (model/load.ts uses it).
 //
 // The seed is the owner's personal starting guess (-1..1 per feature) and
 // arrives only through the paste box or a link; real values never live in

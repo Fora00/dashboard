@@ -146,7 +146,6 @@ export async function restoreMeal(entry: MealEntry): Promise<void> {
 }
 
 // --- Sync engine ------------------------------------------------------------
-export const syncNow = engine.syncNow
 
 /** The engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine

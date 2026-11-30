@@ -1,46 +1,15 @@
-// Mirror of SUBCATEGORIES in scripts/events/subcategories.ts (the app cannot
-// import from scripts/: its tsconfig lacks import.meta.env, see the note on
-// InterestValue in types.ts). Keep the two in sync, add ids only; the pin in
-// subcategories.test.ts fails when this copy changes unnoticed.
+import { SUBCATEGORIES, type Subcategory } from './shared/vocabulary.ts'
 
-export interface Subcategory {
-  /** lowercase-kebab slug, as published in events.json */
-  id: string
-  label: string
-}
+// Subcategory helpers for the page. The ids and labels are the shared
+// vocabulary (shared/vocabulary.ts), the same copy the crawler publishes.
 
-/** Category -> its subcategories, in display order. Other categories have none. */
-export const SUBCATEGORIES: Record<string, Subcategory[]> = {
-  theatre: [
-    { id: 'prosa', label: 'Prosa' },
-    { id: 'stand-up', label: 'Stand-up e cabaret' },
-    { id: 'danza', label: 'Danza' },
-    { id: 'musical-opera', label: 'Musical e opera' },
-    { id: 'ragazzi', label: 'Teatro ragazzi' },
-  ],
-  concerts: [
-    { id: 'classica', label: 'Classica' },
-    { id: 'jazz-blues', label: 'Jazz e blues' },
-    { id: 'rock-pop', label: 'Rock e pop' },
-    { id: 'folk-cori', label: 'Folk e cori' },
-    { id: 'elettronica', label: 'Elettronica' },
-  ],
-  exhibitions: [
-    { id: 'arte', label: 'Arte' },
-    { id: 'fotografia', label: 'Fotografia' },
-    { id: 'storia', label: 'Storia' },
-    { id: 'scienza', label: 'Scienza' },
-  ],
-  talks: [
-    { id: 'conferenze', label: 'Conferenze' },
-    { id: 'libri', label: 'Libri' },
-    { id: 'dibattiti', label: 'Dibattiti' },
-  ],
-}
+export { SUBCATEGORIES, type Subcategory }
+
+const BY_CATEGORY: Readonly<Record<string, readonly Subcategory[] | undefined>> = SUBCATEGORIES
 
 /** The subcategories of a category (empty for the ones without). */
-export function subcategoriesOf(category: string): Subcategory[] {
-  return SUBCATEGORIES[category] ?? []
+export function subcategoriesOf(category: string): readonly Subcategory[] {
+  return BY_CATEGORY[category] ?? []
 }
 
 /** Label of a subcategory id within its category; null when unknown (e.g. a newer crawler). */

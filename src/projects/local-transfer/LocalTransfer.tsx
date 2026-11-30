@@ -1,6 +1,6 @@
 import { confirm } from '../../lib/confirm'
 import { downloadBlob } from '../../lib/downloadBlob'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, requestPersistentStorage, type TransferFile } from '../../lib/db'
 import { formatBytes, formatDateTime } from '../../lib/format'
@@ -9,11 +9,13 @@ import { useOnline } from '../../lib/useOnline'
 import { useAuth } from '../../lib/useAuth'
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import {
+  deleteFile,
   downloadRemote,
   listRemote,
   removeRemote,
   signedLink,
-  uploadPending,
+  syncTransfer,
+  transferStatus,
   type RemoteFile,
 } from '../../lib/transferSync'
 import { Button } from '../../components/Button'
@@ -34,6 +36,8 @@ export function LocalTransfer() {
   const [remote, setRemote] = useState<RemoteFile[] | null>(null)
   const [busy, setBusy] = useState(false)
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
+  const cloud = useSyncExternalStore(transferStatus.subscribe, transferStatus.getStatus, transferStatus.getStatus)
+  const cloudProblem = session && online && (cloud.retrying > 0 || cloud.pullFailed) ? cloud.lastError : null
 
   const files = useLiveQuery(() => db.files.orderBy('createdAt').reverse().toArray())
   const totalBytes = files?.reduce((sum, f) => sum + f.size, 0) ?? 0
@@ -66,7 +70,12 @@ export function LocalTransfer() {
         synced: 0 as const,
       })),
     )
-    await uploadPending()
+    await syncTransfer()
+    await refreshRemote()
+  }
+
+  async function retryCloud() {
+    await syncTransfer()
     await refreshRemote()
   }
 
@@ -125,31 +134,28 @@ export function LocalTransfer() {
     if ((await shareFile(file, f.name)) === 'unsupported') download(f)
   }
 
+  // Errors (offline, link refused) flash through runSafe at the call site.
   async function copyLink(f: TransferFile) {
     setBusy(true)
     try {
       const url = await signedLink(f)
       await shareOrCopy(url)
-    } catch {
-      // not uploaded yet or offline
     } finally {
       setBusy(false)
     }
   }
 
   async function remove(f: TransferFile) {
-    // Snapshot (including the Blob) before the unchanged delete, so Undo can
-    // re-put the local row and let uploadPending() re-sync it — the cloud
-    // object was just removed above, so it goes back to "pending upload".
+    // Snapshot (including the Blob) before the delete, so Undo can re-put the
+    // local row as "pending upload". deleteFile queues the cloud object's
+    // removal (run now when online, else on reconnect); the re-upload on Undo
+    // cancels it if it has not run yet, or puts the object back if it has.
     const snapshot: TransferFile = { ...f }
-    await db.files.delete(f.id)
-    if (f.synced === 1 && f.remoteUrl) {
-      await removeRemote(f.remoteUrl)
-      await refreshRemote()
-    }
+    await deleteFile(f)
+    await refreshRemote()
     trigger(`Deleted "${f.name}" · Undo`, async () => {
       await db.files.put({ ...snapshot, synced: 0, remoteUrl: undefined })
-      await uploadPending()
+      await syncTransfer()
       await refreshRemote()
     })
   }
@@ -170,7 +176,8 @@ export function LocalTransfer() {
       danger: true,
     })
     if (!ok) return
-    await removeRemote(r.path)
+    // Queued: it disappears from the list now and is removed when possible.
+    await removeRemote(r)
     await refreshRemote()
   }
 
@@ -203,7 +210,7 @@ export function LocalTransfer() {
           multiple
           hidden
           onChange={(e) => {
-            if (e.target.files) void addFiles(e.target.files)
+            if (e.target.files) void runSafe(addFiles, 'Could not add files')(e.target.files)
             e.target.value = ''
           }}
         />
@@ -219,6 +226,18 @@ export function LocalTransfer() {
       )}
 
       <SyncCard />
+
+      {cloudProblem && (
+        <div
+          role="status"
+          className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"
+        >
+          <p className="min-w-0 break-words">⚠️ Cloud: {cloudProblem}</p>
+          <Button variant="ghost" disabled={cloud.syncing} onClick={() => void runSafe(retryCloud, 'Retry failed')()}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       {files === undefined ? (
         <SkeletonList rows={3} rowClassName="h-20" />
@@ -256,11 +275,15 @@ export function LocalTransfer() {
                           Share
                         </Button>
                         {f.synced === 1 && (
-                          <Button variant="ghost" disabled={busy} onClick={() => void copyLink(f)}>
+                          <Button
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => void runSafe(copyLink, 'Could not create a link')(f)}
+                          >
                             🔗 Link
                           </Button>
                         )}
-                        <Button variant="danger" onClick={() => void remove(f)}>
+                        <Button variant="danger" onClick={() => void runSafe(remove, 'Could not delete the file')(f)}>
                           Delete
                         </Button>
                       </div>
@@ -283,10 +306,18 @@ export function LocalTransfer() {
                       <p className="truncate font-medium">{r.name}</p>
                       {r.size !== null && <p className="mt-0.5 text-xs text-slate-500">{formatBytes(r.size)}</p>}
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Button variant="ghost" disabled={busy || !online} onClick={() => void fetchRemote(r)}>
+                        <Button
+                          variant="ghost"
+                          disabled={busy || !online}
+                          onClick={() => void runSafe(fetchRemote, 'Could not download the file')(r)}
+                        >
                           ⬇️ Get on this device
                         </Button>
-                        <Button variant="danger" disabled={busy} onClick={() => void deleteRemote(r)}>
+                        <Button
+                          variant="danger"
+                          disabled={busy}
+                          onClick={() => void runSafe(deleteRemote, 'Could not delete the file')(r)}
+                        >
                           Delete
                         </Button>
                       </div>

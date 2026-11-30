@@ -2,11 +2,13 @@ import type { EventItem } from './types'
 import { areaOf } from './model'
 import { SOURCE_CITIES } from './distance'
 import { normalize } from '../../lib/fuzzy'
+import { PLACES, placeNames } from './shared/places.ts'
 
 // Zones: where an event is, at the size the owner thinks in (2026-11-02).
 // Trento and Rovereto are the default view; the rest of Trentino is grouped
-// by valley, and everything outside the province by region (the crawler's
-// `area`). Unknown Trentino towns, "Trentino" and "Online" fall in `altro`.
+// by valley (the `zone` column of shared/places.ts), and everything outside
+// the province by region (the crawler's `area`). Unknown Trentino towns,
+// "Trentino" and "Online" fall in `altro`.
 
 export const ZONES: { id: string; label: string }[] = [
   { id: 'trento', label: 'Trento' },
@@ -27,119 +29,6 @@ export const ZONES: { id: string; label: string }[] = [
 /** Shown when nothing is picked. */
 export const DEFAULT_ZONES: readonly string[] = ['trento', 'rovereto']
 
-const TOWNS: Record<string, string[]> = {
-  trento: ['Trento', 'Mattarello', 'Povo', 'Gardolo', 'Meano'],
-  rovereto: ['Rovereto'],
-  sud: [
-    'Villa Lagarina',
-    'Isera',
-    'Pomarolo',
-    'Besenello',
-    'Calliano',
-    'Mori',
-    'Aldeno',
-    'Ala',
-    'Avio',
-    'Brentonico',
-    'Castione di Brentonico',
-    'Folgaria',
-    'Lavarone',
-    'Volano',
-    'Nomi',
-    'Riva del Garda',
-    'Arco',
-    'Nago-Torbole',
-    'Torbole',
-    'Dro',
-    'Tenno',
-    'Ledro',
-    'Drena',
-    'Lago di Garda',
-  ],
-  'trento-dintorni': [
-    'Vallelaghi',
-    'Madruzzo',
-    'Vezzano',
-    'Cavedine',
-    'Garniga Terme',
-    'Garniga',
-    'Zambana',
-    'Terlago',
-    'Lavis',
-    'Mezzolombardo',
-    "San Michele all'Adige",
-    'Cembra Lisignago',
-    'Segonzano',
-    'Faedo',
-    'Giovo',
-    'Albiano',
-    'Valfloriana',
-    'Grumo',
-    'Pergine Valsugana',
-    'Pergine',
-    'Bedollo',
-    'Baselga di Pine',
-    "Sant'Orsola Terme",
-    'Palu del Fersina',
-    'Frassilongo',
-    'Altopiano della Vigolana',
-    'Civezzano',
-    'Fornace',
-  ],
-  valsugana: [
-    'Levico Terme',
-    'Caldonazzo',
-    'Borgo Valsugana',
-    'Grigno',
-    'Roncegno Terme',
-    'Telve',
-    'Castelnuovo',
-    'Castel Ivano',
-    'Spera',
-    'Pieve Tesino',
-    'Vignola-Falesina',
-    'Carzano',
-  ],
-  'valli-nord': [
-    'Cles',
-    'Revo',
-    "Ville d'Anaunia",
-    'Predaia',
-    'Denno',
-    'Campodenno',
-    'Cloz',
-    'Dimaro Folgarida',
-    'Dimaro',
-    'Male',
-    'Giustino',
-    'Tre Ville',
-    'Tesero',
-    'Predazzo',
-    'Cavalese',
-    'Primiero San Martino di Castrozza',
-    'Canazei',
-    'Moena',
-  ],
-  giudicarie: [
-    'Tione di Trento',
-    'Pinzolo',
-    'Bondone',
-    'Storo',
-    'Borgo Chiese',
-    'Sella Giudicarie',
-    'Spiazzo',
-    'Pieve di Bono-Prezzo',
-    'Pelugo',
-    'Caderzone',
-    'Comano Terme',
-    'Bleggio Superiore',
-    'Fiave',
-    'San Lorenzo Dorsino',
-    'Porte',
-    'Bondone-Casa Sociale di Baitoni',
-  ],
-}
-
 const plain = (s: string): string =>
   normalize(s)
     .replace(/\([^)]*\)/g, ' ')
@@ -147,7 +36,7 @@ const plain = (s: string): string =>
     .trim()
 
 const TOWN_ZONE = new Map<string, string>()
-for (const [zone, towns] of Object.entries(TOWNS)) for (const t of towns) TOWN_ZONE.set(plain(t), zone)
+for (const p of PLACES) if (p.zone) for (const t of placeNames(p)) TOWN_ZONE.set(plain(t), p.zone)
 
 const AREA_ZONE: Record<string, string> = {
   'alto-adige': 'alto-adige',
