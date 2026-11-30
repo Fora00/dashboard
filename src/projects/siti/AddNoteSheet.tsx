@@ -8,7 +8,8 @@ import { INPUT, SELECT, TEXTAREA } from '../../components/field'
 import { Sheet } from '../../components/Sheet'
 import { KIND_LABEL, siteName } from './sitesView'
 
-// The "+" sheet on /siti (SI3): log a change or an idea for one site. The
+// The "+" sheet on /siti (SI3) and on the site preview (SI4, which prefills
+// the page path from the iframe): log a change or an idea for one site. The
 // site defaults to the one whose detail is open, else the last one used here
 // (a per-device convenience in localStorage), else the first in the list.
 // Nothing is ever loaded by the websites themselves.
@@ -22,21 +23,23 @@ interface Props {
   sites: Site[]
   /** The site whose detail is open, if any. */
   currentSiteId: string | null
+  /** Page path to prefill (the preview's current page, SI4). */
+  initialPath?: string | undefined
 }
 
-export function AddNoteSheet({ open, onClose, sites, currentSiteId }: Props) {
+export function AddNoteSheet({ open, onClose, sites, currentSiteId, initialPath }: Props) {
   if (!open) return null
-  return <SheetBody onClose={onClose} sites={sites} currentSiteId={currentSiteId} />
+  return <SheetBody onClose={onClose} sites={sites} currentSiteId={currentSiteId} initialPath={initialPath} />
 }
 
 /** Mounted only while open, so every opening starts from fresh defaults. */
-function SheetBody({ onClose, sites, currentSiteId }: Omit<Props, 'open'>) {
+function SheetBody({ onClose, sites, currentSiteId, initialPath }: Omit<Props, 'open'>) {
   const [siteId, setSiteId] = useState(() => {
     const known = (id: string | null) => (id && sites.some((s) => s.id === id) ? id : null)
     return known(currentSiteId) ?? known(readString(LAST_SITE_KEY)) ?? sites[0]?.id ?? ''
   })
   const [kind, setKind] = useState<SiteNoteKind>('change')
-  const [path, setPath] = useState('')
+  const [path, setPath] = useState(() => (initialPath ?? '').slice(0, MAX_NOTE_PATH_LENGTH))
   const [text, setText] = useState('')
   const canSave = Boolean(siteId) && Boolean(text.trim())
 

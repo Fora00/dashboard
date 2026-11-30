@@ -13,6 +13,7 @@ import {
 import { discardDeadConfirm } from '../lib/syncHealth'
 import { useAuth } from '../lib/useAuth'
 import { friendlyError } from '../lib/friendlyError'
+import { relativeTimeIt } from '../lib/format'
 import { Button } from './Button'
 import { Card } from './Card'
 import { OtpLoginForm } from './OtpLoginForm'
@@ -37,19 +38,6 @@ import { SyncSwitchRow } from './SyncSwitchRow'
 // Signed in with a switchable engine (every one but the home layout's), the
 // card also carries the project's sync switch (SY1, SyncSwitchRow): off, the
 // status reads "Solo su questo dispositivo" and changes wait on this device.
-
-/** "adesso", "5 min fa"…: the card's Italian twin of format.relativeTime. */
-function quando(ts: number): string {
-  const s = Math.max(0, Math.round((Date.now() - ts) / 1000))
-  if (s < 5) return 'adesso'
-  if (s < 60) return `${s} s fa`
-  const m = Math.floor(s / 60)
-  if (m < 60) return `${m} min fa`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h} h fa`
-  const d = Math.floor(h / 24)
-  return d === 1 ? 'ieri' : `${d} giorni fa`
-}
 
 interface SyncCardProps {
   sync?: CloudSync
@@ -113,7 +101,7 @@ export function SyncCard({ sync }: SyncCardProps) {
           {localOnly && <span>Solo su questo dispositivo</span>}
           {!localOnly && status.syncing && <span>Sincronizzazione…</span>}
           {!localOnly && !status.syncing && status.lastSyncedAt && (
-            <span>Sincronizzato {quando(status.lastSyncedAt)}</span>
+            <span>Sincronizzato {relativeTimeIt(status.lastSyncedAt)}</span>
           )}
         </div>
         {status.lastError && (

@@ -324,3 +324,108 @@ Second batch (brainstormed 2026-07-04, later the same day):
       Effort S. *Top pick, best value/effort.*
 - [ ] **🧳 Packing list templates** [sonnet] — reusable trip checklists,
       shareable. Effort S–M.
+
+## Project 12 — events 📍: done items (moved from ROADMAP.md 2026-11-30, F1)
+
+- [x] **Phase 1: crawler** [opus] — done 2026-09-29, not yet pushed.
+      `scripts/events/` (zero deps, run by Node's type stripping:
+      `npm run events:crawl`), schema + how to add a source/category in
+      **`docs/EVENTS.md`** (schemaVersion 1, additive changes only: a local
+      tool outside this repo reads it). Categories/keywords: one file,
+      `scripts/events/tags.ts`. Deploy workflow: daily cron `23 4 * * *`
+      plus a crawl step with `continue-on-error`. `public/events.json` is
+      gitignored (built in CI, about 1 MB raw, 215 KB gzipped, not precached by the SW).
+      A failing source keeps its events from the deployed `events.json`.
+      Each event has `image` (a URL or null), a full `description` and a short `summary`.
+      First run: 861 events after dedup, 62 requests, about 90 s.
+      Per source (first run):
+      - ludimus: 67, all board games. Detail pages (time, venue,
+        image) fetched only for the next 30 days.
+      - bibcom-trento: 94 (61 after dedup with comune-trento).
+        OpenPA `/opendata/api/content/search`. No images (the API
+        gives only an object id). Branch prefix stripped from titles.
+      - trentogiovani: 3. OpenPA `/opendata/api/calendar`, the only
+        opendata path its robots.txt allows (`/api/` and `/opendata`
+        are disallowed). The brief's `/api/opendata/v2` is off-limits
+        here and on comune-trento and Verona.
+      - volkan: 0, stale. Whole-site iCal `?ical=1`, flagged `mayBeEmpty`.
+      - rovereto (eventi.comune.rovereto.tn.it): 11, content/search
+        filtered to future dates (the archive of about 1,900 is never paged).
+      - comune-trento: 213, OpenPA calendar, 30-day chunks.
+      - mart: 71 (exhibitions and events). Umbraco JSON API on
+        media.mart.tn.it, found via `__NEXT_DATA__`.
+      - bolzano: 292 from Open Data Hub. Mostly no text, venue or
+        image; URL `mysuedtirol.info/it/eventi?eventid=…`.
+      - verona: 152 from `www.comune.verona.it/opendata/api/calendar`,
+        which robots.txt explicitly allows (unlike `/api/` and
+        `/content/search`). No images. Heavy: about 5 MB per 30-day chunk,
+        about 30 MB per run.
+      - **Skipped: visitrovereto.it.** Events Manager REST
+        `wp-json/events-manager/v1/events` returns 401, `/events.ics` is
+        empty, there is no event type in `wp/v2`, and no JSON-LD. Only
+        scraping rendered markup is left.
+      Known data quirks: a few sources publish end < start (the pipeline
+      drops that end); series with more than 8 dates are folded into one
+      all-day record (`occurrences`); keyword noise ("mostra" also means
+      "shows"); fuzzy near-duplicates across sources not merged.
+- [x] **Watch the first scheduled Actions run** [orchestrator] — DONE 2026-10-09: scheduled runs succeed daily (~15 min), `events.json` served (200). Warnings seen in the 2026-10-08 crawl: `trentinospettacoli` HTTP 400 on page 3 (FIXED 2026-10-09: a WordPress page past the end is now the normal end); `rovereto` is disallowed by robots.txt (respected, keeps its 17 old events); `infinityboulder` and `santachiara` answer the Actions runner with a SiteGround captcha instead of JSON (not worked around on purpose; the first has never produced an event); TriO Desenzano 2026-10-10 still unverified (the official site lists no date; only aggregators do). — after
+      push: check the crawl step's summary table in the log and that
+      `https://fora00.github.io/dashboard/events.json` is served.
+- [x] **Phase 2: `/events` page** [sonnet] — done 2026-09-29, local-only
+      (no sync). `src/projects/events/` (`Events.tsx`, `EventCard.tsx`,
+      pure `model.ts`, `types.ts` mirroring docs/EVENTS.md). Dexie v12:
+      `eventsCache` (last events.json, renders offline), `eventMarks`
+      (saved/hidden with an event snapshot, so saved events outlive the
+      file), `eventPrefs` (favourite categories, ☆ chip to edit, listed
+      first and used as the default filter). Views: All (with an "Open now"
+      group for events that started before today) · Open now · Saved; category + city
+      chips; show hidden; 60 cards, then "Show more". Card: image, range, venue ·
+      city, summary; tap for the full description, the event page, Save/Hide, and
+      "To Things" (`things:///add`, `when` = event day or today).
+      Scraped `url`/`image` are rendered only if http(s) (`safeHttpUrl`).
+      Verified in headless Chrome at 390 px: no horizontal overflow, no
+      console errors, filter → save → reload keeps the save.
+- [x] **Creative + theatre, no kids, more sources** [opus] — done
+      2026-09-29. `tags.ts`: new categories `creative` (hands-on adult
+      workshops; art media count only next to laboratorio/corso/workshop)
+      and `theatre` (opera included), chosen in tiers (title first, then
+      typology, summary, full text); fixed `comic*` matching "comicità".
+      New `kids` tag (conservative; the long description can only veto).
+      The page NEVER shows kids events (owner: "no kids and family stuff";
+      no toggle), but the tag stays in events.json for other consumers.
+      Category chips match the primary category OR a tag (`inCategory`).
+      `http.ts` honours robots `Crawl-delay` (capped at 30 s).
+      Six new sources, all ok on the first run (1,401 events, 86 requests, about 170 s):
+      - cultura-trentino (cultura.trentino.it, OpenPA search, Crawl-delay
+        10): 467, the whole province. Images are object-id only.
+      - rovereto-comune (ViviRovereto, OpenPA calendar): 9. Carries the
+        **RAM film festival** (7–11 Oct 2026, category Cinema).
+      - zandonai (teatro-zandonai.it, OpenPA class `spettacolo`): 1 for now,
+        `mayBeEmpty`. The existing `rovereto` source is really the library
+        agenda on the same install; rename its label some day.
+      - buonconsiglio (Events Manager `/events.ics`): 12; its
+        Adulti/Famiglie categories feed the kids tag.
+      - trentinospettacoli (schema.org microdata on the listing): 97, no
+        descriptions.
+      - tebe (apstebe.org, Teatro comunale di Bedollo; static HTML of a
+        Next.js page): 8. Confirmed by the owner as the association they meant.
+      Skipped, with reasons in docs/EVENTS.md: visittrentino.info (paging and
+      iCal disallowed by robots), muse.it, fondazionemcr.it,
+      centrosantachiara.it, artesella.it, museion.it, eventi.unitn.it
+      (empty RSS), fablab.unitn.it (Eventbrite), small ceramics studios (no
+      feed, or Wix, or robots 500). Facebook and Instagram are never scraped
+      (ToS and robots); the alternatives are organisers' own feeds or a manual "add event".
+- [x] **Filter modal on /events** [sonnet] — done 2026-09-29. Category and
+      city chips and "Show hidden" moved into a bottom sheet
+      (`src/projects/events/FilterSheet.tsx`). Page shows only the "Filters · N"
+      button plus removable pills. ★ per category sets favourites (the old edit
+      mode is gone). New shared **`src/components/Sheet.tsx`**, the repo's
+      first modal: native `<dialog>`, bottom sheet on phones, centred from
+      `sm:`, closes on Esc, backdrop or ✕, safe-area padded. Reuse it for any future modal.
+      Verified in headless Chrome at 390 px.
+- [x] Events page polish [sonnet, XS] — done 2026-09-30: sparse folded series (occurrences/span < 0.5, threshold in `isSparseSeries`) leave "Open now" and are listed under an estimated next date ("N dates · next ≈ ven 2 ott"; events.json has no per-date data, exact dates would need a schema change); 80px thumbnail in the collapsed card, big image only when expanded; day headings capitalise only the first letter ("Mer 30 set"). Verified at 390px light+dark. Original: folded
+      series (`occurrences > 1`, e.g. weekly game nights) show in "Open
+      now" next to real exhibitions; consider listing them per next date
+      instead. Full-width 16:9 images make the list long on iPhone, so
+      consider a thumbnail layout. `capitalize` on the day headings also
+      capitalizes month names ("Mer 30 Set").

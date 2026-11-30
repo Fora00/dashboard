@@ -8,25 +8,24 @@ import {
   updateNotes,
   updateText,
 } from '../../lib/boardgameIdeasSync'
-import { IdeaList, type IdeaListConfig } from '../../components/IdeaList'
+import { ListPage, type ListPageConfig } from '../../components/ListPage/ListPage'
 
-const config: IdeaListConfig<BoardgameIdea> = {
+const config: ListPageConfig<BoardgameIdea> = {
   emoji: '🎲',
   title: 'Boardgame Ideas',
   subtitle: 'Board game design ideas — tap one to jot notes. Works offline, syncs when signed in.',
   addPlaceholder: 'Add a boardgame idea…',
-  maxTextLength: MAX_TEXT_LENGTH,
-  maxNotesLength: MAX_NOTES_LENGTH,
-  emptyTitle: 'No boardgame ideas yet',
+  empty: { title: 'No boardgame ideas yet', hint: 'Ideas you add work offline and sync when you sign in.' },
   query: () => db.boardgameIdeas.orderBy('createdAt').reverse().toArray(),
+  maxTextLength: MAX_TEXT_LENGTH,
   add: addBoardgameIdea,
   remove: deleteBoardgameIdea,
-  updateNotes,
-  updateText,
   sync,
   table: 'boardgame_ideas',
+  notes: { get: (i) => i.notes, update: updateNotes, maxLength: MAX_NOTES_LENGTH },
+  updateText,
 }
 
 export function BoardgameIdeas() {
-  return <IdeaList config={config} />
+  return <ListPage config={config} />
 }

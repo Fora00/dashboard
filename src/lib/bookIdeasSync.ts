@@ -6,8 +6,8 @@ import { createCloudSync, type TableSync } from './cloudSync'
 // see docs/NEW_PROJECT.md.
 
 // Caps — MUST match the CHECK constraints in
-// supabase/migrations/20260930160100_text_caps.sql and the IdeaList inputs'
-// maxLength (passed through the page's IdeaListConfig).
+// supabase/migrations/20260930160100_text_caps.sql and the ListPage inputs'
+// maxLength (passed through the page's ListPageConfig).
 export const MAX_TEXT_LENGTH = 300
 export const MAX_NOTES_LENGTH = 2000
 

@@ -3,7 +3,8 @@
 > **Shortcut:** `npm run new-project -- <id> [--synced]` stamps out steps 4-6
 > below (the page, the sync wrapper, the SQL migration) from these exact
 > templates, and prints the remaining manual edits (steps 1, 2, 3) as
-> paste-ready snippets — it never rewrites an existing file. This checklist
+> paste-ready snippets — it never rewrites an existing file. The generated page
+> is a `ListPage` config (see step 6). This checklist
 > stays the source of truth for what "correct" looks like; run
 > `node scripts/new-project.mjs` with no args for usage.
 >
@@ -125,7 +126,9 @@ export interface OutboxMap {
 **c. Table declaration + a versioned upgrade.** Add the table to the typed `db`
 handle **and** bump `db.version(N)`. Dexie upgrades are append-only: keep every
 prior `db.version(...)` block untouched and add a **new, higher** version that
-lists the full store set including your new table.
+lists **only** your new table — Dexie carries every other table over from the
+version before. Add the same line to `CURRENT_STORES` in
+`src/lib/db.upgrade.test.ts` (it checks the final schema).
 
 ```ts
 export const db = new Dexie('dashboard') as Dexie & {
@@ -133,11 +136,10 @@ export const db = new Dexie('dashboard') as Dexie & {
   <things>: EntityTable<<Thing>, 'id'>
 }
 
-// Bump to the next version number. Copy the previous version's stores block
-// verbatim and add your table. Index only what you query on (id is implicit as
-// the primary key; add secondary indexes like `done, createdAt` as needed).
-db.version(6).stores({
-  // …every existing store, copied from version(5)…
+// Bump to the next version number and list only the new (or changed) table.
+// Index only what you query on (id is implicit as the primary key; add
+// secondary indexes like `done, createdAt` as needed).
+db.version(<N>).stores({
   <things>: 'id, done, createdAt',
 })
 ```
@@ -149,8 +151,8 @@ backfills existing rows. It runs once per device. Never delete data in an
 upgrade.
 
 ```ts
-db.version(6)
-  .stores({ /* full store set */ })
+db.version(<N>)
+  .stores({ <things>: 'id, done, createdAt' }) // only if the indexes change; else .stores({})
   .upgrade(async (tx) => {
     await tx.table('<things>').toCollection().modify((t: <Thing>) => {
       if (t.updatedAt === undefined) t.updatedAt = t.createdAt ?? Date.now()
@@ -166,11 +168,6 @@ Adding a brand-new empty table needs no `.upgrade()` — just the new
 The filename is the **camelCase** id + `Sync.ts` — hyphenated ids flatten
 (`shop-list` → `shopSync.ts`, `book-ideas` → `bookIdeasSync.ts`); the generator
 does this for you.
-
-Idea-list style projects (a list of items with expandable notes) need no page
-component of their own: pass a config object to `<IdeaList>` (see
-`src/projects/book-ideas/BookIdeas.tsx`), including the `maxTextLength` /
-`maxNotesLength` caps imported from the project's `*Sync.ts`.
 
 One file. Define the remote row shape, one `TableSync` per table, create the
 engine, and export mutation helpers the UI calls **instead of raw Dexie
@@ -245,8 +242,6 @@ export async function clearDoneTodos(): Promise<void> {
 }
 
 // --- Sync engine ------------------------------------------------------------
-export const syncNow = engine.syncNow
-
 /** The engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
 ```
@@ -326,7 +321,7 @@ guests can't write rows they can't read.
 -- <id>: <one-line description>. Columns mirror the Dexie shape in src/lib/db.ts;
 -- timestamps are epoch milliseconds (bigint) to match the client.
 -- Length caps: text 300 (notes-style columns: 2000). MUST match MAX_TEXT_LENGTH
--- in src/projects/<id>/<Name>.tsx (the input's maxLength).
+-- in src/lib/<idCamel>Sync.ts (passed to the input as maxLength).
 
 create table public.<things> (
   id uuid primary key,
@@ -396,18 +391,71 @@ Notes:
   migration. Owner-only RPCs still check `is_owner()` in the body — the grant
   is defence in depth, not a replacement.
 
-## 6. Page component — mount `SyncCard`
+## 6. Page component — a `ListPage` config
 
-In `src/projects/<id>/<Name>.tsx`, render the shared sign-in / status card near
-the top. Pass the engine you exported in step 4 so the card shows pending count,
-last-synced time, and a visible error when a push is rejected:
+A simple list project needs **no page component of its own**: the page is one
+`ListPageConfig` object passed to `<ListPage>`
+(`src/components/ListPage/ListPage.tsx`). ListPage renders the header, the
+`SyncCard`, the add field, the list (skeleton while loading, swipe right =
+done, swipe left = delete, Undo snackbar), the empty state (with the guest
+copy, via `ListEmptyState`) and the `/` and `n` hotkeys. Every mutation is a
+function from step 4, so the page stays local-first.
+
+```tsx
+import { db, type <Thing> } from '../../lib/db'
+import { add<Thing>, delete<Thing>, MAX_TEXT_LENGTH, sync } from '../../lib/<idCamel>Sync'
+import { ListPage, type ListPageConfig } from '../../components/ListPage/ListPage'
+
+const config: ListPageConfig<<Thing>> = {
+  emoji: '📖',
+  title: '<Name>',
+  subtitle: 'One line. Works offline, syncs when signed in.',
+  addPlaceholder: 'Add a <thing>…',
+  empty: { title: 'No <things> yet', hint: '<Things> you add work offline and sync when you sign in.' },
+  query: () => db.<things>.orderBy('createdAt').reverse().toArray(), // display order
+  maxTextLength: MAX_TEXT_LENGTH, // the server cap (step 5)
+  add: add<Thing>,
+  remove: delete<Thing>,
+  sync, // mounts <SyncCard sync={sync} />
+  table: '<things>', // Undo re-inserts a deleted row with sync.upsert(table, row)
+}
+
+export function <Name>() {
+  return <ListPage config={config} />
+}
+```
+
+Rows need `id` and `text`. Optional features, each one config key:
+
+| Key | What it adds | Example |
+| --- | --- | --- |
+| `done` | open/done sections, tap or swipe right toggles, optional "Clear done" with Undo | `src/projects/todo/Todo.tsx` |
+| `notes` | notes textarea in the expanded row, one-line preview under the title | `src/projects/book-ideas/BookIdeas.tsx` |
+| `updateText` | editable title in the expanded row | book/boardgame ideas |
+| `tags` | tag editor in the expanded row + AND filter chips (Links pattern) | — |
+| `people` | people picked from another table + AND filter chips (Trips pattern) | — |
+| `groups` | open rows in titled sections by a key | — |
+| `randomPick` | "🎲 Pick one" among the open rows shown | — |
+| `layout` | `'grid'` (default, 1/2/3 columns) or `'stack'` | Todo uses `'stack'` |
+| `kbdHint`, `addLabel` | the `/` key hint, a custom accessible name for the add field | Todo |
+
+A **local-only project** omits `sync`/`table` (no `SyncCard`) and passes
+`restore: (row) => …put(row)` for Undo; the scaffolder generates exactly that.
+If a project needs something ListPage can't express, prefer adding an option
+to ListPage over forking the page (same engine-debt principle as the sync).
+
+A page that is **not** a simple list (Habits, Climbing, Shop list…) renders
+the shared sign-in / status card near the top itself, and uses
+`ListEmptyState` (it swaps in the guest hint) for its empty list:
 
 ```tsx
 import { SyncCard } from '../../components/SyncCard'
-import { sync } from '../../lib/<id>Sync'
+import { ListEmptyState } from '../../components/ListPage/ListEmptyState'
+import { sync } from '../../lib/<idCamel>Sync'
 
 // …inside the page…
 <SyncCard sync={sync} />
+<ListEmptyState emoji="🌱" title="No <things> yet" hint="<Things> you add work offline." />
 ```
 
 `SyncCard` is a drop-in: it renders local-only messaging when sync isn't
@@ -417,7 +465,8 @@ omits `SyncCard` entirely or mounts `<SyncCard />` with no prop.
 
 The page itself stays local-first: read with Dexie's `useLiveQuery(() =>
 db.<things>.toArray())` and mutate only through the helpers from step 4. It must
-work fully signed out.
+work fully signed out. `useGuestViewer()` (`src/lib/useGuestViewer.ts`) tells a
+signed-in guest apart from the owner or a signed-out user.
 
 ## 7. Apply the backend — **owner only**
 
@@ -464,7 +513,8 @@ existing one, so the build stays green until the owner pushes and regenerates.
        `is_member('<id>')` with `with check`, `ignore_stale_update` trigger
        (tables with `updated_at`), realtime publication, `shareable_projects`
        row
-- [ ] 6. Page component reads Dexie via `useLiveQuery`, mounts `<SyncCard sync={sync} />`
+- [ ] 6. Page = a `ListPageConfig` for `<ListPage>` (or a custom page that reads Dexie via
+       `useLiveQuery`, mounts `<SyncCard sync={sync} />` and uses `ListEmptyState`)
 - [ ] 7. Owner runs `npx supabase db push`, then `npm run db:types` — in that
        order (workers never do either; they hand-write the types block instead)
 

@@ -1,4 +1,5 @@
 import { confirm } from '../../lib/confirm'
+import { friendlyError } from '../../lib/friendlyError'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { INPUT } from '../../components/field'
 import { supabase, syncEnabled } from '../../lib/sync'
@@ -70,7 +71,7 @@ export function Sharing() {
       supabase.from('learning_invites').select('id, share_token, course_ids, created_at').order('created_at'),
     ])
     if (allowed.error || members.error || areaRows.error || areaMembers.error) {
-      setError((allowed.error ?? members.error ?? areaRows.error ?? areaMembers.error)!.message)
+      setError(friendlyError((allowed.error ?? members.error ?? areaRows.error ?? areaMembers.error)!))
       return
     }
     setAreas(
@@ -116,7 +117,7 @@ export function Sharing() {
       await action()
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(friendlyError(err))
     } finally {
       setBusy(false)
     }
@@ -340,7 +341,7 @@ export function Sharing() {
 
   async function shareLearningInvite(inv: LearningInvite) {
     await shareFor(inv.id, learningInviteText(grantLabel(inv.courses), inv.token)).catch((err) =>
-      setError(err instanceof Error ? err.message : String(err)),
+      setError(friendlyError(err)),
     )
   }
 
@@ -376,9 +377,7 @@ export function Sharing() {
   }
 
   async function sharePublic(p: ProjectMeta) {
-    await shareFor(p.id, `${p.emoji} ${p.name}: ${projectUrl(p.path)}`).catch((err) =>
-      setError(err instanceof Error ? err.message : String(err)),
-    )
+    await shareFor(p.id, `${p.emoji} ${p.name}: ${projectUrl(p.path)}`).catch((err) => setError(friendlyError(err)))
   }
 
   const header = (

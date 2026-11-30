@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../../lib/useAuth'
-import { useOwner } from '../../lib/useOwner'
 import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
-import { EmptyState } from '../../components/EmptyState'
+import { ListEmptyState } from '../../components/ListPage/ListEmptyState'
 import { SyncCard } from '../../components/SyncCard'
 import { addHabit, sync } from '../../lib/habitSync'
 import { resetDemoHabits } from './demoHabits'
@@ -26,8 +25,6 @@ export function Habits() {
   // No search here: '/' and 'n' both open the new-habit sheet.
   useListHotkeys({ onSearch: () => setAdding(true), onNew: () => setAdding(true) })
   const session = useAuth()
-  const owner = useOwner()
-  const isGuestViewer = Boolean(session) && owner === false
   const today = useToday()
   const data = useHabitDays(today)
   const habits = data?.habits
@@ -61,14 +58,10 @@ export function Habits() {
         viewKey="habits:view"
         recapOpens="page"
         empty={
-          <EmptyState
+          <ListEmptyState
             emoji="🌱"
             title="No habits yet"
-            hint={
-              isGuestViewer
-                ? 'Nothing shared with you yet — ask Francesco to invite you from the Sharing page.'
-                : 'Add a habit above — check it off each day to grow a streak.'
-            }
+            hint="Add a habit above — check it off each day to grow a streak."
           />
         }
       />

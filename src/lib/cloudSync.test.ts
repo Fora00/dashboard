@@ -159,7 +159,7 @@ describe('server-answered failures', () => {
     const bad = await db.outbox.where('rowId').equals('bad').first()
     expect(bad?.dead).toBe(1)
     expect(eng.getStatus().dead).toBe(1)
-    expect(eng.getStatus().lastError).toMatch(/rejected/)
+    expect(eng.getStatus().lastError).toMatch(/rifiutat/)
     expect(
       serverRows()
         .map((r) => r.id)

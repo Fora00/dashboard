@@ -33,6 +33,7 @@ const MoneyBalances = page(() => import('./projects/money/MoneyBalances'), 'Mone
 const MoneyBalancesImport = page(() => import('./projects/money/MoneyBalancesImport'), 'MoneyBalancesImport')
 const Siti = page(() => import('./projects/siti/Siti'), 'Siti')
 const SitiImport = page(() => import('./projects/siti/SitiImport'), 'SitiImport')
+const SitePreview = page(() => import('./projects/siti/SitePreview'), 'SitePreview')
 const Links = page(() => import('./projects/links/Links'), 'Links')
 const Strumenti = page(() => import('./projects/strumenti/Strumenti'), 'Strumenti')
 const Zine = page(() => import('./projects/zine/Zine'), 'Zine')
@@ -93,6 +94,7 @@ export default function App() {
           <Route path="/soldi/patrimonio/import" element={<MoneyBalancesImport />} />
           <Route path="/siti" element={<Siti />} />
           <Route path="/siti/import" element={<SitiImport />} />
+          <Route path="/siti/:id/anteprima" element={<SitePreview />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/sharing" element={<Sharing />} />
           <Route path="/join/:token" element={<JoinArea />} />

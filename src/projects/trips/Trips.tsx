@@ -12,8 +12,6 @@ import {
   sync,
   toggleDone,
 } from '../../lib/tripsSync'
-import { useAuth } from '../../lib/useAuth'
-import { useOwner } from '../../lib/useOwner'
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { Button } from '../../components/Button'
@@ -22,6 +20,7 @@ import { FOCUS_RING_INSET } from '../../components/focus'
 import { ListRow } from '../../components/ListRow'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { ListEmptyState } from '../../components/ListPage/ListEmptyState'
 import { SyncCard } from '../../components/SyncCard'
 import { Snackbar } from '../../components/Snackbar'
 import { SwipeableRow } from '../../components/SwipeableRow'
@@ -39,9 +38,6 @@ const FILTER_LABELS: [Filter, string][] = [
 ]
 
 export function Trips() {
-  const session = useAuth()
-  const owner = useOwner()
-  const isGuestViewer = Boolean(session) && owner === false
   const [title, setTitle] = useState('')
   const [addMode, setAddMode] = useState<'solo' | 'group'>('solo')
   const [addIds, setAddIds] = useState<string[]>([])
@@ -238,14 +234,10 @@ export function Trips() {
       {ideas === undefined || visible === undefined ? (
         <SkeletonList rows={4} rowClassName="h-12" />
       ) : ideas.length === 0 ? (
-        <EmptyState
+        <ListEmptyState
           emoji="✈️"
           title="No trips yet"
-          hint={
-            isGuestViewer
-              ? 'Nothing shared with you yet — ask Francesco to invite you from the Sharing page.'
-              : 'Trip ideas you save are kept on this device and work offline.'
-          }
+          hint="Trip ideas you save are kept on this device and work offline."
         />
       ) : visible.length === 0 ? (
         <div className="space-y-3">

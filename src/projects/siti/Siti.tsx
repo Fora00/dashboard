@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Link } from 'react-router-dom'
 import { db, type Site, type SiteStatus } from '../../lib/db'
 import { normalizeUrl } from '../../lib/normalizeUrl'
 import {
@@ -187,6 +188,14 @@ export function Siti() {
                 {!site.repo && <span>aggiunto a mano</span>}
               </span>
             </button>
+            <Link
+              to={`/siti/${site.id}/anteprima`}
+              aria-label={`Anteprima di ${name}`}
+              title="Anteprima"
+              className={`flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg text-base text-slate-600 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800 ${FOCUS_RING}`}
+            >
+              👁
+            </Link>
             <a
               href={site.url}
               target="_blank"

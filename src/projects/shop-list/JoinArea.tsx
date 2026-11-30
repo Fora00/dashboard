@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, syncEnabled } from '../../lib/sync'
 import { friendlyError } from '../../lib/friendlyError'
@@ -20,6 +20,7 @@ export function JoinArea() {
   const session = useAuth()
   const [areaName, setAreaName] = useState<string | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
+  const joining = useRef(false)
 
   // Look up which area this invite is for (works signed out).
   useEffect(() => {
@@ -31,17 +32,24 @@ export function JoinArea() {
 
   // Already signed in: join and go straight to the list.
   useEffect(() => {
-    if (!supabase || !session || !areaName || !token) return
-    void supabase.rpc('join_area', { token }).then(async ({ error: err }) => {
-      if (err) {
+    if (!supabase || !session || !areaName || !token || joining.current) return
+    joining.current = true
+    void Promise.resolve(supabase.rpc('join_area', { token }))
+      .then(async ({ error: err }) => {
+        if (err) {
+          joining.current = false
+          setError(friendlyError(err))
+          return
+        }
+        // Joining is asking for the shared list: sync on unless already chosen (SY1).
+        await enableSyncOnJoin('shop-list').catch(() => {})
+        await syncNow()
+        void navigate('/shop-list', { replace: true })
+      })
+      .catch((err: unknown) => {
+        joining.current = false
         setError(friendlyError(err))
-        return
-      }
-      // Joining is asking for the shared list: sync on unless already chosen (SY1).
-      await enableSyncOnJoin('shop-list').catch(() => {})
-      await syncNow()
-      void navigate('/shop-list', { replace: true })
-    })
+      })
   }, [session, areaName, token, navigate])
 
   // Whitelists this email for the area; the form then sends the code.

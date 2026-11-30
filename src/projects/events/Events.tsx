@@ -13,6 +13,7 @@ import { FilterSheet } from './FilterSheet'
 import { FilterPanel, type FilterPanelProps } from './FilterPanel'
 import { EventDetail } from './EventDetail'
 import { visibleOrder } from './selection'
+import { EventsWideLayout } from './EventsWideLayout'
 import { useWide } from './useWide'
 import { CustomEventSheet } from './CustomEventSheet'
 import { mergeEvents } from './custom'
@@ -317,51 +318,36 @@ export function Events() {
   )
 
   if (wide) {
-    // lg+ (UI2): filter rail | list | detail panel. @container on our own
-    // wrapper (never on <main>, see docs/ARCHITECTURE.md); the fixed bars and
-    // the sheets stay outside it.
-    const sticky =
-      'sticky top-[calc(env(safe-area-inset-top)+1rem)] max-h-[calc(100dvh-env(safe-area-inset-top)-2rem)] overflow-y-auto overscroll-contain'
     return (
       <div>
         {header}
         {editorSheet}
         {notices}
-        <div className="@container">
-          <div className="grid grid-cols-[12rem_minmax(0,1fr)_18rem] items-start gap-4 @min-[64rem]:grid-cols-[15rem_minmax(0,1fr)_22rem] @min-[64rem]:gap-6">
-            <aside aria-label="Filters" className={`${sticky} pr-1`}>
-              <FilterPanel variant="rail" {...filterProps} />
-            </aside>
-            {/* Arrow keys / Home / End / Esc move the selection while focus is in
-                the list or the panel (never in the search field). */}
-            <div ref={listRef} tabIndex={-1} onKeyDown={onListKeyDown} className="min-w-0 focus:outline-none">
-              {controls}
-              <div className="mt-4">{list}</div>
-              {hasCustom && (
-                <div className="mt-8">
-                  <SyncCard sync={customSync} />
-                </div>
-              )}
-            </div>
-            <aside aria-label="Event details" onKeyDown={onListKeyDown} className={sticky}>
-              <EventDetail
-                event={activeEvent}
-                saved={activeEvent ? marks.get(activeEvent.id)?.state === 'saved' : false}
-                going={activeEvent ? marks.get(activeEvent.id)?.state === 'going' : false}
-                hidden={activeEvent ? marks.get(activeEvent.id)?.state === 'hidden' : false}
-                now={now}
-                onToggleSave={onToggleSave}
-                onToggleGoing={onToggleGoing}
-                onToggleHide={onToggleHide}
-                interest={activeEvent ? (interest.get(activeEvent.id) ?? 0) : 0}
-                onInterest={onInterest}
-                onEdit={onEdit}
-                why={activeEvent && explainFor ? explainFor(activeEvent) : undefined}
-                onClose={() => setActiveId(null)}
-              />
-            </aside>
-          </div>
-        </div>
+        <EventsWideLayout
+          rail={<FilterPanel variant="rail" {...filterProps} />}
+          controls={controls}
+          list={list}
+          footer={hasCustom ? <SyncCard sync={customSync} /> : undefined}
+          listRef={listRef}
+          onListKeyDown={onListKeyDown}
+          detail={
+            <EventDetail
+              event={activeEvent}
+              saved={activeEvent ? marks.get(activeEvent.id)?.state === 'saved' : false}
+              going={activeEvent ? marks.get(activeEvent.id)?.state === 'going' : false}
+              hidden={activeEvent ? marks.get(activeEvent.id)?.state === 'hidden' : false}
+              now={now}
+              onToggleSave={onToggleSave}
+              onToggleGoing={onToggleGoing}
+              onToggleHide={onToggleHide}
+              interest={activeEvent ? (interest.get(activeEvent.id) ?? 0) : 0}
+              onInterest={onInterest}
+              onEdit={onEdit}
+              why={activeEvent && explainFor ? explainFor(activeEvent) : undefined}
+              onClose={() => setActiveId(null)}
+            />
+          }
+        />
         {bars}
       </div>
     )

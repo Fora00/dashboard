@@ -23,8 +23,8 @@ describe('issueFor', () => {
     expect(issueFor({ ...ok, pending: 3 }, STUCK_AFTER_MS - 1).severity).toBe('ok')
   })
   it('warns when changes are stuck, retrying, or a pull failed', () => {
-    expect(issueFor({ ...ok, pending: 3 }, STUCK_AFTER_MS).message).toMatch(/3 changes still waiting/)
-    expect(issueFor({ ...ok, pending: 1, retrying: 1 }, 0).message).toMatch(/1 change failed to upload/)
+    expect(issueFor({ ...ok, pending: 3 }, STUCK_AFTER_MS).message).toMatch(/3 modifiche ancora in attesa/)
+    expect(issueFor({ ...ok, pending: 1, retrying: 1 }, 0).message).toMatch(/1 modifica non caricata/)
     expect(issueFor({ ...ok, pullFailed: true }, 0).severity).toBe('warn')
   })
   it('errors on rejected changes, ahead of everything else', () => {
@@ -68,7 +68,7 @@ describe('healthSources', () => {
         label: 'Local Transfer',
         path: '/local-transfer',
         severity: 'warn',
-        message: '1 change failed to upload and will be retried',
+        message: '1 modifica non caricata: nuovo tentativo in corso',
       },
     ])
   })

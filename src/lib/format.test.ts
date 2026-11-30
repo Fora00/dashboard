@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDateTime } from './format'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatBytes, formatDateTime, relativeTimeIt } from './format'
 
 describe('formatBytes', () => {
   it('uses bytes under 1 KB', () => {
@@ -23,5 +23,20 @@ describe('formatBytes', () => {
 describe('formatDateTime', () => {
   it('renders something non-empty containing the day', () => {
     expect(formatDateTime(new Date(2026, 9, 5, 14, 30).getTime())).toContain('5')
+  })
+})
+
+describe('relativeTimeIt', () => {
+  afterEach(() => vi.useRealTimers())
+  it('reads in Italian from seconds to days', () => {
+    vi.useFakeTimers()
+    const now = Date.now()
+    const ago = (s: number) => relativeTimeIt(now - s * 1000)
+    expect(ago(2)).toBe('adesso')
+    expect(ago(30)).toBe('30 s fa')
+    expect(ago(5 * 60)).toBe('5 min fa')
+    expect(ago(3 * 3600)).toBe('3 h fa')
+    expect(ago(30 * 3600)).toBe('ieri')
+    expect(ago(3 * 86400)).toBe('3 giorni fa')
   })
 })

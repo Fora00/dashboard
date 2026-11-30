@@ -15,8 +15,6 @@ import {
   updateLink,
 } from '../../lib/linksSync'
 import { useFlash } from '../../lib/useFlash'
-import { useAuth } from '../../lib/useAuth'
-import { useOwner } from '../../lib/useOwner'
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { Kbd } from '../../components/Kbd'
 import { useListHotkeys } from '../../lib/useListHotkeys'
@@ -24,6 +22,7 @@ import { Button } from '../../components/Button'
 import { ListRow } from '../../components/ListRow'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { ListEmptyState } from '../../components/ListPage/ListEmptyState'
 import { SyncCard } from '../../components/SyncCard'
 import { Snackbar } from '../../components/Snackbar'
 import { SwipeableRow } from '../../components/SwipeableRow'
@@ -50,9 +49,6 @@ function hostname(url: string): string {
 }
 
 export function Links() {
-  const session = useAuth()
-  const owner = useOwner()
-  const isGuestViewer = Boolean(session) && owner === false
   const [text, setText] = useState('')
   const addRef = useRef<HTMLInputElement>(null)
   // No search here: '/' and 'n' both jump to the add field.
@@ -380,14 +376,10 @@ export function Links() {
       {links === undefined || visible === undefined ? (
         <SkeletonList rows={4} rowClassName="h-12" />
       ) : links.length === 0 ? (
-        <EmptyState
+        <ListEmptyState
           emoji="🔗"
           title="No links yet"
-          hint={
-            isGuestViewer
-              ? 'Nothing shared with you yet — ask Francesco to invite you from the Sharing page.'
-              : 'Links you save are kept on this device and work offline.'
-          }
+          hint="Links you save are kept on this device and work offline."
         />
       ) : visible.length === 0 ? (
         <div className="space-y-3">

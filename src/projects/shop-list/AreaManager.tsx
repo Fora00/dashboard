@@ -1,4 +1,5 @@
 import { confirm } from '../../lib/confirm'
+import { friendlyError } from '../../lib/friendlyError'
 import { useState } from 'react'
 import { INPUT } from '../../components/field'
 import type { FormEvent } from 'react'
@@ -48,7 +49,7 @@ export function AreaManager({ area }: { area: ShopArea }) {
   async function loadMembers() {
     if (!supabase) return
     const { data, error: err } = await supabase.from('shop_area_members').select('email').eq('area_id', area.id)
-    if (err) setError(err.message)
+    if (err) setError(friendlyError(err))
     else setMembers(data.map((m) => m.email))
   }
 
@@ -64,7 +65,7 @@ export function AreaManager({ area }: { area: ShopArea }) {
       const text = `Join my "${area.name}" shopping list: ${url}`
       await shareOrCopy(text)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(friendlyError(err))
     } finally {
       setBusy(false)
     }
@@ -89,7 +90,7 @@ export function AreaManager({ area }: { area: ShopArea }) {
       setEmail('')
       await loadMembers()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(friendlyError(err))
     } finally {
       setBusy(false)
     }
@@ -109,7 +110,7 @@ export function AreaManager({ area }: { area: ShopArea }) {
       if (err) throw err
       await loadMembers()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(friendlyError(err))
     } finally {
       setBusy(false)
     }
@@ -129,7 +130,7 @@ export function AreaManager({ area }: { area: ShopArea }) {
       const text = `Join my "${area.name}" shopping list: ${url}`
       await shareOrCopy(text)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(friendlyError(err))
     } finally {
       setBusy(false)
     }

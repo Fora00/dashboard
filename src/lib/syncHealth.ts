@@ -9,8 +9,8 @@ import { healthSources, type HealthSource, type SyncEngine } from './engines'
 /** Confirm text for discarding rejected changes (DataView + SyncCard). */
 export function discardDeadConfirm(n: number, label?: string): { title: string; body: string } {
   return {
-    title: `Discard ${n === 1 ? 'this rejected change' : `these ${n} rejected changes`}${label ? ` (${label})` : ''}?`,
-    body: "This device will take the server's version instead. This can't be undone.",
+    title: `Scartare ${n === 1 ? 'questa modifica rifiutata' : `queste ${n} modifiche rifiutate`}${label ? ` (${label})` : ''}?`,
+    body: 'Questo dispositivo userà invece la versione del server. L’operazione non si può annullare.',
   }
 }
 
@@ -30,7 +30,7 @@ export interface SyncIssue {
  *  offline blip or a single retry doesn't flash a warning. */
 export const STUCK_AFTER_MS = 2 * 60_000
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const modifiche = (n: number) => (n === 1 ? '1 modifica' : `${n} modifiche`)
 
 /** Pure: what, if anything, is wrong with one engine right now.
  *  `stuckFor` is how long this engine has had unsynced changes, in ms. */
@@ -38,19 +38,28 @@ export function issueFor(status: SyncStatus, stuckFor: number): { severity: Seve
   if (status.dead > 0) {
     return {
       severity: 'error',
-      message: `${plural(status.dead, 'change')} rejected by the server and kept on this device only`,
+      message: `${modifiche(status.dead)} ${status.dead === 1 ? 'rifiutata' : 'rifiutate'} dal server e ${status.dead === 1 ? 'tenuta' : 'tenute'} solo su questo dispositivo`,
     }
   }
   // Sync switched off: pending changes wait on this device by choice.
   if (status.localOnly) return { severity: 'ok', message: '' }
   if (status.pullFailed) {
-    return { severity: 'warn', message: "couldn't fetch the latest data; what you see may be out of date" }
+    return {
+      severity: 'warn',
+      message: 'impossibile scaricare i dati più recenti: quello che vedi potrebbe non essere aggiornato',
+    }
   }
   if (status.retrying > 0) {
-    return { severity: 'warn', message: `${plural(status.retrying, 'change')} failed to upload and will be retried` }
+    return {
+      severity: 'warn',
+      message: `${modifiche(status.retrying)} non ${status.retrying === 1 ? 'caricata' : 'caricate'}: nuovo tentativo in corso`,
+    }
   }
   if (status.pending > 0 && stuckFor >= STUCK_AFTER_MS) {
-    return { severity: 'warn', message: `${plural(status.pending, 'change')} still waiting to upload` }
+    return {
+      severity: 'warn',
+      message: `${modifiche(status.pending)} ancora in attesa di essere ${status.pending === 1 ? 'caricata' : 'caricate'}`,
+    }
   }
   return { severity: 'ok', message: '' }
 }

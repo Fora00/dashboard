@@ -366,8 +366,8 @@ export function createCloudSync(config: SyncConfig): CloudSync {
 
   function deadMessage(n: number): string {
     return n === 1
-      ? '1 change was rejected by the server and kept on this device only'
-      : `${n} changes were rejected by the server and kept on this device only`
+      ? '1 modifica rifiutata dal server e tenuta solo su questo dispositivo'
+      : `${n} modifiche rifiutate dal server e tenute solo su questo dispositivo`
   }
 
   // Recount live/dead outbox entries for this project's tables and derive the

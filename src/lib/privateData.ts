@@ -36,18 +36,18 @@ const privateTables = (): Table[] => privateTableNames().map((name) => db.table(
 export const PRIVATE_DATA_LABEL = joinLabels([...new Set(engines.filter((e) => e.privateScope).map((e) => e.label))])
 
 function joinLabels(labels: string[]): string {
-  return labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+  return labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} e ${labels[labels.length - 1]}`
 }
 
 /** Confirm text for "remove private data from this device" (Settings + SyncCard). */
 export function removePrivateDataConfirm(unsynced: number): { title: string; body: string } {
   const lost =
     unsynced > 0
-      ? `\n\n${unsynced} change${unsynced === 1 ? ' was' : 's were'} never synced and will be lost for good.`
+      ? `\n\n${unsynced === 1 ? '1 modifica non è mai stata sincronizzata e andrà persa' : `${unsynced} modifiche non sono mai state sincronizzate e andranno perse`} per sempre.`
       : ''
   return {
-    title: `Remove ${PRIVATE_DATA_LABEL} data from this device?`,
-    body: `The copy in the cloud is kept: sign in again to get it back.${lost}`,
+    title: `Rimuovere i dati di ${PRIVATE_DATA_LABEL} da questo dispositivo?`,
+    body: `La copia nel cloud resta: accedi di nuovo per riaverla.${lost}`,
   }
 }
 

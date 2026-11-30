@@ -168,7 +168,7 @@ Follow-ups this project surfaced:
       `decodeURIComponent` on the path plus an IDN-aware host display.
       Effort XS. Low priority.
 
-## Project 13 — Learning 🎓 (courses engine; courses: Full Stack Interview Lab, Python, Database, API, Disegno, Spagnolo, Francese, Tedesco)
+## Project 13 — Learning 🎓 (courses engine; courses: Full Stack Interview Lab, Python, Database, API, Disegno, Spagnolo, Francese, Tedesco, Russo)
 
 Handoff 2026-10-22. Generic course engine in `src/projects/learning/`: content
 is static bundle data (`courses/<id>/index.ts` + one line in `courses/index.ts`),
@@ -256,7 +256,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
 - [ ] L19 **Language courses: reach >= 90% accuracy and phonetics** [sonnet builders + sonnet reviewers],
       PRIORITY (owner, 2026-11-14): first make A1-A2 solid in all three languages (accuracy and phonetics
       >= 9/10 on the A1/A2 modules, A1-A2 completeness against the CEFR A1-A2 syllabus >= 90%), B1-B2 after.
-      Plan: de A1-A2 fixes + course-wide notation sweep (DONE 2026-11-14, not committed: ng never split, É:/È: kept and applied to B,
+      Plan: de A1-A2 fixes + course-wide notation sweep (DONE 2026-11-14: ng never split, É:/È: kept and applied to B,
       j = J, CAPS = stress, glottal stop ʼ, `tedesco/respell.test.ts`; log `council/de-a1a2-fixes.md`) ->
       de A1-A2 re-review (DONE: accuracy 96/100, phonetics 9/10, completeness 89%, B 2, C 14; report
       `council/de-a1a2-review-r2.md`) -> round-2 fixes + gaps (DONE, log appended to `de-a1a2-fixes.md`) -> delta review r3 (DONE: de A1-A2 accuracy 97/100,
@@ -266,9 +266,9 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       phonetics 9.5/10, completeness 99%; its 2 B fixed by the orchestrator, C items open in `council/fr-a1a2-review-r3.md`) -> fr A1-A2 re-verify + gaps (feminine rules, irregular presents, pronominals,
       geography prepositions, quantifiers, liaison/e muet/intonation = drafts fr-pron2/determinants/geo-reggenze)
       -> A1-A2 completeness check for all three. es A1-A2 already passed (round 2).
-      A1-A2 GOAL MET 2026-11-15 (not committed): de 97/100, 9/10, 99%; fr 95/100, 9.5/10, 99%. Open C items in
+      A1-A2 GOAL MET 2026-11-15: de 97/100, 9/10, 99%; fr 95/100, 9.5/10, 99%. Open C items in
       `de-a1a2-review-r3.md`, `fr-a1a2-review-r3.md`. B1-B2 work below (a-f) continues from here.
-- [ ] L20 **Russian A1** (owner, 2026-11-14): course `russo` BUILT 2026-11-14 (not committed, check + build green),
+- [ ] L20 **Russian A1** (owner, 2026-11-14): course `russo` BUILT 2026-11-14 (check + build green),
       15 modules, groups a1/voc/drill; review r1 DONE (accuracy 88/100, phonetics 8/10,
       completeness 74%, A 4 B 13 C 20; `council/ru-a1-review-r1.md`); fixes DONE (log `council/ru-a1-fixes.md`,
       all A/B, 19/20 C, gaps closed inside the 15 modules); review r2 DONE (accuracy 95/100,
@@ -284,7 +284,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       Words: a NEW curated list, ~600-1000 frequent A1-A2 words by theme, same respelling legends as the
       courses, reviewed. Progress reuses `learningCards` (courseId `vocabolario`, moduleId = theme, itemId =
       `<wordId>.<lang>`): no migration, already synced owner-only.
-      - V1 DONE 2026-11-15 (not committed): `learning/vocab/` (types, index, progress, store, VocabPage,
+      - V1 DONE 2026-11-15: `learning/vocab/` (types, index, progress, store, VocabPage,
         vocab.test.ts), themes persone-famiglia 40 + cibo-bevande 41, Learning home card, route
         `vocabolario/*`. Then (owner) a simple search (`vocab/search.ts`, accent/stress-insensitive,
         Italian + selected languages) + part-of-speech chips + "Pronuncia" screen
@@ -330,7 +330,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
         the same. Then one task per course vocab file, moving its `vsec` rows into `words.ts` with ids
         (de: a, a.2, b.1, b.4, b.5; es: b.4, c.4, c.5; fr: b.4; ru: its voc modules get rows first). Each
         move keeps the rendered course table identical (test compares the HTML before/after).
-        WS0 DONE 2026-11-15 (not committed): `courses/<lang>/words.ts` + `vsecw.ts`, `courses/vocabTable.ts`
+        WS0 DONE 2026-11-15: `courses/<lang>/words.ts` + `vsecw.ts`, `courses/vocabTable.ts`
         (`vtable`, `tableRow`, `groupRow`), `vocab/merge.ts`; theme files removed (metas in `vocab/index.ts`,
         counts derived); 81 words moved with ids unchanged; gap report printed by `vocab.test.ts`.
         Move rules learned on the first move: list rows ("null, eins, zwei, drei", "Deutschland, Deutscher")
@@ -365,7 +365,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
         Cheaper: a "Lingue" group on the Learning home (4 languages + Vocabolario), optionally a home tile
         deep-linking to it. Revisit when languages get their own features (audio, conjugation tables, one
         review schedule across vocabulary), after moving the engine to `src/lib` (Learning refactor).
-        DONE 2026-11-17 (not committed), generalised for all of Learning: `courseGroups` + `group` per
+        DONE 2026-11-17, generalised for all of Learning: `courseGroups` + `group` per
         meta in `courses/registry.ts` (Sviluppo, Creatività, Lingue; Vocabolario is a group extra in
         `Learning.tsx`), collapsible sections remembered per device, test: every course in a known
         group, no empty group. Home tile deep-linking to Lingue: not done (optional).
@@ -431,7 +431,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
          "new link" picks the courses first; list of live links with their courses, rotate/revoke each.
       e) Docs (ARCHITECTURE "Who can see a table": a third system, per-course grants), privateData, unit tests
          for RLS-shaped logic and the grant filter, e2e: guest with 1 course sees only it, answers persist.
-      BUILT 2026-11-29 (not committed): check + build + e2e green; migrations `20261129120000_learning_grants`,
+      BUILT 2026-11-29: check + build + e2e green; migrations `20261129120000_learning_grants`,
       `20261129130000_learning_per_user` PUSHED, types regenerated, commit e9c9511, Dexie v32
       `learningAccess`. Known: removing a Learning guest rotates every Learning link; links' courses not
       editable (create/reset/delete only). Follow-ups [sonnet]: e2e of the /sharing Learning card,
@@ -500,7 +500,7 @@ Order: R1, R2 first (cheap, safe), then R5a/c/d (quick wins), R3, R5b, R6, R7, R
       fare") so `progress.ts`, `CoursePage` and `ModulePage` stop special-casing. Needs a Dexie
       read-compat check: row keys `courseId:moduleId:itemId` must not change.
 - [ ] R5 **Engine features** (owner, 2026-11-17: do R5 a/c/d, then R1+R2 (+R6 asked when reached),
-      then R5e search, then R5b Ripasso; one at a time). a/c/d DONE 2026-11-17 (not committed):
+      then R5e search, then R5b Ripasso; one at a time). a/c/d DONE 2026-11-17:
       `resetWrongQuiz` ("Rifai le sbagliate (n)" + "Rifai tutto"), prev/next module nav under every tab
       (scroll to top on open), "In questa lezione" jump list from the `<h3>`s (`headingsOf`, anchors via
       `HtmlText anchorPrefix`, buttons not #hash because of HashRouter), checked at 390px:
@@ -850,102 +850,6 @@ site. Events are public data, so they can live in the public build. The
 owner's saved/hidden events and favourite tags stay on the device (owner-only
 sync can come later).
 
-- [x] **Phase 1: crawler** [opus] — done 2026-09-29, not yet pushed.
-      `scripts/events/` (zero deps, run by Node's type stripping:
-      `npm run events:crawl`), schema + how to add a source/category in
-      **`docs/EVENTS.md`** (schemaVersion 1, additive changes only: a local
-      tool outside this repo reads it). Categories/keywords: one file,
-      `scripts/events/tags.ts`. Deploy workflow: daily cron `23 4 * * *`
-      plus a crawl step with `continue-on-error`. `public/events.json` is
-      gitignored (built in CI, about 1 MB raw, 215 KB gzipped, not precached by the SW).
-      A failing source keeps its events from the deployed `events.json`.
-      Each event has `image` (a URL or null), a full `description` and a short `summary`.
-      First run: 861 events after dedup, 62 requests, about 90 s.
-      Per source (first run):
-      - ludimus: 67, all board games. Detail pages (time, venue,
-        image) fetched only for the next 30 days.
-      - bibcom-trento: 94 (61 after dedup with comune-trento).
-        OpenPA `/opendata/api/content/search`. No images (the API
-        gives only an object id). Branch prefix stripped from titles.
-      - trentogiovani: 3. OpenPA `/opendata/api/calendar`, the only
-        opendata path its robots.txt allows (`/api/` and `/opendata`
-        are disallowed). The brief's `/api/opendata/v2` is off-limits
-        here and on comune-trento and Verona.
-      - volkan: 0, stale. Whole-site iCal `?ical=1`, flagged `mayBeEmpty`.
-      - rovereto (eventi.comune.rovereto.tn.it): 11, content/search
-        filtered to future dates (the archive of about 1,900 is never paged).
-      - comune-trento: 213, OpenPA calendar, 30-day chunks.
-      - mart: 71 (exhibitions and events). Umbraco JSON API on
-        media.mart.tn.it, found via `__NEXT_DATA__`.
-      - bolzano: 292 from Open Data Hub. Mostly no text, venue or
-        image; URL `mysuedtirol.info/it/eventi?eventid=…`.
-      - verona: 152 from `www.comune.verona.it/opendata/api/calendar`,
-        which robots.txt explicitly allows (unlike `/api/` and
-        `/content/search`). No images. Heavy: about 5 MB per 30-day chunk,
-        about 30 MB per run.
-      - **Skipped: visitrovereto.it.** Events Manager REST
-        `wp-json/events-manager/v1/events` returns 401, `/events.ics` is
-        empty, there is no event type in `wp/v2`, and no JSON-LD. Only
-        scraping rendered markup is left.
-      Known data quirks: a few sources publish end < start (the pipeline
-      drops that end); series with more than 8 dates are folded into one
-      all-day record (`occurrences`); keyword noise ("mostra" also means
-      "shows"); fuzzy near-duplicates across sources not merged.
-- [x] **Watch the first scheduled Actions run** [orchestrator] — DONE 2026-10-09: scheduled runs succeed daily (~15 min), `events.json` served (200). Warnings seen in the 2026-10-08 crawl: `trentinospettacoli` HTTP 400 on page 3 (FIXED 2026-10-09: a WordPress page past the end is now the normal end); `rovereto` is disallowed by robots.txt (respected, keeps its 17 old events); `infinityboulder` and `santachiara` answer the Actions runner with a SiteGround captcha instead of JSON (not worked around on purpose; the first has never produced an event); TriO Desenzano 2026-10-10 still unverified (the official site lists no date; only aggregators do). — after
-      push: check the crawl step's summary table in the log and that
-      `https://fora00.github.io/dashboard/events.json` is served.
-- [x] **Phase 2: `/events` page** [sonnet] — done 2026-09-29, local-only
-      (no sync). `src/projects/events/` (`Events.tsx`, `EventCard.tsx`,
-      pure `model.ts`, `types.ts` mirroring docs/EVENTS.md). Dexie v12:
-      `eventsCache` (last events.json, renders offline), `eventMarks`
-      (saved/hidden with an event snapshot, so saved events outlive the
-      file), `eventPrefs` (favourite categories, ☆ chip to edit, listed
-      first and used as the default filter). Views: All (with an "Open now"
-      group for events that started before today) · Open now · Saved; category + city
-      chips; show hidden; 60 cards, then "Show more". Card: image, range, venue ·
-      city, summary; tap for the full description, the event page, Save/Hide, and
-      "To Things" (`things:///add`, `when` = event day or today).
-      Scraped `url`/`image` are rendered only if http(s) (`safeHttpUrl`).
-      Verified in headless Chrome at 390 px: no horizontal overflow, no
-      console errors, filter → save → reload keeps the save.
-- [x] **Creative + theatre, no kids, more sources** [opus] — done
-      2026-09-29. `tags.ts`: new categories `creative` (hands-on adult
-      workshops; art media count only next to laboratorio/corso/workshop)
-      and `theatre` (opera included), chosen in tiers (title first, then
-      typology, summary, full text); fixed `comic*` matching "comicità".
-      New `kids` tag (conservative; the long description can only veto).
-      The page NEVER shows kids events (owner: "no kids and family stuff";
-      no toggle), but the tag stays in events.json for other consumers.
-      Category chips match the primary category OR a tag (`inCategory`).
-      `http.ts` honours robots `Crawl-delay` (capped at 30 s).
-      Six new sources, all ok on the first run (1,401 events, 86 requests, about 170 s):
-      - cultura-trentino (cultura.trentino.it, OpenPA search, Crawl-delay
-        10): 467, the whole province. Images are object-id only.
-      - rovereto-comune (ViviRovereto, OpenPA calendar): 9. Carries the
-        **RAM film festival** (7–11 Oct 2026, category Cinema).
-      - zandonai (teatro-zandonai.it, OpenPA class `spettacolo`): 1 for now,
-        `mayBeEmpty`. The existing `rovereto` source is really the library
-        agenda on the same install; rename its label some day.
-      - buonconsiglio (Events Manager `/events.ics`): 12; its
-        Adulti/Famiglie categories feed the kids tag.
-      - trentinospettacoli (schema.org microdata on the listing): 97, no
-        descriptions.
-      - tebe (apstebe.org, Teatro comunale di Bedollo; static HTML of a
-        Next.js page): 8. Confirmed by the owner as the association they meant.
-      Skipped, with reasons in docs/EVENTS.md: visittrentino.info (paging and
-      iCal disallowed by robots), muse.it, fondazionemcr.it,
-      centrosantachiara.it, artesella.it, museion.it, eventi.unitn.it
-      (empty RSS), fablab.unitn.it (Eventbrite), small ceramics studios (no
-      feed, or Wix, or robots 500). Facebook and Instagram are never scraped
-      (ToS and robots); the alternatives are organisers' own feeds or a manual "add event".
-- [x] **Filter modal on /events** [sonnet] — done 2026-09-29. Category and
-      city chips and "Show hidden" moved into a bottom sheet
-      (`src/projects/events/FilterSheet.tsx`). Page shows only the "Filters · N"
-      button plus removable pills. ★ per category sets favourites (the old edit
-      mode is gone). New shared **`src/components/Sheet.tsx`**, the repo's
-      first modal: native `<dialog>`, bottom sheet on phones, centred from
-      `sm:`, closes on Esc, backdrop or ✕, safe-area padded. Reuse it for any future modal.
-      Verified in headless Chrome at 390 px.
 - [ ] **Coverage plan: rings around the owner** [orchestrator, decided
       2026-09-29] — not "all of Italy" (no national source exists, and
       the upkeep isn't worth it). The owner leaves from Trento or Rovereto, by train or car.
@@ -1031,12 +935,6 @@ sync can come later).
       pattern); creative recall is limited by the sources, so check Spazio
       Piera and Hortus Artieri for feeds; "Halloween al Castello"
       (a family Halloween at the castle, Bondone) is tagged creative but not kids, a known miss.
-- [x] Events page polish [sonnet, XS] — done 2026-09-30: sparse folded series (occurrences/span < 0.5, threshold in `isSparseSeries`) leave "Open now" and are listed under an estimated next date ("N dates · next ≈ ven 2 ott"; events.json has no per-date data, exact dates would need a schema change); 80px thumbnail in the collapsed card, big image only when expanded; day headings capitalise only the first letter ("Mer 30 set"). Verified at 390px light+dark. Original: folded
-      series (`occurrences > 1`, e.g. weekly game nights) show in "Open
-      now" next to real exhibitions; consider listing them per next date
-      instead. Full-width 16:9 images make the list long on iPhone, so
-      consider a thumbnail layout. `capitalize` on the day headings also
-      capitalizes month names ("Mer 30 Set").
 - [ ] Crawler follow-ups [sonnet, each XS–S] (2026-10-09: fuzzier dedup DONE via `mergeCore`, one extra merge on live data; images already covered by OG_SOURCES for cultura-trentino/verona/trentogiovani, capped by politeness, bibcom pages have no og:image; keywords not started, no named misses): images for bibcom,
       trentogiovani and Verona (capped extra object reads); fuzzier dedup
       (e.g. "Pietre di pane" on mart and comune-trento); more keywords
@@ -1078,7 +976,7 @@ sync can come later).
          categories; Saved view by date, past last.
       6. [x] DONE 2026-10-09 (`travel.ts`, nearer origin only, hidden for Trento/Rovereto/online; the Trento column is the agent's own estimate, check it by eye; far spot cities left out) — Travel time from Trento/Rovereto per city (from rings).
       7. [x] DONE 2026-09-30 (`ics.ts`, "📅 Calendar" in the expanded card, TZID Europe/Rome; iOS share-sheet path and a real Apple/Google Calendar import unverified) — Export an event as .ics.
-      8. [x] DONE 2026-10-01, not committed: saved/hidden (`eventMarks`) and favourite
+      8. [x] DONE 2026-10-01: saved/hidden (`eventMarks`) and favourite
          categories (`eventPrefs`) sync, owner-only. `src/lib/eventMarksSync.ts`,
          `src/projects/events/marks.ts`, Dexie v15 (queues existing marks once).
          **Owner must apply `supabase/migrations/20261001130000_event_marks.sql`
@@ -1626,14 +1524,14 @@ questions (owner may override): (a) Month view only; (b) scores stay editable
 after the month ends; (c) whys show in the sheet only, never in the export.
 
 - [x] **EN1 Engines audit in Life → Month** [opus, M] DONE 2026-11-01 (migration
-  pushed, types regenerated; not committed) — Dexie table
+  pushed, types regenerated) — Dexie table
   `lifeEngines` keyed `${month}:${engineKey}` (version bump + upgrade test),
   synced via `lifeSync.ts` + owner-only `life_engines` migration, seven cards
   (score stepper, previous score + trend, lead toggle), iceberg sheet, `##
   Engines` in the month export (counts + lever only), documented in
   `.claude/commands/month.md`. Unit tests + one e2e smoke. No personal text.
 - [x] **EN2 Engine tag on habits** DONE 2026-11-01 (single tag = one of the 7
-  engines; migration pushed, types regenerated; not committed) —
+  engines; migration pushed, types regenerated) —
   (owner, 2026-11-01) every habit, existing and new, can carry one engine key
   (optional field `engine` on `habits`, nullable column + migration, picker in
   HabitForm, existing habits untagged until he tags them). Engines audit shows
@@ -1641,7 +1539,7 @@ after the month ends; (c) whys show in the sheet only, never in the export.
   the owner first: one tag or several? tag = the 7 engines or free labels?
 
 - [x] **EN3 Board: two lifeboards** DONE 2026-11-01 (forever + experiments by
-  `kind`, lifetime, legend grouped by engine; not committed) — (owner,
+  `kind`, lifetime, legend grouped by engine) — (owner,
   2026-11-01) in Board, two categories of view: a "lifetime board" with squares
   (one square per period, per habit/engine) and the same for experiments.
   Open questions for the owner when we reach it: what is one square (day, week,
@@ -1670,16 +1568,16 @@ run a week without `/settimana`, rearrange the home, study offline.
 - [x] Home: **Riordina** mode, done 2026-11-05 (`6dae66b`, `f6aede9`). ▲▼ moves a section,
       ◀▶ moves a card inside its section, sort option "Mio ordine"; per device in localStorage
       (`dashboard:home-area-order`, `dashboard:home-project-order`).
-- [ ] Home follow-ups [owner to decide]: sync stars and order across iPhone/iPad/Mac (needs a synced
-      table, migration, owner-only is fine); move a card to another section (the area is a registry
+- [ ] Home follow-ups [owner to decide]: ~~sync stars~~ DONE (project_prefs); sync the card ORDER
+      across iPhone/iPad/Mac (still per device in localStorage; project_prefs could carry it); move a card to another section (the area is a registry
       field today, would need a per-device override).
 - [ ] Weekly recap [owner]: the recap for week 2-8 Nov is skipped; plan is a **double recap** when
       back (export weeks 2-8 and 9-15 from History, run `/settimana` over both). The week of 9 Nov
       has no plan until then (the quick week covers it).
-- [ ] Milan 9-13 Nov [owner]: no verified board-game/creative event found; Milan is a spot area
+- [x] ~~Milan 9-13 Nov~~ PAST (trip over, closed 2026-11-30) [owner]: no verified board-game/creative event found; Milan is a spot area
       (hand-curated). If the owner finds one, add it with `/add-spot-event`. Frecciarossa times
       were not confirmed (no November timetable found); check Trenitalia.
-- [ ] Learning offline before leaving [owner]: after the deploy open the app online on iPhone and
+- [x] ~~Learning offline before leaving~~ PAST (closed 2026-11-30; the real-device pass is L9) [owner]: after the deploy open the app online on iPhone and
       iPad, accept the update prompt, open one module of each course, test one in airplane mode.
       iOS keeps the Home Screen icon from install time: a new icon needs remove + re-add (sync first).
 
@@ -1698,7 +1596,7 @@ is here it is tracked here. Re-read Things before the next import (owner reorgan
       page week view + calendar, Life → Habits (`HabitsLiveSection`, `HabitRecap`), Life month
       view. Accept: a test on the derived state (empty past day → 'fail'-looking, today → blank),
       screenshots iPhone width light/dark, `npm run check` + build green.
-- [x] HB1 **Vacation for one habit** DONE 2026-11-18 (not committed). Owner: from day X to day Y
+- [x] HB1 **Vacation for one habit** DONE 2026-11-18. Owner: from day X to day Y
       the habit is always a rest day ('skip') with a reason (default 🏖 Vacation, any rest reason),
       whatever the days held before (confirm if some had a state). Future days allowed; "Clear
       these days" empties the range. `setRestRange` / `daysInRange` in `src/lib/habitSync.ts`
@@ -1801,12 +1699,13 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       `is_owner` RPC on every token refresh per mounted user. One `useSyncExternalStore`.
 - [x] C7 Shared OTP login form + `friendlyError` [opus, M] **DONE 2026-11-30** (`OtpLoginForm`, `lib/email.ts`, `lib/friendlyError.ts`; SyncCard + join pages in Italian; fixed paste of "123 456" truncated by maxLength): JoinProject, JoinArea, SyncCard;
       email normalised differently (SyncCard trims only).
-      Follow-ups [sonnet, each XS]: translate `removePrivateDataConfirm`, `discardDeadConfirm`,
+      Follow-ups DONE 2026-11-30 (Italian confirms/health/dead message, `relativeTimeIt`, friendlyError in
+      Sharing/AreaManager, JoinArea joining ref, EventsWideLayout). Were: translate `removePrivateDataConfirm`, `discardDeadConfirm`,
       `PRIVATE_DATA_LABEL` "and", engine `lastError` strings; Italian `format.relativeTime` (replaces the
       local one in SyncCard); `friendlyError` in Sharing/AreaManager & co.; JoinArea join effect `joining` ref guard.
 
 ### D. Per-project refactors
-- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M]: generalise `IdeaList` with optional done
+- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page). Open [sonnet]: ShopList empty state → `ListEmptyState`; first config-only projects (gift ideas, places, climbing wishlist) with e2e for tags/groups/random pick; Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor`; rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
       sections, notes, editable title, tags (from links), people (from trips), groups, random pick;
       `useGuestViewer()` + list empty state (7 copies). Then Todo, book/boardgame, later Shop.
       Makes gift ideas / places / climbing wishlist config-only. Then update the scaffolder
@@ -1815,7 +1714,7 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       `places.ts` row per town in `src/projects/events/shared/`, imported by `scripts/events/*`
       (5 town tables today). Then split `model.ts` (513) and slim `Events.tsx` (700; reuse
       `useInterestRows`); move the `_site.yml:86-98` inline validator to a script.
-      Follow-ups [sonnet, XS]: wide-layout grid out of Events.tsx (~60 lines); fill `rovereto` minutes for
+      Follow-ups [sonnet, XS]: ~~wide-layout grid out of Events.tsx~~ DONE; fill `rovereto` minutes for
       Lana, Chiusa, Valpolicella and Emilia towns in places.ts.
 - [ ] D3 **Life** [sonnet]: ~~lazy the `courses` import in `WeekBody.tsx:5`~~ DONE 2026-11-18 (registry +
       `useLoadCourses`; precache 3825 → 1684 KiB, 13 course chunks runtime-cached; e2e Life offline); ~~delete unused `week/ChoresSection.tsx`~~ DONE 2026-11-30; split `lifeSync.ts` (906) after C4 [M].
@@ -1846,16 +1745,15 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       count/size before vs after; offline test of an opened vs unopened course.
 
 ### F. Roadmap/doc hygiene [orchestrator, S]
-- [ ] F1 Tick/compact stale items: Learning R5, L17 → R4/R6/R7, refactor-plan header :428, all
-      "not committed" notes, title +Russo, archive L19 a–f, L18b; Life :682, :585 → one [owner]
-      line, LF5 "Tuesday"; Home :1645 (stars sync done), :550 backup follow-up, IC3 notes, L9 →
-      won't-fix; F1/L10 reopen-or-split; Milan items past; Events section ~290 → ~25 lines
-      (archive [x] blocks, facts to docs/EVENTS.md; open: recurring places [owner], spot.json
-      cleanup (local entries → curated, ~20 past), source follow-ups, interest follow-ups
-      (snapshot subcategory, zod to deps, seed alias)). Delete `docs/learning-drafts/francese.c.{1,2}.ts`.
+- [ ] F1 Tick/compact stale items. DONE 2026-11-30: "not committed" notes, title +Russo, Milan items
+      past, home stars-sync note, francese.c drafts deleted, Events [x] blocks archived (289 → 187 lines).
+      Open: Learning R5, L17 → R4/R6/R7, refactor-plan header, archive L19 a–f, L18b; Life one [owner]
+      line, LF5 "Tuesday"; backup follow-up, IC3 notes, L9 → won't-fix; F1/L10 reopen-or-split; Events
+      open items → short list (recurring places [owner], spot.json cleanup, source/interest follow-ups),
+      facts to docs/EVENTS.md.
 - [ ] F2 Docs: ~~CLAUDE.md "cloudSync (once landed)"; ARCHITECTURE.md `.claude/` + sync.ts~~ DONE 2026-11-30;
       HANDOFF-life.md (decision 6, §2.2, Streaks, nothing on HabitsLive/Engines/ScreenTime);
-      COURSES.md "locked until Rifai"; db.ts:41 climbing "local-only"; learning store comments.
+      ~~COURSES.md "locked until Rifai"; db.ts:41 climbing~~ DONE; learning store comments.
 
 ## Strumenti 🧰 (owner, 2026-11-20)
 
@@ -2176,7 +2074,7 @@ makes an import link, the owner opens it in Chrome, previews and taps Importa, t
       text, path, done, timestamps), migration `20261126200000_site_notes.sql`, Dexie v31,
       two-table sync like habitSync. Card shows the open count; site detail lists them by kind,
       tick done, delete with undo.
-- [ ] SI4 Site preview with add-idea button, inside /siti [opus, M] (owner, 2026-11-26; the real
+- [x] SI4 Site preview with add-idea button, inside /siti [opus, M] **DONE 2026-11-30** (`SitePreview.tsx`, 👁 on each card, path read on load + 1 s poll, notes panel below/aside, offline notice; e2e site-preview; follow-ups [sonnet, XS]: remember notes panel open per device, open the preview at a note's path `?p=`, Esc/n shortcuts) (owner, 2026-11-26; the real
       websites stay untouched, no script on them): a "Anteprima" view per site (route
       `/siti/:id/anteprima`, opened from the card) showing the live site in a full-height iframe,
       with a floating "+" over it that opens the existing add-note sheet (SI3) prefilled with that
@@ -2211,7 +2109,7 @@ Start AFTER L23 (Learning sharing): it touches the same engine and Learning is t
       project that removes `user_id = auth.uid()` (or the owner's) rows, not client loops.
       Local-first intact: signed out = local only as today. Unit tests (gate, off->on flush, delete
       scope), e2e: guest default off -> no network write; turn on -> rows pushed.
-      BUILT 2026-11-30 (not committed): `syncSwitch.ts` (gate waits for this session's project_prefs pull,
+      BUILT 2026-11-30: `syncSwitch.ts` (gate waits for this session's project_prefs pull,
       falls back to the stored choice offline/after a failed pull, fails closed), `SyncSwitchRow` in SyncCard +
       /settings list, union resume only for learning + owner-only projects (shared ones resume with a normal
       pull, so others' deletes are never undone), `expectUnion()` before "Elimina dal cloud". Migration

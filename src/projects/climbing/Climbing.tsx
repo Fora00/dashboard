@@ -3,15 +3,13 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { INPUT } from '../../components/field'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Discipline } from '../../lib/db'
-import { useAuth } from '../../lib/useAuth'
-import { useOwner } from '../../lib/useOwner'
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { Button } from '../../components/Button'
 import { FOCUS_RING_INSET } from '../../components/focus'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
-import { EmptyState } from '../../components/EmptyState'
+import { ListEmptyState } from '../../components/ListPage/ListEmptyState'
 import { addSession, MAX_LOCATION_LENGTH, MAX_NOTES_LENGTH, sync } from '../../lib/climbSync'
 import { DISCIPLINES, DISCIPLINE_LABEL, gradeFraction, gradeIndex } from './grades'
 import { dayKey, formatDate } from '../../lib/dates'
@@ -42,9 +40,6 @@ interface MonthProgress {
 }
 
 export function Climbing() {
-  const session = useAuth()
-  const owner = useOwner()
-  const isGuestViewer = Boolean(session) && owner === false
   const [showForm, setShowForm] = useState(false)
   const [date, setDate] = useState(today)
   const [location, setLocation] = useState('')
@@ -222,14 +217,10 @@ export function Climbing() {
             <Skeleton className="h-24 w-full" />
           </div>
         ) : sessions.length === 0 ? (
-          <EmptyState
+          <ListEmptyState
             emoji="🪨"
             title="No sessions yet"
-            hint={
-              isGuestViewer
-                ? 'Nothing shared with you yet — ask Francesco to invite you from the Sharing page.'
-                : 'Add a session, then log each climb with its grade.'
-            }
+            hint="Add a session, then log each climb with its grade."
           />
         ) : (
           <div className="space-y-3">
