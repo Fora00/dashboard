@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, syncEnabled, requestLoginCode, verifyLoginCode } from '../../lib/sync'
 import { useAuth } from '../../lib/useAuth'
 import { syncNow } from '../../lib/shopSync'
+import { enableSyncOnJoin } from '../../lib/syncSwitch'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
@@ -48,6 +49,8 @@ export function JoinArea() {
         setError(err.message)
         return
       }
+      // Joining is asking for the shared list: sync on unless already chosen (SY1).
+      await enableSyncOnJoin('shop-list').catch(() => {})
       await syncNow()
       void navigate('/shop-list', { replace: true })
     })

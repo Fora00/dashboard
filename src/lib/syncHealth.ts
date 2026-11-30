@@ -15,6 +15,7 @@ import { sync as mealDiary } from './mealDiarySync'
 import { sync as money } from './moneySync'
 import { sync as projectPrefs } from './projectPrefsSync'
 import { sync as shop } from './shopSync'
+import { sync as siti } from './sitiSync'
 import { sync as todo } from './todoSync'
 import { sync as trips } from './tripsSync'
 
@@ -47,6 +48,7 @@ export const watchedEngines: readonly WatchedEngine[] = [
   { label: 'Learning', path: '/learning', sync: learning },
   { label: 'Meal diary', path: '/meal-diary', sync: mealDiary },
   { label: 'Soldi', path: '/soldi', sync: money },
+  { label: 'Siti', path: '/siti', sync: siti },
   { label: 'Trips', path: '/trips', sync: trips },
   { label: 'Events', path: '/events', sync: customEvents },
   { label: 'Events', path: '/events', sync: eventMarks },
@@ -54,6 +56,26 @@ export const watchedEngines: readonly WatchedEngine[] = [
   { label: 'Interest profile', path: '/events/interests', sync: eventInterestProfile },
   { label: 'Home layout', path: '/settings', sync: projectPrefs },
 ]
+
+/** Every engine of one project (the sync switch's unit: one choice per
+ *  project id, e.g. the four 'events' engines). The minimal project -> engines
+ *  map until C4's lib/engines.ts; projectPrefs (always on) is never listed. */
+export function enginesFor(projectId: string): CloudSync[] {
+  const out: CloudSync[] = []
+  for (const w of watchedEngines) {
+    if (w.sync.projectId === projectId && !w.sync.alwaysOn && !out.includes(w.sync)) out.push(w.sync)
+  }
+  return out
+}
+
+/** Project ids that have a switchable sync engine, in watchedEngines order. */
+export function switchableProjectIds(): string[] {
+  const out: string[] = []
+  for (const w of watchedEngines) {
+    if (!w.sync.alwaysOn && !out.includes(w.sync.projectId)) out.push(w.sync.projectId)
+  }
+  return out
+}
 
 export type Severity = 'ok' | 'warn' | 'error'
 
@@ -79,6 +101,8 @@ export function issueFor(status: SyncStatus, stuckFor: number): { severity: Seve
       message: `${plural(status.dead, 'change')} rejected by the server and kept on this device only`,
     }
   }
+  // Sync switched off: pending changes wait on this device by choice.
+  if (status.localOnly) return { severity: 'ok', message: '' }
   if (status.pullFailed) {
     return { severity: 'warn', message: "couldn't fetch the latest data; what you see may be out of date" }
   }

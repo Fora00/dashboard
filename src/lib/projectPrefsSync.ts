@@ -26,12 +26,18 @@ import { useSyncStatus } from './useSyncStatus'
 //   * Choices that predate sync are queued once by the Dexie v17 upgrade with
 //     updatedAt 0; the server merges those into its row (a star is kept, a
 //     hidden choice fills an unset one), so the first sync is a union.
+//   * `sync` (SY1) is this account's per-project cloud-sync choice, read by the
+//     sync switch (syncSwitch.ts). This engine is `alwaysOn`: it carries the
+//     switch itself. A row that never had a choice omits the column on push
+//     (an upsert then leaves the server's value alone), so a choice is only
+//     ever written on purpose.
 
 export interface ProjectPrefRow {
   id: string
   starred: boolean
   hidden: boolean | null
   layout: string[][] | null
+  sync?: boolean | null
   updated_at: number
 }
 
@@ -39,7 +45,7 @@ export const projectPrefsTable: TableSync<ProjectPref, ProjectPrefRow> = {
   remote: 'project_prefs',
   table: () => db.projectPrefs,
   // Never user_id: it is implied by RLS, and the local row has no such field.
-  columns: 'id, starred, hidden, layout, updated_at',
+  columns: 'id, starred, hidden, layout, sync, updated_at',
   realtime: true,
   realtimeDeletes: false,
   updatedAt: (p) => p.updatedAt,
@@ -48,6 +54,7 @@ export const projectPrefsTable: TableSync<ProjectPref, ProjectPrefRow> = {
     starred: p.starred === 1,
     hidden: p.hidden === null || p.hidden === undefined ? null : p.hidden === 1,
     layout: p.layout ?? null,
+    ...(p.sync === undefined ? {} : { sync: p.sync }),
     updated_at: p.updatedAt,
   }),
   fromRow: (r) => {
@@ -55,19 +62,40 @@ export const projectPrefsTable: TableSync<ProjectPref, ProjectPrefRow> = {
     if (r.hidden !== null && typeof r.hidden !== 'boolean') throw new Error('project_prefs: bad hidden')
     if (r.layout !== null && r.layout !== undefined && !Array.isArray(r.layout))
       throw new Error('project_prefs: bad layout')
+    if (r.sync !== null && r.sync !== undefined && typeof r.sync !== 'boolean')
+      throw new Error('project_prefs: bad sync')
     return {
       id: r.id,
       starred: r.starred ? 1 : 0,
       hidden: r.hidden === null ? null : r.hidden ? 1 : 0,
       layout: r.layout ?? null,
+      // No choice (null) stays absent locally, like a row that never had one.
+      ...(typeof r.sync === 'boolean' ? { sync: r.sync } : {}),
       updatedAt: Number(r.updated_at),
     }
   },
 }
 
+// Told after every pull of this engine (ok = complete): the sync switch waits
+// for one before trusting the stored choices (another device may have changed
+// them while this one was away).
+const pullListeners = new Set<(userId: string, ok: boolean) => void>()
+
+/** Listen for completed (or failed) project_prefs pulls. Returns unsubscribe. */
+export function onPrefsPulled(listener: (userId: string, ok: boolean) => void): () => void {
+  pullListeners.add(listener)
+  return () => {
+    pullListeners.delete(listener)
+  }
+}
+
 const engine = createCloudSync({
   projectId: 'project-prefs',
   tables: [projectPrefsTable],
+  alwaysOn: true,
+  onPullDone: (userId, ok) => {
+    for (const l of pullListeners) l(userId, ok)
+  },
 })
 
 // --- Local mutations (used by projectStats.ts; safe with or without sync) --
@@ -85,6 +113,7 @@ async function updatePref(projectId: string, change: (prev: ProjectPref | undefi
     starred: prev?.starred ?? 0,
     hidden: prev?.hidden ?? null,
     layout: prev?.layout ?? null,
+    ...(prev?.sync === undefined ? {} : { sync: prev.sync }),
     ...change(prev),
     updatedAt: stamp(prev?.updatedAt),
   })
@@ -103,6 +132,12 @@ export function setHiddenPref(projectId: string, hidden: boolean): Promise<void>
 /** Life's block layout (row 'life'); null goes back to the default. */
 export function setLayoutPref(projectId: string, layout: string[][] | null): Promise<void> {
   return updatePref(projectId, () => ({ layout }))
+}
+
+/** This account's cloud-sync choice for one project (SY1): true on, false
+ *  device-only, null = back to the role default. */
+export function setSyncPref(projectId: string, on: boolean | null): Promise<void> {
+  return updatePref(projectId, () => ({ sync: on }))
 }
 
 // --- Sync engine ------------------------------------------------------------

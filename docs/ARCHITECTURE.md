@@ -45,7 +45,7 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
 | `mealDiarySync.ts` | `meal_entries` (owner-only) |
 | `moneySync.ts` | `money_totals` (owner-only: Soldi, monthly totals per GreenBooks category mirrored from `~/life/money/data/monthly-totals.csv` by the import link; written only by `applyMoneyImport`), `money_budgets` (owner-only: budget rules set on /soldi, category + cents per month + from/to month, never overlapping per category; never touched by the import; exported to `~/life/money/data/budgets-dashboard.csv` only via the clipboard and `npm run life:money-budgets`), `money_budget_choices` (owner-only: per `month:category`, GreenBooks or dashboard when the two budgets differ, with both values at pick time so a later change reopens the conflict; logic in `src/projects/money/moneyBudgets.ts`), `money_goals` (owner-only, MO13: the yearly savings goal as a rate of income kept, id = the year `YYYY`, `rate_bp` in basis points; a year without its own row inherits the latest earlier one, decided in `src/projects/money/moneyGoals.ts` `goalFor`; written by `setMoneyGoal` / `clearMoneyGoal`), `money_balances` (owner-only, MO17: Patrimonio on /soldi/patrimonio, month-end balance per GreenBooks account and its group liquidita/risparmi/investimenti, id = `month:account`, mirrored from `~/life/money/data/account-balances.csv` by its own import link (`npm run life:money-balances-link` → /soldi/patrimonio/import, format `v: 'balances-1'`, never mixed with the totals link); written only by `applyBalancesImport`; pure logic in `src/projects/money/balances*.ts`) |
 | `sitiSync.ts` | `sites` (owner-only, SI1: Siti on /siti, every website the owner publishes; repo rows come from GitHub via the import link `npm run sites:link` → /siti/import, format `v: 'sites-1'`, made on the Mac with the gh CLI, no token in the link; the import refreshes only the GitHub fields and flags a repo no longer listed `gone_from_github`, never deletes; owner fields name/notes/pinned/status and manual sites (no repo) are edited only on the page; repo rows have a uuid v5 id from the lowercased repo; pure logic in `src/projects/siti/sites*.ts`), `site_notes` (owner-only, SI3: changes and ideas per site, kind change/idea, optional page path, done; child of `sites` with `on delete cascade`, removed locally by `deleteSite` via `removeCascade`; logged from the floating + sheet or the site's list on /siti, never from the websites themselves) |
-| `projectPrefsSync.ts` | `project_prefs` (per user: the home grid's `starred`/`hidden`; open counts stay in local-only Dexie `projectStats`) |
+| `projectPrefsSync.ts` | `project_prefs` (per user: the home grid's `starred`/`hidden`, Life's `layout`, and the per-project cloud-sync choice `sync` read by `syncSwitch.ts`; always syncs; open counts stay in local-only Dexie `projectStats`) |
 | `projectInvites.ts` | `project_invites`, `shareable_projects` + invite RPCs (not an engine table; per-project invite links); Learning's per-course links are `learning_invites` on the same `#/join/p/<token>` page |
 | `transferSync.ts` | transfer files (signed links) |
 
@@ -87,6 +87,31 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
   same `id` exists for many users and Realtime broadcasts DELETEs to every
   subscriber, this table sets `realtimeDeletes: false` and the client never
   deletes (unstar = `starred false`, back to defaults = `hidden null`).
+
+## Sync switch (SY1)
+
+Cloud sync is a per-user, per-project choice: `project_prefs.sync` (true on,
+false device-only, null = role default: owner on, guest off), the same on every
+device of that account. `src/lib/syncSwitch.ts` is the `SyncGate` registered in
+`main.tsx` before any engine starts; every engine except `projectPrefsSync`
+(`alwaysOn`, it carries the switch) asks it before each flush, pull and
+realtime event. Off = no push, no pull, no realtime channel; local rows and the
+outbox stay untouched (signed out = local only, as always). The gate answers
+only after this session's `project_prefs` pull for the user (again after the
+app was hidden or offline), falls back to the stored choice when that pull
+fails or offline, and fails closed on errors. One switch per project id, so
+the four `events` engines share one; the project -> engines map is
+`enginesFor()` in `syncHealth.ts` (`watchedEngines`) until C4's
+`lib/engines.ts`. After "off", the first pull of Learning and the owner-only
+projects is a union (local rows the server lacks or holds older are pushed,
+nothing deleted); shared projects resume with a normal pull. UI:
+`SyncSwitchRow` in each project's `SyncCard` and the list on `/settings`;
+turning off offers "Mantieni copia nel cloud / Elimina dal cloud", delete only
+where `cloudDeleteAllowed` (RPC `delete_my_cloud_copy`: Learning = own rows,
+owner-only projects = every row for the owner; shared `project_members` /
+`shop_area_members` tables are never deleted). Joining by invite turns the
+project on unless the user chose already. Migration
+`20261129150000_sync_switch.sql`.
 
 ## Auth
 

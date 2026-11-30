@@ -12,6 +12,7 @@ const ok: SyncStatus = {
   skipped: 0,
   retrying: 0,
   pullFailed: false,
+  localOnly: false,
 }
 
 describe('issueFor', () => {

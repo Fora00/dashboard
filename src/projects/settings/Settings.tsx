@@ -17,6 +17,8 @@ import { ProjectIcon } from '../../components/ProjectIcon'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { SyncCard } from '../../components/SyncCard'
+import { SyncSwitchRow } from '../../components/SyncSwitchRow'
+import { switchableProjectIds } from '../../lib/syncHealth'
 import { downloadBlob } from '../../lib/downloadBlob'
 import { clearKeysExcept } from '../../lib/safeStorage'
 import { runSafe } from '../../lib/runSafe'
@@ -73,6 +75,32 @@ function ProjectVisibility() {
         </ul>
       </Card>
     </section>
+  )
+}
+
+// Per-project cloud sync on this account (SY1): one switch per project the
+// user can see that has a sync engine. Signed in only (signed out, everything
+// is on this device anyway).
+function ProjectSync() {
+  const owner = useOwner()
+  const learningGrants = useHasLearningGrants()
+  const ids = new Set(switchableProjectIds())
+  const list = projects.filter((p) => ids.has(p.id) && isPermitted(p, { owner, learningGrants }))
+  if (list.length === 0) return null
+  return (
+    <Card className="text-sm">
+      <p className="mb-2 text-slate-500 dark:text-slate-400">
+        Sincronizza tra dispositivi, progetto per progetto. Spenta, i dati restano solo su questo dispositivo; nulla
+        viene cancellato qui.
+      </p>
+      <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
+        {list.map((p) => (
+          <li key={p.id}>
+            <SyncSwitchRow projectId={p.id} label={p.name} icon={<ProjectIcon project={p} size="sm" />} />
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 
@@ -176,7 +204,10 @@ export function Settings() {
           {syncEnabled ? (
             // The engine shown here is the home layout's (starred/hidden), the
             // one sync this page owns: its Retry/Discard live here.
-            <SyncCard sync={projectPrefsSync} />
+            <div className="space-y-3">
+              <SyncCard sync={projectPrefsSync} />
+              {session && <ProjectSync />}
+            </div>
           ) : (
             <Card className="text-sm text-slate-500 dark:text-slate-400">☁️ Sync isn't configured in this build.</Card>
           )}

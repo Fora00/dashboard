@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { db, type OutboxEntry, type OutboxMap, type OutboxPayload, type OutboxTable } from './db'
+import { readString, writeString } from './safeStorage'
 import { supabase } from './sync'
 
 // Generic, table-config-driven local-first cloud sync.
@@ -32,6 +33,22 @@ import { supabase } from './sync'
 //     id, so a row deleted between pages can't shift another out of view) and
 //     aborts if the session ended or changed user while its selects ran.
 //   * Realtime events apply under the same lock, never inside a pull.
+//
+// Sync switch (SY1): every engine except `alwaysOn` ones asks the registered
+// SyncGate (src/lib/syncSwitch.ts: the user's per-project choice in
+// project_prefs, default by role) before every flush, pull and realtime event.
+// Off = no push, no pull, no realtime channel; local rows and outbox entries
+// stay exactly as they are (nothing is dead-lettered or dropped). While off,
+// the engine remembers (per device) that its local rows may be missing from
+// the server; the first pull after it is on again is a UNION: local rows the
+// server lacks, or holds older (by updated_at), are queued and pushed instead
+// of being deleted or overwritten. Only where the cloud copy can have been
+// deleted while off (SyncGate.resumeAsUnion: Learning and the owner-only
+// projects); a shared project resumes with a normal pull, so rows other
+// members deleted meanwhile are not resurrected. A gate that cannot answer
+// (error, choices not fresh yet) counts as off for that attempt but is not
+// remembered as "was off". Without a registered gate (unit tests of single
+// engines) every engine is on, as before SY1.
 
 /** Remote tables whose outbox payload is exactly L. Falls back to every table
  *  for a row type not in OutboxMap yet (a freshly generated scaffold before its
@@ -105,6 +122,32 @@ export interface SyncConfig {
    *  user's rows are never pushed as the new user's). A throw aborts that
    *  flush or pull (nothing pushed, nothing deleted). */
   beforeSync?: (userId: string) => Promise<void>
+  /** Never asks the sync switch: always syncs while signed in. Only for the
+   *  engine that carries the switch itself (projectPrefsSync.ts). */
+  alwaysOn?: boolean
+  /** Called after every pull that asked the server (ok = it completed), not
+   *  when signed out, offline or switched off. projectPrefsSync uses it to
+   *  tell the switch that the user's choices are fresh. */
+  onPullDone?: (userId: string, ok: boolean) => void
+}
+
+/** The per-user, per-project sync switch the engines ask (SY1). Registered
+ *  once by src/lib/syncSwitch.ts; see the header comment. */
+export interface SyncGate {
+  /** May `projectId` sync for `userId` right now? */
+  isOn: (projectId: string, userId: string) => Promise<boolean>
+  /** Called whenever an answer of isOn may have changed. Returns unsubscribe. */
+  subscribe: (listener: () => void) => () => void
+  /** Whether the first pull after `projectId` was off must be a union (its
+   *  cloud copy may have been deleted meanwhile). Omitted = always. */
+  resumeAsUnion?: (projectId: string) => boolean
+}
+
+let syncGate: SyncGate | null = null
+
+/** Register the sync switch (null = every engine on, the pre-SY1 behaviour). */
+export function setSyncGate(gate: SyncGate | null): void {
+  syncGate = gate
 }
 
 /** Live, observable sync state for one engine instance (one project). */
@@ -127,6 +170,9 @@ export interface SyncStatus {
   /** The last pull while signed in and online failed, so local data may be
    *  stale. Cleared by the next complete pull. */
   pullFailed: boolean
+  /** The sync switch is off for this project: nothing is sent or fetched,
+   *  pending changes simply wait on this device (not a problem to report). */
+  localOnly: boolean
 }
 
 /** A local-only child delete that rides along a parent's cascade delete: every
@@ -146,6 +192,13 @@ export interface SyncedLocalTable {
 }
 
 export interface CloudSync {
+  /** The project id this engine syncs (the sync switch's key). */
+  projectId: string
+  /** Ignores the sync switch (see SyncConfig.alwaysOn). */
+  alwaysOn: boolean
+  /** The next pull is a union (see the header): called by the "turn sync
+   *  off" flow, so a cloud copy deleted right after never costs local rows. */
+  expectUnion: () => void
   /** Push this project's queued mutations. No-op when signed out/offline. */
   flush: () => Promise<void>
   /** Guarded flush + pull cycle. */
@@ -297,6 +350,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     skipped: 0,
     retrying: 0,
     pullFailed: false,
+    localOnly: false,
   }
   const listeners = new Set<() => void>()
 
@@ -342,6 +396,44 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     if (!supabase) return null
     const { data } = await supabase.auth.getSession()
     return data.session?.user.id ?? null
+  }
+
+  // --- Sync switch ------------------------------------------------------------
+  // "Local rows may be missing from the server": set whenever the switch is
+  // seen off, cleared by the union pull that follows. Per device and per
+  // engine (several engines share the 'events' switch). localStorage keeps it
+  // across reloads; the in-memory copy covers blocked storage (and tests).
+  const seedKey = `dashboard.sync-seed.${config.projectId}.${config.tables[0]?.remote ?? ''}`
+  let seedMem: boolean | null = null
+  function seedPending(): boolean {
+    return seedMem ?? readString(seedKey) === '1'
+  }
+  function setSeed(on: boolean): void {
+    if (seedMem === on) return
+    seedMem = on
+    writeString(seedKey, on ? '1' : '0')
+  }
+
+  /** Ask the switch whether this project may sync for `userId` now. Fails
+   *  closed (an error = off: nothing sent, nothing lost). */
+  async function gateOpen(userId: string): Promise<boolean> {
+    const gate = syncGate
+    if (config.alwaysOn || !gate) {
+      setStatus({ localOnly: false })
+      return true
+    }
+    let on: boolean
+    try {
+      on = await gate.isOn(config.projectId, userId)
+    } catch (err) {
+      // Unknown (choices not fresh yet, owner check failed…): closed for this
+      // attempt, but not remembered as "was off" and not shown as off.
+      console.warn(`cloudSync(${config.projectId}): sync switch failed`, err)
+      return false
+    }
+    if (!on && (gate.resumeAsUnion?.(config.projectId) ?? true)) setSeed(true)
+    setStatus({ localOnly: !on })
+    return on
   }
 
   async function pushEntry(entry: OutboxEntry): Promise<void> {
@@ -420,6 +512,8 @@ export function createCloudSync(config: SyncConfig): CloudSync {
       try {
         const userId = await sessionUserId()
         if (!userId) return
+        // Switched off: the outbox waits, untouched (never dead-lettered).
+        if (!(await gateOpen(userId))) return
         if (config.beforeSync) {
           try {
             await config.beforeSync(userId)
@@ -484,13 +578,18 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     }
   }
 
+  /** Upserts the last union pull queued (0 = nothing to push back). */
+  let unionQueued = 0
+
   function pull(): Promise<boolean> {
     return exclusive(async () => {
+      unionQueued = 0
       if (!supabase || isOffline()) return false
       // Signed out, RLS answers every select with zero rows — treating that
       // as "the server has nothing" would wipe local data. Never pull then.
       const userId = await sessionUserId()
       if (!userId) return false
+      if (!(await gateOpen(userId))) return false
       if (config.beforeSync) {
         try {
           await config.beforeSync(userId)
@@ -504,6 +603,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
       // partial-delete based on an incomplete remote view.
       if (results.some((r) => r === null)) {
         setStatus({ pullFailed: true })
+        config.onPullDone?.(userId, false)
         return false
       }
       // The session may have ended or switched user while the selects were in
@@ -511,6 +611,10 @@ export function createCloudSync(config: SyncConfig): CloudSync {
       // RLS, possibly empty. Abort without touching Dexie.
       if ((await sessionUserId()) !== userId) return false
 
+      // First pull after the switch was off: a union, so rows made (or kept)
+      // on this device while off are pushed, never deleted by this pull.
+      const union = seedPending()
+      let queued = 0
       let skipped = 0
       const dexieTables = config.tables.map((t) => t.table())
       await db.transaction('rw', [...dexieTables, db.outbox], async () => {
@@ -539,10 +643,49 @@ export function createCloudSync(config: SyncConfig): CloudSync {
           }
           const localIds = (await tc.table().toCollection().primaryKeys()) as string[]
           const shielded = (id: string) => pending.has(shieldKey(tc.remote, id))
-          await tc.table().bulkPut(rows.filter((r) => !shielded(r.id)))
-          await tc.table().bulkDelete(localIds.filter((id) => !remoteIds.has(id) && !shielded(id)))
+          const incoming = rows.filter((r) => !shielded(r.id))
+          const gone = localIds.filter((id) => !remoteIds.has(id) && !shielded(id))
+          if (!union) {
+            await tc.table().bulkPut(incoming)
+            await tc.table().bulkDelete(gone)
+            continue
+          }
+          // Union: the server's copy wins unless ours is newer (last-writer-
+          // wins as everywhere); a row the server lacks is pushed, not deleted.
+          const local = new Map(((await tc.table().toArray()) as { id: string }[]).map((r) => [r.id, r]))
+          const push: { id: string }[] = []
+          const put: { id: string }[] = []
+          for (const r of incoming) {
+            const mine = local.get(r.id)
+            if (mine && tc.updatedAt && tc.updatedAt(mine) > tc.updatedAt(r)) push.push(mine)
+            else put.push(r)
+          }
+          for (const id of gone) {
+            const mine = local.get(id)
+            if (mine) push.push(mine)
+          }
+          await tc.table().bulkPut(put)
+          if (push.length > 0) {
+            const ts = Date.now()
+            await db.outbox.bulkAdd(
+              push.map((row) => ({
+                table: tc.remote as OutboxTable,
+                op: 'upsert' as const,
+                rowId: row.id,
+                payload: row as OutboxPayload,
+                ts,
+              })),
+            )
+            queued += push.length
+          }
         }
       })
+      if (union) {
+        setSeed(false)
+        unionQueued = queued
+        if (queued > 0) await refreshCounts()
+      }
+      config.onPullDone?.(userId, true)
       if (skipped > 0) {
         console.warn(`cloudSync(${config.projectId}): skipped ${skipped} malformed remote row(s)`)
       }
@@ -567,7 +710,11 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     try {
       await flush()
       // Only stamp lastSyncedAt on a real, complete pull (signed in + online).
-      if (await pull()) setStatus({ lastSyncedAt: Date.now() })
+      if (await pull()) {
+        // A union pull queued local rows the server lacked: push them now.
+        if (unionQueued > 0) await flush()
+        setStatus({ lastSyncedAt: Date.now() })
+      }
     } finally {
       running = false
     }
@@ -589,6 +736,11 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     // The rowId index narrows to a handful of entries; table is checked in memory.
     const queued = db.outbox.where('rowId').equals(id)
     if ((await queued.filter((e) => e.table === tc.remote).count()) > 0) return
+    // Switched off (maybe a moment ago, on another device): ignore the event.
+    if (!config.alwaysOn && syncGate) {
+      const userId = await sessionUserId()
+      if (!userId || !(await gateOpen(userId))) return
+    }
 
     if (payload.eventType === 'DELETE') {
       if (tc.realtimeDeletes === false) return
@@ -619,42 +771,79 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     const client = supabase
     if (!client) return () => {}
 
-    void syncNow()
+    const openChannels = () => {
+      if (channels.length > 0) return
+      channels = config.tables
+        .filter((tc) => tc.realtime)
+        .map((tc) =>
+          client
+            .channel(`${config.projectId}:${tc.remote}`)
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: tc.remote },
+              // Under the engine lock: an event applied while a pull is between
+              // its select and its write would be overwritten by that pull's
+              // older snapshot. Queued behind it, the event lands last and wins.
+              (payload) =>
+                void exclusive(() =>
+                  onRealtime(
+                    tc,
+                    payload as unknown as {
+                      eventType: string
+                      new: unknown
+                      old: unknown
+                    },
+                  ),
+                ).catch((err: unknown) => console.warn(`cloudSync(${config.projectId}): realtime event failed`, err)),
+            )
+            .subscribe(),
+        )
+    }
+    const closeChannels = () => {
+      for (const ch of channels) void client.removeChannel(ch)
+      channels = []
+    }
 
-    channels = config.tables
-      .filter((tc) => tc.realtime)
-      .map((tc) =>
-        client
-          .channel(`${config.projectId}:${tc.remote}`)
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: tc.remote },
-            // Under the engine lock: an event applied while a pull is between
-            // its select and its write would be overwritten by that pull's
-            // older snapshot. Queued behind it, the event lands last and wins.
-            (payload) =>
-              void exclusive(() =>
-                onRealtime(
-                  tc,
-                  payload as unknown as {
-                    eventType: string
-                    new: unknown
-                    old: unknown
-                  },
-                ),
-              ).catch((err: unknown) => console.warn(`cloudSync(${config.projectId}): realtime event failed`, err)),
-          )
-          .subscribe(),
-      )
+    let stopped = false
+    let unsubscribeGate = () => {}
+    const gate = syncGate
+    if (config.alwaysOn || !gate) {
+      void syncNow()
+      openChannels()
+    } else {
+      // Follow the switch: on = realtime + a sync now (a union pull if it was
+      // off), off = no channel. Checks run one at a time, in order.
+      let wasOn: boolean | null = null
+      let chain: Promise<void> = Promise.resolve()
+      const check = () => {
+        chain = chain
+          .then(async () => {
+            if (stopped) return
+            const userId = await sessionUserId()
+            if (!userId || stopped) return
+            const on = await gateOpen(userId)
+            if (stopped || on === wasOn) return
+            wasOn = on
+            if (on) {
+              openChannels()
+              void syncNow()
+            } else closeChannels()
+          })
+          .catch((err: unknown) => console.warn(`cloudSync(${config.projectId}): sync switch check failed`, err))
+      }
+      check()
+      unsubscribeGate = gate.subscribe(check)
+    }
 
     window.addEventListener('online', onOnline)
     document.addEventListener('visibilitychange', onVisible)
 
     return () => {
+      stopped = true
+      unsubscribeGate()
       window.removeEventListener('online', onOnline)
       document.removeEventListener('visibilitychange', onVisible)
-      for (const ch of channels) void client.removeChannel(ch)
-      channels = []
+      closeChannels()
     }
   }
 
@@ -780,6 +969,9 @@ export function createCloudSync(config: SyncConfig): CloudSync {
   }
 
   return {
+    projectId: config.projectId,
+    alwaysOn: config.alwaysOn === true,
+    expectUnion: () => setSeed(true),
     flush,
     syncNow,
     start,

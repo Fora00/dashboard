@@ -15,6 +15,7 @@ import { discardDeadConfirm } from '../lib/syncHealth'
 import { useAuth } from '../lib/useAuth'
 import { Button } from './Button'
 import { Card } from './Card'
+import { SyncSwitchRow } from './SyncSwitchRow'
 import { relativeTime } from '../lib/format'
 
 // Sign-in / sync status card. Email OTP flow: request a 6-digit code, then
@@ -31,6 +32,10 @@ import { relativeTime } from '../lib/format'
 // the owner's events) is still on the device, the signed-out card offers to
 // remove it, warning first about changes that never reached the server. It is
 // only ever an offer: nothing is removed without the user's explicit tap.
+//
+// Signed in with a switchable engine (every one but the home layout's), the
+// card also carries the project's sync switch (SY1, SyncSwitchRow): off, the
+// status reads "Solo su questo dispositivo" and changes wait on this device.
 
 interface SyncCardProps {
   sync?: CloudSync
@@ -82,24 +87,31 @@ export function SyncCard({ sync }: SyncCardProps) {
       )
     }
 
+    const switchable = !sync.alwaysOn
+    const localOnly = switchable && status.localOnly
     return (
       <Card className="mb-6 space-y-2 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0 truncate text-slate-500 dark:text-slate-400">
-            ☁️ Syncing as <span className="text-slate-800 dark:text-slate-200">{session.user.email}</span>
+            ☁️ {localOnly ? 'Signed in as' : 'Syncing as'}{' '}
+            <span className="text-slate-800 dark:text-slate-200">{session.user.email}</span>
           </span>
           <Button variant="ghost" onClick={() => void handleSignOut()}>
             Sign out
           </Button>
         </div>
+        {switchable && <SyncSwitchRow projectId={sync.projectId} />}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           {status.pending > 0 && (
             <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
               {status.pending} pending
             </span>
           )}
-          {status.syncing && <span>Syncing…</span>}
-          {!status.syncing && status.lastSyncedAt && <span>Synced {relativeTime(status.lastSyncedAt)}</span>}
+          {localOnly && <span>Solo su questo dispositivo</span>}
+          {!localOnly && status.syncing && <span>Syncing…</span>}
+          {!localOnly && !status.syncing && status.lastSyncedAt && (
+            <span>Synced {relativeTime(status.lastSyncedAt)}</span>
+          )}
         </div>
         {status.lastError && (
           <div className="space-y-2">

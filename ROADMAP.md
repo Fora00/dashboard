@@ -408,7 +408,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
         it on the official sites;
       Known content gaps: es -mente adverbs beyond nomi, dequeísmo, idioms; fr proverbs, ordinals in their own
       module; de see a).
-- [ ] L23 **Learning shareable, per course** [opus, L] (owner, 2026-11-29; decided: guest has their OWN
+- [x] L23 **Learning shareable, per course** [opus, L] (owner, 2026-11-29; decided: guest has their OWN
       progress, the owner does not see it; grant per course, a group is a shortcut that ticks its courses;
       invite = a link already bound to chosen courses, courses editable per guest on /sharing afterwards).
       Today: `ownerOnly`, `learning_*` single-tenant (no user_id), RLS `is_owner()`, one invite token per
@@ -432,7 +432,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       e) Docs (ARCHITECTURE "Who can see a table": a third system, per-course grants), privateData, unit tests
          for RLS-shaped logic and the grant filter, e2e: guest with 1 course sees only it, answers persist.
       BUILT 2026-11-29 (not committed): check + build + e2e green; migrations `20261129120000_learning_grants`,
-      `20261129130000_learning_per_user` NOT pushed yet (then `db:types` over the hand-edited types), Dexie v32
+      `20261129130000_learning_per_user` PUSHED, types regenerated, commit e9c9511, Dexie v32
       `learningAccess`. Known: removing a Learning guest rotates every Learning link; links' courses not
       editable (create/reset/delete only). Follow-ups [sonnet]: e2e of the /sharing Learning card,
       OfflineDownload filtered to visible courses, empty state for a guest with no grants.
@@ -2187,7 +2187,7 @@ don't fill the DB. Decided: default OFF for guests, ON for the owner (existing b
 owner can switch any project off); choice stored on the account (same on every device of that
 user); turning it off asks "keep the cloud copy (frozen) or delete it", local data always stays.
 Start AFTER L23 (Learning sharing): it touches the same engine and Learning is the first guest case.
-- [ ] SY1 Sync switch [opus, M]: `project_prefs` gains `sync boolean` (null = default by role:
+- [x] SY1 Sync switch [opus, M]: `project_prefs` gains `sync boolean` (null = default by role:
       owner on, guest off), synced by `projectPrefsSync` (always on: it is the switch itself, one tiny
       row). `createCloudSync` per project gets a gate: off = no push, no pull, no realtime, outbox
       kept local (nothing dead-lettered); off -> on = full push of local rows then normal pull, with
@@ -2201,6 +2201,17 @@ Start AFTER L23 (Learning sharing): it touches the same engine and Learning is t
       project that removes `user_id = auth.uid()` (or the owner's) rows, not client loops.
       Local-first intact: signed out = local only as today. Unit tests (gate, off->on flush, delete
       scope), e2e: guest default off -> no network write; turn on -> rows pushed.
+      BUILT 2026-11-30 (not committed): `syncSwitch.ts` (gate waits for this session's project_prefs pull,
+      falls back to the stored choice offline/after a failed pull, fails closed), `SyncSwitchRow` in SyncCard +
+      /settings list, union resume only for learning + owner-only projects (shared ones resume with a normal
+      pull, so others' deletes are never undone), `expectUnion()` before "Elimina dal cloud". Migration
+      `20261129150000_sync_switch` PUSHED, types regenerated. Minimal map = `watchedEngines` in syncHealth.ts
+      (+ siti, `enginesFor`); C4 still open (owner: discuss the map later). Owner decisions 2026-11-30:
+      existing guests NOT pre-seeded (they switch on themselves); joining by invite link turns sync on for
+      that project unless already chosen. Check + build + e2e green.
+      Follow-ups [sonnet]: "Solo su questo dispositivo" badge on home tiles; translate the rest of SyncCard;
+      one shared `friendly()` error helper (JoinProject + SyncSwitchRow). [owner] real-device test: Life off
+      with "Elimina dal cloud" on one device, other device keeps local rows, back on -> rows return to cloud.
 
 ## Ideas / later
 

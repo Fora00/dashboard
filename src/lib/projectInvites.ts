@@ -7,6 +7,7 @@ import { syncNow as syncLearning } from './learningSync'
 import { syncNow as syncLinks } from './linksSync'
 import { syncNow as syncTodo } from './todoSync'
 import { syncNow as syncTrips } from './tripsSync'
+import { enableSyncOnJoin } from './syncSwitch'
 
 // Per-project invite links (#/join/p/<token>). The token is the project's
 // share_token in public.project_invites (owner-only; handed out by the
@@ -46,6 +47,8 @@ const syncByProject: Record<string, () => Promise<void>> = {
 }
 
 export function syncProjectAfterJoin(projectId: string): void {
+  // Joining is asking for the shared data: sync on unless already chosen (SY1).
+  void enableSyncOnJoin(projectId).catch(() => {})
   const run = syncByProject[projectId]
   if (!run) return
   void run().catch(() => {})

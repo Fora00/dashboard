@@ -21,7 +21,8 @@ vi.mock('./sync', () => ({
   syncEnabled: true,
 }))
 
-const { projectPrefsTable, setHiddenPref, setLayoutPref, sync, toggleStarPref } = await import('./projectPrefsSync')
+const { onPrefsPulled, projectPrefsTable, setHiddenPref, setLayoutPref, setSyncPref, sync, toggleStarPref } =
+  await import('./projectPrefsSync')
 
 const settle = () =>
   drain(async () => `${fake.calls.length}|${JSON.stringify(await db.outbox.toArray())}|${sync.getStatus().syncing}`)
@@ -170,5 +171,74 @@ describe('project prefs sync', () => {
     await settle()
     expect(pushed()[0]?.arg).toEqual({ id: 'todo', starred: true, hidden: false, layout: null, updated_at: 0 })
     expect((await db.projectPrefs.toCollection().primaryKeys()).sort()).toEqual(['links', 'todo'])
+  })
+
+  it('sync choice (SY1): round-trips true/false/null, kept by a star toggle, omitted when never chosen', async () => {
+    await setSyncPref('todo', false)
+    await settle()
+    expect(pushed().at(-1)?.arg).toMatchObject({ id: 'todo', sync: false })
+    await toggleStarPref('todo')
+    await settle()
+    expect(pushed().at(-1)?.arg).toMatchObject({ id: 'todo', starred: true, sync: false })
+    expect(await db.projectPrefs.get('todo')).toMatchObject({ starred: 1, sync: false })
+    await setSyncPref('todo', null)
+    await settle()
+    expect(pushed().at(-1)?.arg).toMatchObject({ id: 'todo', sync: null })
+    // Never chosen: the column is left out, so an upsert never overwrites it.
+    await toggleStarPref('links')
+    await settle()
+    expect(pushed().at(-1)?.arg).not.toHaveProperty('sync')
+
+    for (const v of [true, false] as const) {
+      const local = projectPrefsTable.fromRow({
+        id: 'x',
+        starred: false,
+        hidden: null,
+        layout: null,
+        sync: v,
+        updated_at: 1,
+      })
+      expect(local.sync).toBe(v)
+      expect(projectPrefsTable.toRow(local).sync).toBe(v)
+    }
+    // No choice on the server (null or no column): absent locally, omitted on push.
+    for (const r of [{ sync: null }, {}]) {
+      const local = projectPrefsTable.fromRow({
+        id: 'x',
+        starred: false,
+        hidden: null,
+        layout: null,
+        updated_at: 1,
+        ...r,
+      })
+      expect(local).not.toHaveProperty('sync')
+      expect(projectPrefsTable.toRow(local)).not.toHaveProperty('sync')
+    }
+    expect(() =>
+      projectPrefsTable.fromRow({
+        id: 'x',
+        starred: false,
+        hidden: null,
+        layout: null,
+        sync: 'yes' as never,
+        updated_at: 1,
+      }),
+    ).toThrow(/sync/)
+  })
+
+  it('pull reads the sync column and tells the switch it finished', async () => {
+    const seen: [string, boolean][] = []
+    const off = onPrefsPulled((u, ok) => seen.push([u, ok]))
+    fake.remote.project_prefs = [{ id: 'learning', starred: false, hidden: null, sync: true, updated_at: 3 }] as never
+    await sync.syncNow()
+    await settle()
+    expect(await db.projectPrefs.get('learning')).toMatchObject({ sync: true })
+    expect(fake.calls.find((c) => c.op === 'select')?.arg).toContain('sync')
+    expect(seen).toEqual([['test-user', true]])
+    fake.failNext('select', { message: 'boom', status: 500 })
+    await sync.syncNow()
+    await settle()
+    expect(seen.at(-1)).toEqual(['test-user', false])
+    off()
   })
 })

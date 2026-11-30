@@ -1050,6 +1050,7 @@ export type Database = {
           id: string
           layout: Json | null
           starred: boolean
+          sync: boolean | null
           updated_at: number
           user_id: string
         }
@@ -1058,6 +1059,7 @@ export type Database = {
           id: string
           layout?: Json | null
           starred?: boolean
+          sync?: boolean | null
           updated_at: number
           user_id?: string
         }
@@ -1066,6 +1068,7 @@ export type Database = {
           id?: string
           layout?: Json | null
           starred?: boolean
+          sync?: boolean | null
           updated_at?: number
           user_id?: string
         }
@@ -1379,6 +1382,7 @@ export type Database = {
         Args: { invite_id: string }
         Returns: undefined
       }
+      delete_my_cloud_copy: { Args: { project: string }; Returns: number }
       event_categories_valid: { Args: { cats: string[] }; Returns: boolean }
       get_invite: { Args: { token: string }; Returns: string }
       get_learning_invite_courses: {

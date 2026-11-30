@@ -382,6 +382,10 @@ export interface ProjectPref {
   // columns of block ids. Validated on read by sanitizeLayout
   // (projects/life/week/blockLayout.ts). null/absent = the default layout.
   layout?: string[][] | null
+  // Cloud sync for this project on this account (SY1, src/lib/syncSwitch.ts):
+  // true on, false device-only, null/absent = the role default (owner on,
+  // guest off). Not indexed, so no Dexie version bump.
+  sync?: boolean | null
   // ms, last-writer-wins. 0 = a choice that predates sync (queued by the v17
   // upgrade): the server MERGES it into its row instead of letting it win or
   // lose (project_prefs_merge in the project_prefs migration).
