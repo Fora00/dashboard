@@ -15,7 +15,6 @@ import {
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { Button } from '../../components/Button'
-import { Chip } from '../../components/Chip'
 import { FOCUS_RING_INSET } from '../../components/focus'
 import { ListRow } from '../../components/ListRow'
 import { PageHeader } from '../../components/PageHeader'
@@ -25,6 +24,7 @@ import { SyncCard } from '../../components/SyncCard'
 import { Snackbar } from '../../components/Snackbar'
 import { SwipeableRow } from '../../components/SwipeableRow'
 import { SkeletonList } from '../../components/Skeleton'
+import { ChipFilterBar } from '../../components/ListPage/ListPageParts'
 import { PeoplePicker } from './PeoplePicker'
 import { Badge, IdeaEditor } from './TripIdeaParts'
 import { PeopleSheet } from './PeopleSheet'
@@ -190,29 +190,26 @@ export function Trips() {
       {/* Filter bar: All · Solo · With others, then the people chips (AND)
           while With others is active. Clear sits first so it can't scroll out
           of reach on a phone. */}
-      <div className="-mx-4 mb-4 overflow-x-auto px-4 pb-1">
-        <div className="flex w-max items-center gap-2">
-          {peopleFiltering && (
-            <Chip toggle={false} active={false} onClick={() => setSelectedPeople([])}>
-              ✕ Clear
-            </Chip>
-          )}
-          {FILTER_LABELS.map(([key, label]) => (
-            <Chip key={key} active={filter === key} onClick={() => changeFilter(key)}>
-              {label}
-            </Chip>
-          ))}
-          {filter === 'group' &&
-            companions.map((c) => (
-              <Chip
-                key={c.id}
-                active={selectedPeople.includes(c.id)}
-                onClick={() => togglePerson(c.id)}
-                className="max-w-48 truncate"
-              >
-                {c.emoji} {c.name}
-              </Chip>
-            ))}
+      <ChipFilterBar
+        filtering={peopleFiltering}
+        onClear={() => setSelectedPeople([])}
+        chips={[
+          ...FILTER_LABELS.map(([key, label]) => ({
+            key,
+            label,
+            active: filter === key,
+            onToggle: () => changeFilter(key),
+          })),
+          ...(filter === 'group'
+            ? companions.map((c) => ({
+                key: `p:${c.id}`,
+                label: `${c.emoji} ${c.name}`,
+                active: selectedPeople.includes(c.id),
+                onToggle: () => togglePerson(c.id),
+              }))
+            : []),
+        ]}
+        trailing={
           <button
             type="button"
             onClick={() => setPeopleOpen(true)}
@@ -220,8 +217,8 @@ export function Trips() {
           >
             People
           </button>
-        </div>
-      </div>
+        }
+      />
 
       <PeopleSheet
         open={peopleOpen}

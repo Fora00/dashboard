@@ -37,7 +37,12 @@ else:
     q(
       'q1',
       'Cosa stampa <code>print("1" + 1)</code> in Python?',
-      ['11', '2', 'Un TypeError', 'None'],
+      [
+        '11, perché + concatena le due cose come in JavaScript',
+        '2, perché la stringa viene convertita in numero',
+        'Un TypeError',
+        "None, perché l'operazione non è definita per i tipi misti",
+      ],
       2,
       'Python ha tipi forti: non converte da solo una stringa in numero. Serve int("1") o str(1).',
     ),
@@ -117,7 +122,12 @@ if __name__ == "__main__":
     q(
       'q1',
       'A cosa serve <code>python3 -m venv .venv</code>?',
-      ['Installa Python', 'Crea un ambiente isolato per le dipendenze', 'Compila lo script', 'Aggiorna pip'],
+      [
+        'Installa una nuova versione di Python sul sistema',
+        'Crea un ambiente isolato per le dipendenze',
+        'Compila lo script in bytecode per eseguirlo più in fretta',
+        'Aggiorna pip e le dipendenze globali del sistema',
+      ],
       1,
       'Crea una cartella con un interprete e un site-packages propri del progetto.',
     ),
@@ -126,9 +136,9 @@ if __name__ == "__main__":
       'Cosa fa <code>if __name__ == "__main__":</code>?',
       [
         'Esegue il blocco solo se il file è lanciato direttamente',
-        'Importa main',
-        'Rende il file un pacchetto',
-        'Niente',
+        'Importa il modulo main da un altro file del progetto',
+        'Rende il file un pacchetto importabile da altri moduli',
+        'Niente: è una riga di commento convenzionale',
       ],
       0,
       'Quando il file è importato, __name__ è il nome del modulo e il blocco non gira.',
@@ -136,16 +146,26 @@ if __name__ == "__main__":
     q(
       'q3',
       'Come si salvano le dipendenze installate?',
-      ['pip save', 'pip freeze > requirements.txt', 'npm save', 'python lock'],
+      [
+        'pip save, che scrive i pacchetti nel file di progetto',
+        'pip freeze > requirements.txt',
+        'npm save, come nei progetti JavaScript con package.json',
+        'python lock, che blocca le versioni installate',
+      ],
       1,
       'freeze elenca i pacchetti con le versioni; oggi si usa spesso anche pyproject.toml.',
     ),
     q(
       'q4',
       'Cosa apre il comando <code>python3</code> senza argomenti?',
-      ['Un editor', 'Il REPL interattivo', 'Un server', 'La documentazione'],
+      [
+        'Un editor di testo integrato per scrivere gli script',
+        'Il REPL interattivo',
+        'Un server web locale sulla porta predefinita',
+        'La documentazione ufficiale nel browser',
+      ],
       1,
-      'Il REPL valuta ogni riga che scrivi.',
+      'Senza argomenti parte il REPL: ogni riga che scrivi viene valutata subito e il risultato stampato, utile per provare in fretta.',
     ),
   ],
   [
@@ -205,7 +225,13 @@ while n &gt; 0:
 <p>Non esiste <code>i++</code>: si scrive <code>i += 1</code>. I cicli hanno anche un <code>else</code> che gira se non c'è stato <code>break</code>.</p>
 <div class="say"><b>Cosa dire.</b> «Uso enumerate invece degli indici e le f-string per formattare.»</div>`,
   [
-    q('q1', 'Quanto vale <code>7 // 2</code>?', ['3.5', '3', '4', '1'], 1, '// è la divisione intera.'),
+    q(
+      'q1',
+      'Quanto vale <code>7 // 2</code>?',
+      ['3.5', '3', '4', '1'],
+      1,
+      "L'operatore // è la divisione intera e arrotonda verso il basso, quindi 7 // 2 dà 3; 3.5 è il risultato di 7 / 2 e 4 sarebbe un arrotondamento per eccesso.",
+    ),
     q(
       'q2',
       'Cosa produce <code>range(3)</code>?',
@@ -298,7 +324,12 @@ unici = {t.lower() for t in tag}</code></pre>
     q(
       'q4',
       'Dopo <code>b = a</code> (liste), <code>b.append(1)</code> modifica anche a?',
-      ['Sì, sono lo stesso oggetto', 'No, b è una copia', 'Solo se sono tuple', 'Dà errore'],
+      [
+        'Sì, sono lo stesso oggetto',
+        'No, perché b è una copia indipendente della lista',
+        'Solo se le due liste sono in realtà tuple',
+        'Dà un errore, perché la lista è già condivisa',
+      ],
       0,
       "L'assegnazione copia il riferimento, non l'oggetto.",
     ),
@@ -368,25 +399,35 @@ def contatore():
     q(
       'q1',
       'Perché <code>def f(x, l=[])</code> è pericoloso?',
-      ['La lista è creata una sola volta e condivisa tra le chiamate', 'Non compila', 'È lento', 'Python lo vieta'],
+      [
+        'La lista è creata una sola volta e condivisa tra le chiamate',
+        'Non compila: Python vieta i default mutabili',
+        'È più lento, perché la lista si crea a ogni chiamata',
+        'Python lo vieta con un errore a runtime',
+      ],
       0,
       'Il default è valutato alla definizione, non a ogni chiamata.',
     ),
     q(
       'q2',
       'Cosa contiene <code>args</code> in <code>def f(*args)</code>?',
-      ['Una lista', 'Una tuple di posizionali', 'Un dict', 'Un set'],
+      [
+        'Una lista di tutti i posizionali in eccesso',
+        'Una tuple di posizionali',
+        'Un dict con i nomi e i valori dei parametri',
+        'Un set dei valori distinti passati alla funzione',
+      ],
       1,
-      'I posizionali in eccesso finiscono in una tuple.',
+      'I posizionali in eccesso finiscono in una tuple, immutabile; i parametri con nome in eccesso vanno in un dict con **kwargs.',
     ),
     q(
       'q3',
       'A cosa serve <code>nonlocal</code>?',
       [
-        'A rendere globale una variabile',
+        'A rendere globale una variabile definita dentro la funzione',
         'A riassegnare una variabile della funzione esterna',
-        'A importare',
-        'A creare costanti',
+        'A importare un nome da un altro modulo del pacchetto',
+        'A creare costanti che non si possono riassegnare',
       ],
       1,
       'Permette a una funzione interna di modificare la variabile della esterna.',
@@ -396,7 +437,7 @@ def contatore():
       'Cosa restituisce una funzione senza return?',
       ['0', 'Stringa vuota', 'None', 'Errore'],
       2,
-      'Restituisce None.',
+      'Senza un return esplicito la funzione restituisce None, non 0 né una stringa vuota; per questo assegnarne il risultato a una variabile dà None.',
     ),
   ],
   [
@@ -462,14 +503,24 @@ with open("x.csv", newline="", encoding="utf-8") as f:
     q(
       'q1',
       'Perché usare <code>with open(...)</code>?',
-      ['È più veloce', 'Chiude il file anche in caso di errore', 'Legge in binario', 'È obbligatorio'],
+      [
+        'È più veloce di open e close chiamati a mano',
+        'Chiude il file anche in caso di errore',
+        'Apre il file in modalità binaria per sicurezza',
+        'È obbligatorio: Python rifiuta open senza with',
+      ],
       1,
       'Il context manager garantisce la chiusura.',
     ),
     q(
       'q2',
       'Cosa fa <code>json.loads</code>?',
-      ['Scrive un file', 'Trasforma una stringa JSON in oggetti Python', 'Valida lo schema', 'Legge un file'],
+      [
+        'Scrive un oggetto Python in un file JSON sul disco',
+        'Trasforma una stringa JSON in oggetti Python',
+        'Valida lo schema del documento prima di leggerlo',
+        'Legge un file JSON dal percorso indicato',
+      ],
       1,
       'loads lavora su stringhe; load su file.',
     ),
@@ -483,9 +534,14 @@ with open("x.csv", newline="", encoding="utf-8") as f:
     q(
       'q4',
       'Cosa significa EAFP?',
-      ['Easier to Ask Forgiveness than Permission', 'Execute And Finish Properly', 'Error And Fix Plan', 'Nulla'],
+      [
+        'Easier to Ask Forgiveness than Permission',
+        'Execute And Finish Properly, il controllo dei risultati',
+        'Error And Fix Plan, un piano per correggere gli errori',
+        'Nulla: è un nome di libreria senza un significato',
+      ],
       0,
-      "Provi l'operazione e gestisci l'eccezione.",
+      "È lo stile pythonic: provi l'operazione e gestisci l'eccezione se fallisce, invece di controllare prima ogni condizione (LBYL).",
     ),
   ],
   [

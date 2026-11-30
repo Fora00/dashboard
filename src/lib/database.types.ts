@@ -305,6 +305,63 @@ export type Database = {
         }
         Relationships: []
       }
+      gift_ideas: {
+        Row: {
+          bought: boolean
+          created_at: number
+          given: boolean
+          id: string
+          notes: string
+          occasions: string[]
+          person_ids: string[]
+          text: string
+          updated_at: number
+        }
+        Insert: {
+          bought?: boolean
+          created_at: number
+          given?: boolean
+          id: string
+          notes?: string
+          occasions?: string[]
+          person_ids?: string[]
+          text: string
+          updated_at: number
+        }
+        Update: {
+          bought?: boolean
+          created_at?: number
+          given?: boolean
+          id?: string
+          notes?: string
+          occasions?: string[]
+          person_ids?: string[]
+          text?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
+      gift_people: {
+        Row: {
+          created_at: number
+          id: string
+          name: string
+          updated_at: number
+        }
+        Insert: {
+          created_at: number
+          id: string
+          name: string
+          updated_at: number
+        }
+        Update: {
+          created_at?: number
+          id?: string
+          name?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       habit_checks: {
         Row: {
           count: number | null
@@ -1390,6 +1447,10 @@ export type Database = {
         Returns: string[]
       }
       get_project_invite: { Args: { token: string }; Returns: string }
+      gift_occasions_within_length: {
+        Args: { occasions: string[] }
+        Returns: boolean
+      }
       grant_learning_invite: {
         Args: { e: string; token: string }
         Returns: undefined

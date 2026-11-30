@@ -27,7 +27,8 @@ import { SyncCard } from '../../components/SyncCard'
 import { Snackbar } from '../../components/Snackbar'
 import { SwipeableRow } from '../../components/SwipeableRow'
 import { SkeletonList } from '../../components/Skeleton'
-import { TagFilterBar } from './TagFilterBar'
+import { ChipFilterBar, TagEditor } from '../../components/ListPage/ListPageParts'
+import { FOCUS_RING_INSET } from '../../components/focus'
 import { ManageTagsSheet } from './ManageTagsSheet'
 import { displayHost } from '../../lib/idn'
 
@@ -141,23 +142,15 @@ export function Links() {
     await updateLink(link, { notes })
   }
 
-  // Commits the add-tag field (Enter and blur both land here). The field is
-  // cleared only when the tag actually landed, so a rejected entry stays on
-  // screen to be fixed instead of vanishing silently.
-  async function commitTag(link: LinkItem, input: HTMLInputElement) {
-    const tag = normalizeTag(input.value)
-    if (!tag) {
-      if (!input.value.trim()) input.value = ''
-      return
-    }
+  // Commits the add-tag field. Returns false when the tag was rejected so the
+  // field keeps it on screen to be fixed instead of vanishing silently.
+  async function commitTag(link: LinkItem, raw: string): Promise<boolean> {
+    const tag = normalizeTag(raw)
+    if (!tag) return false
     const tags = link.tags ?? []
-    if (tags.length >= MAX_TAGS) return
-    if (tags.includes(tag)) {
-      input.value = ''
-      return
-    }
-    await addTag(link, tag)
-    input.value = ''
+    if (tags.length >= MAX_TAGS) return false
+    if (!tags.includes(tag)) await addTag(link, tag)
+    return true
   }
 
   // Clipboard access is unavailable in insecure contexts and can be denied
@@ -186,7 +179,6 @@ export function Links() {
     const tags = link.tags ?? []
     const rowTags = tags.slice(0, ROW_TAG_LIMIT)
     const hiddenTagCount = tags.length - rowTags.length
-    const full = tags.length >= MAX_TAGS
     return (
       <li key={link.id}>
         <SwipeableRow onSwipeRight={() => void toggle(link)} onSwipeLeft={() => void remove(link)}>
@@ -257,47 +249,15 @@ export function Links() {
               maxLength={2000}
               className={TEXTAREA}
             />
-            {/* Tag editor: current tags as removable chips + an add field. */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex min-h-10 items-center gap-0.5 rounded-full border border-slate-200 bg-slate-100 pr-0.5 pl-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  <span className="max-w-40 truncate">{tag}</span>
-                  <button
-                    type="button"
-                    onClick={() => void removeTag(link, tag)}
-                    aria-label={`Remove tag ${tag}`}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 dark:active:bg-slate-600"
-                  >
-                    ✕
-                  </button>
-                </span>
-              ))}
-              {full ? (
-                <span className="text-xs text-slate-500 dark:text-slate-400">{MAX_TAGS} tags max</span>
-              ) : (
-                <input
-                  key={`tag-${link.id}`}
-                  list={TAG_OPTIONS_ID}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return
-                    e.preventDefault()
-                    void commitTag(link, e.currentTarget)
-                  }}
-                  onBlur={(e) => void commitTag(link, e.target)}
-                  maxLength={MAX_TAG_LENGTH}
-                  placeholder="Add tag…"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  enterKeyHint="done"
-                  aria-label={`Add a tag to ${link.title}`}
-                  className="min-h-10 w-32 rounded-full border border-slate-300 bg-white px-3.5 text-xs placeholder:text-slate-500 focus:border-(color:--accent-ring) focus:outline-none focus-visible:ring-2 focus-visible:ring-(color:--accent-ring) dark:border-slate-700 dark:bg-slate-800"
-                />
-              )}
-            </div>
+            <TagEditor
+              itemLabel={link.title}
+              tags={tags}
+              max={MAX_TAGS}
+              maxLength={MAX_TAG_LENGTH}
+              optionsId={TAG_OPTIONS_ID}
+              onAdd={(raw) => commitTag(link, raw)}
+              onRemove={(tag) => void removeTag(link, tag)}
+            />
             {/* Swipe-left deletes too, but that's invisible on a desktop and
                 unreachable by keyboard — so the row's delete lives here. */}
             <div className="flex gap-2">
@@ -352,17 +312,26 @@ export function Links() {
         ))}
       </datalist>
 
-      {/* Tag filter bar. Scrolls horizontally with a full-bleed gutter so
-          chips don't clip on a phone; Clear sits first so it never scrolls
-          out of reach. Rendered while a selection exists even if its tags
-          are gone, otherwise the filter could get stuck on with no way out. */}
-      <TagFilterBar
-        allTags={allTags}
-        selectedTags={selectedTags}
+      <ChipFilterBar
+        chips={allTags.map((tag) => ({
+          key: tag,
+          label: tag,
+          active: selectedTags.includes(tag),
+          onToggle: () => toggleTagFilter(tag),
+        }))}
         filtering={filtering}
-        onToggle={toggleTagFilter}
         onClear={clearFilters}
-        onManage={() => setManageOpen(true)}
+        trailing={
+          allTags.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setManageOpen(true)}
+              className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
+            >
+              Manage tags
+            </button>
+          )
+        }
       />
 
       <ManageTagsSheet

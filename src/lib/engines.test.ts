@@ -14,7 +14,21 @@ import { projects } from './projects'
 import { cloudDeleteAllowed } from './syncSwitch'
 
 const LIB = join(process.cwd(), 'src/lib')
-const MIGRATION = join(process.cwd(), 'supabase/migrations/20261129150000_sync_switch.sql')
+const MIGRATIONS = join(process.cwd(), 'supabase/migrations')
+const RPC_DEFINITION = /create (or replace )?function public\.delete_my_cloud_copy\(/
+
+/** The newest migration that (re)defines delete_my_cloud_copy: the definition the server runs. */
+function latestRpcMigration(): string {
+  const files = readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()
+    .reverse()
+  for (const f of files) {
+    const sql = readFileSync(join(MIGRATIONS, f), 'utf8')
+    if (RPC_DEFINITION.test(sql)) return sql
+  }
+  throw new Error('no migration defines delete_my_cloud_copy')
+}
 
 const wrapperModules = import.meta.glob('./*Sync.ts')
 
@@ -37,8 +51,8 @@ function scopes(): Map<string, PrivateScope | undefined> {
 
 /** delete_my_cloud_copy's table arrays, by project id ('learning' = per-user rows). */
 function migrationTables(): Map<string, string[]> {
-  const sql = readFileSync(MIGRATION, 'utf8')
-  const fn = sql.slice(sql.indexOf('create function public.delete_my_cloud_copy'))
+  const sql = latestRpcMigration()
+  const fn = sql.slice(sql.search(RPC_DEFINITION))
   const list = (body: string) => [...body.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!).sort()
   const out = new Map<string, string[]>()
   const learning = /if project = 'learning' then\s+foreach t in array array\[([^\]]*)\]/.exec(fn)
@@ -130,6 +144,8 @@ describe('engine registry', () => {
         'eventPrefs',
         'eventInterest',
         'eventInterestProfile',
+        'giftIdeas',
+        'giftPeople',
       ].sort(),
     )
   })

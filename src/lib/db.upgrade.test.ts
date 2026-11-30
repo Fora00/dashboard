@@ -65,7 +65,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 33
+const CURRENT_VERSION = 34
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -113,9 +113,14 @@ const CURRENT_STORES: Record<string, string> = {
   siteNotes: 'id, siteId, createdAt',
   learningAccess: 'id',
   transferDeletes: 'path, fileId',
+  giftIdeas: 'id, createdAt, *personIds',
+  giftPeople: 'id, createdAt',
 }
 
-const V32_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'transferDeletes'))
+const V33_STORES = Object.fromEntries(
+  Object.entries(CURRENT_STORES).filter(([name]) => name !== 'giftIdeas' && name !== 'giftPeople'),
+)
+const V32_STORES = Object.fromEntries(Object.entries(V33_STORES).filter(([name]) => name !== 'transferDeletes'))
 
 /** The schema Dexie declares, one "primKey, index, ..." string per table. */
 function declaredSchema(): Record<string, string> {
@@ -163,7 +168,7 @@ describe('current schema', () => {
     expect(declaredSchema()).toEqual(CURRENT_STORES)
   })
 
-  it('a fresh install and upgrades from v1, v17 and v32 leave the same stores and indexes on disk', async () => {
+  it('a fresh install and upgrades from v1, v17, v32 and v33 leave the same stores and indexes on disk', async () => {
     await db.open()
     const fresh = await diskSchema()
     expect(Object.keys(fresh).sort()).toEqual(Object.keys(CURRENT_STORES).sort())
@@ -171,6 +176,7 @@ describe('current schema', () => {
       [1, { files: 'id, name, createdAt, synced', shopItems: 'id, done, createdAt' }],
       [17, V17_STORES],
       [32, V32_STORES],
+      [33, V33_STORES],
     ]
     for (const [version, stores] of starts) {
       db.close()
@@ -420,6 +426,8 @@ describe('db upgrade paths', () => {
     expect(await db.moneyBalances.count()).toBe(0) // v29: Soldi account balances
     expect(await db.sites.count()).toBe(0) // v30: Siti
     expect(await db.siteNotes.count()).toBe(0) // v31: Siti changes/ideas
+    expect(await db.giftIdeas.count()).toBe(0) // v34: Idee regalo
+    expect(await db.giftPeople.count()).toBe(0)
     expect(await db.learningSketches.count()).toBe(0)
     expect(await db.learningPractice.get('disegno:m1:p1')).toMatchObject({ done: 1 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_practice disegno:m1:p1'])

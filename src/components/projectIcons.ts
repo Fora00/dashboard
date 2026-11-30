@@ -1,6 +1,6 @@
 // Icon data for the project registry.
 //
-// These 19 icons are copied from Lucide (https://lucide.dev), licensed under
+// These 20 icons are copied from Lucide (https://lucide.dev), licensed under
 // the ISC licence: https://github.com/lucide-icons/lucide/blob/main/LICENSE
 // (Copyright (c) Lucide Contributors; portions Copyright (c) 2013-2022 Cole
 // Bemis, MIT/Feather). All are 24x24, stroke currentColor, stroke width 2.
@@ -169,5 +169,11 @@ export const projectIcons: Record<string, readonly IconElement[]> = {
     ['path', { d: 'M8 16h.01' }],
     ['path', { d: 'M16 16h.01' }],
     ['path', { d: 'M12 12h.01' }],
+  ],
+  gift: [
+    ['path', { d: 'M12 7v14' }],
+    ['path', { d: 'M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8' }],
+    ['path', { d: 'M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5' }],
+    ['rect', { x: '3', y: '7', width: '18', height: '4', rx: '1' }],
   ],
 }

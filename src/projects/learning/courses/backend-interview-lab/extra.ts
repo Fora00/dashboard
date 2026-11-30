@@ -35,9 +35,9 @@ export const langs: CourseModule = {
       q: 'Che cosa garantisce il compilatore di Rust grazie a ownership e borrowing?',
       options: [
         'Niente data race e niente uso di memoria già liberata, già in compilazione',
-        'Un garbage collector più veloce di quello di Java',
-        'Esecuzione su una macchina virtuale',
-        'Tipi dinamici come in Python',
+        'Un garbage collector più veloce e più preciso di quello di Java e di Go',
+        "Un'esecuzione su una macchina virtuale con controlli aggiuntivi a runtime",
+        "Tipi dinamici come in Python, risolti soltanto durante l'esecuzione del programma",
       ],
       answer: 0,
       explanation:
@@ -47,10 +47,10 @@ export const langs: CourseModule = {
       id: 'q3',
       q: 'Perché in CPython i thread non accelerano un lavoro CPU-bound?',
       options: [
-        'Python non supporta i thread',
-        'I thread esistono solo su Windows',
+        'Python non supporta i thread nel suo linguaggio standard, solo i processi',
+        'I thread esistono solo su Windows e non sono disponibili su Linux',
         'Il GIL lascia eseguire un solo thread di bytecode alla volta',
-        'Serve per forza async/await',
+        'Serve per forza usare async/await, perché i thread hanno già il loro GIL',
       ],
       answer: 2,
       explanation:
@@ -123,10 +123,10 @@ export const gaps: CourseModule = {
       id: 'q1',
       q: 'Ti chiedono di una tecnologia che non hai mai usato. Qual è la risposta migliore?',
       options: [
-        'Dire che la conosci per non sembrare impreparato',
+        'Dire che la conosci già per non sembrare impreparato, e poi studiarla di nascosto dopo il colloquio',
         'Dire che non l’hai usata, spiegare cosa fa, collegarla a ciò che sai e come la impareresti',
-        'Cambiare discorso',
-        'Dire che non ti interessa',
+        'Cambiare discorso e spostarlo su qualcosa che conosci molto bene, sperando che non insistano',
+        'Dire che non ti interessa, perché non fa parte del tuo lavoro quotidiano né dei tuoi progetti',
       ],
       answer: 1,
       explanation:
@@ -136,10 +136,10 @@ export const gaps: CourseModule = {
       id: 'q2',
       q: 'Che cos’è un chart di Helm?',
       options: [
-        'Un database per Kubernetes',
-        'Un sistema di monitoraggio dei pod',
+        'Un database pensato apposta per i dati di Kubernetes',
+        'Un sistema di monitoraggio dei pod e dei nodi del cluster',
         'Un pacchetto di template di manifest Kubernetes parametrizzati con i values',
-        'Un registro di immagini Docker',
+        'Un registro in cui si pubblicano le immagini Docker',
       ],
       answer: 2,
       explanation:
@@ -150,9 +150,9 @@ export const gaps: CourseModule = {
       q: 'Come descrivi Fastify a chi conosce Express?',
       options: [
         'Stesso modello di route e middleware/plugin, con validazione tramite JSON Schema e prestazioni migliori',
-        'Un framework per il frontend',
-        'Un ORM per Postgres',
-        'Un broker di messaggi',
+        'Un framework per il frontend con componenti e routing',
+        'Un ORM per Postgres con migrazioni e modelli tipizzati',
+        'Un broker di messaggi per le code tra i servizi',
       ],
       answer: 0,
       explanation:
@@ -162,9 +162,9 @@ export const gaps: CourseModule = {
       id: 'q4',
       q: 'Che cos’è un documento in MongoDB?',
       options: [
-        'Una riga di una tabella con colonne fisse',
-        'Un file PDF salvato nel database',
-        'Una coppia chiave-valore senza struttura',
+        'Una riga di una tabella con colonne fisse e tipi rigidi',
+        'Un file PDF salvato dentro il database come allegato',
+        'Una coppia chiave-valore senza alcuna struttura interna',
         'Un oggetto JSON-like (BSON) dentro una collezione, senza schema rigido',
       ],
       answer: 3,

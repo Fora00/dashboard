@@ -12,6 +12,7 @@ const page = <T extends Record<string, React.ComponentType>>(load: () => Promise
   lazy(() => load().then((m) => ({ default: m[name] as React.ComponentType })))
 const BoardgameIdeas = page(() => import('./projects/boardgame-ideas/BoardgameIdeas'), 'BoardgameIdeas')
 const BookIdeas = page(() => import('./projects/book-ideas/BookIdeas'), 'BookIdeas')
+const GiftIdeas = page(() => import('./projects/gift-ideas/GiftIdeas'), 'GiftIdeas')
 const Climbing = page(() => import('./projects/climbing/Climbing'), 'Climbing')
 const MealDiary = page(() => import('./projects/meal-diary/MealDiary'), 'MealDiary')
 const Habits = page(() => import('./projects/habits/Habits'), 'Habits')
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="/habits/:id" element={<HabitPage />} />
           <Route path="/meal-diary" element={<MealDiary />} />
           <Route path="/book-ideas" element={<BookIdeas />} />
+          <Route path="/gift-ideas" element={<GiftIdeas />} />
           <Route path="/boardgame-ideas" element={<BoardgameIdeas />} />
           <Route path="/links" element={<Links />} />
           <Route path="/trips" element={<Trips />} />

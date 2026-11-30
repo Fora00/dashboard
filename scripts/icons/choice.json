@@ -118,6 +118,11 @@
       "icon": "globe",
       "color": "#10b981",
       "area": "utility"
+    },
+    "gift-ideas": {
+      "icon": "gift",
+      "color": "#e11d48",
+      "area": "svago"
     }
   },
   "extras": {

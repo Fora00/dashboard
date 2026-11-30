@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { INPUT } from '../field'
 import { Button } from '../Button'
 import { Chip } from '../Chip'
@@ -32,10 +32,13 @@ export function ChipFilterBar({
   chips,
   filtering,
   onClear,
+  trailing,
 }: {
   chips: FilterChip[]
   filtering: boolean
   onClear: () => void
+  /** Optional extra control after the chips (e.g. a "Manage tags" link). */
+  trailing?: ReactNode
 }) {
   if (chips.length === 0 && !filtering) return null
   return (
@@ -51,6 +54,7 @@ export function ChipFilterBar({
             {c.label}
           </Chip>
         ))}
+        {trailing}
       </div>
     </div>
   )

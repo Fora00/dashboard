@@ -22,6 +22,7 @@ import { FOCUS_RING_INSET } from '../../components/focus'
 import { ListRow } from '../../components/ListRow'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { ListEmptyState } from '../../components/ListPage/ListEmptyState'
 import { SyncCard } from '../../components/SyncCard'
 import { Snackbar } from '../../components/Snackbar'
 import { SwipeableRow } from '../../components/SwipeableRow'
@@ -74,9 +75,6 @@ export function ShopList() {
     onSearch: focusItem,
     onNew: () => (area ? focusItem() : canManageAreas && setAddingArea(true)),
   })
-  // Signed-in, non-owner viewer — used to swap empty-state copy to an
-  // invite-aware message instead of a generic "nothing here" one.
-  const isGuestViewer = Boolean(session) && owner === false
 
   async function addItem(e: FormEvent) {
     e.preventDefault()
@@ -216,15 +214,13 @@ export function ShopList() {
 
       {!area ? (
         areas !== undefined && (
-          <EmptyState
+          <ListEmptyState
             emoji="🗂️"
             title="No areas yet"
             hint={
               canManageAreas
                 ? 'Create an area to start a list.'
-                : isGuestViewer
-                  ? 'Nothing shared with you yet — ask Francesco to invite you from the Sharing page.'
-                  : 'No areas have been shared with you yet — ask for an invite link.'
+                : 'No areas have been shared with you yet — ask for an invite link.'
             }
           />
         )

@@ -73,6 +73,12 @@ elements there as `[tag, { attrs }]` entries (same shape as the others). An
 unknown name just shows the emoji until you do. `emoji` stays as the text
 fallback (share messages). The scaffolder takes `--area`, `--icon`, `--color`.
 
+**Home-screen tile.** Every project also needs `public/icons/projects/<id>.png`
+(the iOS home-screen icon of its pages; `homeScreenMeta.test.ts` fails
+without it): add the project to `scripts/icons/choice.json` (same icon, colour
+and area) and render it with `scripts/icons/build-icons.mjs` (see
+`scripts/icons/README.md`; commit only the new tile).
+
 Every live project that isn't `ownerOnly`/`public` is offered on /sharing and
 gets a per-project invite link (`isInvitable()` in the same file). If the
 project has no cloud data at all (like `settings`), add its id to

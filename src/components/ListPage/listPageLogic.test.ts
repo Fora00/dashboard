@@ -92,6 +92,19 @@ describe('filterRows', () => {
       ),
     ).toEqual(['1'])
   })
+  it('the flag filter keeps flagged (true) or unflagged (false) rows, AND with people', () => {
+    const flag = (r: Row) => r.done === 1
+    const flagged = [row('1', { done: 1, people: ['p'] }), row('2', { people: ['p'] }), row('3', { done: 1 })]
+    expect(ids(filterRows(flagged, { flag, flagFilter: null }))).toEqual(['1', '2', '3'])
+    expect(ids(filterRows(flagged, { flag }))).toEqual(['1', '2', '3'])
+    expect(ids(filterRows(flagged, { flag, flagFilter: true }))).toEqual(['1', '3'])
+    expect(ids(filterRows(flagged, { flag, flagFilter: false }))).toEqual(['2'])
+    expect(
+      ids(filterRows(flagged, { flag, flagFilter: true, people: (r) => r.people, selectedPeople: ['p'] })),
+    ).toEqual(['1'])
+    // No flag getter (the page has no flag): the filter value is ignored.
+    expect(ids(filterRows(flagged, { flagFilter: true }))).toEqual(['1', '2', '3'])
+  })
 })
 
 describe('pickRandom', () => {

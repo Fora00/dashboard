@@ -78,12 +78,18 @@ export interface FilterOptions<T> {
   selectedTags?: readonly string[]
   people?: ((row: T) => readonly string[]) | undefined
   selectedPeople?: readonly string[]
+  /** The page's yes/no flag (e.g. "Comprato"). */
+  flag?: ((row: T) => boolean) | undefined
+  /** true = only flagged rows, false = only unflagged rows, null/undefined = no flag filter. */
+  flagFilter?: boolean | null
 }
 
-/** AND semantics, as on Links and Trips: a row shows only if it carries EVERY selected tag and person. */
+/** AND semantics, as on Links and Trips: a row shows only if it carries EVERY selected tag and person
+ *  (and matches the flag filter, when set). */
 export function filterRows<T>(rows: readonly T[], opts: FilterOptions<T>): T[] {
-  const { tags, selectedTags = [], people, selectedPeople = [] } = opts
+  const { tags, selectedTags = [], people, selectedPeople = [], flag, flagFilter = null } = opts
   return rows.filter((row) => {
+    if (flag && flagFilter !== null && flag(row) !== flagFilter) return false
     if (tags && selectedTags.length > 0) {
       const has = tags(row)
       if (!selectedTags.every((t) => has.includes(t))) return false

@@ -17,6 +17,7 @@ import { Snackbar } from '../Snackbar'
 import { SwipeableRow } from '../SwipeableRow'
 import { SyncCard } from '../SyncCard'
 import { ListEmptyState } from './ListEmptyState'
+import { FlagToggle } from './ListPageFlag'
 import {
   ChipFilterBar,
   PeopleEditor,
@@ -31,8 +32,8 @@ import { countValues, filterRows, labelFromPlaceholder, personLabel, pickRandom,
 // A whole "simple list" project page from one config object: header, sync
 // card, add field, the list (optionally split into open/done and grouped),
 // swipe gestures, delete with Undo, and the optional extras (notes, editable
-// title, tags, people, random pick). Todo, Book Ideas and Boardgame Ideas are
-// configs of this page. Every mutation goes through the project's *Sync.ts
+// title, tags, people, random pick, a yes/no flag). Todo, Book Ideas,
+// Boardgame Ideas and Idee regalo are configs of this page. Every mutation goes through the project's *Sync.ts
 // wrapper, so the page is local-first and works signed out like any other.
 
 export interface ListPageItem {
@@ -110,6 +111,19 @@ export interface ListPageConfig<T extends ListPageItem> {
   groups?: { by: (row: T) => string; label?: (key: string) => string; order?: (a: string, b: string) => number }
   /** "Pick one" button: a random open row among those shown. */
   randomPick?: { label?: string }
+  /**
+   * A yes/no flag between open and done (Idee regalo: "Comprato"): a toggle on
+   * each open row, a chip in the collapsed row's preview while on, and filter
+   * chips. Done rows hide it (done implies it).
+   */
+  flag?: {
+    label: string
+    emoji: string
+    /** Label of a second filter chip for rows WITHOUT the flag (e.g. "Da comprare"). */
+    offLabel?: string
+    get: (row: T) => boolean
+    toggle: (row: T) => Promise<void>
+  }
 }
 
 const LIST_CLASS = {
@@ -126,7 +140,7 @@ const ROW_CHIP_LIMIT = 3
 const NO_PEOPLE: ListPerson[] = []
 
 export function ListPage<T extends ListPageItem>({ config }: { config: ListPageConfig<T> }) {
-  const { done: doneCfg, notes, tags, people, groups, randomPick } = config
+  const { done: doneCfg, notes, tags, people, groups, randomPick, flag } = config
   const expandable = Boolean(notes || config.updateText || tags || people)
 
   const [text, setText] = useState('')
@@ -135,6 +149,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   // Filter selection is deliberately component state — never persisted.
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [selectedPeople, setSelectedPeople] = useState<string[]>([])
+  const [flagFilter, setFlagFilter] = useState<boolean | null>(null)
   const rows = useLiveQuery(config.query, [config])
   const peopleRows = useLiveQuery(() => (people ? people.query() : Promise.resolve(NO_PEOPLE)), [people]) ?? NO_PEOPLE
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
@@ -146,9 +161,16 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
 
   const peopleById = new Map(peopleRows.map((p) => [p.id, p]))
   const allTags = tags && rows ? countValues(rows, tags.get).map(([tag]) => tag) : []
-  const filtering = selectedTags.length > 0 || selectedPeople.length > 0
+  const filtering = selectedTags.length > 0 || selectedPeople.length > 0 || flagFilter !== null
   const visible = rows
-    ? filterRows(rows, { tags: tags?.get, selectedTags, people: people?.get, selectedPeople })
+    ? filterRows(rows, {
+        tags: tags?.get,
+        selectedTags,
+        people: people?.get,
+        selectedPeople,
+        flag: flag?.get,
+        flagFilter,
+      })
     : undefined
   const split = splitRows(visible ?? [], {
     isDone: doneCfg?.isDone,
@@ -218,12 +240,36 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   function clearFilters() {
     setSelectedTags([])
     setSelectedPeople([])
+    setFlagFilter(null)
   }
 
   const toggleIn = (list: string[], value: string) =>
     list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
+  const flagChips: FilterChip[] =
+    flag && rows && rows.length > 0
+      ? [
+          {
+            key: 'flag:on',
+            label: `${flag.emoji} ${flag.label}`,
+            active: flagFilter === true,
+            onToggle: () => setFlagFilter((cur) => (cur === true ? null : true)),
+          },
+          ...(flag.offLabel
+            ? [
+                {
+                  key: 'flag:off',
+                  label: flag.offLabel,
+                  active: flagFilter === false,
+                  onToggle: () => setFlagFilter((cur) => (cur === false ? null : false)),
+                },
+              ]
+            : []),
+        ]
+      : []
+
   const filterChips: FilterChip[] = [
+    ...flagChips,
     ...allTags.map((tag) => ({
       key: `tag:${tag}`,
       label: tag,
@@ -240,7 +286,9 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
 
   function subline(row: T): ReactNode {
     const preview = notes ? notes.get(row).replace(/\s+/g, ' ').trim() : ''
+    const flagged = flag && !(doneCfg?.isDone(row) ?? false) && flag.get(row)
     const chips = [
+      ...(flagged ? [`${flag.emoji} ${flag.label}`] : []),
       ...(tags ? tags.get(row) : []),
       ...(people ? people.get(row).map((id) => peopleById.get(id)) : [])
         .filter((p): p is ListPerson => p !== undefined)
@@ -320,6 +368,15 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
               </ListRow>
             )}
             {main}
+            {flag && !isDone && (
+              <FlagToggle
+                emoji={flag.emoji}
+                label={flag.label}
+                itemLabel={row.text}
+                on={flag.get(row)}
+                onToggle={() => void flag.toggle(row)}
+              />
+            )}
             <Button
               variant="danger"
               onClick={() => void remove(row)}
@@ -427,7 +484,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
         </datalist>
       )}
 
-      {(tags || people) && <ChipFilterBar chips={filterChips} filtering={filtering} onClear={clearFilters} />}
+      {(tags || people || flag) && <ChipFilterBar chips={filterChips} filtering={filtering} onClear={clearFilters} />}
 
       {randomPick && pickPool.length > 0 && !picked && (
         <div className="mb-4">

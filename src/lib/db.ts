@@ -274,6 +274,31 @@ export interface SiteNote {
   updatedAt: number
 }
 
+// Idee regalo (gift-ideas, owner-only sync by giftIdeasSync.ts): one gift idea.
+// personIds = GiftPerson ids it is for (multi-entry index, so removing a person
+// can find their ideas); occasions = free-form occasion tags ("Natale",
+// "Compleanno"). Status: bought ("comprato") then given ("regalato" = done).
+export interface GiftIdea {
+  id: string
+  text: string
+  notes: string
+  personIds: string[]
+  occasions: string[]
+  bought: boolean
+  given: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+// Who a gift is for (gift-ideas). Name unique case-insensitively (enforced by
+// addGiftPerson in giftIdeasSync.ts).
+export interface GiftPerson {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+}
+
 export interface MealEntry {
   id: string
   // Local-date string 'YYYY-MM-DD' so an entry belongs to the day the user saw.
@@ -875,6 +900,8 @@ export interface OutboxMap {
   money_balances: MoneyBalance
   sites: Site
   site_notes: SiteNote
+  gift_ideas: GiftIdea
+  gift_people: GiftPerson
 }
 
 // Remote table names the engine can push to — also the discriminator on an
@@ -1018,6 +1045,8 @@ export const db = new Dexie('dashboard') as Dexie & {
   sites: EntityTable<Site, 'id'>
   siteNotes: EntityTable<SiteNote, 'id'>
   learningAccess: EntityTable<LearningAccessRow, 'id'>
+  giftIdeas: EntityTable<GiftIdea, 'id'>
+  giftPeople: EntityTable<GiftPerson, 'id'>
 }
 
 /** Pure, in-place row-shape upgrades keyed by Dexie table name: the backfills
@@ -1358,6 +1387,12 @@ db.version(32).stores({
 // Brand-new and empty.
 db.version(33).stores({
   transferDeletes: 'path, fileId',
+})
+
+// v34: giftIdeas + giftPeople, Idee regalo (synced owner-only by giftIdeasSync.ts). Brand-new and empty.
+db.version(34).stores({
+  giftIdeas: 'id, createdAt, *personIds',
+  giftPeople: 'id, createdAt',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

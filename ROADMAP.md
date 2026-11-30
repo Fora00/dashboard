@@ -234,7 +234,10 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       spread, HTML scan of every field). Estimated coverage after the fixes: about 85-90% of the goal.
 - [x] L15 Disegno course ("Disegno da zero", 19 modules, SVG figures, local photo diary, checklist
       progress) was added by a parallel session in commit `768ec56`; its notes belong to that session.
-- [ ] L16 **Content debt** [sonnet, each S]: the correct quiz option is the longest in ~85% of the
+- [ ] L16 **Content debt** [sonnet, each S]: quiz bias + short explanations DONE 2026-11-30 for backend-interview-lab
+      (66% → 9%), python (76 → 21), databases (86 → 29), api (86 → 23); 166 short explanations → 0; `npm run
+      learning:bias`. Open: backend-interview-lab overshot (shortest now wins; trim back toward ~25%); `<code>` on
+      cards and `<pre>` > 45 chars; duplicate databases `orm:q4` / `dbtest:q5`. Original: the correct quiz option is the longest in ~85% of the
       new questions and ~43/70 explanations are under 6 words (pad the wrong options, explain why
       the tempting distractor is wrong); wrap commands in `<code>` on cards; shorten `<pre>` lines
       over ~45 chars (iPhone width) by putting comments on their own line; examples never run:
@@ -1705,7 +1708,7 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       local one in SyncCard); `friendlyError` in Sharing/AreaManager & co.; JoinArea join effect `joining` ref guard.
 
 ### D. Per-project refactors
-- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page). Open [sonnet]: ShopList empty state → `ListEmptyState`; first config-only projects (gift ideas, places, climbing wishlist) with e2e for tags/groups/random pick; Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor`; rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
+- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page); ShopList empty state, Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor` DONE 2026-11-30; `flag` option (gift ideas). Open [sonnet]: ListPage built-in text in Italian (or a `labels` option); places / climbing wishlist configs; rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
       sections, notes, editable title, tags (from links), people (from trips), groups, random pick;
       `useGuestViewer()` + list empty state (7 copies). Then Todo, book/boardgame, later Shop.
       Makes gift ideas / places / climbing wishlist config-only. Then update the scaffolder
@@ -1800,8 +1803,10 @@ local part already works for anyone with the link; the cloud part still needs an
       outer, spine) dragged on the page guides, mirrored per side, four inputs in settings.
 - [ ] T11 Zine text manipulation (owner, 2026-11-20, all four wanted; ONE builder at a time, in order,
       after T10 since all touch editor.ts):
-  - [ ] a [opus, S] (stopped by owner 2026-11-20; the half-done work was removed from the tree, restart from
-        scratch) Spacing and lines: letter spacing, line height, uppercase, outline, shadow.
+  - [x] a [opus, S] Spacing and lines: letter spacing, line height, uppercase, outline, shadow. **DONE 2026-11-30**
+        (`zine/textStyle.ts`, panel "Spaziatura e linee", ransom keeps its letters, e2e zine-text-style; PDF via the
+        same CSS, not pixel-checked). Follow-ups [sonnet, XS]: values next to slider labels; Titolone saves
+        uppercased while typing (same edit-time fix); PDF e2e with a styled text (with T5).
   - [ ] b [opus, M] Deform by hand: stretch/squash (scaleX/scaleY) and skew with handles and fingers.
   - [ ] c [opus, L] Per-word style: select part of the text and change font, colour, size, bold,
         underline (rich runs in the doc; ransom mode, print and PDF must still work).
@@ -2154,7 +2159,7 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
 
 **Cheap once `ListPage<T>` (D1) exists — config only:**
 
-- [ ] **🎁 Gift ideas** [sonnet] — per-person gift jottings year-round, mark
+- [x] **🎁 Gift ideas** [sonnet] **DONE 2026-11-30** as `/gift-ideas` "Idee regalo" (ListPage config, owner-only sync, persona = people, occasione = tags, comprato = new ListPage `flag`, regalato = done, notes; migration `20261130120000_gift_ideas` PUSHED, types regenerated, Dexie v34; e2e gift-ideas). Follow-ups [sonnet]: people manager (rename/delete), add to `e2e/offline.spec.ts` routes. — per-person gift jottings year-round, mark
       bought/given. Deliberately NOT shared (the giftee must never see it):
       local-only or owner-only sync. Simplest possible table. Effort S.
       *Top pick of this batch.*

@@ -15,6 +15,16 @@ import {
   type MarginSide,
   type Margins,
 } from './margins'
+import {
+  DEFAULT_OUTLINE_W,
+  SHADOWS,
+  clearTextStyle,
+  fontLeading,
+  hasTextStyle,
+  textStyleCss,
+  type ShadowKind,
+  type TextStyle,
+} from './textStyle'
 
 const MM = 96 / 25.4 // px per mm (CSS)
 const PW = 148,
@@ -90,7 +100,7 @@ interface ElBase {
   rot: number
   z: number
 }
-interface TextEl extends ElBase {
+interface TextEl extends ElBase, TextStyle {
   type: 'text'
   text: string
   font: string
@@ -1008,7 +1018,7 @@ export function mountZine(root: HTMLElement): () => void {
   }
 
   /* ---------- rendering ---------- */
-  function ransom(text: string, s: number) {
+  function ransom(text: string, s: number, upper = false) {
     const rnd = mulberry32(s)
     const out: HTMLElement[] = []
     let word: HTMLElement | null = null
@@ -1023,7 +1033,8 @@ export function mountZine(root: HTMLElement): () => void {
             fontFamily: RANSOM_FONTS[Math.floor(rnd() * RANSOM_FONTS.length)],
             fontSize: (0.8 + rnd() * 0.45).toFixed(2) + 'em',
             transform: `rotate(${((rnd() - 0.5) * 12).toFixed(1)}deg) translateY(${((rnd() - 0.5) * 0.15).toFixed(2)}em)`,
-            textTransform: rnd() < 0.55 ? 'uppercase' : 'lowercase',
+            // rnd() is always drawn so the letters keep their look when "Tutto maiuscolo" toggles.
+            textTransform: rnd() < 0.55 || upper ? 'uppercase' : 'lowercase',
           },
         },
         ch,
@@ -1066,7 +1077,8 @@ export function mountZine(root: HTMLElement): () => void {
     if (el.type === 'text') {
       const t = h('div', { class: `txt f-${el.font}`, style: { textAlign: el.align, color: colorVar(el.color) } })
       const inverse = el.color === 'paper' ? 'var(--c-ink)' : 'var(--paper)'
-      if (el.font === 'ransom') t.append(...ransom(el.text, el.seed))
+      Object.assign(t.style, textStyleCss(el, colorVar))
+      if (el.font === 'ransom') t.append(...ransom(el.text, el.seed, el.upper))
       else if (el.bg === 'strips')
         t.append(h('span', { class: 'strip', style: { background: colorVar(el.color), color: inverse } }, el.text))
       else t.textContent = el.text
@@ -1706,6 +1718,92 @@ export function mountZine(root: HTMLElement): () => void {
     )
   }
 
+  // Spacing and lines (textStyle.ts): sliders are live, toggles re-render the panel to show their options.
+  function textStylePanel(el: TextEl): Node[] {
+    const out: Node[] = [
+      h('h3', { class: ui.heading }, 'Spaziatura e linee'),
+      field(
+        'Spaziatura lettere',
+        range(el.tracking ?? 0, -0.1, 0.6, 0.01, (v) =>
+          liveChange(() => {
+            if (v) el.tracking = v
+            else delete el.tracking
+          }),
+        ),
+      ),
+      field(
+        'Interlinea',
+        range(el.leading ?? fontLeading(el.font), 0.6, 2.5, 0.05, (v) =>
+          liveChange(() => {
+            el.leading = v
+          }),
+        ),
+      ),
+      check('Tutto maiuscolo', !!el.upper, (v) =>
+        change(() => {
+          if (v) el.upper = true
+          else delete el.upper
+        }),
+      ),
+      check('Contorno', !!el.outline, (v) =>
+        change(() => {
+          if (v) el.outline = el.color === 'ink' ? 'paper' : 'ink'
+          else delete el.outline
+        }),
+      ),
+    ]
+    if (el.outline)
+      out.push(
+        field(
+          'Colore contorno',
+          swatches(el.outline, COLOR_KEYS, (v) =>
+            change(() => {
+              el.outline = v
+            }),
+          ),
+        ),
+        field(
+          'Spessore contorno',
+          range(el.outlineW ?? DEFAULT_OUTLINE_W, 0.01, 0.2, 0.01, (v) =>
+            liveChange(() => {
+              el.outlineW = v
+            }),
+          ),
+        ),
+      )
+    out.push(
+      field(
+        'Ombra',
+        select(el.shadow ?? 'none', SHADOWS, (v) =>
+          change(() => {
+            if (v === 'none') delete el.shadow
+            else el.shadow = v as ShadowKind
+          }),
+        ),
+      ),
+    )
+    if (el.shadow && el.shadow !== 'none')
+      out.push(
+        field(
+          'Colore ombra',
+          swatches(el.shadowColor ?? 'ink', COLOR_KEYS, (v) =>
+            change(() => {
+              el.shadowColor = v
+            }),
+          ),
+        ),
+      )
+    if (hasTextStyle(el))
+      out.push(
+        h(
+          'div',
+          { class: 'row' },
+          h('button', { class: ui.btn, onclick: () => change(() => clearTextStyle(el)) }, 'Stile normale'),
+        ),
+      )
+    return out
+  }
+
   function elementPanel(el: El, pi: number): Node[] {
     const out: Node[] = [
       h(
@@ -1799,6 +1897,7 @@ export function mountZine(root: HTMLElement): () => void {
             ),
           ),
         )
+      out.push(...textStylePanel(el))
     } else if (el.type === 'image') {
       const reprocess = async (fn: () => void) => {
         pushHistory()
@@ -2272,6 +2371,8 @@ export function mountZine(root: HTMLElement): () => void {
     t.style.background = ''
     t.style.color = ''
     t.style.padding = ''
+    // innerText applies text-transform: show what is typed, or the blur would store it uppercased.
+    if (el.upper) t.style.textTransform = 'none'
     t.contentEditable = 'plaintext-only'
     if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true'
     editing = true
