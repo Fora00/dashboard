@@ -9,13 +9,17 @@ export const djangoInternals = mod(
   'master',
   `<p class="lead">Django è una pipeline richiesta/risposta attorno a un ORM, un router di URL e un sistema di convenzioni. Capire il ciclo di vita e la pigrizia dei QuerySet spiega quasi tutti i problemi di prestazioni e correttezza.</p>
 <h3>Ciclo di vita di una richiesta</h3><ol><li>Il server (gunicorn/uvicorn) chiama l'applicazione WSGI/ASGI, che costruisce una <code>HttpRequest</code>.</li><li>I <b>middleware</b> girano dall'alto verso il basso, il <b>resolver</b> trova la vista in <code>ROOT_URLCONF</code>, la <b>vista</b> restituisce una <code>HttpResponse</code>, poi i middleware risalgono.</li><li>Le eccezioni diventano risposte (404, 403, 500).</li><li>I segnali <code>request_started</code> e <code>request_finished</code> circondano il tutto; le connessioni al database si chiudono alla fine.</li></ol>
-<h3>QuerySet: lazy e con cache</h3><pre><code>qs = Ordine.objects.filter(stato="aperto")      # nessuna query
-qs = qs.exclude(totale=0).order_by("-creato")   # ancora nessuna query
-list(qs)                                        # esegue UNA query, risultato in cache</code></pre>
+<h3>QuerySet: lazy e con cache</h3><pre><code># nessuna query
+qs = Ordine.objects.filter(stato="aperto")
+# ancora nessuna query
+qs = qs.exclude(totale=0).order_by("-creato")
+# esegue UNA query, risultato in cache
+list(qs)</code></pre>
 <ul><li>La query parte su iterazione, <code>list()</code>, <code>len()</code>, <code>bool()</code>, slicing con passo.</li><li><code>exists()</code> e <code>count()</code> costano meno che caricare le righe; <code>iterator()</code> per risultati grandi; <code>only()</code>, <code>defer()</code>, <code>values()</code> limitano le colonne.</li><li><b>N+1</b>: <code>select_related</code> (JOIN, FK e OneToOne) e <code>prefetch_related</code> (seconda query, M2M e FK inversa).</li><li>Aggiornamenti senza race: <code>update()</code> con <code>F("n") + 1</code>; <code>bulk_create</code>/<code>bulk_update</code> per scritture in blocco (non chiamano <code>save()</code> né i signal).</li></ul>
 <h3>Transazioni</h3><ul><li><code>ATOMIC_REQUESTS=True</code> avvolge ogni richiesta; <code>with transaction.atomic():</code> per un blocco (annidati = savepoint).</li><li><code>transaction.on_commit(fn)</code> esegue codice solo dopo un commit riuscito: il posto giusto per accodare task Celery o inviare email.</li><li><code>select_for_update()</code> blocca le righe per aggiornamenti concorrenti.</li></ul>
 <h3>Signal</h3><pre><code>@receiver(post_save, sender=Ordine)
-def notifica(sender, instance, created, **kw):
+def notifica(
+    sender, instance, created, **kw):
     if created:
         transaction.on_commit(lambda: invia_ricevuta.delay(instance.pk))</code></pre>
 <p>Disaccoppiano le app ma nascondono il flusso. Preferisci funzioni di servizio esplicite; usa i signal per reazioni tra app che non controlli. Non partono con <code>bulk_*</code> e <code>update()</code>.</p>
@@ -58,14 +62,14 @@ def notifica(sender, instance, created, **kw):
         'only() soltanto, che riduce i campi caricati',
       ],
       1,
-      'select_related è la scelta naturale per una FK (un solo JOIN); prefetch_related serve per M2M e FK inverse e funziona anche su FK, con due query.',
+      '<code>select_related</code> è la scelta naturale per una FK (un solo JOIN); <code>prefetch_related</code> serve per M2M e FK inverse e funziona anche su FK, con due query.',
     ),
     q(
       'q4',
       'I signal <code>post_save</code> partono con <code>bulk_create</code>?',
       ['Sì', 'No', 'Solo con update()', 'Solo in test'],
       1,
-      'bulk_* e update() non chiamano save() né i signal.',
+      'bulk_* e <code>update()</code> non chiamano <code>save()</code> né i signal.',
     ),
     q(
       'q5',
@@ -81,11 +85,15 @@ def notifica(sender, instance, created, **kw):
     ),
   ],
   [
-    card('c1', 'N+1', 'select_related (JOIN) per FK/OneToOne; prefetch_related (query separata) per M2M e FK inverse.'),
-    card('c2', 'Evitare race su un contatore', 'Model.objects.filter(pk=x).update(n=F("n") + 1).'),
-    card('c3', 'Side effect dopo il commit', 'transaction.on_commit(lambda: ...).'),
-    card('c4', 'Contare le query nei test', 'self.assertNumQueries(n) o django-debug-toolbar.'),
-    card('c5', 'Controllo esistenza', 'qs.exists() invece di len(qs) o if qs.'),
+    card(
+      'c1',
+      'N+1',
+      '<code>select_related</code> (JOIN) per FK/OneToOne; <code>prefetch_related</code> (query separata) per M2M e FK inverse.',
+    ),
+    card('c2', 'Evitare race su un contatore', '<code>Model.objects.filter(pk=x).update(n=F("n") + 1)</code>.'),
+    card('c3', 'Side effect dopo il commit', '<code>transaction.on_commit(lambda: ...)</code>.'),
+    card('c4', 'Contare le query nei test', '<code>self.assertNumQueries(n)</code> o django-debug-toolbar.'),
+    card('c5', 'Controllo esistenza', '<code>qs.exists()</code> invece di <code>len(qs)</code> o if qs.'),
   ],
   [
     prac(
@@ -110,7 +118,8 @@ export const native = mod(
   `<p class="lead">Quando il profilo mostra che il collo di bottiglia è Python puro, sposti il ciclo caldo in codice compilato. Scegli lo strumento più leggero che funziona.</p>
 <h3>La scala delle opzioni</h3><ol><li>Algoritmo migliore.</li><li>Vettorizzare con NumPy.</li><li>Una libreria già scritta in C.</li><li><code>ctypes</code>/<code>cffi</code> per una libreria C esistente.</li><li>Cython.</li><li>Rust con PyO3 (o C/C++ con pybind11).</li><li>Riscrivere il pezzo di servizio in Go o Rust.</li></ol>
 <h3>ctypes</h3><pre><code>import ctypes, ctypes.util
-lib = ctypes.CDLL(ctypes.util.find_library("m"))      # portabile (libm.so.6 esiste solo su Linux)
+# portabile (libm.so.6 esiste solo su Linux)
+lib = ctypes.CDLL(ctypes.util.find_library("m"))
 lib.cos.argtypes = [ctypes.c_double]
 lib.cos.restype = ctypes.c_double
 lib.cos(0.0)       # 1.0</code></pre>
@@ -185,7 +194,7 @@ fn fast(m: &amp;Bound&lt;'_, PyModule&gt;) -&gt; PyResult&lt;()&gt; {
       'q5',
       'Quale è il primo passo prima di scrivere codice nativo?',
       [
-        'Scrivere subito il codice in Rust o in C',
+        'Scrivere subito in Rust o in C',
         'Misurare e provare algoritmo/NumPy',
         'Disabilitare il GIL e provare più thread',
         "Cambiare linguaggio per l'intero servizio",
@@ -237,10 +246,14 @@ dependencies = ["httpx&gt;=0.27"]
 dev = ["pytest", "ruff", "mypy"]
 
 [project.scripts]
-mia = "mia_lib.cli:main"      # installa il comando "mia"</code></pre>
+# installa il comando "mia"
+mia = "mia_lib.cli:main"</code></pre>
 <p>Layout <code>src/</code> perché i test girino sul pacchetto installato.</p>
-<h3>Costruire e controllare</h3><pre><code>uv build               # oppure: python -m build  →  dist/*.tar.gz e *.whl
-twine check dist/*     # valida i metadati e il README</code></pre>
+<h3>Costruire e controllare</h3><pre><code># oppure: python -m build → dist/*.tar.gz e
+# *.whl
+uv build
+# valida i metadati e il README
+twine check dist/*</code></pre>
 <h3>Versioni</h3><ul><li>Semantic Versioning: <code>MAJOR.MINOR.PATCH</code> (rottura, funzione nuova, correzione). Pre-release: <code>1.0.0rc1</code>.</li><li>Tieni un CHANGELOG; versione da una sola fonte (tag git con <code>hatch-vcs</code>, oppure <code>importlib.metadata.version</code>).</li><li>Dichiara le versioni di Python supportate e testale in una matrice di CI.</li></ul>
 <h3>Pubblicare in sicurezza</h3><ol><li>Prova su <b>TestPyPI</b>.</li><li>Usa il <b>trusted publishing</b> (OIDC da GitHub Actions) invece di token a lunga durata.</li><li>Pubblica da una release con tag, in CI, con ambiente protetto.</li></ol>
 <h3>Qualità del pacchetto</h3><ul><li>File <code>py.typed</code> per segnalare che il pacchetto è tipizzato.</li><li>Intervalli di versione larghi per le dipendenze di una libreria (nelle applicazioni si fissano).</li><li>Import leggeri in <code>__init__</code>; <code>__all__</code> per l'API pubblica.</li><li>Estensioni native: wheel per Linux, macOS e Windows.</li></ul>
@@ -284,7 +297,7 @@ twine check dist/*     # valida i metadati e il README</code></pre>
       'Cosa segnala <code>py.typed</code>?',
       [
         'Che il pacchetto fornisce type hint',
-        'Che il pacchetto è stato testato con mypy',
+        'Che è testato con mypy',
         'Che il pacchetto è privato e non pubblicabile',
         'Che il pacchetto usa codice asincrono con asyncio',
       ],
@@ -300,7 +313,7 @@ twine check dist/*     # valida i metadati e il README</code></pre>
     ),
   ],
   [
-    card('c1', 'Costruire', 'uv build oppure python -m build → dist/.'),
+    card('c1', 'Costruire', '<code>uv build</code> oppure <code>python -m build</code> → dist/.'),
     card('c2', 'Controllare i metadati', 'twine check dist/*.'),
     card('c3', 'Versione', 'SemVer MAJOR.MINOR.PATCH, una fonte (tag git).'),
     card('c4', 'Pubblicare', 'TestPyPI → trusted publishing da GitHub Actions su release.'),
@@ -333,10 +346,12 @@ export const queues = mod(
 <tr><td>Kafka / Streams</td><td>Kafka/Redis</td><td>log di eventi, replay, alto throughput</td></tr>
 <tr><td>Code cloud</td><td>SQS, Pub/Sub</td><td>gestite, nessun broker da operare</td></tr></table></div>
 <h3>At-least-once e idempotenza</h3><p>Un worker può crashare dopo aver fatto il lavoro e prima dell'ack: il messaggio torna. Rendi i task <b>idempotenti</b>: eseguirli due volte equivale a una.</p>
-<pre><code>@app.task(bind=True, acks_late=True, max_retries=5)
+<pre><code>@app.task(
+    bind=True, acks_late=True, max_retries=5)
 def addebita(self, ordine_id):
     ordine = Ordine.objects.get(pk=ordine_id)
-    if ordine.pagato:                       # guardia di idempotenza
+    # guardia di idempotenza
+    if ordine.pagato:
         return
     try:
         gateway.addebita(ordine, idempotency_key=f"ordine-{ordine_id}")
@@ -400,7 +415,7 @@ def addebita(self, ordine_id):
         'Il numero di worker attivi sulla coda',
         'Età del messaggio più vecchio',
         'La CPU del broker che gestisce i messaggi',
-        'Il nome della coda e il suo prefisso',
+        'Il nome della coda',
       ],
       1,
       'Mostra che il lavoro non scorre.',
@@ -408,9 +423,9 @@ def addebita(self, ordine_id):
   ],
   [
     card('c1', 'Consegna', 'At-least-once: task idempotenti e idempotency key.'),
-    card('c2', 'Dopo il commit', 'transaction.on_commit(lambda: task.delay(pk)) o outbox.'),
+    card('c2', 'Dopo il commit', '<code>transaction.on_commit(lambda: task.delay(pk))</code> o outbox.'),
     card('c3', 'Retry', 'Solo errori transitori, backoff esponenziale con jitter, massimo di tentativi, DLQ.'),
-    card('c4', 'Task lunghi', 'worker_prefetch_multiplier=1 e time limit.'),
+    card('c4', 'Task lunghi', '<code>worker_prefetch_multiplier</code>=1 e time limit.'),
     card('c5', 'Argomenti', 'ID piccoli e serializzabili, mai oggetti ORM.'),
   ],
   [

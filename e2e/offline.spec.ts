@@ -28,6 +28,7 @@ test('every route renders without an error screen, signed out', async ({ page })
     'habits',
     'shop-list',
     'links',
+    'gift-ideas',
     'life',
     'learning',
     'meal-diary',

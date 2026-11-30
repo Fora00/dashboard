@@ -11,8 +11,10 @@ export const imports = mod(
 <h3>Come funziona</h3><ol><li>Python cerca il nome in <code>sys.modules</code> (cache).</li><li>Se manca, scorre i percorsi di <code>sys.path</code> (cartella dello script, <code>PYTHONPATH</code>, site-packages).</li><li>Esegue il file <b>una volta</b> e salva il modulo in <code>sys.modules</code>.</li></ol>
 <pre><code>import os.path
 from collections import Counter
-from . import utils            # relativo: stesso pacchetto
-from ..core import config      # relativo: pacchetto padre
+# relativo: stesso pacchetto
+from . import utils
+# relativo: pacchetto padre
+from ..core import config
 import numpy as np</code></pre>
 <h3>Layout consigliato</h3><pre><code>progetto/
   pyproject.toml
@@ -28,7 +30,8 @@ import numpy as np</code></pre>
 <p>Il layout <code>src/</code> impedisce di importare il codice per sbaglio dalla cartella corrente: i test usano il pacchetto installato (<code>pip install -e .</code>), come in produzione.</p>
 <h3>__init__.py e API pubblica</h3><pre><code># mioapp/__init__.py
 from .api import crea_app
-__all__ = ["crea_app"]        # cosa esporta "from mioapp import *"</code></pre>
+# cosa esporta "from mioapp import *"
+__all__ = ["crea_app"]</code></pre>
 <ul><li>Importa dal pacchetto in cima, non da percorsi interni profondi.</li><li><code>__all__</code> documenta l'API pubblica.</li><li>I <b>namespace package</b> (cartelle senza <code>__init__.py</code>) permettono di distribuire un pacchetto in più parti.</li></ul>
 <h3>Import circolari</h3><p>A importa B e B importa A: uno dei due vede un modulo <b>a metà</b>. Rimedi, dal migliore:</p><ol><li>Ridisegna: sposta il codice condiviso in un terzo modulo.</li><li>Importa il modulo (<code>import a</code>), non i nomi (<code>from a import x</code>), e usa <code>a.x</code> a runtime.</li><li>Import locale dentro la funzione.</li><li>Per i tipi: <code>if TYPE_CHECKING:</code>.</li></ol>
 <pre><code>from typing import TYPE_CHECKING
@@ -45,7 +48,7 @@ def carica(uid: int) -&gt; "Utente": ...</code></pre>
       'Dove cerca Python un modulo non ancora importato?',
       ['Solo nella cartella corrente', 'In sys.path', 'Su internet', 'In /usr'],
       1,
-      'sys.path include cartella dello script, PYTHONPATH e site-packages.',
+      '<code>sys.path</code> include cartella dello script, PYTHONPATH e site-packages.',
     ),
     q(
       'q2',
@@ -66,7 +69,7 @@ def carica(uid: int) -&gt; "Utente": ...</code></pre>
         "Un try/except attorno all'import che crea il ciclo",
         'Spostare il codice comune in un terzo modulo',
         'Un import dentro ogni funzione che usa il modulo',
-        'Rinominare i file coinvolti nel ciclo di import',
+        'Rinominare i file nel ciclo',
       ],
       1,
       'Gli altri sono pezzi di compromesso.',
@@ -97,11 +100,15 @@ def carica(uid: int) -&gt; "Utente": ...</code></pre>
     ),
   ],
   [
-    card('c1', 'Ordine di ricerca', 'sys.modules (cache) → sys.path (cartelle) → esegue e salva.'),
-    card('c2', 'Eseguire un modulo', 'python -m pacchetto.modulo (import relativi corretti).'),
+    card(
+      'c1',
+      'Ordine di ricerca',
+      '<code>sys.modules</code> (cache) → <code>sys.path</code> (cartelle) → esegue e salva.',
+    ),
+    card('c2', 'Eseguire un modulo', '<code>python -m pacchetto.modulo</code> (import relativi corretti).'),
     card('c3', 'Import relativi', 'from . import x (stesso pacchetto); from ..y import z (padre).'),
-    card('c4', 'Solo per i tipi', 'if TYPE_CHECKING: from .m import T.'),
-    card('c5', 'Misurare gli import', 'python -X importtime script.py'),
+    card('c4', 'Solo per i tipi', '<code>if TYPE_CHECKING: from .m import T</code>.'),
+    card('c5', 'Misurare gli import', '<code>python -X</code> importtime <code>script.py</code>'),
   ],
   [
     prac(
@@ -140,7 +147,8 @@ coda = deque([1, 2, 3]); coda.appendleft(0); coda.popleft()
 h = []
 heapq.heappush(h, (priorita, nome))
 minimo = heapq.heappop(h)
-heapq.nlargest(3, dati, key=lambda x: x.score)
+heapq.nlargest(
+    3, dati, key=lambda x: x.score)
 
 ordinata = [1, 3, 5, 9]
 i = bisect.bisect_left(ordinata, 5)       # 2
@@ -168,9 +176,11 @@ def bfs(grafo, start):
             if v not in visti:
                 visti.add(v); coda.append(v)
     return visti</code></pre>
-<h3>Ordinare e raggruppare</h3><pre><code>sorted(utenti, key=lambda u: (u.cognome, -u.eta))   # chiave composta, ordine stabile
+<h3>Ordinare e raggruppare</h3><pre><code># chiave composta, ordine stabile
+sorted(utenti, key=lambda u: (u.cognome, -u.eta))
 from itertools import groupby
-for k, g in groupby(sorted(dati, key=f), key=f): ...</code></pre>
+for k, g in groupby(
+    sorted(dati, key=f), key=f): ...</code></pre>
 <p><code>groupby</code> raggruppa solo elementi <b>consecutivi</b>: ordina prima.</p>
 <h3>Errori tipici</h3><ul><li><code>x in lista</code> dentro un ciclo: O(n²). Converti in <code>set</code>.</li><li>Ricorsione profonda: il limite è circa 1000 (<code>sys.getrecursionlimit</code>); preferisci un ciclo con stack esplicito.</li><li>Slicing ripetuto in un ciclo: copia a ogni passo.</li></ul>
 <div class="say"><b>Cosa dire.</b> «Prima dichiaro la complessità, poi scelgo la struttura: dict per cercare, deque per le code, heap per i top-K, bisect per l'ordinato.»</div>`,
@@ -192,7 +202,7 @@ for k, g in groupby(sorted(dati, key=f), key=f): ...</code></pre>
         "Una tuple, che garantisce l'ordine dei nodi visitati",
       ],
       1,
-      'popleft è O(1); pop(0) su list è O(n).',
+      'popleft è O(1); <code>pop(0)</code> su list è O(n).',
     ),
     q(
       'q3',
@@ -213,7 +223,7 @@ for k, g in groupby(sorted(dati, key=f), key=f): ...</code></pre>
         'Raggruppa tutto correttamente, anche non consecutivo',
         'Raggruppa solo elementi consecutivi uguali',
         'Solleva un errore se i dati non sono ordinati',
-        'Ordina da solo i dati prima di raggrupparli',
+        'Ordina da solo i dati prima',
       ],
       1,
       'groupby raggruppa solo gli elementi uguali che sono consecutivi, quindi su dati non ordinati produce più gruppi per la stessa chiave: serve sorted prima.',
@@ -232,11 +242,11 @@ for k, g in groupby(sorted(dati, key=f), key=f): ...</code></pre>
     ),
   ],
   [
-    card('c1', 'Top K', 'heapq.nlargest(k, dati, key=...) o heap di dimensione k.'),
-    card('c2', 'Ricerca in lista ordinata', 'bisect.bisect_left(l, x); bisect.insort(l, x).'),
-    card('c3', 'Coda O(1) ai due capi', 'collections.deque.'),
-    card('c4', 'Memoizzare', '@functools.cache sulla funzione ricorsiva.'),
-    card('c5', 'Ordinamento stabile con chiave composta', 'sorted(xs, key=lambda x: (x.a, -x.b)).'),
+    card('c1', 'Top K', '<code>heapq.nlargest(k, dati, key=...)</code> o heap di dimensione k.'),
+    card('c2', 'Ricerca in lista ordinata', '<code>bisect.bisect_left(l, x); bisect.insort(l, x)</code>.'),
+    card('c3', 'Coda O(1) ai due capi', '<code>collections.deque</code>.'),
+    card('c4', 'Memoizzare', '<code>@functools.cache</code> sulla funzione ricorsiva.'),
+    card('c5', 'Ordinamento stabile con chiave composta', '<code>sorted(xs, key=lambda x: (x.a, -x.b))</code>.'),
   ],
   [
     prac(
@@ -271,7 +281,8 @@ def totale(prezzi, sconto=sconto_nessuno):
     return sum(sconto(p) for p in prezzi)
 
 totale([10, 20], sconto=sconto_10)</code></pre>
-<h3>Factory: un dict o una funzione</h3><pre><code>ESPORTATORI = {"csv": EsportaCsv, "json": EsportaJson}
+<h3>Factory: un dict o una funzione</h3><pre><code>ESPORTATORI = {
+    "csv": EsportaCsv, "json": EsportaJson}
 
 def crea_esportatore(formato):
     try:
@@ -291,10 +302,12 @@ from config import settings</code></pre>
         for f in self._h: f(*a, **k)</code></pre>
 <h3>Decorator: sintassi nativa</h3><p>Il pattern Decorator del GoF è in Python <code>@decorator</code>: aggiungi log, cache, retry o controlli senza toccare la funzione.</p>
 <h3>Dependency injection: argomenti</h3><pre><code>class Servizio:
-    def __init__(self, repo, clock=datetime.now):
+    def __init__(
+        self, repo, clock=datetime.now):
         self.repo, self.clock = repo, clock
 
-# test: Servizio(RepoFinto(), clock=lambda: datetime(2026, 1, 1))</code></pre>
+# test: Servizio(RepoFinto(), clock=lambda:
+# datetime(2026, 1, 1))</code></pre>
 <p>Passa le dipendenze come parametri (costruttore o funzione): niente framework di DI per iniziare. FastAPI offre <code>Depends</code>.</p>
 <h3>Protocol e ABC al posto delle interfacce</h3><pre><code>class Repo(Protocol):
     def trova(self, id: int) -&gt; Utente | None: ...
@@ -384,7 +397,8 @@ export const advasync = mod(
   `<p class="lead">Scrivere <code>async def</code> è facile; scrivere codice asincrono corretto richiede di capire task, cancellazione e backpressure.</p>
 <h3>Coroutine contro Task</h3><ul><li>Una <b>coroutine</b> (<code>async def</code> chiamata) non fa nulla finché non la <code>await</code>i o non ne fai un task.</li><li>Un <b>Task</b> (<code>asyncio.create_task</code>) la schedula: parte al primo punto in cui il codice chiamante cede il controllo con un <code>await</code>, poi gira in concorrenza.</li></ul>
 <pre><code>async def main():
-    t = asyncio.create_task(lavora())     # schedulato: parte al prossimo await
+    # schedulato: parte al prossimo await
+    t = asyncio.create_task(lavora())
     await altro()
     risultato = await t</code></pre>
 <p>Conserva un riferimento ai task: se non lo fai, possono essere raccolti dal GC prima di finire.</p>
@@ -394,14 +408,16 @@ export const advasync = mod(
 print(a.result(), b.result())
 
 # gather con errori raccolti
-esiti = await asyncio.gather(*coros, return_exceptions=True)</code></pre>
+esiti = await asyncio.gather(
+    *coros, return_exceptions=True)</code></pre>
 <h3>Timeout e cancellazione</h3><pre><code>try:
     async with asyncio.timeout(5):
         await chiamata_lenta()
 except TimeoutError:
     ...
 
-task.cancel()                   # solleva CancelledError nel task
+# solleva CancelledError nel task
+task.cancel()
 try:
     await task
 except asyncio.CancelledError:
@@ -414,11 +430,13 @@ async def limitata(url):
         return await scarica(url)
 
 await asyncio.gather(*(limitata(u) for u in urls))</code></pre>
-<h3>Code produttore/consumatore</h3><pre><code>q = asyncio.Queue(maxsize=100)         # maxsize = backpressure
+<h3>Code produttore/consumatore</h3><pre><code># maxsize = backpressure
+q = asyncio.Queue(maxsize=100)
 
 async def produttore():
     for i in range(1000):
-        await q.put(i)                 # aspetta se la coda è piena
+        # aspetta se la coda è piena
+        await q.put(i)
 
 async def consumatore():
     while True:
@@ -442,7 +460,7 @@ async def consumatore():
         'Blocca il loop finché la coroutine non termina',
       ],
       1,
-      "Chiamare coro() crea solo l'oggetto coroutine, che non gira finché non fai await o create_task (Python avvisa con un warning).",
+      "Chiamare <code>coro()</code> crea solo l'oggetto coroutine, che non gira finché non fai await o <code>create_task</code> (Python avvisa con un warning).",
     ),
     q(
       'q2',
@@ -494,10 +512,10 @@ async def consumatore():
     ),
   ],
   [
-    card('c1', 'Timeout', 'async with asyncio.timeout(5): ... (3.11+).'),
-    card('c2', 'Limitare la concorrenza', 'asyncio.Semaphore(n) con async with.'),
-    card('c3', 'Cancellare un task', 'task.cancel(); poi await e gestisci CancelledError (rilancia).'),
-    card('c4', 'Codice bloccante', 'await asyncio.to_thread(fn, *args).'),
+    card('c1', 'Timeout', '<code>async with asyncio.timeout(5): ... (3.11+)</code>.'),
+    card('c2', 'Limitare la concorrenza', '<code>asyncio.Semaphore(n)</code> con async with.'),
+    card('c3', 'Cancellare un task', '<code>task.cancel()</code>; poi await e gestisci CancelledError (rilancia).'),
+    card('c4', 'Codice bloccante', '<code>await asyncio.to_thread(fn, *args)</code>.'),
     card('c5', 'Concorrenza strutturata', 'asyncio.TaskGroup (3.11+).'),
   ],
   [
@@ -527,7 +545,8 @@ class Chiudibile(Protocol):
     def close(self) -&gt; None: ...
 
 def chiudi_tutto(xs: list[Chiudibile]) -&gt; None:
-    for x in xs: x.close()      # qualunque oggetto con close() va bene</code></pre>
+    # qualunque oggetto con close() va bene
+    for x in xs: x.close()</code></pre>
 <p>Niente ereditarietà: basta avere i metodi. Con <code>@runtime_checkable</code> funziona anche con <code>isinstance</code>.</p>
 <h3>Generics</h3><pre><code>from typing import TypeVar, Generic
 T = TypeVar("T")
@@ -537,7 +556,8 @@ class Pila(Generic[T]):
     def push(self, x: T) -&gt; None: self._v.append(x)
     def pop(self) -&gt; T: return self._v.pop()
 
-def primo[T](xs: list[T]) -&gt; T | None: ...      # 3.12</code></pre>
+# 3.12
+def primo[T](xs: list[T]) -&gt; T | None: ...</code></pre>
 <p>Con i vincoli: <code>TypeVar("N", int, float)</code> oppure <code>bound=Base</code>.</p>
 <h3>ParamSpec: decorator che conservano la firma</h3><pre><code>from typing import Callable, ParamSpec, TypeVar
 import functools
@@ -545,7 +565,8 @@ P = ParamSpec("P"); R = TypeVar("R")
 
 def log(f: Callable[P, R]) -&gt; Callable[P, R]:
     @functools.wraps(f)
-    def wrapper(*a: P.args, **k: P.kwargs) -&gt; R:
+    def wrapper(
+        *a: P.args, **k: P.kwargs) -&gt; R:
         print(f.__name__)
         return f(*a, **k)
     return wrapper</code></pre>
@@ -609,7 +630,7 @@ def f(x: int | str):
       [
         'Esegue la funzione due volte con argomenti diversi',
         'Dichiara firme diverse per i type checker',
-        'Rende la funzione molto più veloce al primo uso',
+        'Rende la funzione più veloce',
         'Sovrascrive i metodi ereditati dalla classe padre',
       ],
       1,
@@ -621,7 +642,7 @@ def f(x: int | str):
       [
         "A controllare l'esaustività di un match/if",
         'A bloccare il programma con un errore fatale',
-        'A importare solo i moduli di tipo mai usati',
+        'A importare solo i moduli mai usati',
         'A scrivere un messaggio di log per ogni ramo',
       ],
       0,
@@ -641,11 +662,11 @@ def f(x: int | str):
     ),
   ],
   [
-    card('c1', 'Interfaccia strutturale', 'class X(Protocol): def metodo(self) -> T: ...'),
+    card('c1', 'Interfaccia strutturale', '<code>class X(Protocol): def metodo(self) -> T</code>: ...'),
     card('c2', 'Funzione generica 3.12', 'def primo[T](xs: list[T]) -> T | None.'),
     card('c3', 'Decorator tipizzato', 'Callable[P, R] con ParamSpec e P.args / P.kwargs.'),
-    card('c4', 'Esaustività', 'case _: assert_never(x).'),
-    card('c5', 'Dizionario tipizzato', 'class U(TypedDict): nome: str.'),
+    card('c4', 'Esaustività', 'case _: <code>assert_never(x)</code>.'),
+    card('c5', 'Dizionario tipizzato', 'class <code>U(TypedDict)</code>: nome: str.'),
   ],
   [
     prac(
@@ -668,8 +689,10 @@ export const metaprog = mod(
   '__getattr__, descriptor, __init_subclass__, metaclassi',
   'master',
   `<p class="lead">La metaprogrammazione è codice che scrive o modifica codice. È il motore di Django (modelli e campi), SQLAlchemy, Pydantic e dei decorator: capirla fa leggere quelle librerie senza magia.</p>
-<h3>Prima di tutto: classi sono oggetti</h3><pre><code>Utente = type("Utente", (), {"nome": "Ada"})     # crea una classe a runtime
-type(Utente)                                     # &lt;class 'type'&gt;</code></pre>
+<h3>Prima di tutto: classi sono oggetti</h3><pre><code># crea una classe a runtime
+Utente = type("Utente", (), {"nome": "Ada"})
+# &lt;class 'type'&gt;
+type(Utente)</code></pre>
 <p>Una classe è un'istanza di una <b>metaclasse</b> (di default <code>type</code>).</p>
 <h3>Descriptor</h3><p>Un oggetto con <code>__get__</code>, <code>__set__</code> o <code>__delete__</code> messo come attributo di classe controlla l'accesso. Così funzionano <code>property</code>, i metodi e i campi dei modelli.</p>
 <pre><code>class Positivo:
@@ -687,7 +710,8 @@ type(Utente)                                     # &lt;class 'type'&gt;</code></
 class Prodotto:
     prezzo = Positivo()
 
-p = Prodotto(); p.prezzo = 10      # passa dal descriptor</code></pre>
+# passa dal descriptor
+p = Prodotto(); p.prezzo = 10</code></pre>
 <ul><li><b>Data descriptor</b> (ha <code>__set__</code>): ha la precedenza sul <code>__dict__</code> dell'istanza.</li><li><b>Non-data descriptor</b> (solo <code>__get__</code>): l'istanza lo può oscurare.</li><li><code>__set_name__</code> riceve il nome dell'attributo.</li></ul>
 <h3>__init_subclass__: l'alternativa semplice</h3><pre><code>class Plugin:
     registro = {}
@@ -773,11 +797,15 @@ class Modello(metaclass=Meta): ...</code></pre>
     ),
   ],
   [
-    card('c1', 'Creare una classe a runtime', 'type("Nome", (Basi,), {attributi}).'),
-    card('c2', 'Descriptor', '__get__, __set__, __delete__ su un attributo di classe.'),
-    card('c3', 'Registro di sottoclassi', '__init_subclass__ nella base.'),
-    card('c4', 'Scala di complessità', 'funzione → decorator → __init_subclass__ → descriptor → metaclasse.'),
-    card('c5', "Nome dell'attributo", '__set_name__(self, owner, name) del descriptor.'),
+    card('c1', 'Creare una classe a runtime', '<code>type("Nome", (Basi,), {attributi})</code>.'),
+    card('c2', 'Descriptor', '<code>__get__, __set__, __delete__</code> su un attributo di classe.'),
+    card('c3', 'Registro di sottoclassi', '<code>__init_subclass__</code> nella base.'),
+    card(
+      'c4',
+      'Scala di complessità',
+      'funzione → decorator → <code>__init_subclass__</code> → descriptor → metaclasse.',
+    ),
+    card('c5', "Nome dell'attributo", '<code>__set_name__(self, owner, name)</code> del descriptor.'),
   ],
   [
     prac(
@@ -805,11 +833,13 @@ export const prod = mod(
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger(__name__)
 
-log.info("ordine creato", extra={"order_id": 42})
+log.info(
+    "ordine creato", extra={"order_id": 42})
 try:
     ...
 except Exception:
-    log.exception("errore nel pagamento")      # include il traceback</code></pre>
+    # include il traceback
+    log.exception("errore nel pagamento")</code></pre>
 <ul><li>Un logger per modulo con <code>getLogger(__name__)</code>; la configurazione si fa una volta, all'avvio.</li><li>Livelli: DEBUG, INFO, WARNING, ERROR, CRITICAL.</li><li>In produzione usa log <b>strutturati</b> (JSON, <code>structlog</code>) con un ID richiesta portato da <code>contextvars</code>.</li><li>Non loggare segreti, token o dati personali.</li><li>Logga <b>oppure</b> rilancia: loggare e rilanciare produce righe duplicate.</li></ul>
 <h3>Configurazione (12-factor)</h3><pre><code>from pydantic_settings import BaseSettings
 
@@ -818,7 +848,8 @@ class Settings(BaseSettings):
     debug: bool = False
     model_config = {"env_file": ".env"}
 
-settings = Settings()      # legge variabili d'ambiente e valida i tipi</code></pre>
+# legge variabili d'ambiente e valida i tipi
+settings = Settings()</code></pre>
 <ul><li>La configurazione vive nell'<b>ambiente</b>, non nel codice.</li><li>Valida all'avvio: fallire subito è meglio che fallire a metà richiesta.</li><li><code>.env</code> fuori da git; segreti in un secret manager.</li></ul>
 <h3>Gestione degli errori</h3><ul><li>Eccezioni di dominio specifiche (<code>class ErroreOrdine(Exception)</code>) tradotte ai confini (HTTP 4xx/5xx).</li><li><code>raise ... from e</code> per mantenere la causa.</li><li>Retry con backoff solo su errori transitori e operazioni idempotenti.</li><li>Timeout su ogni chiamata di rete.</li></ul>
 <h3>Sicurezza essenziale</h3><ul>
@@ -856,7 +887,7 @@ settings = Settings()      # legge variabili d'ambiente e valida i tipi</code></
       'Cosa non fare con dati non fidati?',
       ['json.loads', 'pickle.loads / eval', 'Validare con Pydantic', 'Query parametrizzate'],
       1,
-      'pickle.loads e eval eseguono codice arbitrario contenuto nei dati; json.loads, la validazione con Pydantic e le query parametrizzate sono invece sicuri.',
+      '<code>pickle.loads</code> e eval eseguono codice arbitrario contenuto nei dati; <code>json.loads</code>, la validazione con Pydantic e le query parametrizzate sono invece sicuri.',
     ),
     q(
       'q4',
@@ -879,11 +910,11 @@ settings = Settings()      # legge variabili d'ambiente e valida i tipi</code></
     ),
   ],
   [
-    card('c1', 'Logger per modulo', 'log = logging.getLogger(__name__).'),
-    card('c2', 'Traceback nel log', 'log.exception("messaggio") dentro un except.'),
-    card('c3', 'Config tipata', "pydantic_settings.BaseSettings dall'ambiente."),
-    card('c4', 'Token sicuri', 'secrets.token_urlsafe().'),
-    card('c5', 'subprocess sicuro', 'subprocess.run([lista, di, argomenti]) senza shell=True.'),
+    card('c1', 'Logger per modulo', 'log = <code>logging.getLogger(__name__)</code>.'),
+    card('c2', 'Traceback nel log', '<code>log.exception("messaggio")</code> dentro un except.'),
+    card('c3', 'Config tipata', "<code>pydantic_settings</code>.BaseSettings dall'ambiente."),
+    card('c4', 'Token sicuri', '<code>secrets.token_urlsafe()</code>.'),
+    card('c5', 'subprocess sicuro', '<code>subprocess.run([lista, di, argomenti])</code> senza shell=True.'),
   ],
   [
     prac(
@@ -909,29 +940,39 @@ export const datasci = mod(
 <h3>NumPy: array e vettorizzazione</h3><pre><code>import numpy as np
 
 a = np.array([1, 2, 3, 4])
-a * 2                   # [2 4 6 8]: nessun ciclo
-a[a % 2 == 0]           # maschera booleana: [2 4]
+# [2 4 6 8]: nessun ciclo
+a * 2
+# maschera booleana: [2 4]
+a[a % 2 == 0]
 m = np.arange(12).reshape(3, 4)
 m.sum(axis=0)           # somma per colonna
 m.mean(), m.std()</code></pre>
 <ul><li>Un array ha un solo tipo (<code>dtype</code>) e memoria contigua: molto più compatto di una lista.</li><li><b>Broadcasting</b>: operazioni tra forme diverse (uno scalare, una riga) senza copie.</li><li>Evita i cicli Python sugli elementi: sono 10-100 volte più lenti.</li></ul>
 <h3>pandas: DataFrame</h3><pre><code>import pandas as pd
 
-df = pd.read_csv("vendite.csv", parse_dates=["data"])
+df = pd.read_csv(
+    "vendite.csv", parse_dates=["data"])
 df.head(); df.info(); df.describe()
 
 df["totale"] = df["prezzo"] * df["quantita"]
 grandi = df[df["totale"] &gt; 100]
 per_citta = df.groupby("citta")["totale"].agg(["sum", "mean", "count"])
-df.sort_values("totale", ascending=False).head(10)</code></pre>
-<h3>Pulizia dei dati</h3><pre><code>df.isna().sum()                          # valori mancanti per colonna
+df.sort_values(
+    "totale", ascending=False).head(10)</code></pre>
+<h3>Pulizia dei dati</h3><pre><code># valori mancanti per colonna
+df.isna().sum()
 df["eta"] = df["eta"].fillna(df["eta"].median())
 df = df.drop_duplicates(subset=["id"])
 df["citta"] = df["citta"].str.strip().str.title()
-df["data"] = pd.to_datetime(df["data"], errors="coerce")</code></pre>
-<h3>Unire e rimodellare</h3><pre><code>ordini.merge(clienti, on="cliente_id", how="left")      # come un JOIN SQL
+df["data"] = pd.to_datetime(
+    df["data"], errors="coerce")</code></pre>
+<h3>Unire e rimodellare</h3><pre><code># come un JOIN SQL
+ordini.merge(
+    clienti, on="cliente_id", how="left")
 pd.concat([a, b], ignore_index=True)
-df.pivot_table(index="citta", columns="mese", values="totale", aggfunc="sum")</code></pre>
+df.pivot_table(
+    index="citta", columns="mese",
+    values="totale", aggfunc="sum")</code></pre>
 <h3>Buone pratiche</h3><ul><li>Operazioni <b>vettoriali</b> e <code>groupby</code>, non <code>iterrows</code>.</li><li>Evita il «chained assignment» (<code>df[a][b] = x</code>): usa <code>.loc[a, b] = x</code>.</li><li>Tipi giusti: <code>category</code> per colonne ripetitive, <code>int32</code>/<code>float32</code> per risparmiare memoria.</li><li>File grandi: <code>chunksize</code>, formato Parquet, oppure Polars/DuckDB per dati molto grandi.</li></ul>
 <h3>Quando usarli</h3><ul><li>Sì: analisi, ETL, report, esplorazione, prototipi.</li><li>No: servizi web a bassa latenza con piccoli record (overhead), o dati che stanno in un database (fai la query in SQL).</li></ul>
 <h3>Notebook</h3><p>Jupyter è ottimo per esplorare; per il codice di produzione sposta la logica in moduli testati e importala.</p>
@@ -943,7 +984,7 @@ df.pivot_table(index="citta", columns="mese", values="totale", aggfunc="sum")</c
       [
         'Usa codice in C su memoria contigua',
         'Usa più thread in ogni operazione sugli array',
-        'È compilato just-in-time a ogni esecuzione',
+        'È compilato just-in-time',
         'Non lo è: i cicli Python sono ugualmente veloci',
       ],
       0,
@@ -994,11 +1035,11 @@ df.pivot_table(index="citta", columns="mese", values="totale", aggfunc="sum")</c
     ),
   ],
   [
-    card('c1', 'Filtro', 'df[df["col"] > x] oppure df.query("col > @x").'),
-    card('c2', 'Aggregare', 'df.groupby("k")["v"].agg(["sum", "mean"]).'),
-    card('c3', 'Valori mancanti', 'df.isna().sum(); fillna, dropna.'),
-    card('c4', 'Join', 'a.merge(b, on="id", how="left").'),
-    card('c5', 'Assegnazione sicura', 'df.loc[mask, "col"] = valore (evita il chained assignment).'),
+    card('c1', 'Filtro', 'df[df["col"] > x] oppure <code>df.query</code>("col > <code>@x</code>").'),
+    card('c2', 'Aggregare', '<code>df.groupby("k")</code>["v"].agg(["sum", "mean"]).'),
+    card('c3', 'Valori mancanti', '<code>df.isna().sum()</code>; fillna, dropna.'),
+    card('c4', 'Join', '<code>a.merge(b, on="id", how="left")</code>.'),
+    card('c5', 'Assegnazione sicura', '<code>df.loc</code>[mask, "col"] = valore (evita il chained assignment).'),
   ],
   [
     prac(

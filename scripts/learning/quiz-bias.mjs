@@ -21,6 +21,7 @@ try {
     let n = 0
     let strict = 0
     let tied = 0
+    let shortest = 0
     let short = 0
     for (const m of c.modules)
       for (const q of m.quiz) {
@@ -31,10 +32,12 @@ try {
           tied++
           if (len.filter((l) => l === max).length === 1) strict++
         }
+        const min = Math.min(...len)
+        if (len[q.answer] === min && len.filter((l) => l === min).length === 1) shortest++
         if (q.explanation.trim().split(/\s+/).length < 6) short++
       }
     console.log(
-      `${c.id.padEnd(24)} questions ${String(n).padStart(4)}  longest(strict) ${pct(strict, n).padStart(4)}  longest(tie-incl) ${pct(tied, n).padStart(4)}  explanations<6w ${short}`,
+      `${c.id.padEnd(24)} questions ${String(n).padStart(4)}  longest(strict) ${pct(strict, n).padStart(4)}  longest(tie-incl) ${pct(tied, n).padStart(4)}  shortest(strict) ${pct(shortest, n).padStart(4)}  explanations<6w ${short}`,
     )
   }
 } finally {

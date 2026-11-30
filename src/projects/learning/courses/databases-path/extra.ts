@@ -11,23 +11,31 @@ export const dbsecurity = mod(
 <h3>Ruoli e privilegi minimi</h3><pre><code>CREATE ROLE app_rw LOGIN PASSWORD 'da-secret-manager';
 CREATE ROLE report_ro LOGIN PASSWORD '...';
 
-REVOKE ALL ON SCHEMA public FROM PUBLIC;            -- niente accesso di default
-GRANT USAGE ON SCHEMA public TO app_rw, report_ro;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_rw;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO report_ro;
+-- niente accesso di default
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE
+  ON SCHEMA public TO app_rw, report_ro;
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON ALL TABLES IN SCHEMA public TO app_rw;
+GRANT SELECT
+  ON ALL TABLES IN SCHEMA public TO report_ro;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_rw;</code></pre>
+  GRANT SELECT, INSERT, UPDATE, DELETE
+    ON TABLES TO app_rw;</code></pre>
 <ul><li>L'applicazione <b>non</b> usa il superuser né il proprietario dello schema: un ruolo con soli i privilegi necessari.</li><li>Ruoli separati per app, migrazioni (può fare DDL), report in sola lettura, backup.</li><li>Un servizio per ruolo: se uno viene compromesso, il danno è limitato.</li></ul>
 <h3>Row-Level Security (RLS)</h3><p>Le policy decidono <b>quali righe</b> un ruolo può vedere o modificare. Perfette per il multi-tenant e per Supabase.</p>
 <pre><code>ALTER TABLE ordini ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ordini FORCE ROW LEVEL SECURITY;         -- vale anche per il proprietario
+-- vale anche per il proprietario
+ALTER TABLE ordini FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isola ON ordini
   USING (tenant_id = current_setting('app.tenant_id')::uuid)
   WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
 
--- l'app imposta il tenant a ogni richiesta, dentro la transazione
-SELECT set_config('app.tenant_id', '3f2c...', true);</code></pre>
+-- l'app imposta il tenant a ogni richiesta,
+-- dentro la transazione
+SELECT set_config(
+    'app.tenant_id', '3f2c...', true);</code></pre>
 <ul><li><code>USING</code>: quali righe sono visibili (SELECT/UPDATE/DELETE). <code>WITH CHECK</code>: quali righe si possono scrivere.</li><li>Senza policy, con RLS attiva, nessuna riga è visibile (negazione di default).</li><li><b>Supabase</b>: policy basate su <code>auth.uid()</code>, per esempio <code>USING (utente_id = auth.uid())</code>. Una tabella esposta senza RLS è leggibile da chiunque abbia la chiave pubblica: attivala sempre.</li><li>Il ruolo con l'attributo <code>BYPASSRLS</code> (e il superuser) aggira la RLS: non darlo all'app.</li></ul>
 <h3>Connessioni e rete</h3><ul><li>TLS obbligatorio (<code>sslmode=verify-full</code>), niente database esposto su Internet; accesso da reti private/VPN.</li><li><code>pg_hba.conf</code> restringe chi si connette, da dove e con quale metodo (<code>scram-sha-256</code>).</li></ul>
 <h3>Segreti</h3><ul><li>Password in un <b>secret manager</b>, con rotazione; mai nel repository o nei log.</li><li>Autenticazione IAM dove disponibile (cloud) per evitare password a lunga durata.</li></ul>
@@ -100,7 +108,11 @@ SELECT set_config('app.tenant_id', '3f2c...', true);</code></pre>
   [
     card('c1', 'Privilegi', 'REVOKE ALL ... FROM PUBLIC; GRANT solo ciò che serve a ogni ruolo.'),
     card('c2', 'RLS', 'ENABLE ROW LEVEL SECURITY + CREATE POLICY ... USING (...) WITH CHECK (...).'),
-    card('c3', 'Tenant per richiesta', "SELECT set_config('app.tenant_id', ..., true) dentro la transazione."),
+    card(
+      'c3',
+      'Tenant per richiesta',
+      "SELECT <code>set_config('app.tenant_id', ..., true)</code> dentro la transazione.",
+    ),
     card('c4', 'Transito e riposo', 'TLS (sslmode=verify-full); disco cifrato; campi sensibili con KMS.'),
     card('c5', 'Segreti', 'Secret manager con rotazione; IAM al posto delle password quando possibile.'),
   ],
@@ -131,25 +143,36 @@ export const cachecdc = mod(
     if v is not None:
         return json.loads(v)
     p = db.carica_prodotto(pid)
-    cache.set(f"prodotto:{pid}", json.dumps(p), ex=300 + random.randint(0, 60))
+    cache.set(
+        f"prodotto:{pid}", json.dumps(p),
+        ex=300 + random.randint(0, 60))
     return p
 
 def aggiorna(pid, dati):
-    db.salva(pid, dati)                       # prima il database
-    cache.delete(f"prodotto:{pid}")           # poi invalida</code></pre>
+    # prima il database
+    db.salva(pid, dati)
+    # poi invalida
+    cache.delete(f"prodotto:{pid}")</code></pre>
 <h3>Il problema del doppio scrittura</h3><p>Scrivere sul database <b>e</b> pubblicare un evento (o aggiornare ricerca/cache) sono due operazioni: una può riuscire e l'altra no. Il risultato è incoerenza.</p>
 <h3>Outbox pattern</h3><ol><li>Nella <b>stessa transazione</b> scrivi il dato e una riga nella tabella <code>outbox</code> (evento, payload, stato).</li><li>Un <b>relay</b> legge le righe non inviate, le pubblica (coda, Kafka) e le segna inviate.</li><li>I consumatori sono <b>idempotenti</b> (consegna almeno una volta).</li></ol>
 <pre><code>BEGIN;
-INSERT INTO ordini (...) VALUES (...) RETURNING id;
-INSERT INTO outbox (aggregato, id_aggregato, tipo, payload)
-VALUES ('ordine', :id, 'OrdineCreato', :json);
+INSERT INTO ordini (...) VALUES (...)
+  RETURNING id;
+INSERT INTO outbox (
+    aggregato, id_aggregato, tipo, payload)
+VALUES (
+    'ordine', :id, 'OrdineCreato', :json);
 COMMIT;
 
--- relay (più istanze sicure grazie a SKIP LOCKED)
-SELECT * FROM outbox WHERE inviato_il IS NULL ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED;</code></pre>
+-- relay (più istanze sicure grazie a SKIP
+-- LOCKED)
+SELECT * FROM outbox WHERE inviato_il IS NULL
+  ORDER BY id
+    LIMIT 100 FOR UPDATE SKIP LOCKED;</code></pre>
 <h3>CDC: Change Data Capture</h3><p>Invece di scrivere eventi a mano, leggi il <b>log delle modifiche</b> del database (WAL) e le trasformi in eventi.</p><ul><li>Postgres: <code>wal_level = logical</code>, <b>publication</b> e <b>slot di replicazione logica</b>.</li><li><b>Debezium</b> (su Kafka Connect) legge il WAL e pubblica gli eventi su Kafka; usato per alimentare ricerca, cache, data warehouse, microservizi.</li><li>Attenzione: uno slot che nessuno consuma fa crescere il WAL fino a riempire il disco. Monitoralo.</li></ul>
 <pre><code>CREATE PUBLICATION pub_ordini FOR TABLE ordini, righe;
-SELECT * FROM pg_replication_slots;     -- controlla lo stato e il ritardo</code></pre>
+-- controlla lo stato e il ritardo
+SELECT * FROM pg_replication_slots;</code></pre>
 <h3>Replica logica</h3><p>Replica tabelle selezionate verso un altro database (anche di versione diversa): utile per aggiornamenti senza downtime, migrazioni e integrazioni.</p>
 <h3>Quale scegliere</h3><div class="tblw"><table><tr><th>Bisogno</th><th>Strumento</th></tr>
 <tr><td>Velocizzare letture frequenti</td><td>cache-aside con Redis</td></tr>
@@ -190,10 +213,10 @@ SELECT * FROM pg_replication_slots;     -- controlla lo stato e il ritardo</code
         'Il WAL cresce fino a riempire il disco',
         'Nessuno: uno slot inattivo non consuma risorse',
         'La perdita dei dati già replicati sul primario',
-        'Un uso maggiore di CPU durante le scritture',
+        'Più CPU durante le scritture',
       ],
       0,
-      'Postgres conserva il WAL finché lo slot non lo legge: se nessuno lo consuma il disco si riempie, quindi si monitora pg_replication_slots.',
+      'Postgres conserva il WAL finché lo slot non lo legge: se nessuno lo consuma il disco si riempie, quindi si monitora <code>pg_replication_slots</code>.',
     ),
     q(
       'q4',
@@ -222,10 +245,14 @@ SELECT * FROM pg_replication_slots;     -- controlla lo stato e il ritardo</code
   ],
   [
     card('c1', 'Doppia scrittura', 'Database + evento in due passi = rischio incoerenza: usa outbox o CDC.'),
-    card('c2', 'Outbox', 'Riga di evento nella stessa transazione; relay con SKIP LOCKED; consumatori idempotenti.'),
-    card('c3', 'CDC su Postgres', 'wal_level=logical, publication, slot; Debezium → Kafka.'),
+    card(
+      'c2',
+      'Outbox',
+      'Riga di evento nella stessa transazione; relay con <code>SKIP LOCKED</code>; consumatori idempotenti.',
+    ),
+    card('c3', 'CDC su Postgres', '<code>wal_level</code>=logical, publication, slot; Debezium → Kafka.'),
     card('c4', 'Cache-aside', 'Leggi cache → DB → riempi; invalida alla scrittura; TTL con jitter.'),
-    card('c5', 'Slot di replica', 'Monitora pg_replication_slots: slot fermo = WAL che cresce.'),
+    card('c5', 'Slot di replica', 'Monitora <code>pg_replication_slots</code>: slot fermo = WAL che cresce.'),
   ],
   [
     prac(
@@ -263,17 +290,20 @@ from testcontainers.postgres import PostgresContainer
 def engine():
     with PostgresContainer("postgres:16") as pg:
         eng = create_engine(pg.get_connection_url())
-        Base.metadata.create_all(eng)          # oppure: alembic upgrade head
+        # oppure: alembic upgrade head
+        Base.metadata.create_all(eng)
         yield eng
 
 @pytest.fixture
 def db(engine):
     conn = engine.connect()
-    tx = conn.begin()                          # transazione per test
+    # transazione per test
+    tx = conn.begin()
     session = Session(bind=conn, join_transaction_mode="create_savepoint")
     yield session
     session.close()
-    tx.rollback()                              # rollback: il prossimo test parte pulito
+    # rollback: il prossimo test parte pulito
+    tx.rollback()
     conn.close()</code></pre>
 <ul><li><b>Container per sessione</b> (lento da avviare, quindi una volta), <b>rollback per test</b> (veloce da ripulire).</li><li>Se il codice sotto test fa <code>commit</code>, usa i <i>savepoint</i> come sopra oppure svuota le tabelle (<code>TRUNCATE ... RESTART IDENTITY CASCADE</code>) tra i test.</li></ul>
 <h3>Dati di test</h3><ul><li><b>Factory</b> (<code>factory_boy</code>, <code>polyfactory</code>): crei oggetti validi con una riga e modifichi solo ciò che conta per il test.</li><li><b>Fixture minime</b>: ogni test crea i dati che usa; niente grandi dump condivisi.</li><li>Dati realistici per le prestazioni in un ambiente a parte, non nei test unitari.</li></ul>
@@ -289,7 +319,7 @@ def db(engine):
         'Non prova SQL, vincoli e transazioni reali',
         "Il mock è troppo lento nell'esecuzione dei test",
         'Perché non esistono mock affidabili per database',
-        'Perché i mock sono vietati dalle regole di CI',
+        'Perché i mock sono vietati in CI',
       ],
       0,
       'I bug veri compaiono con il motore reale.',
@@ -328,25 +358,25 @@ def db(engine):
         'Un indice che accelera i test lunghi',
       ],
       0,
-      'Una funzione che crea oggetti validi con valori di default, lasciando modificare solo ciò che serve (factory_boy, polyfactory).',
+      'Una funzione che crea oggetti validi con valori di default, lasciando modificare solo ciò che serve (<code>factory_boy</code>, polyfactory).',
     ),
     q(
       'q5',
-      'Come intercetti gli N+1 nei test?',
+      'In un test Django, come fissi il numero di query di una vista?',
       [
-        'Asserendo il numero di query',
-        "Ignorandoli finché l'app non rallenta in produzione",
-        'Facendo girare i test su più thread insieme',
-        'Con una cache che nasconde le query ripetute',
+        'Con il contesto <code>assertNumQueries(n)</code>',
+        'Con <code>assertEqual</code> sul tempo di risposta',
+        'Con <code>assertRaises</code> su un timeout del database',
+        'Con <code>DEBUG = True</code> nei settings di produzione',
       ],
       0,
-      'Si fissa il numero atteso di query con assertNumQueries o un equivalente: se aumenta, il test fallisce.',
+      "<code>assertNumQueries(n)</code> conta le query eseguite nel blocco e fallisce se sono di più o di meno: un loop che prima faceva 1 query e ora ne fa 50 viene scoperto subito. Con SQLAlchemy si ottiene lo stesso con un listener sugli eventi dell'engine.",
     ),
   ],
   [
     card('c1', 'Database vero nei test', 'Stesso motore e versione della produzione, in container (Testcontainers).'),
     card('c2', 'Isolamento', 'Container per sessione, rollback/savepoint per test, o TRUNCATE tra i test.'),
-    card('c3', 'Dati', 'Factory (factory_boy/polyfactory); ogni test crea ciò che usa.'),
+    card('c3', 'Dati', 'Factory (<code>factory_boy</code>/polyfactory); ogni test crea ciò che usa.'),
     card('c4', 'Migrazioni', 'Applica tutto su DB vuoto; verifica coerenza con i modelli; prova upgrade/downgrade.'),
     card('c5', 'In CI', 'services: postgres nel job o Testcontainers; migrazioni prima dei test.'),
   ],
@@ -380,24 +410,34 @@ export const workloads = mod(
 CREATE INDEX ON articoli USING gin (ricerca);
 
 SELECT id, titolo, ts_rank(ricerca, q) AS rilevanza
-FROM articoli, websearch_to_tsquery('italian', 'database "indici composti" -mysql') q
+FROM articoli, websearch_to_tsquery(
+    'italian',
+    'database "indici composti" -mysql') q
 WHERE ricerca @@ q
 ORDER BY rilevanza DESC LIMIT 20;</code></pre>
 <ul><li>Il <b>tsvector</b> contiene i lessemi normalizzati (stemming, stop word); la <b>tsquery</b> la ricerca; <code>GIN</code> rende veloce <code>@@</code>.</li><li><code>pg_trgm</code> per la ricerca approssimata e <code>LIKE '%x%'</code>; <code>unaccent</code> per gli accenti.</li><li>Quando passare a Elasticsearch/OpenSearch: molti documenti e utenti, ranking avanzato, faccette, correzioni, sinonimi, cluster dedicato. Si alimenta dal database con outbox/CDC.</li></ul>
-<h3>Serie temporali</h3><pre><code>-- tabella delle misure partizionata o ipertabella
-SELECT create_hypertable('misure', 'ts');                      -- TimescaleDB
+<h3>Serie temporali</h3><pre><code>-- tabella delle misure partizionata o
+-- ipertabella
+-- TimescaleDB
+SELECT create_hypertable('misure', 'ts');
 
 SELECT date_bin('5 minutes', ts, TIMESTAMPTZ '2026-01-01') AS finestra,
        avg(valore) AS media, max(valore) AS massimo
-FROM misure WHERE sensore_id = 7 AND ts &gt; now() - interval '1 day'
+FROM misure WHERE sensore_id = 7
+  AND ts &gt; now() - interval '1 day'
 GROUP BY 1 ORDER BY 1;</code></pre>
 <ul><li>Dati <b>append-only</b> con tempo come chiave: partizioni per intervallo, indice su <code>(sensore_id, ts)</code>, BRIN per tabelle enormi.</li><li><b>Retention</b> (eliminare i dati vecchi con <code>DROP</code> di partizione), <b>downsampling</b> (aggregati precalcolati), <b>compressione</b>.</li><li>TimescaleDB aggiunge ipertabelle, aggregati continui e compressione dentro Postgres; alternative: InfluxDB, ClickHouse, Prometheus per metriche.</li></ul>
 <h3>Analisi e data warehouse</h3><ul><li><b>OLTP</b> (ordini, utenti) e <b>OLAP</b> (analisi) hanno esigenze opposte: non interrogare in modo pesante il database transazionale. Usa una replica, o meglio un warehouse (BigQuery, Snowflake, ClickHouse, DuckDB).</li><li><b>Star schema</b>: una tabella dei <b>fatti</b> (eventi misurabili: vendite con importi) circondata da <b>dimensioni</b> (cliente, prodotto, data, negozio). Query semplici e veloci con join sulle dimensioni.</li></ul>
-<pre><code>fatti_vendite(data_id, prodotto_id, cliente_id, negozio_id, quantita, importo)
+<pre><code>fatti_vendite(
+    data_id, prodotto_id, cliente_id,
+    negozio_id, quantita, importo)
 dim_prodotto(id, nome, categoria)   dim_cliente(id, citta, segmento)   dim_data(id, data, mese, anno)</code></pre>
 <ul><li><b>ETL/ELT</b>: estrai i dati, trasformali, caricali. ELT carica prima i dati grezzi nel warehouse e trasforma con SQL (<b>dbt</b> versiona queste trasformazioni come modelli testati).</li><li>Formati colonnari (<b>Parquet</b>) e motori in-process come <b>DuckDB</b>: analisi veloci di file locali o su object storage, senza cluster.</li></ul>
-<pre><code>-- DuckDB: interroga direttamente un file Parquet
-SELECT categoria, sum(importo) FROM 'vendite/*.parquet' GROUP BY 1 ORDER BY 2 DESC;</code></pre>
+<pre><code>-- DuckDB: interroga direttamente un file
+-- Parquet
+SELECT categoria, sum(importo)
+  FROM 'vendite/*.parquet' GROUP BY 1
+  ORDER BY 2 DESC;</code></pre>
 <h3>Scegliere</h3><div class="tblw"><table><tr><th>Bisogno</th><th>Primo tentativo</th><th>Poi</th></tr>
 <tr><td>Ricerca nel testo</td><td>tsvector + GIN</td><td>Elasticsearch/OpenSearch</td></tr>
 <tr><td>Misure nel tempo</td><td>partizioni + indici (o TimescaleDB)</td><td>ClickHouse/InfluxDB</td></tr>
@@ -456,8 +496,12 @@ SELECT categoria, sum(importo) FROM 'vendite/*.parquet' GROUP BY 1 ORDER BY 2 DE
     ),
   ],
   [
-    card('c1', 'Full-text in Postgres', 'tsvector + indice GIN + websearch_to_tsquery e ts_rank.'),
-    card('c2', 'Ricerca approssimata', 'pg_trgm (e unaccent per gli accenti).'),
+    card(
+      'c1',
+      'Full-text in Postgres',
+      'tsvector + indice GIN + <code>websearch_to_tsquery</code> e <code>ts_rank</code>.',
+    ),
+    card('c2', 'Ricerca approssimata', '<code>pg_trgm</code> (e unaccent per gli accenti).'),
     card('c3', 'Serie temporali', 'Partizioni per tempo + indice (sensore, ts), retention con DROP, downsampling.'),
     card('c4', 'Star schema', 'Fatti (eventi con misure) + dimensioni (cliente, prodotto, data).'),
     card('c5', 'Analisi veloce di file', 'DuckDB su Parquet.'),

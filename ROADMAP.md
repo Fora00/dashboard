@@ -236,8 +236,10 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       progress) was added by a parallel session in commit `768ec56`; its notes belong to that session.
 - [ ] L16 **Content debt** [sonnet, each S]: quiz bias + short explanations DONE 2026-11-30 for backend-interview-lab
       (66% → 9%), python (76 → 21), databases (86 → 29), api (86 → 23); 166 short explanations → 0; `npm run
-      learning:bias`. Open: backend-interview-lab overshot (shortest now wins; trim back toward ~25%); `<code>` on
-      cards and `<pre>` > 45 chars; duplicate databases `orm:q4` / `dbtest:q5`. Original: the correct quiz option is the longest in ~85% of the
+      learning:bias`. Round 2 DONE 2026-11-30: longest 18/21/29/23%, shortest 26/31/29/27% (ratchets tightened in
+      courses.test.ts); ~410 `<code>` spans; 216 `<pre>` blocks wrapped to ~45 chars (ASTs checked; 6 long lines
+      left in backend-interview-lab, python-path senior Redis lock block skipped); `dbtest:q5` rewritten
+      (assertNumQueries). Open: examples never run, content gaps (below); tidy partial `<code>` wraps. Original: the correct quiz option is the longest in ~85% of the
       new questions and ~43/70 explanations are under 6 words (pad the wrong options, explain why
       the tempting distractor is wrong); wrap commands in `<code>` on cards; shorten `<pre>` lines
       over ~45 chars (iPhone width) by putting comments on their own line; examples never run:
@@ -1708,7 +1710,7 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       local one in SyncCard); `friendlyError` in Sharing/AreaManager & co.; JoinArea join effect `joining` ref guard.
 
 ### D. Per-project refactors
-- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page); ShopList empty state, Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor` DONE 2026-11-30; `flag` option (gift ideas). Open [sonnet]: ListPage built-in text in Italian (or a `labels` option); places / climbing wishlist configs; rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
+- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page); ShopList empty state, Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor` DONE 2026-11-30; `flag` option (gift ideas). `labels` option DONE 2026-11-30 (English defaults). Open [sonnet]: places / climbing wishlist configs; rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
       sections, notes, editable title, tags (from links), people (from trips), groups, random pick;
       `useGuestViewer()` + list empty state (7 copies). Then Todo, book/boardgame, later Shop.
       Makes gift ideas / places / climbing wishlist config-only. Then update the scaffolder
@@ -1807,7 +1809,11 @@ local part already works for anyone with the link; the cloud part still needs an
         (`zine/textStyle.ts`, panel "Spaziatura e linee", ransom keeps its letters, e2e zine-text-style; PDF via the
         same CSS, not pixel-checked). Follow-ups [sonnet, XS]: values next to slider labels; Titolone saves
         uppercased while typing (same edit-time fix); PDF e2e with a styled text (with T5).
-  - [ ] b [opus, M] Deform by hand: stretch/squash (scaleX/scaleY) and skew with handles and fingers.
+  - [x] b [opus, M] Deform by hand: stretch/squash (scaleX/scaleY) and skew with handles and fingers. **DONE 2026-11-30**
+        (`zine/deform.ts`; box follows the text: height via font size, width via scaleX with the element width;
+        "Deforma" panel + "Maniglie per deformare", two-finger stretch, e2e zine-text-deform). Follow-ups [sonnet, XS]:
+        slider values; width handle away from rotate on short texts; on-canvas deform toggle; phone stage keeps the
+        selected element below the header after the sheet closes; real-device check of two-finger stretch [owner].
   - [ ] c [opus, L] Per-word style: select part of the text and change font, colour, size, bold,
         underline (rich runs in the doc; ransom mode, print and PDF must still work).
   - [ ] d [opus, M] Zine effects: text on a curve/circle, vertical text, smudged/crooked photocopy letters.
@@ -2159,7 +2165,7 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
 
 **Cheap once `ListPage<T>` (D1) exists — config only:**
 
-- [x] **🎁 Gift ideas** [sonnet] **DONE 2026-11-30** as `/gift-ideas` "Idee regalo" (ListPage config, owner-only sync, persona = people, occasione = tags, comprato = new ListPage `flag`, regalato = done, notes; migration `20261130120000_gift_ideas` PUSHED, types regenerated, Dexie v34; e2e gift-ideas). Follow-ups [sonnet]: people manager (rename/delete), add to `e2e/offline.spec.ts` routes. — per-person gift jottings year-round, mark
+- [x] **🎁 Gift ideas** [sonnet] **DONE 2026-11-30** as `/gift-ideas` "Idee regalo" (ListPage config, owner-only sync, persona = people, occasione = tags, comprato = new ListPage `flag`, regalato = done, notes; migration `20261130120000_gift_ideas` PUSHED, types regenerated, Dexie v34; e2e gift-ideas). Follow-ups DONE 2026-11-30: people manager (rename/delete with Undo, `people.manager` in ListPage), Italian `labels`, offline e2e route. — per-person gift jottings year-round, mark
       bought/given. Deliberately NOT shared (the giftee must never see it):
       local-only or owner-only sync. Simplest possible table. Effort S.
       *Top pick of this batch.*

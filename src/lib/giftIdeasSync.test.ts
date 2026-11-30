@@ -7,6 +7,7 @@ import {
   addGiftPerson,
   addOccasion,
   deleteGiftIdea,
+  deleteGiftPerson,
   giftIdeasTable,
   giftPeopleTable,
   MAX_NAME_LENGTH,
@@ -16,7 +17,9 @@ import {
   normalizeOccasion,
   normalizePersonName,
   removeOccasion,
+  renameGiftPerson,
   restoreGiftIdea,
+  restoreGiftPerson,
   setGiftPeople,
   toggleBought,
   toggleGiven,
@@ -178,5 +181,51 @@ describe('giftIdeasSync mutations', () => {
     expect(back.id).toBe(idea.id)
     expect(back.updatedAt).toBeGreaterThanOrEqual(idea.updatedAt)
     expect(await ops('gift_ideas')).toContain(`delete ${idea.id}`)
+  })
+
+  it('renames a person: unique, trimmed, stored row edited', async () => {
+    const anna = await addGiftPerson('Anna')
+    const marco = await addGiftPerson('Marco')
+    if (!anna.ok || !marco.ok) throw new Error('unreachable')
+    expect(await renameGiftPerson(anna.person.id, ' marco ')).toEqual({ ok: false, reason: 'duplicate' })
+    expect(await renameGiftPerson(anna.person.id, '  ')).toEqual({ ok: false, reason: 'empty' })
+    expect(await renameGiftPerson(anna.person.id, '  Anna   Maria ')).toEqual({ ok: true })
+    expect((await db.giftPeople.get(anna.person.id))?.name).toBe('Anna Maria')
+    // Same name in another case is allowed for the person itself.
+    expect(await renameGiftPerson(anna.person.id, 'ANNA MARIA')).toEqual({ ok: true })
+  })
+
+  it('deleting a person removes their id from every idea in one go; undo restores both', async () => {
+    const anna = await addGiftPerson('Anna')
+    const marco = await addGiftPerson('Marco')
+    if (!anna.ok || !marco.ok) throw new Error('unreachable')
+    const a = anna.person.id
+    const m = marco.person.id
+    await addGiftIdea('Lego')
+    await addGiftIdea('Libro')
+    await addGiftIdea('Sciarpa')
+    const [lego, libro] = await Promise.all(
+      ['Lego', 'Libro'].map(async (t) => (await db.giftIdeas.toArray()).find((i) => i.text === t)!),
+    )
+    await setGiftPeople(lego!, [a, m])
+    await setGiftPeople(libro!, [a])
+    await db.outbox.clear()
+
+    const snapshot = await deleteGiftPerson(a)
+    expect(snapshot?.person.id).toBe(a)
+    expect(snapshot?.ideas.map((i) => i.text).sort()).toEqual(['Lego', 'Libro'])
+    expect(await db.giftPeople.get(a)).toBeUndefined()
+    const ideas = await db.giftIdeas.toArray()
+    expect(ideas.every((i) => !(i.personIds ?? []).includes(a))).toBe(true)
+    expect(ideas.find((i) => i.text === 'Lego')?.personIds).toEqual([m])
+    expect(ideas.find((i) => i.text === 'Libro')?.personIds).toEqual([])
+    const queued = await ops('gift_ideas')
+    expect(queued).toHaveLength(2)
+    expect(await ops('gift_people')).toEqual([`delete ${a}`])
+    expect(await deleteGiftPerson(a)).toBeNull()
+
+    await restoreGiftPerson(snapshot!)
+    expect((await db.giftPeople.get(a))?.name).toBe('Anna')
+    expect((await db.giftIdeas.toArray()).find((i) => i.text === 'Lego')?.personIds).toEqual([a, m])
   })
 })

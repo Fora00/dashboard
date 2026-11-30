@@ -16,9 +16,9 @@ export const capstone = mod(
   [],
   [
     card('c1', 'Ordine di lavoro', 'Specifiche → test → versione semplice → refactor → README.'),
-    card('c2', 'Controlli minimi', 'ruff check, ruff format, mypy, pytest.'),
-    card('c3', 'Struttura', 'src/ layout, pyproject.toml, tests/ accanto, README.'),
-    card('c4', 'Scraper educato', 'Semaphore, timeout, retry con backoff, ritardo, robots.txt.'),
+    card('c2', 'Controlli minimi', '<code>ruff check, ruff format</code>, mypy, pytest.'),
+    card('c3', 'Struttura', 'src/ layout, <code>pyproject.toml</code>, tests/ accanto, README.'),
+    card('c4', 'Scraper educato', 'Semaphore, timeout, retry con backoff, ritardo, <code>robots.txt</code>.'),
   ],
   [
     prac(
@@ -230,20 +230,20 @@ export const drills2 = mod(
 <ul><li>Pensa ai casi limite: input vuoto, un elemento, duplicati, valori negativi, Unicode.</li><li>Poi riscrivi con una libreria standard (<code>Counter</code>, <code>heapq</code>, <code>itertools</code>).</li><li>Aggiungi i test in pytest per 3 casi.</li></ul>`,
   [],
   [
-    card('c1', 'Top-K frequenti', 'Counter(xs).most_common(k).'),
+    card('c1', 'Top-K frequenti', '<code>Counter(xs).most_common(k)</code>.'),
     card(
       'c2',
       'Appiattire annidamenti',
-      'ricorsione con yield from, oppure itertools.chain.from_iterable per un solo livello.',
+      'ricorsione con yield from, oppure <code>itertools.chain.from_iterable</code> per un solo livello.',
     ),
-    card('c3', 'Finestra scorrevole', 'deque(maxlen=n) o due indici.'),
-    card('c4', 'Ordinamento personalizzato', 'sorted(xs, key=lambda x: (x.a, -x.b)).'),
+    card('c3', 'Finestra scorrevole', '<code>deque(maxlen=n)</code> o due indici.'),
+    card('c4', 'Ordinamento personalizzato', '<code>sorted(xs, key=lambda x: (x.a, -x.b))</code>.'),
   ],
   [
     prac(
       'e1',
       'Comprimi una stringa: "aaabbc" → "a3b2c1".',
-      '<pre><code>from itertools import groupby\n\ndef comprimi(s):\n    return "".join(f"{k}{len(list(g))}" for k, g in groupby(s))</code></pre>',
+      '<pre><code>from itertools import groupby\n\ndef comprimi(s):\n    return "".join(\n        f"{k}{len(list(g))}" for k,\n        g in groupby(s))</code></pre>',
     ),
     prac(
       'e2',
@@ -263,7 +263,7 @@ export const drills2 = mod(
     prac(
       'e5',
       'K elementi più vicini a un valore in una lista.',
-      '<pre><code>import heapq\n\nvicini = heapq.nsmallest(k, xs, key=lambda x: abs(x - v))</code></pre>',
+      '<pre><code>import heapq\n\nvicini = heapq.nsmallest(\n    k, xs, key=lambda x: abs(x - v))</code></pre>',
     ),
     prac(
       'e6',
@@ -288,7 +288,7 @@ export const drills2 = mod(
     prac(
       'e10',
       'Converti un numero romano in intero.',
-      '<pre><code>def romano(s):\n    v = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}\n    tot = 0\n    for a, b in zip(s, s[1:] + " "):\n        tot += -v[a] if b != " " and v[a] &lt; v[b] else v[a]\n    return tot</code></pre>',
+      '<pre><code>def romano(s):\n    v = {\n        "I": 1, "V": 5, "X": 10, "L": 50,\n        "C": 100, "D": 500, "M": 1000}\n    tot = 0\n    for a, b in zip(s, s[1:] + " "):\n        tot += -v[a] if b != " " and v[a] &lt; v[b] else v[a]\n    return tot</code></pre>',
     ),
     prac(
       'e11',
@@ -298,12 +298,12 @@ export const drills2 = mod(
     prac(
       'e12',
       'Parser di query string "a=1&b=2" in dict.',
-      '<pre><code>from urllib.parse import parse_qs\n\ndati = {k: v[0] for k, v in parse_qs("a=1&amp;b=2").items()}</code></pre>',
+      '<pre><code>from urllib.parse import parse_qs\n\ndati = {\n    k: v[0] for k,\n    v in parse_qs("a=1&amp;b=2").items()}</code></pre>',
     ),
     prac(
       'e13',
       'Dataclass immutabile per un Punto con distanza.',
-      '<pre><code>import math\nfrom dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Punto:\n    x: float\n    y: float\n    def dist(self, o):\n        return math.hypot(self.x - o.x, self.y - o.y)</code></pre>',
+      '<pre><code>import math\nfrom dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Punto:\n    x: float\n    y: float\n    def dist(self, o):\n        return math.hypot(\n            self.x - o.x, self.y - o.y)</code></pre>',
     ),
     prac(
       'e14',
@@ -313,7 +313,7 @@ export const drills2 = mod(
     prac(
       'e15',
       'Scarica 100 URL con concorrenza massima 10.',
-      '<pre><code>import asyncio, httpx\n\nasync def scarica_tutti(urls):\n    sem = asyncio.Semaphore(10)\n    async with httpx.AsyncClient(timeout=10) as client:\n        async def uno(u):\n            async with sem:\n                return await client.get(u)\n        return await asyncio.gather(*(uno(u) for u in urls), return_exceptions=True)</code></pre>',
+      '<pre><code>import asyncio, httpx\n\nasync def scarica_tutti(urls):\n    sem = asyncio.Semaphore(10)\n    async with httpx.AsyncClient(timeout=10) as client:\n        async def uno(u):\n            async with sem:\n                return await client.get(u)\n        return await asyncio.gather(\n            *(uno(u) for u in urls),\n            return_exceptions=True)</code></pre>',
     ),
   ],
 )

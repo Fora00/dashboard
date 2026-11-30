@@ -15,7 +15,9 @@ Content-Type: application/json
 Accept: application/json
 Idempotency-Key: 7d1c...
 
-{"cliente_id": 7, "righe": [{"sku": "A1", "qta": 2}]}</code></pre>
+{
+    "cliente_id": 7,
+    "righe": [{"sku": "A1", "qta": 2}]}</code></pre>
 <ul><li><b>Riga di richiesta</b>: metodo, percorso (con query string <code>?a=1&amp;b=2</code>), versione.</li><li><b>Header</b>: metadati (autenticazione, formati, cache).</li><li><b>Body</b>: i dati (JSON, form, file) per POST/PUT/PATCH.</li></ul>
 <h3>Anatomia di una risposta</h3><pre><code>HTTP/1.1 201 Created
 Content-Type: application/json
@@ -57,7 +59,7 @@ X-Request-Id: 9f2c...
       'Differenza tra 401 e 403?',
       [
         '401: non autenticato; 403: autenticato ma non autorizzato',
-        'Nessuna: i due codici indicano lo stesso problema di accesso',
+        'Nessuna: indicano lo stesso problema di accesso',
         '401: errore interno del server; 403: il server è sovraccarico',
         '403: risorsa non trovata; 401: richiesta malformata dal client',
       ],
@@ -142,7 +144,9 @@ export const rest = mod(
   "title": "Validazione fallita",
   "status": 422,
   "detail": "email non valida",
-  "errors": [{"campo": "email", "messaggio": "formato non valido"}],
+  "errors": [{
+      "campo": "email",
+      "messaggio": "formato non valido"}],
   "request_id": "9f2c..."
 }</code></pre>
 <p>Formato standard: RFC 9457 <code>application/problem+json</code>. Lo status HTTP deve riflettere l'esito: mai <code>200</code> con un errore nel corpo.</p>
@@ -156,9 +160,9 @@ export const rest = mod(
     q(
       'q1',
       'Quale URL è coerente con REST?',
-      ['POST /creaOrdine', 'POST /ordini', 'GET /eliminaOrdine/42', 'PUT /getOrdini'],
+      ['POST /creaOrdine', 'POST /ordini', 'GET /eliminaOrdine/42', 'POST /nuovo'],
       1,
-      "Nell'URL va il sostantivo (la risorsa), il verbo sta nel metodo HTTP: POST /ordini crea, mentre creaOrdine o eliminaOrdine mettono l'azione nel percorso.",
+      "Nell'URL va il sostantivo (la risorsa), il verbo sta nel metodo HTTP: POST <code>/ordini</code> crea, mentre <code>creaOrdine</code> o <code>eliminaOrdine</code> mettono l'azione nel percorso.",
     ),
     q(
       'q2',
@@ -177,7 +181,7 @@ export const rest = mod(
       'Perché la paginazione a cursore è preferita?',
       [
         'Stabile e veloce su dati che cambiano',
-        'È più semplice da implementare e da spiegare',
+        'È più semplice da spiegare',
         'È lo standard HTTP per paginare ogni risposta',
         'Non richiede un indice sulla colonna di ordinamento',
       ],
@@ -210,9 +214,9 @@ export const rest = mod(
     ),
   ],
   [
-    card('c1', 'Creazione', 'POST /risorse → 201 + Location.'),
+    card('c1', 'Creazione', 'POST <code>/risorse</code> → 201 + Location.'),
     card('c2', 'Errori', 'application/problem+json (RFC 9457), status coerente.'),
-    card('c3', 'Pagina grande', 'Cursore (next_cursor) invece di offset profondo.'),
+    card('c3', 'Pagina grande', 'Cursore (<code>next_cursor</code>) invece di offset profondo.'),
     card('c4', 'Concorrenza ottimistica', 'ETag + If-Match → 412 in caso di conflitto.'),
     card('c5', 'Cambio non compatibile', 'Nuova versione + Deprecation/Sunset.'),
   ],
@@ -252,10 +256,17 @@ export const formats = mod(
 <tr><td><code>multipart/form-data</code></td><td>upload di file con campi</td></tr>
 <tr><td><code>text/plain</code>, <code>text/csv</code>, <code>application/xml</code></td><td>testo, CSV, XML</td></tr>
 <tr><td><code>application/octet-stream</code></td><td>binario generico</td></tr></table></div>
-<h3>Esempi con curl</h3><pre><code>curl -X POST "$BASE/utenti" -H "Content-Type: application/json" -d '{"nome":"Ada"}'
-curl -X POST "$BASE/login" -d "utente=ada" -d "password=segreta"            # form-urlencoded
-curl -F "file=@fattura.pdf" -F "tipo=fattura" "$BASE/documenti"              # multipart
-curl "$BASE/ordini?stato=aperto&amp;limit=5" -H "Accept: application/json"</code></pre>
+<h3>Esempi con curl</h3><pre><code>curl -X POST "$BASE/utenti" \
+  -H "Content-Type: application/json" \
+  -d '{"nome":"Ada"}'
+# form-urlencoded
+curl -X POST "$BASE/login" -d "utente=ada" \
+  -d "password=segreta"
+# multipart
+curl -F "file=@fattura.pdf" \
+  -F "tipo=fattura" "$BASE/documenti"
+curl "$BASE/ordini?stato=aperto&amp;limit=5" \
+  -H "Accept: application/json"</code></pre>
 <h3>Query string e percent-encoding</h3><p>Caratteri speciali nei parametri vanno codificati: spazio → <code>%20</code>, <code>&amp;</code> → <code>%26</code>. Gli strumenti (curl <code>--data-urlencode</code>, Bruno, Postman) lo fanno per te; nelle shell metti l'URL tra apici.</p>
 <h3>Content negotiation</h3><ul><li><code>Accept</code>: cosa vuole il client (<code>application/json</code>, <code>text/csv</code>).</li><li><code>Accept-Language</code>, <code>Accept-Encoding: gzip, br</code>.</li><li>Se il server non supporta il formato: <code>406</code> o <code>415</code> (tipo del body non supportato).</li></ul>
 <h3>Compressione e streaming</h3><ul><li><code>Content-Encoding: gzip</code> riduce il traffico; curl: <code>--compressed</code>.</li><li>Risposte grandi in streaming: <code>Transfer-Encoding: chunked</code>, NDJSON (una riga JSON per evento), SSE.</li></ul>
@@ -325,11 +336,11 @@ curl "$BASE/ordini?stato=aperto&amp;limit=5" -H "Accept: application/json"</code
     ),
   ],
   [
-    card('c1', 'Upload', 'curl -F "file=@x.pdf" (multipart/form-data).'),
+    card('c1', 'Upload', '<code>curl -F</code> "file=<code>@x.pdf</code>" (multipart/form-data).'),
     card('c2', 'JSON valido', 'Doppi apici, niente virgole finali né commenti.'),
     card('c3', 'Date', 'ISO 8601 UTC: 2026-11-09T09:00:00Z.'),
     card('c4', 'Formato desiderato', 'Header Accept.'),
-    card('c5', 'Compressione', 'Accept-Encoding / Content-Encoding: gzip; curl --compressed.'),
+    card('c5', 'Compressione', 'Accept-Encoding / Content-Encoding: gzip; <code>curl --compressed</code>.'),
   ],
   [
     prac(
@@ -369,25 +380,33 @@ export const curl = mod(
 <h3>Ricette</h3><pre><code>export BASE=https://api.esempio.it/v1
 export TOKEN=...
 
-curl -s "$BASE/utenti?limit=3" -H "Authorization: Bearer $TOKEN" | jq '.items[] | {id, email}'
+curl -s "$BASE/utenti?limit=3" \
+  -H "Authorization: Bearer $TOKEN" | jq '.items[] | {id, email}'
 
-curl -s --fail-with-body -X POST "$BASE/utenti" \\
+curl -s --fail-with-body \
+  -X POST "$BASE/utenti" \\
   -H "Authorization: Bearer $TOKEN" \\
   --json '{"nome":"Ada","email":"ada@esempio.it"}'
 
-curl -s -o /dev/null -w "%{http_code} %{time_total}s\\n" "$BASE/health"
+curl -s -o /dev/null \
+  -w "%{http_code} %{time_total}s\\n" "$BASE/health"
 
-curl -sI "$BASE/risorsa"                       # solo header (HEAD)
-curl -b cookies.txt -c cookies.txt "$BASE/me"   # cookie in entrata e uscita</code></pre>
+# solo header (HEAD)
+curl -sI "$BASE/risorsa"
+# cookie in entrata e uscita
+curl -b cookies.txt -c cookies.txt "$BASE/me"</code></pre>
 <h3>jq per leggere JSON</h3><pre><code>jq '.'                       # formatta
-jq -r '.token'               # valore senza virgolette
+# valore senza virgolette
+jq -r '.token'
 jq '.items | length'
 jq '.items[] | select(.attivo)'
 jq 'map({id, nome})'
 jq -r '.items[] | [.id, .nome] | @csv'</code></pre>
 <h3>HTTPie</h3><pre><code>http GET :8000/utenti/42 Authorization:"Bearer $TOKEN"
-http POST :8000/utenti nome=Ada eta:=36 attivo:=true      # = stringa, := JSON grezzo
-http --form POST :8000/login utente=ada password=x
+# = stringa, := JSON grezzo
+http POST :8000/utenti nome=Ada eta:=36 attivo:=true
+http \
+  --form POST :8000/login utente=ada password=x
 http --download $BASE/report.pdf</code></pre><p>Più leggibile di curl per l'uso interattivo: colora, formatta JSON, e inferisce Content-Type.</p>
 <h3>Debug</h3><ul><li><code>curl -v</code> mostra l'handshake TLS, gli header inviati e ricevuti.</li><li>Problemi di certificato: <code>-k</code> solo per prove locali (mai in produzione).</li><li>"Copia come cURL" dai DevTools del browser riproduce una chiamata reale (attenzione ai token negli header).</li><li>Risoluzione DNS forzata: <code>--resolve host:443:127.0.0.1</code>.</li></ul>
 <h3>Negli script</h3><ul><li><code>set -euo pipefail</code>, <code>--fail-with-body</code>, <code>--retry 3 --retry-all-errors</code>, timeout sempre.</li><li>Segreti da variabili d'ambiente, non nella riga di comando (finiscono nella cronologia).</li></ul>
@@ -398,7 +417,7 @@ http --download $BASE/report.pdf</code></pre><p>Più leggibile di curl per l'uso
       'Quale opzione di curl mostra gli header della risposta?',
       ['-i', '-s', '-d', '-L'],
       0,
-      '-I invece fa una richiesta HEAD.',
+      '<code>-I</code> invece fa una richiesta HEAD.',
     ),
     q(
       'q2',
@@ -429,7 +448,7 @@ http --download $BASE/report.pdf</code></pre><p>Più leggibile di curl per l'uso
         'Cifra il valore estratto prima di stamparlo',
       ],
       0,
-      'Con -r (raw) jq stampa la stringa senza virgolette: comodo per mettere un token in una variabile della shell.',
+      'Con <code>-r</code> (raw) jq stampa la stringa senza virgolette: comodo per mettere un token in una variabile della shell.',
     ),
     q(
       'q5',
@@ -438,24 +457,28 @@ http --download $BASE/report.pdf</code></pre><p>Più leggibile di curl per l'uso
         "In una variabile d'ambiente letta dal processo",
         'Nella riga di comando (cronologia)',
         'In un secret manager con accesso controllato',
-        'In un file con permessi stretti sul disco',
+        'In un file con permessi stretti',
       ],
       1,
       'Finiscono nella history della shell e nei processi.',
     ),
   ],
   [
-    card('c1', 'Debug richiesta', 'curl -v URL (o -i per gli header di risposta).'),
-    card('c2', 'POST JSON', 'curl --json \'{"a":1}\' URL (imposta Content-Type e Accept).'),
-    card('c3', 'Solo status e tempo', 'curl -s -o /dev/null -w "%{http_code} %{time_total}\\n" URL'),
-    card('c4', 'Estrarre un campo', "curl -s URL | jq -r '.token'"),
-    card('c5', 'Script robusto', '--fail-with-body --max-time 10 --retry 3 e set -euo pipefail.'),
+    card('c1', 'Debug richiesta', '<code>curl -v</code> URL (o <code>-i</code> per gli header di risposta).'),
+    card('c2', 'POST JSON', '<code>curl --json</code> \'{"a":1}\' URL (imposta Content-Type e Accept).'),
+    card('c3', 'Solo status e tempo', '<code>curl -s -o /dev/null -w "%{http_code} %{time_total}\\n" URL</code>'),
+    card('c4', 'Estrarre un campo', "<code>curl -s</code> URL | jq <code>-r</code> '.token'"),
+    card(
+      'c5',
+      'Script robusto',
+      '<code>--fail-with-body --max-time</code> 10 <code>--retry</code> 3 e set <code>-euo</code> pipefail.',
+    ),
   ],
   [
     prac(
       'p1',
       'Scrivi uno script che fa login, salva il token e legge i primi 5 ordini.',
-      '<pre><code>TOKEN=$(curl -s --fail-with-body --json \'{"email":"a@x.it","password":"..."}\' "$BASE/auth/login" | jq -r .access_token)\ncurl -s --fail-with-body -H "Authorization: Bearer $TOKEN" "$BASE/ordini?limit=5" | jq \'.items[] | {id, totale}\'</code></pre>',
+      '<pre><code>TOKEN=$(curl -s --fail-with-body --json \'{"email":"a@x.it","password":"..."}\' "$BASE/auth/login" | jq -r .access_token)\ncurl -s --fail-with-body \\n  -H "Authorization: Bearer $TOKEN" "$BASE/ordini?limit=5" | jq \'.items[] | {id, totale}\'</code></pre>',
     ),
     prac(
       'p2',
@@ -523,8 +546,11 @@ tests {
 <h3>Concatenare le richieste</h3><ol><li><code>login</code> salva il token: <code>bru.setEnvVar("token", res.body.access_token)</code>.</li><li><code>crea ordine</code> salva l'id: <code>bru.setVar("ordineId", res.body.id)</code>.</li><li><code>leggi ordine</code> usa <code>{{ordineId}}</code> e verifica i campi.</li><li><code>elimina ordine</code> ripulisce.</li></ol>
 <h3>Assert e test</h3><ul><li><b>assert</b> dichiarativi: <code>res.status: eq 200</code>, <code>res.body.nome: eq Ada</code>, <code>res.responseTime: lt 500</code>.</li><li><b>tests</b> con Chai (<code>expect</code>) per controlli più ricchi (forma del JSON, array non vuoti).</li></ul>
 <h3>CLI e CI</h3><pre><code>npm install -g @usebruno/cli
-bru run -r --env staging                    # -r: esegue anche le sottocartelle
-bru run ordini -r --env staging --reporter-junit risultati.xml   # report JUnit (--output/--format sono deprecati)
+# -r: esegue anche le sottocartelle
+bru run -r --env staging
+# report JUnit (--output/--format sono
+# deprecati)
+bru run ordini -r --env staging --reporter-junit risultati.xml
 bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test dopo ogni deploy (health, login, una lettura, una scrittura e pulizia); passa i segreti con <code>--env-var</code> da variabili del sistema CI.</p>
 <h3>Importare</h3><p>Bruno importa collezioni Postman, Insomnia e specifiche OpenAPI: parti da un contratto esistente e aggiungi asserzioni.</p>
 <h3>Buone pratiche</h3><ul><li>Una collezione per servizio, nella stessa repo del codice o in una repo dedicata.</li><li>Nomi per intento ("Crea ordine: caso felice", "Crea ordine: totale negativo → 422").</li><li>Includi i casi di errore (401, 403, 404, 422), non solo il caso felice.</li><li>Mai puntare di default alla produzione con richieste distruttive.</li></ul>
@@ -552,7 +578,7 @@ bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test do
         'Non si può: ogni richiesta è del tutto indipendente',
       ],
       0,
-      'Uno script post-response salva il valore con bru.setEnvVar o bru.setVar, e le richieste dopo lo leggono con {{token}}.',
+      'Uno script post-response salva il valore con <code>bru.setEnvVar</code> o <code>bru.setVar</code>, e le richieste dopo lo leggono con {{token}}.',
     ),
     q(
       'q3',
@@ -564,7 +590,7 @@ bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test do
         "Non si può: la collezione si esegue solo dall'interfaccia",
       ],
       0,
-      'Con --output e --format per i report.',
+      'Con <code>--output</code> e <code>--format</code> per i report.',
     ),
     q(
       'q4',
@@ -587,11 +613,19 @@ bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test do
     ),
   ],
   [
-    card('c1', 'Eseguire in CI', 'bru run -r --env staging --reporter-junit risultati.xml (-r per le sottocartelle)'),
-    card('c2', 'Salvare il token', 'script:post-response { bru.setEnvVar("token", res.body.access_token) }'),
-    card('c3', 'Usare una variabile', '{{baseUrl}}/utenti/{{userId}}'),
-    card('c4', 'Assert veloce', 'assert { res.status: eq 200 }'),
-    card('c5', 'Segreti', 'Variabili segrete o --env-var da CI; mai nel repo.'),
+    card(
+      'c1',
+      'Eseguire in CI',
+      '<code>bru run -r --env</code> staging <code>--reporter-junit risultati.xml (-r</code> per le sottocartelle)',
+    ),
+    card(
+      'c2',
+      'Salvare il token',
+      'script:post-response { <code>bru.setEnvVar("token", res.body.access_token)</code> }',
+    ),
+    card('c3', 'Usare una variabile', '{{<code>baseUrl</code>}}<code>/utenti/{{userId}}</code>'),
+    card('c4', 'Assert veloce', 'assert { <code>res.status</code>: eq 200 }'),
+    card('c5', 'Segreti', 'Variabili segrete o <code>--env-var</code> da CI; mai nel repo.'),
   ],
   [
     prac(
@@ -616,12 +650,16 @@ export const postman = mod(
   `<p class="lead"><b>Postman</b> è il client API più diffuso: interfaccia ricca, collaborazione, mock e monitor. I concetti si ritrovano identici in Insomnia, Thunder Client, Hoppscotch e simili.</p>
 <h3>Concetti chiave</h3><ul><li><b>Collection</b>: gruppo di richieste (con cartelle).</li><li><b>Environment</b>: insieme di variabili per ambiente (<code>locale</code>, <code>staging</code>).</li><li><b>Variabili</b> con scope: globali, di collezione, di ambiente, locali. Uso: <code>{{baseUrl}}</code>.</li><li><b>Auth</b> a livello di collezione/cartella: ereditata dalle richieste.</li></ul>
 <h3>Script</h3><pre><code>// Pre-request Script: prepara dati
-pm.variables.set("timestamp", new Date().toISOString());
+pm.variables.set(
+    "timestamp", new Date().toISOString());
 
 // Tests: verifica e salva
-pm.test("status 201", () =&gt; pm.response.to.have.status(201));
+pm.test(
+    "status 201",
+    () =&gt; pm.response.to.have.status(201));
 pm.test("ha un id", () =&gt; pm.expect(pm.response.json()).to.have.property("id"));
-pm.environment.set("ordineId", pm.response.json().id);
+pm.environment.set(
+    "ordineId", pm.response.json().id);
 
 // Schema
 const schema = { type: "object", required: ["id", "stato"] };
@@ -648,7 +686,7 @@ pm.test("rispetta lo schema", () =&gt; pm.response.to.have.jsonSchema(schema));<
         "Produce la documentazione pubblica dell'API",
       ],
       0,
-      'Newman è la CLI di Postman: esegue le collezioni in CI senza interfaccia, per esempio con newman run collezione.json -e ambiente.json.',
+      'Newman è la CLI di Postman: esegue le collezioni in CI senza interfaccia, per esempio con <code>newman run collezione.json -e ambiente.json</code>.',
     ),
     q(
       'q2',
@@ -657,7 +695,7 @@ pm.test("rispetta lo schema", () =&gt; pm.response.to.have.jsonSchema(schema));<
         'Token e segreti condivisi involontariamente',
         'Nessuno: il cloud cifra sempre ogni valore salvato',
         "Un'esecuzione più lenta delle richieste di prova",
-        'Meno test automatici a disposizione del team',
+        'Meno test automatici per il team',
       ],
       0,
       'Usa variabili secret e valori locali.',
@@ -677,9 +715,9 @@ pm.test("rispetta lo schema", () =&gt; pm.response.to.have.jsonSchema(schema));<
     q(
       'q4',
       'Quale strumento tiene le collezioni come file in git?',
-      ['Bruno', 'Postman cloud', 'Insomnia cloud', 'Nessuno'],
+      ['Bruno', 'Postman cloud', 'Insomnia cloud', 'Curl'],
       0,
-      'Bruno salva ogni richiesta come file di testo .bru nel repository: si versiona e si rivede con git, mentre Postman e Insomnia cloud tengono i dati sul loro servizio.',
+      'Bruno salva ogni richiesta come file di testo <code>.bru</code> nel repository: si versiona e si rivede con git, mentre Postman e Insomnia cloud tengono i dati sul loro servizio.',
     ),
     q(
       'q5',
@@ -688,16 +726,16 @@ pm.test("rispetta lo schema", () =&gt; pm.response.to.have.jsonSchema(schema));<
         'Variabili per stage (locale, staging)',
         'Un tipo di test da eseguire dopo la richiesta',
         'Una cartella per raggruppare le richieste simili',
-        'Un monitor che esegue la collezione ogni ora',
+        'Un monitor che esegue la collezione',
       ],
       0,
       'Un ambiente è un insieme di variabili (URL, token) per uno stage: cambi ambiente e la stessa collezione colpisce locale o staging.',
     ),
   ],
   [
-    card('c1', 'Test Postman', 'pm.test("...", () => pm.response.to.have.status(200)).'),
-    card('c2', 'Salvare una variabile', 'pm.environment.set("id", pm.response.json().id).'),
-    card('c3', 'Eseguire in CI', 'newman run collezione.json -e staging.json.'),
+    card('c1', 'Test Postman', '<code>pm.test("...", () => pm.response.to.have.status(200))</code>.'),
+    card('c2', 'Salvare una variabile', '<code>pm.environment.set("id", pm.response.json().id)</code>.'),
+    card('c3', 'Eseguire in CI', '<code>newman run collezione.json -e staging.json</code>.'),
     card('c4', 'Quando Bruno', 'Collezioni come codice in git, offline, senza account.'),
     card('c5', 'Segreti', 'Variabili secret, mai valori iniziali condivisi.'),
   ],
@@ -731,7 +769,9 @@ export const httpfiles = mod(
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{ "email": "ada@esempio.it", "password": "segreta" }
+{
+    "email": "ada@esempio.it",
+    "password": "segreta"}
 
 ### elenco utenti
 GET {{baseUrl}}/utenti?limit=5
@@ -748,7 +788,8 @@ Content-Type: application/json
 { "locale": { "baseUrl": "http://localhost:8000" },
   "staging": { "baseUrl": "https://staging.esempio.it" } }
 
-// http-client.private.env.json (ignorato da git): i segreti
+// http-client.private.env.json (ignorato da
+// git): i segreti
 { "staging": { "token": "..." } }</code></pre>
 <h3>Altre funzioni</h3><ul><li>File e dati da disco: <code>&lt; ./corpo.json</code>; upload multipart.</li><li>Test negli stessi file (JetBrains): <code>client.test("ok", () =&gt; client.assert(response.status === 200))</code>.</li><li>CLI: <code>httpyac</code> o l'<i>HTTP Client CLI</i> di JetBrains per CI.</li></ul>
 <h3>Quando usarli</h3><ul><li>Prove rapide mentre sviluppi, accanto al codice.</li><li>Documentare gli endpoint con esempi eseguibili in un README.</li><li>Per suite di test strutturate, scambi e asserzioni complesse è meglio Bruno o test nel codice.</li></ul>
@@ -772,7 +813,7 @@ Content-Type: application/json
         'Con un cookie impostato dal server al login',
       ],
       0,
-      'Dai un nome alla richiesta con # @name login e poi usi il campo della risposta, per esempio {{login.response.body.$.access_token}}.',
+      'Dai un nome alla richiesta con # <code>@name</code> login e poi usi il campo della risposta, per esempio {{<code>login.response.body</code>.$.<code>access_token</code>}}.',
     ),
     q(
       'q3',
@@ -784,7 +825,7 @@ Content-Type: application/json
         "Direttamente nell'URL come parametro di query",
       ],
       0,
-      'Il file privato (http-client.private.env.json) sta nel .gitignore e tiene i segreti separati dal file .http pubblico, che resta committabile.',
+      'Il file privato (<code>http-client.private.env.json</code>) sta nel <code>.gitignore</code> e tiene i segreti separati dal file .http pubblico, che resta committabile.',
     ),
     q(
       'q4',
@@ -813,7 +854,7 @@ Content-Type: application/json
   ],
   [
     card('c1', 'Separatore', '### tra le richieste.'),
-    card('c2', 'Nome per riuso', '# @name login → {{login.response.body.campo}}.'),
+    card('c2', 'Nome per riuso', '# <code>@name</code> login → {{<code>login.response.body.campo</code>}}.'),
     card('c3', 'Segreti', 'File env privato non versionato.'),
     card('c4', 'CLI per CI', 'httpyac o HTTP Client CLI di JetBrains.'),
     card('c5', 'Quando', 'Prove rapide e documentazione eseguibile; per suite usa Bruno o test nel codice.'),

@@ -21,13 +21,49 @@ import {
   updateGiftText,
 } from '../../lib/giftIdeasSync'
 import { ListPage, type ListPageConfig } from '../../components/ListPage/ListPage'
+import type { ListPageLabels } from '../../components/ListPage/listPageLabels'
+import { GiftPeopleSheet } from './GiftPeopleSheet'
 
 // Idee regalo: a ListPage config, nothing else. Per idea: who it is for
 // (people), the occasion (tags: an idea can suit more than one occasion, and
 // the tag editor + filter chips come with it), "Comprato" (the flag) and
 // "Regalato" (done). Owner-only sync (giftIdeasSync.ts).
 
+const labels: ListPageLabels = {
+  add: 'Aggiungi',
+  deleteItem: (text) => `Elimina ${text}`,
+  deleted: (text) => `Eliminato "${text}" · Annulla`,
+  cleared: (count, one, many) =>
+    count === 1 ? `Eliminato 1 ${one} · Annulla` : `Eliminati ${count} ${many} · Annulla`,
+  clearDone: 'Svuota regalati',
+  markDone: (text) => `Segna ${text} come regalato`,
+  markNotDone: (text) => `Segna ${text} come non regalato`,
+  titlePlaceholder: 'Titolo',
+  titleAria: (text) => `Titolo di ${text}`,
+  notesPlaceholder: 'Note…',
+  notesAria: (text) => `Note per ${text}`,
+  clearFilters: '✕ Azzera',
+  noMatches: 'Nessuna idea con questi filtri',
+  clearFiltersButton: '✕ Azzera i filtri',
+  flagToggle: (flagLabel, text) => `${flagLabel}: ${text}`,
+  removeTag: (tag) => `Rimuovi l’occasione ${tag}`,
+  addTagPlaceholder: 'Aggiungi occasione…',
+  addTagAria: (text) => `Aggiungi un’occasione a ${text}`,
+  tagsMax: (max) => `Al massimo ${max} occasioni`,
+  peopleFor: (text) => `Persone per ${text}`,
+  addPerson: '+ Persona',
+  newPersonAria: 'Nome della nuova persona',
+  newPersonPlaceholder: 'Nome…',
+  duplicateName: 'Esiste già una persona con questo nome',
+  enterName: 'Scrivi un nome',
+  cancel: 'Annulla',
+  pickOne: 'Sceglimene una',
+  again: 'Un’altra',
+  closePick: 'Chiudi la scelta',
+}
+
 const config: ListPageConfig<GiftIdea> = {
+  labels,
   emoji: '🎁',
   title: 'Idee regalo',
   subtitle: 'Le idee regalo di tutto l’anno, per persona e occasione. Solo tue: mai condivise.',
@@ -60,6 +96,7 @@ const config: ListPageConfig<GiftIdea> = {
     add: addGiftPerson,
     max: MAX_PEOPLE_PER_IDEA,
     maxNameLength: MAX_NAME_LENGTH,
+    manager: { label: 'Persone', render: (ctx) => <GiftPeopleSheet {...ctx} /> },
   },
   tags: {
     get: (i) => i.occasions ?? [],

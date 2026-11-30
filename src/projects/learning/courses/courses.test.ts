@@ -95,7 +95,7 @@ const PROFILES: Record<string, Profile> = {
     minPractice: 1,
     options: [4],
     maxSlot: 0.45,
-    maxLongest: 0.72,
+    maxLongest: 0.25,
   },
   'python-path': {
     modules: 47,
@@ -107,7 +107,7 @@ const PROFILES: Record<string, Profile> = {
     minPractice: 2,
     options: [4],
     maxSlot: 0.4,
-    maxLongest: 0.81,
+    maxLongest: 0.27,
     allowTemplateChars: true,
   },
   'databases-path': {
@@ -119,7 +119,7 @@ const PROFILES: Record<string, Profile> = {
     minPractice: 2,
     options: [4],
     maxSlot: 0.45,
-    maxLongest: 0.88,
+    maxLongest: 0.33,
   },
   'api-path': {
     modules: 20,
@@ -130,7 +130,7 @@ const PROFILES: Record<string, Profile> = {
     minPractice: 2,
     options: [4],
     maxSlot: 0.45,
-    maxLongest: 0.93,
+    maxLongest: 0.32,
   },
   disegno: {
     modules: 17,

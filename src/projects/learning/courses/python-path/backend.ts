@@ -51,7 +51,7 @@ def test_chiamata_esterna():
         'expect(Errore), come nei test JavaScript con Jest',
       ],
       1,
-      'pytest.raises è il context manager dedicato.',
+      '<code>pytest.raises</code> è il context manager dedicato.',
     ),
     q(
       'q2',
@@ -86,10 +86,14 @@ def test_chiamata_esterna():
     ),
   ],
   [
-    card('c1', 'Eseguire i test', 'pytest -q; -k parola per filtrare; -x per fermarsi al primo errore.'),
-    card('c2', 'Test con tabella', '@pytest.mark.parametrize("a,b", [(1, 2), (3, 4)]).'),
-    card('c3', 'Fixture con cleanup', '@pytest.fixture e yield: dopo lo yield si pulisce.'),
-    card('c4', 'File temporanei', 'Fixture integrata tmp_path.'),
+    card(
+      'c1',
+      'Eseguire i test',
+      '<code>pytest -q</code>; <code>-k</code> parola per filtrare; <code>-x</code> per fermarsi al primo errore.',
+    ),
+    card('c2', 'Test con tabella', '<code>@pytest.mark.parametrize("a,b", [(1, 2), (3, 4)])</code>.'),
+    card('c3', 'Fixture con cleanup', '<code>@pytest.fixture</code> e yield: dopo lo yield si pulisce.'),
+    card('c4', 'File temporanei', 'Fixture integrata <code>tmp_path</code>.'),
   ],
   [
     prac(
@@ -123,7 +127,9 @@ async def scarica(client, url):
     return r.status_code
 
 async def main():
-    urls = ["https://a.it", "https://b.it", "https://c.it"]
+    urls = [
+        "https://a.it", "https://b.it",
+        "https://c.it"]
     async with httpx.AsyncClient() as client:
         risultati = await asyncio.gather(*(scarica(client, u) for u in urls))
     print(risultati)
@@ -133,10 +139,12 @@ asyncio.run(main())</code></pre>
 <h3>Pool</h3><pre><code>from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 
 with ThreadPoolExecutor(8) as pool:
-    esiti = list(pool.map(scarica_sync, urls))      # I/O
+    # I/O
+    esiti = list(pool.map(scarica_sync, urls))
 
 with ProcessPoolExecutor() as pool:
-    esiti = list(pool.map(calcolo_pesante, dati))   # CPU</code></pre>
+    # CPU
+    esiti = list(pool.map(calcolo_pesante, dati))</code></pre>
 <div class="say"><b>Cosa dire.</b> «Async per tante connessioni I/O, processi per il calcolo; il GIL è il motivo per cui i thread non accelerano la CPU.»</div>`,
   [
     q(
@@ -146,7 +154,7 @@ with ProcessPoolExecutor() as pool:
         'Un solo thread esegue bytecode alla volta',
         'La quantità di memoria che un processo può usare',
         'Il numero di connessioni di rete aperte insieme',
-        'Il numero di processi avviabili dal programma',
+        'Il numero di processi avviabili',
       ],
       0,
       'Per il lavoro CPU-bound servono più processi.',
@@ -168,7 +176,7 @@ with ProcessPoolExecutor() as pool:
         'Solleva un errore perché sleep non è ammesso qui',
       ],
       1,
-      "time.sleep è bloccante: ferma l'intero event loop per 5 secondi, quindi nessun'altra coroutine procede. Serve await asyncio.sleep(5).",
+      "<code>time.sleep</code> è bloccante: ferma l'intero event loop per 5 secondi, quindi nessun'altra coroutine procede. Serve await <code>asyncio.sleep(5)</code>.",
     ),
     q(
       'q4',
@@ -184,10 +192,10 @@ with ProcessPoolExecutor() as pool:
     ),
   ],
   [
-    card('c1', 'Lanciare più coroutine', 'await asyncio.gather(a(), b()).'),
+    card('c1', 'Lanciare più coroutine', '<code>await asyncio.gather(a(), b())</code>.'),
     card('c2', 'CPU-bound', 'multiprocessing / ProcessPoolExecutor.'),
     card('c3', 'I/O-bound', 'asyncio o ThreadPoolExecutor.'),
-    card('c4', "Avviare l'event loop", 'asyncio.run(main()).'),
+    card('c4', "Avviare l'event loop", '<code>asyncio.run(main())</code>.'),
   ],
   [
     prac(
@@ -211,7 +219,9 @@ export const web = mod(
   `<p class="lead">Per un backend moderno: <b>FastAPI</b> + <b>Pydantic</b>. Gli hint di tipo diventano validazione, serializzazione e documentazione OpenAPI automatica.</p>
 <h3>Client HTTP</h3><pre><code>import httpx
 
-r = httpx.get("https://api.esempio.it/utenti", params={"q": "ada"}, timeout=10)
+r = httpx.get(
+    "https://api.esempio.it/utenti",
+    params={"q": "ada"}, timeout=10)
 r.raise_for_status()
 dati = r.json()</code></pre>
 <h3>Modelli Pydantic</h3><pre><code>from pydantic import BaseModel, Field
@@ -227,9 +237,12 @@ class UtenteOut(UtenteIn):
 app = FastAPI()
 UTENTI: dict[int, UtenteOut] = {}
 
-@app.post("/utenti", response_model=UtenteOut, status_code=201)
+@app.post(
+    "/utenti", response_model=UtenteOut,
+    status_code=201)
 def crea(u: UtenteIn):
-    nuovo = UtenteOut(id=len(UTENTI) + 1, **u.model_dump())
+    nuovo = UtenteOut(
+        id=len(UTENTI) + 1, **u.model_dump())
     UTENTI[nuovo.id] = nuovo
     return nuovo
 
@@ -239,7 +252,8 @@ def leggi(uid: int):
         raise HTTPException(404, "non trovato")
     return UTENTI[uid]</code></pre>
 <pre><code>pip install fastapi uvicorn
-uvicorn app.main:app --reload     # docs su /docs</code></pre>
+# docs su /docs
+uvicorn app.main:app --reload</code></pre>
 <h3>Dependency injection</h3><pre><code>def get_db():
     db = connetti()
     try:
@@ -270,7 +284,7 @@ def conta(db = Depends(get_db)):
       'Dove trovi la documentazione automatica in FastAPI?',
       ['/docs', '/api', '/help', "Non c'è"],
       0,
-      'Swagger UI su /docs e ReDoc su /redoc.',
+      'Swagger UI su <code>/docs</code> e ReDoc su <code>/redoc</code>.',
     ),
     q(
       'q3',
@@ -299,9 +313,9 @@ def conta(db = Depends(get_db)):
   ],
   [
     card('c1', 'Avviare FastAPI', 'uvicorn modulo:app --reload.'),
-    card('c2', 'Vincoli di campo', 'Field(min_length=2, ge=0, le=120).'),
-    card('c3', 'Schema di risposta', '@app.get(..., response_model=Modello).'),
-    card('c4', 'Modello a dict', 'modello.model_dump().'),
+    card('c2', 'Vincoli di campo', '<code>Field(min_length=2, ge=0, le=120)</code>.'),
+    card('c3', 'Schema di risposta', '<code>@app.get(..., response_model=Modello)</code>.'),
+    card('c4', 'Modello a dict', '<code>modello.model_dump()</code>.'),
   ],
   [
     prac(
@@ -327,10 +341,15 @@ export const database = mod(
 
 conn = sqlite3.connect("app.db")
 conn.row_factory = sqlite3.Row
-with conn:                                   # transazione: commit o rollback
+# transazione: commit o rollback
+with conn:
     conn.execute("create table if not exists u (id integer primary key, nome text)")
-    conn.execute("insert into u (nome) values (?)", ("Ada",))
-for r in conn.execute("select * from u where nome = ?", ("Ada",)):
+    conn.execute(
+        "insert into u (nome) values (?)",
+        ("Ada",))
+for r in conn.execute(
+    "select * from u where nome = ?",
+    ("Ada",)):
     print(r["id"], r["nome"])</code></pre>
 <p><b>Mai</b> costruire la query con f-string: usa i parametri (<code>?</code> o <code>%s</code>) contro la SQL injection.</p>
 <h3>SQLAlchemy 2.x</h3><pre><code>from sqlalchemy import create_engine, select, String
@@ -399,9 +418,9 @@ with Session(engine) as s:
     ),
   ],
   [
-    card('c1', 'Query sicura', 'execute("... where id = ?", (id,)): parametri separati.'),
-    card('c2', 'Sessione SQLAlchemy', 'with Session(engine) as s: ... s.commit().'),
-    card('c3', 'Migrazione', 'alembic revision --autogenerate; alembic upgrade head.'),
+    card('c1', 'Query sicura', '<code>execute("... where id = ?", (id,))</code>: parametri separati.'),
+    card('c2', 'Sessione SQLAlchemy', '<code>with Session(engine) as s: ... s.commit()</code>.'),
+    card('c3', 'Migrazione', '<code>alembic revision --autogenerate</code>; <code>alembic upgrade head</code>.'),
     card('c4', 'Evitare N+1', 'selectinload / joinedload sulle relazioni.'),
   ],
   [
@@ -428,7 +447,8 @@ export const tooling = mod(
 name = "mioapp"
 version = "0.1.0"
 requires-python = "&gt;=3.11"
-dependencies = ["fastapi", "httpx", "sqlalchemy&gt;=2"]
+dependencies = [
+    "fastapi", "httpx", "sqlalchemy&gt;=2"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "mypy"]</code></pre>
@@ -442,7 +462,9 @@ WORKDIR /app
 COPY pyproject.toml .
 RUN pip install --no-cache-dir .
 COPY src ./src
-CMD ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8080"]</code></pre>
+CMD [
+    "uvicorn", "src.app:app", "--host",
+    "0.0.0.0", "--port", "8080"]</code></pre>
 <ul><li>Configurazione da variabili d'ambiente (<code>os.environ</code> o <code>pydantic-settings</code>), mai segreti nel codice.</li><li>In CI: installa, lint, tipi, test, build dell'immagine.</li></ul>
 <div class="say"><b>Cosa dire.</b> «pyproject con lockfile, ruff e mypy in CI, immagine Docker slim e configurazione da env.»</div>`,
   [
@@ -451,7 +473,7 @@ CMD ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8080"]</code></pr
       'Quale file dichiara dipendenze e metadati moderni di un progetto?',
       ['setup.cfg soltanto', 'pyproject.toml', 'package.json', 'Makefile'],
       1,
-      'pyproject.toml è lo standard (PEP 621).',
+      '<code>pyproject.toml</code> è lo standard (PEP 621).',
     ),
     q(
       'q2',
@@ -459,7 +481,7 @@ CMD ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8080"]</code></pr
       [
         'A bloccare i file del progetto durante le modifiche',
         'A fissare le versioni esatte delle dipendenze',
-        "A cifrare il codice sorgente dell'applicazione",
+        'A cifrare il codice sorgente',
         "A velocizzare l'esecuzione degli script Python",
       ],
       1,
@@ -491,10 +513,10 @@ CMD ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8080"]</code></pr
     ),
   ],
   [
-    card('c1', 'Installare in dev', 'pip install -e ".[dev]".'),
-    card('c2', 'Lint e formato', 'ruff check . e ruff format .'),
-    card('c3', 'Immagine leggera', 'python:3.12-slim e pip install --no-cache-dir.'),
-    card('c4', 'Configurazione', "Variabili d'ambiente (os.environ, pydantic-settings)."),
+    card('c1', 'Installare in dev', '<code>pip install -e</code> ".[dev]".'),
+    card('c2', 'Lint e formato', '<code>ruff check . e ruff format</code> .'),
+    card('c3', 'Immagine leggera', 'python:3.12-slim e <code>pip install --no-cache-dir</code>.'),
+    card('c4', 'Configurazione', "Variabili d'ambiente (<code>os.environ</code>, pydantic-settings)."),
   ],
   [
     prac(
@@ -524,11 +546,11 @@ export const drills = mod(
     card(
       'c1',
       'FizzBuzz idiomatico',
-      '["FizzBuzz" if n % 15 == 0 else "Fizz" if n % 3 == 0 else "Buzz" if n % 5 == 0 else n for n in range(1, 101)]',
+      '["FizzBuzz" if n % 15 == 0 else "Fizz" if n % 3 == 0 else "Buzz" if n % 5 == 0 else n for n in <code>range(1, 101)</code>]',
     ),
     card('c2', 'Inversione di stringa', 's[::-1]'),
     card('c3', 'Appiattire una lista di liste', '[x for sub in lista for x in sub]'),
-    card('c4', 'Frequenze', 'Counter(parole).most_common(n)'),
+    card('c4', 'Frequenze', '<code>Counter(parole).most_common(n)</code>'),
     card('c5', 'Unione di dict', '{**a, **b} oppure a | b (3.9+)'),
   ],
   [
@@ -560,7 +582,7 @@ export const drills = mod(
     prac(
       'd6',
       'Primo carattere non ripetuto di una stringa.',
-      '<pre><code>from collections import Counter\n\ndef primo_unico(s):\n    c = Counter(s)\n    return next((ch for ch in s if c[ch] == 1), None)</code></pre>',
+      '<pre><code>from collections import Counter\n\ndef primo_unico(s):\n    c = Counter(s)\n    return next(\n        (ch for ch in s if c[ch] == 1), None)</code></pre>',
     ),
     prac(
       'd7',
@@ -570,7 +592,7 @@ export const drills = mod(
     prac(
       'd8',
       'Merge di due liste ordinate.',
-      '<pre><code>def merge(a, b):\n    i = j = 0\n    out = []\n    while i &lt; len(a) and j &lt; len(b):\n        if a[i] &lt;= b[j]:\n            out.append(a[i]); i += 1\n        else:\n            out.append(b[j]); j += 1\n    return out + a[i:] + b[j:]      # oppure heapq.merge(a, b)</code></pre>',
+      '<pre><code>def merge(a, b):\n    i = j = 0\n    out = []\n    while i &lt; len(a) and j &lt; len(b):\n        if a[i] &lt;= b[j]:\n            out.append(a[i]); i += 1\n        else:\n            out.append(b[j]); j += 1\n    # oppure heapq.merge(a, b)\n    return out + a[i:] + b[j:]</code></pre>',
     ),
     prac(
       'd9',
@@ -590,7 +612,7 @@ export const drills = mod(
     prac(
       'd12',
       'Leggi un CSV e somma una colonna.',
-      '<pre><code>import csv\n\nwith open(p, newline="", encoding="utf-8") as f:\n    totale = sum(float(r["importo"]) for r in csv.DictReader(f))</code></pre>',
+      '<pre><code>import csv\n\nwith open(\n    p, newline="", encoding="utf-8") as f:\n    totale = sum(float(r["importo"]) for r in csv.DictReader(f))</code></pre>',
     ),
     prac(
       'd13',

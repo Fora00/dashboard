@@ -13,21 +13,26 @@ export const deepDive: Record<string, string> = {
 <h4>Set</h4><ul><li><code>a | b</code> unione, <code>a &amp; b</code> intersezione, <code>a - b</code> differenza, <code>a ^ b</code> differenza simmetrica, <code>a &lt;= b</code> sottoinsieme.</li><li>L'ordine non è garantito. Elementi hashable. <code>frozenset</code> è la versione immutabile e hashable.</li></ul>
 <h4>Tuple e namedtuple</h4><ul><li>Le tuple sono record leggeri e immutabili. <code>typing.NamedTuple</code> dà nomi ai campi: <code>p.x</code> al posto di <code>p[0]</code>.</li><li>Una tupla con un solo elemento si scrive <code>(1,)</code>.</li></ul>
 <h4>Slicing</h4><ul><li><code>l[a:b:passo]</code> include <code>a</code>, esclude <code>b</code>. Funziona fuori dai limiti senza errori. <code>l[:]</code> copia superficialmente.</li><li>Assegnazione a slice: <code>l[1:3] = [9, 9, 9]</code> può cambiare la lunghezza.</li></ul>
-<h4>Comprehension avanzate</h4><pre><code>[(x, y) for x in range(3) for y in range(3) if x != y]      # cicli annidati
-{k: v for k, v in d.items() if v}                            # filtra un dict
-[x if x &gt; 0 else 0 for x in xs]                              # espressione condizionale
+<h4>Comprehension avanzate</h4><pre><code># cicli annidati
+[(x, y) for x in range(3) for y in range(3) if x != y]
+# filtra un dict
+{k: v for k, v in d.items() if v}
+# espressione condizionale
+[x if x &gt; 0 else 0 for x in xs]
 matrice_trasposta = [list(r) for r in zip(*matrice)]</code></pre>
 <p>Se una comprehension richiede più di due livelli, scrivi un ciclo: la leggibilità conta.</p>`,
 
   functions: `<h3>Approfondimento: funzioni e scope</h3>
 <h4>La regola LEGB</h4><p>I nomi si cercano in ordine: <b>L</b>ocal, <b>E</b>nclosing (funzioni esterne), <b>G</b>lobal (modulo), <b>B</b>uilt-in. Assegnare a un nome dentro una funzione lo rende locale per tutta la funzione: leggerlo prima dell'assegnazione dà <code>UnboundLocalError</code>.</p>
 <h4>Parametri</h4><pre><code>def f(a, b=2, /, c=3, *args, d, e=5, **kwargs): ...
-# a,b: solo posizionali   c: normale   *args: extra posizionali
-# d,e: solo per nome      **kwargs: extra per nome</code></pre>
+# a,b: solo posizionali c: normale *args:
+# extra posizionali
+# d,e: solo per nome **kwargs: extra per nome</code></pre>
 <ul><li>Usa argomenti <b>solo per nome</b> (dopo <code>*</code>) per le opzioni: il chiamante deve scrivere <code>timeout=10</code>, quindi il codice si legge da solo.</li><li>Non usare più di 3-4 parametri posizionali: passa una dataclass.</li></ul>
 <h4>Funzioni come oggetti</h4><ul><li>Si possono passare, restituire, salvare in dict. Hanno attributi (<code>__name__</code>, <code>__doc__</code>, <code>__annotations__</code>).</li><li><code>functools.partial(f, x=1)</code> fissa alcuni argomenti; <code>functools.reduce</code>; <code>operator.itemgetter("k")</code> come <code>key</code> veloce.</li><li>La <code>lambda</code> è solo un'espressione: se serve altro, usa <code>def</code> con un nome.</li></ul>
 <h4>Closure e late binding</h4><pre><code>funzioni = [lambda: i for i in range(3)]
-[f() for f in funzioni]          # [2, 2, 2]: i viene letta alla chiamata
+# [2, 2, 2]: i viene letta alla chiamata
+[f() for f in funzioni]
 
 funzioni = [lambda i=i: i for i in range(3)]
 [f() for f in funzioni]          # [0, 1, 2]</code></pre>
@@ -40,8 +45,10 @@ funzioni = [lambda i=i: i for i in range(3)]
 <h4>Concatenare le cause</h4><pre><code>try:
     cfg = json.loads(testo)
 except json.JSONDecodeError as e:
-    raise ErroreConfig("config non valida") from e     # mantiene la causa
-# raise ... from None  nasconde la causa originale</code></pre>
+    # mantiene la causa
+    raise ErroreConfig("config non valida") from e
+# raise ... from None nasconde la causa
+# originale</code></pre>
 <h4>Buone pratiche</h4><ul><li>Cattura il <b>meno</b> possibile e il più <b>specifico</b> possibile; metti dentro il <code>try</code> solo la riga che può fallire.</li><li>Non usare le eccezioni per il flusso normale se il caso è frequente.</li><li><code>assert</code> è per le invarianti interne: viene rimosso con <code>python -O</code>, quindi non per validare input.</li><li><code>finally</code> per la pulizia; meglio ancora un context manager.</li><li>Ogni libreria/servizio ha la sua eccezione base (<code>class ErroreApp(Exception)</code>) e sottoclassi per i casi.</li></ul>
 <h4>File e percorsi</h4><ul><li><code>pathlib.Path</code>: <code>Path("a") / "b.txt"</code>, <code>.exists()</code>, <code>.glob("*.py")</code>, <code>.mkdir(parents=True, exist_ok=True)</code>, <code>.stem</code>, <code>.suffix</code>.</li><li>File grandi: iterali riga per riga, non <code>read()</code> tutto in memoria. Binario: modalità <code>"rb"</code>/<code>"wb"</code>.</li><li>Scritture sicure: scrivi su un file temporaneo e poi <code>os.replace</code> (atomico).</li></ul>
 <h4>JSON, CSV, altri formati</h4><ul><li>JSON: <code>None</code>↔<code>null</code>, tuple diventano liste, chiavi sempre stringhe, <code>datetime</code> e <code>Decimal</code> non sono serializzabili (serve <code>default=</code> o una conversione).</li><li><code>csv.DictReader/DictWriter</code> gestiscono virgolette e separatori; apri con <code>newline=""</code>.</li><li><code>tomllib</code> (lettura TOML, 3.11), <code>pickle</code> <b>mai</b> su dati non fidati, <code>sqlite3</code> per dati strutturati locali.</li></ul>
@@ -55,9 +62,11 @@ with suppress(FileNotFoundError):
 
   classes: `<h3>Approfondimento: classi e oggetti</h3>
 <h4>Attributi di classe e di istanza</h4><pre><code>class Contatore:
-    totale = 0                  # attributo di CLASSE, condiviso
+    # attributo di CLASSE, condiviso
+    totale = 0
     def __init__(self):
-        self.valore = 0         # attributo di ISTANZA
+        # attributo di ISTANZA
+        self.valore = 0
         Contatore.totale += 1</code></pre>
 <p>Assegnare <code>istanza.totale = 5</code> crea un attributo di istanza che <b>oscura</b> quello di classe: non modifica il valore condiviso. Un attributo di classe mutabile (lista, dict) è condiviso da tutte le istanze: trappola frequente.</p>
 <h4>Tre tipi di metodo</h4><ul><li><b>Istanza</b>: riceve <code>self</code>.</li><li><b>@classmethod</b>: riceve <code>cls</code>; costruttori alternativi (<code>Utente.da_dict(d)</code>) che funzionano anche con le sottoclassi.</li><li><b>@staticmethod</b>: nessun argomento implicito; una funzione raggruppata nella classe per ordine. Spesso una funzione di modulo è meglio.</li></ul>
@@ -108,7 +117,8 @@ Permessi.LEGGI | Permessi.SCRIVI</code></pre>
   iterators: `<h3>Approfondimento: iterazione e generatori</h3>
 <h4>Il protocollo di iterazione</h4><pre><code>class Conto:
     def __init__(self, n): self.n = n
-    def __iter__(self): return self           # un iteratore restituisce sé stesso
+    # un iteratore restituisce sé stesso
+    def __iter__(self): return self
     def __next__(self):
         if self.n &lt;= 0:
             raise StopIteration
@@ -130,7 +140,9 @@ def estrai_codice(righe):
         yield r.split()[1]
 
 for codice in estrai_codice(righe_errore(leggi("app.log"))):
-    ...        # elabora un elemento alla volta, memoria costante</code></pre>
+    # elabora un elemento alla volta, memoria
+    # costante
+    ...</code></pre>
 <h4>itertools: i pezzi da conoscere</h4><div class="tblw"><table><tr><th>Funzione</th><th>Cosa fa</th></tr>
 <tr><td><code>chain(a, b)</code></td><td>concatena iterabili</td></tr>
 <tr><td><code>islice(it, n)</code></td><td>slicing lazy</td></tr>
@@ -144,12 +156,14 @@ for codice in estrai_codice(righe_errore(leggi("app.log"))):
   decorators: `<h3>Approfondimento: decorator e context manager</h3>
 <h4>Decorator di classe e con stato</h4><pre><code>def registra(cls):
     REGISTRO[cls.__name__] = cls
-    return cls                  # restituisce la classe
+    # restituisce la classe
+    return cls
 
 @registra
 class Plugin: ...
 
-class Conta:                    # decorator come classe con stato
+# decorator come classe con stato
+class Conta:
     def __init__(self, fn):
         functools.update_wrapper(self, fn)
         self.fn, self.chiamate = fn, 0
@@ -158,10 +172,14 @@ class Conta:                    # decorator come classe con stato
         return self.fn(*a, **k)</code></pre>
 <h4>Decorator impilati</h4><pre><code>@a
 @b
-def f(): ...          # equivale a f = a(b(f)): b si applica per primo</code></pre>
+# equivale a f = a(b(f)): b si applica per
+# primo
+def f(): ...</code></pre>
 <p>L'ordine conta (per esempio: prima il controllo dei permessi, poi la cache).</p>
 <h4>Decorator utili già pronti</h4><ul><li><code>functools.cache</code>, <code>lru_cache(maxsize=128)</code>, <code>cached_property</code> (calcolata una volta per istanza).</li><li><code>functools.singledispatch</code>: overload per tipo del primo argomento.</li><li><code>contextlib.contextmanager</code>, <code>dataclasses.dataclass</code>, <code>abc.abstractmethod</code>, <code>typing.final</code>/<code>override</code>.</li></ul>
-<h4>Esempio: retry con backoff</h4><pre><code>def retry(tentativi=3, attesa=0.5, eccezioni=(Exception,)):
+<h4>Esempio: retry con backoff</h4><pre><code>def retry(
+    tentativi=3, attesa=0.5,
+    eccezioni=(Exception,)):
     def deco(fn):
         @functools.wraps(fn)
         def wrapper(*a, **k):
@@ -185,8 +203,10 @@ for p in Path("src").rglob("*.py"):
     print(p.name, p.stat().st_size)
 
 with tempfile.TemporaryDirectory() as d:
-    lavora(Path(d))                 # cancellata all'uscita
-shutil.copytree("a", "b"); shutil.rmtree("tmp", ignore_errors=True)</code></pre>
+    # cancellata all'uscita
+    lavora(Path(d))
+shutil.copytree("a", "b"); shutil.rmtree(
+    "tmp", ignore_errors=True)</code></pre>
 <h4>datetime e fusi orari</h4><ul><li>Usa sempre oggetti <b>aware</b>: <code>datetime.now(ZoneInfo("Europe/Rome"))</code>. Salva in UTC, converti solo in visualizzazione.</li><li><code>fromisoformat</code>/<code>isoformat</code> per scambiare date; <code>strftime</code> solo per mostrarle.</li><li>La differenza tra due datetime è un <code>timedelta</code>: <code>.total_seconds()</code>. Attenzione all'ora legale: sommare 24 ore non è sommare un giorno di calendario.</li></ul>
 <h4>collections in profondità</h4><ul><li><code>Counter</code>: <code>+</code>, <code>-</code>, <code>most_common</code>, <code>update</code>, <code>total()</code>.</li><li><code>defaultdict(lambda: defaultdict(int))</code> per strutture annidate.</li><li><code>deque(maxlen=N)</code>: finestra scorrevole degli ultimi N.</li><li><code>ChainMap</code> per livelli di configurazione; <code>OrderedDict.move_to_end</code> per una LRU.</li></ul>
 <h4>Espressioni regolari</h4><pre><code>import re
@@ -196,7 +216,10 @@ m["anno"], m["mese"]
 RE.sub(r"\\g&lt;mese&gt;/\\g&lt;anno&gt;", "2026-11")</code></pre>
 <ul><li>Compila (<code>re.compile</code>) le regex usate spesso; <code>fullmatch</code> per validare l'intera stringa.</li><li>Quantificatori «lazy» (<code>.*?</code>), lookahead <code>(?=...)</code>, flag <code>re.I</code>, <code>re.M</code>, <code>re.X</code> (verbose).</li><li>Per HTML o JSON non usare le regex: usa un parser.</li></ul>
 <h4>subprocess e argparse</h4><pre><code>import subprocess
-r = subprocess.run(["git", "status", "--short"], capture_output=True, text=True, check=True)
+r = subprocess.run(
+    ["git", "status", "--short"],
+    capture_output=True, text=True,
+    check=True)
 print(r.stdout)</code></pre>
 <ul><li>Passa i comandi come <b>lista</b>; <code>check=True</code> solleva se il codice di uscita non è 0; imposta un <code>timeout</code>.</li><li><code>argparse</code>: sottocomandi con <code>add_subparsers</code>; per CLI più ricche <code>click</code> o <code>typer</code>.</li></ul>
 <h4>Altri moduli utili</h4><ul><li><code>functools.partial</code>, <code>operator</code>, <code>itertools</code>, <code>statistics</code>, <code>random</code> (non per la sicurezza), <code>secrets</code>, <code>uuid</code>, <code>hashlib</code>, <code>base64</code>, <code>textwrap</code>, <code>string.Template</code>, <code>graphlib</code>, <code>heapq</code>, <code>bisect</code>, <code>decimal</code>, <code>fractions</code>, <code>sqlite3</code>, <code>zipfile</code>, <code>concurrent.futures</code>.</li></ul>`,
@@ -219,14 +242,16 @@ def test_roundtrip(s):
 <h4>La piramide dei test</h4><ul><li><b>Unitari</b>: veloci, isolati, tanti. Funzioni pure e logica di dominio.</li><li><b>Integrazione</b>: più componenti reali (database di test, API vera ma locale).</li><li><b>End-to-end</b>: pochi, sui flussi critici.</li></ul>
 <h4>Struttura di un buon test</h4><p><b>Arrange, Act, Assert</b>: prepara i dati, esegui una sola azione, verifica il risultato. Un test, un comportamento, un nome che lo dica (<code>test_sconto_negativo_solleva_errore</code>).</p>
 <h4>Fixture avanzate</h4><pre><code>@pytest.fixture(scope="session")
-def engine(): ...                      # una volta per sessione
+# una volta per sessione
+def engine(): ...
 
 @pytest.fixture
 def client(app):
     with TestClient(app) as c:
         yield c
 
-# conftest.py: le fixture condivise vivono qui</code></pre>
+# conftest.py: le fixture condivise vivono
+# qui</code></pre>
 <ul><li>Scope: <code>function</code> (default), <code>class</code>, <code>module</code>, <code>session</code>.</li><li><code>monkeypatch</code> per variabili d'ambiente e attributi; <code>tmp_path</code>, <code>capsys</code>, <code>caplog</code> integrate.</li><li><code>@pytest.mark.parametrize</code> con <code>ids=</code> per nomi leggibili.</li><li>Marker (<code>@pytest.mark.slow</code>) e <code>-m "not slow"</code> per selezionare.</li></ul>
 <h4>Mock con giudizio</h4><ul><li>Sostituisci i <b>confini</b> (rete, tempo, file system, servizi esterni), non la tua logica.</li><li><code>patch</code> si applica dove l'oggetto è <b>usato</b>. <code>autospec=True</code> evita mock che accettano qualunque firma.</li><li>Per il tempo: inietta una funzione <code>clock</code> o usa <code>freezegun</code>.</li><li>Troppi mock = test che verificano l'implementazione, non il comportamento.</li></ul>
 <h4>Copertura e qualità</h4><ul><li><code>pytest --cov=mioapp --cov-report=term-missing</code>: la copertura trova le zone non testate, non prova che il codice sia corretto.</li><li><b>Property-based testing</b> con <code>hypothesis</code>: genera input per trovare casi limite.</li><li>I test devono essere <b>deterministici</b>: niente dipendenza dall'ora, dall'ordine o dalla rete.</li></ul>
@@ -238,7 +263,9 @@ def client(app):
 <h4>Pydantic in profondità</h4><pre><code>from pydantic import BaseModel, field_validator, ConfigDict
 
 class Ordine(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True)
     email: str
     importo: float
 

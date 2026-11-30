@@ -9,10 +9,18 @@ export const architecture = mod(
   'master',
   `<p class="lead">I pattern risolvono problemi piccoli; l'architettura decide dove mettere le cose perché il sistema resti modificabile. In Python conviene restare semplici e aggiungere struttura quando serve.</p>
 <h3>SOLID in Python</h3><ul><li><b>S</b>ingle responsibility: un modulo/classe, un motivo per cambiare.</li><li><b>O</b>pen/closed: estendi con nuove funzioni/strategie invece di modificare codice che funziona.</li><li><b>L</b>iskov: una sottoclasse sostituisce la base senza sorprese.</li><li><b>I</b>nterface segregation: <code>Protocol</code> piccoli e mirati.</li><li><b>D</b>ependency inversion: il dominio dipende da astrazioni (Protocol) che l'infrastruttura implementa; le dipendenze si passano come argomenti.</li></ul>
-<h3>Architettura a strati</h3><pre><code>api/           # vista, route, schemi (Pydantic): solo traduzione HTTP
-servizi/       # casi d'uso: orchestrano il dominio e i repository
-dominio/       # entità, regole di business: Python puro, senza framework
-infra/         # database, code, client esterni (implementano i Protocol)</code></pre><p>La regola: le dipendenze vanno <b>verso il dominio</b>. Il dominio non importa FastAPI, Django né SQLAlchemy.</p>
+<h3>Architettura a strati</h3><pre><code># vista, route, schemi (Pydantic): solo
+# traduzione HTTP
+api/
+# casi d'uso: orchestrano il dominio e i
+# repository
+servizi/
+# entità, regole di business: Python puro,
+# senza framework
+dominio/
+# database, code, client esterni
+# (implementano i Protocol)
+infra/</code></pre><p>La regola: le dipendenze vanno <b>verso il dominio</b>. Il dominio non importa FastAPI, Django né SQLAlchemy.</p>
 <h3>Hexagonal (porte e adattatori)</h3><p>Il nucleo definisce <b>porte</b> (<code>class Repo(Protocol)</code>, <code>class Notificatore(Protocol)</code>); gli <b>adattatori</b> le implementano (Postgres, in-memory per i test, email). Così testi la logica senza database e cambi tecnologia senza toccarla.</p>
 <h3>DDD: i mattoni utili</h3><ul><li><b>Entità</b> (identità, ciclo di vita) contro <b>value object</b> (immutabile, uguale per valore: <code>@dataclass(frozen=True)</code>).</li><li><b>Aggregato</b>: gruppo di oggetti con una radice che garantisce le invarianti; una transazione, un aggregato.</li><li><b>Linguaggio ubiquo</b>: i nomi del codice sono quelli del dominio. <b>Bounded context</b>: confini oltre cui lo stesso termine significa altro.</li></ul>
 <h3>Service layer contro fat models</h3><p>Django spinge la logica nei modelli; con regole complesse conviene un <b>service layer</b> (funzioni di caso d'uso) e modelli sottili. Evita di mettere logica nei signal e nelle viste.</p>
@@ -34,11 +42,11 @@ infra/         # database, code, client esterni (implementano i Protocol)</code>
       [
         'Un oggetto immutabile uguale per valore',
         "Un'entità con un'identità propria che persiste nel tempo",
-        'Un record del database mappato da un ORM',
+        'Un record del database da un ORM',
         'Un tipo di cache che conserva i valori calcolati',
       ],
       0,
-      "Due value object con gli stessi valori sono uguali e non cambiano, come una dataclass(frozen=True); un'entità si distingue per l'identità, non per i valori.",
+      "Due value object con gli stessi valori sono uguali e non cambiano, come una <code>dataclass(frozen=True)</code>; un'entità si distingue per l'identità, non per i valori.",
     ),
     q(
       'q3',
@@ -80,7 +88,7 @@ infra/         # database, code, client esterni (implementano i Protocol)</code>
   [
     card('c1', 'Regola delle dipendenze', 'Verso il dominio: il dominio non conosce framework né database.'),
     card('c2', 'Porta e adattatore', 'Protocol nel nucleo; implementazioni (Postgres, in-memory) fuori.'),
-    card('c3', 'Value object', '@dataclass(frozen=True): immutabile e confrontato per valore.'),
+    card('c3', 'Value object', '<code>@dataclass(frozen=True)</code>: immutabile e confrontato per valore.'),
     card('c4', 'Prima di dividere in servizi', 'Monolite modulare con confini e interfacce chiari.'),
   ],
   [
@@ -149,7 +157,7 @@ py-spy record -o flame.svg --pid 1234</code></pre>
         'La media dei tempi, che è la misura più semplice',
         'Percentili p95/p99 ed errori',
         'Solo la CPU del server durante il test',
-        'Il numero di thread attivi nel pool',
+        'Il numero di thread attivi',
       ],
       1,
       'La coda lenta è ciò che gli utenti sentono.',
@@ -169,8 +177,12 @@ py-spy record -o flame.svg --pid 1234</code></pre>
   ],
   [
     card('c1', 'Metodo', 'Obiettivo → misura → collo di bottiglia → una modifica → rimisura.'),
-    card('c2', 'Profilo di funzioni', 'python -m cProfile -o out.prof app.py; snakeviz out.prof.'),
-    card('c3', 'Flame graph di un processo', 'py-spy record -o flame.svg --pid N.'),
+    card(
+      'c2',
+      'Profilo di funzioni',
+      '<code>python -m cProfile -o out.prof app.py</code>; snakeviz <code>out.prof</code>.',
+    ),
+    card('c3', 'Flame graph di un processo', 'py-spy record <code>-o flame.svg --pid</code> N.'),
     card('c4', 'Serializzazione veloce', 'orjson / msgspec al posto di json.'),
     card('c5', 'Test di carico', 'locust o k6; osserva p95/p99, errori, saturazione.'),
   ],
@@ -210,7 +222,9 @@ COPY --from=build /app /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER app
 EXPOSE 8080
-CMD ["uvicorn", "mioapp.main:app", "--host", "0.0.0.0", "--port", "8080"]</code></pre>
+CMD [
+    "uvicorn", "mioapp.main:app", "--host",
+    "0.0.0.0", "--port", "8080"]</code></pre>
 <ul><li>Il lockfile (<code>uv.lock</code>) rende la build ripetibile; livelli ordinati perché la cache si invalidi il meno possibile (dipendenze prima del codice).</li><li>Immagine slim, <b>utente non root</b>, nessun segreto nell'immagine, <code>.dockerignore</code>.</li><li>Un processo per container; i log vanno su stdout.</li></ul>
 <h3>Server applicativi</h3><ul><li><b>ASGI</b>: <code>uvicorn</code> (anche con più worker) o <code>gunicorn</code> con worker uvicorn. <b>WSGI</b>: <code>gunicorn</code>.</li><li>Quanti worker? Per I/O leggero cresci col carico; per CPU circa pari ai core. Misura invece di indovinare.</li><li>Dietro un reverse proxy (nginx, load balancer) che gestisce TLS, compressione e limiti.</li></ul>
 <h3>Health check e readiness</h3><ul><li><b>Liveness</b>: il processo è vivo? (<code>/health</code> economico). <b>Readiness</b>: è pronto a ricevere traffico? (database raggiungibile, cache calde).</li><li>Non rendere la liveness dipendente da servizi esterni: un guasto del database farebbe riavviare tutto inutilmente.</li></ul>
@@ -275,7 +289,7 @@ CMD ["uvicorn", "mioapp.main:app", "--host", "0.0.0.0", "--port", "8080"]</code>
       [
         "Riduce l'impatto di una compromissione",
         "È più veloce nell'avvio del processo principale",
-        'Serve a Python per leggere i file di progetto',
+        'Serve a Python per leggere i file',
         'È un requisito di pip per installare i pacchetti',
       ],
       0,
@@ -283,7 +297,11 @@ CMD ["uvicorn", "mioapp.main:app", "--host", "0.0.0.0", "--port", "8080"]</code>
     ),
   ],
   [
-    card('c1', 'Build ripetibile', 'Lockfile + uv sync --frozen; dipendenze prima del codice per la cache.'),
+    card(
+      'c1',
+      'Build ripetibile',
+      'Lockfile + <code>uv sync --frozen</code>; dipendenze prima del codice per la cache.',
+    ),
     card('c2', 'Shutdown', 'SIGTERM → stop nuove richieste → finisci le in corso → chiudi risorse.'),
     card('c3', 'Probes', 'Liveness (vivo), readiness (pronto); la liveness non dipende da servizi esterni.'),
     card('c4', 'Migrazione sicura', 'Espandi → migra dati → contrai, compatibile con codice vecchio e nuovo.'),

@@ -23,7 +23,8 @@ export const authModule = mod(
 <tr><td>Device Code</td><td>dispositivi senza browser (TV, CLI)</td></tr>
 <tr><td>Refresh Token</td><td>rinnovare un access token</td></tr></table></div>
 <p>Evita "Implicit" e "Password" (deprecati). <b>OIDC</b> aggiunge un livello di identità (<code>id_token</code>, <code>/userinfo</code>) sopra OAuth2.</p>
-<h3>Ottenere un token con curl</h3><pre><code>curl -s -X POST https://auth.esempio.it/oauth/token \\
+<h3>Ottenere un token con curl</h3><pre><code>curl -s \
+  -X POST https://auth.esempio.it/oauth/token \\
   -d grant_type=client_credentials \\
   -d client_id="$CLIENT_ID" -d client_secret="$CLIENT_SECRET" \\
   -d audience=https://api.esempio.it | jq -r .access_token</code></pre>
@@ -62,7 +63,7 @@ export const authModule = mod(
       'Perché un errore CORS non si riproduce con curl?',
       [
         'CORS è applicato solo dai browser',
-        'Perché curl lo ignora per un bug noto',
+        'Perché curl ha un bug noto',
         'Perché curl usa HTTP/2 e il browser HTTP/1.1',
         "Perché CORS non esiste e l'errore è altrove",
       ],
@@ -96,7 +97,7 @@ export const authModule = mod(
   ],
   [
     card('c1', 'Bearer', 'Authorization: Bearer &lt;token&gt;.'),
-    card('c2', 'JWT', 'header.payload.firma; firmato, non cifrato; verifica firma, exp, aud, iss.'),
+    card('c2', 'JWT', '<code>header.payload.firma</code>; firmato, non cifrato; verifica firma, exp, aud, iss.'),
     card('c3', 'App con utente', 'Authorization Code + PKCE.'),
     card('c4', 'Servizio-a-servizio', 'Client Credentials.'),
     card('c5', 'CORS', 'Solo browser: Access-Control-Allow-Origin e pre-flight OPTIONS.'),
@@ -152,10 +153,14 @@ components:
       required: [id, stato]
       properties:
         id: { type: integer }
-        stato: { type: string, enum: [nuovo, pagato, spedito] }
+        stato: {
+            type: string,
+            enum: [nuovo, pagato, spedito]}
         totale: { type: number }
   securitySchemes:
-    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    bearerAuth: {
+        type: http, scheme: bearer,
+        bearerFormat: JWT}
 security:
   - bearerAuth: []</code></pre>
 <h3>Che cosa descrive</h3><ul><li><b>paths</b>: endpoint e metodi; <b>parameters</b> (path, query, header, cookie); <b>requestBody</b>.</li><li><b>responses</b> per status code, con schemi.</li><li><b>components</b>: schemi riusabili (<code>$ref</code>), sicurezza, esempi.</li><li><b>servers</b> e <b>tags</b> per organizzare.</li></ul>
@@ -183,7 +188,7 @@ security:
       [
         'Una collezione con gli endpoint pronti',
         'Un server già pronto che risponde a ogni endpoint',
-        "Un database con i dati di esempio dell'API",
+        'Un database con dati di esempio',
         'Niente: la specifica serve solo come documentazione',
       ],
       0,
@@ -206,7 +211,7 @@ security:
       'Dove FastAPI espone la documentazione interattiva?',
       ['/docs', '/api', '/swagger-ui-no', '/help'],
       0,
-      'FastAPI genera la UI interattiva Swagger su /docs (e ReDoc su /redoc); la specifica grezza in JSON si scarica da /openapi.json.',
+      'FastAPI genera la UI interattiva Swagger su <code>/docs</code> (e ReDoc su <code>/redoc</code>); la specifica grezza in JSON si scarica da <code>/openapi.json</code>.',
     ),
     q(
       'q5',
@@ -222,7 +227,7 @@ security:
     ),
   ],
   [
-    card('c1', 'Specifica da FastAPI', '/openapi.json e documentazione su /docs.'),
+    card('c1', 'Specifica da FastAPI', '<code>/openapi.json</code> e documentazione su <code>/docs</code>.'),
     card('c2', 'Importare', 'Bruno/Postman/Insomnia: import OpenAPI → collezione.'),
     card('c3', 'Cambi compatibili', 'Aggiungere campi opzionali ed endpoint; non rimuovere né cambiare tipi.'),
     card('c4', 'Test del contratto', 'Schemathesis o Dredd; lint con spectral; diff con oasdiff.'),
@@ -249,7 +254,8 @@ export const graphql = mod(
   'Query, mutation, variabili, introspezione, client, errori',
   'contratti',
   `<p class="lead">GraphQL è un linguaggio di query per API: un solo endpoint, il client <b>chiede esattamente i campi che servono</b>. È tipizzato e auto-descrittivo.</p>
-<h3>Query</h3><pre><code>query ClienteConOrdini($id: ID!, $primi: Int = 5) {
+<h3>Query</h3><pre><code>query ClienteConOrdini(
+    $id: ID!, $primi: Int = 5) {
   cliente(id: $id) {
     nome
     email
@@ -292,7 +298,7 @@ export const graphql = mod(
         'Dipende dal campo richiesto, uno per ogni campo',
       ],
       0,
-      'Di solito un solo endpoint /graphql riceve una POST con un body JSON che contiene query e variables.',
+      'Di solito un solo endpoint <code>/graphql</code> riceve una POST con un body JSON che contiene query e variables.',
     ),
     q(
       'q2',
@@ -300,7 +306,7 @@ export const graphql = mod(
       [
         'Nel campo errors (spesso con status 200)',
         'Solo nello status HTTP, che è sempre un 4xx o 5xx',
-        'Negli header della risposta, in un campo dedicato',
+        'Negli header della risposta',
         'Da nessuna parte: le query GraphQL non danno errori',
       ],
       0,
@@ -344,11 +350,11 @@ export const graphql = mod(
     ),
   ],
   [
-    card('c1', 'Richiesta', 'POST /graphql {"query": "...", "variables": {...}}.'),
+    card('c1', 'Richiesta', 'POST <code>/graphql</code> {"query": "...", "variables": {...}}.'),
     card('c2', 'Errori', 'Campo errors nella risposta (spesso HTTP 200).'),
     card('c3', 'Tre operazioni', 'query (lettura), mutation (scrittura), subscription (eventi).'),
     card('c4', 'Riuso di campi', 'Fragment.'),
-    card('c5', 'Costi', 'Limiti di profondità/complessità e DataLoader per N+1.'),
+    card('c5', 'Costi', 'Limiti di profondità<code>/complessit</code>à e DataLoader per N+1.'),
   ],
   [
     prac(
@@ -376,14 +382,19 @@ export const realtime = mod(
   rpc Crea (NuovoOrdine) returns (Ordine);
   rpc Segui (OrdineId) returns (stream Evento);
 }</code></pre>
-<pre><code>grpcurl -plaintext localhost:50051 list                       # servizi (con reflection)
-grpcurl -plaintext localhost:50051 describe Ordini
-grpcurl -plaintext -d '{"cliente_id": 7}' localhost:50051 Ordini/Crea</code></pre>
+<pre><code># servizi (con reflection)
+grpcurl -plaintext localhost:50051 list
+grpcurl \
+  -plaintext localhost:50051 describe Ordini
+grpcurl -plaintext \
+  -d '{"cliente_id": 7}' localhost:50051 Ordini/Crea</code></pre>
 <p>Postman, Insomnia e Bruno hanno un client gRPC; senza reflection servono i file <code>.proto</code>.</p>
 <h3>Webhook</h3><p>È il <b>server che chiama te</b> quando succede qualcosa (pagamento riuscito, push su git). Esponi un endpoint HTTPS; il provider invia un <code>POST</code> con l'evento.</p><ul><li><b>Verifica la firma</b> (HMAC nell'header): senza, chiunque può fingersi il provider.</li><li>Rispondi <b>2xx in fretta</b> e accoda il lavoro; il provider ritenta se non rispondi.</li><li>Sii <b>idempotente</b>: lo stesso evento può arrivare più volte; usa l'id evento.</li><li>Test locale: un tunnel (<code>ngrok</code>, <code>cloudflared</code>), oppure rigioca payload registrati con curl o con la dashboard del provider.</li></ul>
 <h3>WebSocket</h3><p>Connessione persistente bidirezionale (<code>ws://</code>/<code>wss://</code>) dopo un upgrade HTTP: chat, notifiche, dati live.</p><pre><code>websocat wss://api.esempio.it/stream
-# invia {"subscribe": "ordini"} e leggi gli eventi</code></pre><ul><li>Gestisci riconnessione, heartbeat (ping/pong) e autenticazione all'apertura.</li><li>Postman e Insomnia hanno un client WebSocket.</li></ul>
-<h3>Server-Sent Events (SSE)</h3><p>Flusso <b>monodirezionale</b> server → client su HTTP (<code>Content-Type: text/event-stream</code>): più semplice di WebSocket quando il client deve solo ricevere (progresso, notifiche, risposte di LLM in streaming).</p><pre><code>curl -N -H "Accept: text/event-stream" https://api.esempio.it/eventi</code></pre><p><code>-N</code> disabilita il buffering per vedere gli eventi appena arrivano. Il browser ha <code>EventSource</code> con riconnessione automatica.</p>
+# invia {"subscribe": "ordini"} e leggi gli
+# eventi</code></pre><ul><li>Gestisci riconnessione, heartbeat (ping/pong) e autenticazione all'apertura.</li><li>Postman e Insomnia hanno un client WebSocket.</li></ul>
+<h3>Server-Sent Events (SSE)</h3><p>Flusso <b>monodirezionale</b> server → client su HTTP (<code>Content-Type: text/event-stream</code>): più semplice di WebSocket quando il client deve solo ricevere (progresso, notifiche, risposte di LLM in streaming).</p><pre><code>curl -N \
+  -H "Accept: text/event-stream" https://api.esempio.it/eventi</code></pre><p><code>-N</code> disabilita il buffering per vedere gli eventi appena arrivano. Il browser ha <code>EventSource</code> con riconnessione automatica.</p>
 <h3>Quando usare cosa</h3><div class="tblw"><table><tr><th>Bisogno</th><th>Scelta</th></tr>
 <tr><td>API pubblica semplice</td><td>REST/JSON</td></tr>
 <tr><td>Client con esigenze di dati diverse</td><td>GraphQL</td></tr>
@@ -441,13 +452,13 @@ grpcurl -plaintext -d '{"cliente_id": 7}' localhost:50051 Ordini/Crea</code></pr
         'Cifra la richiesta prima di inviarla al server',
       ],
       0,
-      '-N (no-buffer) stampa i dati appena arrivano: con Server-Sent Events vedi gli eventi uno alla volta e non tutti alla fine.',
+      '<code>-N</code> (no-buffer) stampa i dati appena arrivano: con Server-Sent Events vedi gli eventi uno alla volta e non tutti alla fine.',
     ),
   ],
   [
     card('c1', 'gRPC', 'Protocol Buffers su HTTP/2; provalo con grpcurl o i client grafici.'),
     card('c2', 'Webhook', 'Verifica firma HMAC, 2xx subito, idempotenza per id evento.'),
-    card('c3', 'Streaming dal server', 'SSE: Content-Type text/event-stream; curl -N.'),
+    card('c3', 'Streaming dal server', 'SSE: Content-Type text/event-stream; <code>curl -N</code>.'),
     card('c4', 'Bidirezionale', 'WebSocket (wss://), con heartbeat e riconnessione.'),
     card('c5', 'Testare i webhook in locale', 'Tunnel (ngrok/cloudflared) o replay del payload con curl.'),
   ],
@@ -507,7 +518,7 @@ newman run smoke.json -e staging.json</code></pre><p>Se fallisce, la pipeline bl
         'Id e timestamp cambiano: test fragili',
         'È vietato dalle regole di buona pratica del REST',
         'È più lento di asserire solo alcuni campi',
-        'Non funziona con i body in formato JSON',
+        'Non funziona con i body JSON',
       ],
       0,
       'Id e timestamp cambiano a ogni esecuzione: il test fallisce senza che ci sia un bug. Meglio verificare campi e valori chiave.',
@@ -599,7 +610,7 @@ export const debug = mod(
       'Primo passo quando una chiamata fallisce?',
       [
         'Riprodurla con uno strumento semplice come curl',
-        "Riscrivere il client da zero con un'altra libreria",
+        "Riscrivere il client con un'altra libreria",
         'Riavviare il server e riprovare dopo qualche minuto',
         'Ignorarla, perché potrebbe essere solo un errore passeggero',
       ],
@@ -690,7 +701,9 @@ r.raise_for_status()</code></pre><p>Mai chiamate senza timeout: un servizio lent
 <pre><code>for tentativo in range(5):
     r = client.get(url)
     if r.status_code in (429, 503):
-        attesa = int(r.headers.get("Retry-After", 2 ** tentativo)) + random.random()   # Retry-After può essere anche una data HTTP: gestiscila
+        # Retry-After può essere anche una
+        # data HTTP: gestiscila
+        attesa = int(r.headers.get("Retry-After", 2 ** tentativo)) + random.random()
         time.sleep(attesa)
         continue
     r.raise_for_status()
@@ -699,7 +712,8 @@ r.raise_for_status()</code></pre><p>Mai chiamate senza timeout: un servizio lent
 <h3>Paginazione</h3><pre><code>def tutti(client, url):
     cursore = None
     while True:
-        r = client.get(url, params={"limit": 100, "after": cursore})
+        r = client.get(url, params={
+            "limit": 100, "after": cursore})
         r.raise_for_status()
         dati = r.json()
         yield from dati["items"]
@@ -780,7 +794,7 @@ r.raise_for_status()</code></pre><p>Mai chiamate senza timeout: un servizio lent
       'Retry',
       'Solo errori transitori, backoff esponenziale con jitter, massimo di tentativi, operazioni idempotenti.',
     ),
-    card('c2', 'Paginazione', 'Segui next_cursor/Link in un ciclo o generatore.'),
+    card('c2', 'Paginazione', 'Segui <code>next_cursor</code>/Link in un ciclo o generatore.'),
     card('c3', 'POST ripetibile', 'Idempotency-Key.'),
     card('c4', 'Riscaricare meno', 'ETag + If-None-Match → 304.'),
     card('c5', 'Servizio instabile', 'Circuit breaker e comportamento degradato.'),
@@ -812,34 +826,34 @@ export const apiDrills = mod(
   [
     card('c1', 'Vedere ciò che invii', 'httpbin.org/anything restituisce metodo, header, body.'),
     card('c2', 'Provare un errore', 'httpbin.org/status/404 (o 500, 429).'),
-    card('c3', 'Provare timeout', 'httpbin.org/delay/5 con --max-time 2.'),
-    card('c4', 'Basic auth', 'curl -u user:pass httpbin.org/basic-auth/user/pass.'),
+    card('c3', 'Provare timeout', 'httpbin.org/delay/5 con <code>--max-time</code> 2.'),
+    card('c4', 'Basic auth', '<code>curl -u</code> user:pass httpbin.org/basic-auth/user/pass.'),
   ],
   [
     prac(
       'a1',
       'Scarica i primi 5 post e stampa solo i titoli.',
-      '<pre><code>curl -s "https://jsonplaceholder.typicode.com/posts?_limit=5" | jq -r \'.[].title\'</code></pre>',
+      '<pre><code>curl \\n  -s "https://jsonplaceholder.typicode.com/posts?_limit=5" | jq \\n  -r \'.[].title\'</code></pre>',
     ),
     prac(
       'a2',
       "Crea un post e leggi l'id restituito.",
-      '<pre><code>curl -s -X POST https://jsonplaceholder.typicode.com/posts \\\n  --json \'{"title":"ciao","body":"prova","userId":1}\' | jq .id</code></pre>Nota: l\'API finge la creazione (risponde 201 ma non salva).',
+      '<pre><code>curl -s \\n  -X POST https://jsonplaceholder.typicode.com/posts \\\n  --json \'{\n      "title":"ciao", "body":"prova",\n      "userId":1}\' | jq .id</code></pre>Nota: l\'API finge la creazione (risponde 201 ma non salva).',
     ),
     prac(
       'a3',
       'Verifica gli header che invia il tuo client.',
-      '<pre><code>curl -s https://httpbin.org/headers -H "X-Prova: 1" | jq</code></pre>',
+      '<pre><code>curl -s https://httpbin.org/headers \\n  -H "X-Prova: 1" | jq</code></pre>',
     ),
     prac(
       'a4',
       "Prova l'autenticazione Basic corretta e sbagliata.",
-      '<pre><code>curl -i -u user:pass https://httpbin.org/basic-auth/user/pass   # 200\ncurl -i -u user:no   https://httpbin.org/basic-auth/user/pass   # 401</code></pre>',
+      '<pre><code># 200\ncurl -i \\n  -u user:pass https://httpbin.org/basic-auth/user/pass\n# 401\ncurl -i \\n  -u user:no   https://httpbin.org/basic-auth/user/pass</code></pre>',
     ),
     prac(
       'a5',
       'Misura il tempo di una chiamata lenta con timeout.',
-      '<pre><code>curl -s -o /dev/null -w "%{http_code} %{time_total}s\\n" --max-time 2 https://httpbin.org/delay/5   # 000 dopo ~2s</code></pre>',
+      '<pre><code>curl -s -o /dev/null \\n  -w "%{http_code} %{time_total}s\\n" --max-time 2 https://httpbin.org/delay/5   # 000 dopo ~2s</code></pre>',
     ),
     prac(
       'a6',

@@ -13,9 +13,11 @@ export const datamodel = mod(
 <h3>Rappresentazione</h3><pre><code>class Money:
     def __init__(self, amount, cur):
         self.amount, self.cur = amount, cur
-    def __repr__(self):        # per sviluppatori: non ambiguo
+    # per sviluppatori: non ambiguo
+    def __repr__(self):
         return f"Money({self.amount!r}, {self.cur!r})"
-    def __str__(self):         # per utenti; se manca si usa __repr__
+    # per utenti; se manca si usa __repr__
+    def __str__(self):
         return f"{self.amount:.2f} {self.cur}"</code></pre>
 <p>Definisci sempre <code>__repr__</code>: è quello che vedi nel debugger, nel REPL e nei log.</p>
 <h3>Uguaglianza, ordinamento, hash</h3><pre><code>from functools import total_ordering
@@ -43,8 +45,10 @@ class Version:
 <p>Eredita da <code>collections.abc</code> (<code>Sequence</code>, <code>Mapping</code>) per avere tutta l'API da pochi metodi. Per modificare il comportamento di un dict usa <code>UserDict</code>: la classe <code>dict</code> built-in ignora spesso i tuoi override.</p>
 <h3>Operatori</h3><pre><code>class Vec:
     def __init__(self, x, y): self.x, self.y = x, y
-    def __add__(self, o):  return Vec(self.x + o.x, self.y + o.y)
-    def __rmul__(self, k): return Vec(self.x * k, self.y * k)   # 3 * v
+    def __add__(self, o):  return Vec(
+        self.x + o.x, self.y + o.y)
+    # 3 * v
+    def __rmul__(self, k): return Vec(self.x * k, self.y * k)
     def __iadd__(self, o): self.x += o.x; self.y += o.y; return self
     def __bool__(self):    return bool(self.x or self.y)</code></pre>
 <p>Gli operatori binari restituiscono un <b>nuovo</b> oggetto. <code>a + b</code> prova <code>a.__add__(b)</code>, poi <code>b.__radd__(a)</code>.</p>
@@ -73,7 +77,7 @@ class Version:
         'Niente: le istanze restano hashable come prima',
       ],
       0,
-      'Python imposta __hash__ a None per evitare incoerenze.',
+      'Python imposta <code>__hash__</code> a None per evitare incoerenze.',
     ),
     q(
       'q3',
@@ -97,7 +101,7 @@ class Version:
         "Soltanto alla creazione dell'istanza della classe",
       ],
       0,
-      "__getattr__ è l'ultima spiaggia: parte solo se la ricerca normale fallisce, mentre __getattribute__ gira a ogni accesso.",
+      "<code>__getattr__</code> è l'ultima spiaggia: parte solo se la ricerca normale fallisce, mentre <code>__getattribute__</code> gira a ogni accesso.",
     ),
     q(
       'q5',
@@ -115,13 +119,21 @@ class Version:
   [
     card(
       'c1',
-      '__repr__ vs __str__',
+      '<code>__repr__</code> vs <code>__str__</code>',
       'repr: non ambiguo, per sviluppatori. str: leggibile, per utenti; ricade su repr.',
     ),
     card('c2', 'Hash e uguaglianza', "Oggetti uguali → stesso hash; hash stabile finché l'oggetto è in un set/dict."),
-    card('c3', 'Operatore riflesso', 'a + b prova a.__add__(b), poi b.__radd__(a).'),
-    card('c4', 'Sequence minimo', '__getitem__ + __len__ (ereditando da collections.abc.Sequence).'),
-    card('c5', '__new__ vs __init__', "__new__ crea l'istanza; __init__ la inizializza."),
+    card('c3', 'Operatore riflesso', 'a + b prova <code>a.__add__(b)</code>, poi <code>b.__radd__(a)</code>.'),
+    card(
+      'c4',
+      'Sequence minimo',
+      '<code>__getitem__</code> + <code>__len__</code> (ereditando da <code>collections.abc</code>.Sequence).',
+    ),
+    card(
+      'c5',
+      '<code>__new__</code> vs <code>__init__</code>',
+      "<code>__new__</code> crea l'istanza; <code>__init__</code> la inizializza.",
+    ),
   ],
   [
     prac(
@@ -154,30 +166,45 @@ b = a              # stesso oggetto, due nomi
 b.append(3)
 a                  # [1, 2, 3]
 a is b             # True (identità)
-a == [1, 2, 3]     # True (valore): domanda diversa
+# True (valore): domanda diversa
+a == [1, 2, 3]
 
-x = (1, [2])       # tupla immutabile con dentro una lista mutabile
-x[1].append(3)     # permesso: i riferimenti della tupla non cambiano</code></pre>
+# tupla immutabile con dentro una lista
+# mutabile
+x = (1, [2])
+# permesso: i riferimenti della tupla non
+# cambiano
+x[1].append(3)</code></pre>
 <ul><li><b>Immutabili</b>: int, float, str, bytes, tuple, frozenset. «Modificare» crea un nuovo oggetto.</li><li><b>Mutabili</b>: list, dict, set, la maggior parte delle classi tue.</li><li>Usa <code>is</code> solo per singleton (<code>None</code>, <code>True</code>, sentinelle). Confrontare numeri o stringhe con <code>is</code> è un errore: piccoli interi e alcune stringhe sono in cache (interning) come dettaglio dell'implementazione.</li></ul>
 <h3>Passaggio degli argomenti</h3><p>Python passa <b>riferimenti agli oggetti per valore</b> ("call by sharing"). La funzione riceve un nuovo nome per lo stesso oggetto: se lo muta, il chiamante lo vede; se lo riassegna, no.</p>
 <pre><code>def f(lst):
     lst.append(1)    # visibile al chiamante
-    lst = [0]        # riassegnazione: invisibile</code></pre>
+    # riassegnazione: invisibile
+    lst = [0]</code></pre>
 <h3>Copie</h3><pre><code>import copy
 a = [[1], [2]]
-a.copy(); list(a); a[:]      # superficiale: stessa lista interna
-copy.deepcopy(a)             # ricorsiva, gestisce i cicli, può essere lenta</code></pre>
+# superficiale: stessa lista interna
+a.copy(); list(a); a[:]
+# ricorsiva, gestisce i cicli, può essere
+# lenta
+copy.deepcopy(a)</code></pre>
 <p>Trappola classica: <code>[[0]*3]*3</code> crea <b>tre riferimenti alla stessa</b> lista interna. Si scrive <code>[[0]*3 for _ in range(3)]</code>.</p>
 <h3>Reference counting</h3><p>CPython conta i riferimenti a ogni oggetto. Quando il contatore arriva a zero l'oggetto viene liberato subito e gira <code>__del__</code>. È deterministico in CPython ma <b>non garantito dal linguaggio</b> (PyPy è diverso): per le risorse usa <code>with</code>, non <code>__del__</code>.</p>
 <h3>Garbage collector ciclico</h3><p>Il refcount non libera i cicli (<code>a.other = b; b.other = a</code>). Un GC a generazioni (0, 1, 2) cerca periodicamente cicli irraggiungibili.</p>
 <pre><code>import gc
 gc.collect()
-gc.get_threshold()      # es. (700, 10, 10) fino a 3.12; cambia tra versioni
-gc.disable()            # a volte nei job batch sensibili alla latenza</code></pre>
+# es. (700, 10, 10) fino a 3.12; cambia tra
+# versioni
+gc.get_threshold()
+# a volte nei job batch sensibili alla
+# latenza
+gc.disable()</code></pre>
 <h3>Riferimenti deboli</h3><pre><code>import weakref
 ref = weakref.ref(oggetto)
-ref()                                     # l'oggetto, o None se morto
-cache = weakref.WeakValueDictionary()     # le voci spariscono quando i valori muoiono</code></pre>
+# l'oggetto, o None se morto
+ref()
+# le voci spariscono quando i valori muoiono
+cache = weakref.WeakValueDictionary()</code></pre>
 <p>Servono per cache, osservatori e puntatori al padre senza creare cicli.</p>
 <h3>Ingombro in memoria</h3><ul><li>Ogni istanza ha un <code>__dict__</code>. Con <code>__slots__ = ("x", "y")</code> (o <code>@dataclass(slots=True)</code>) si risparmia circa il 40-60% e l'accesso è più rapido, ma non puoi aggiungere attributi dinamici.</li><li>Generatori al posto di liste per pipeline grandi.</li><li><code>array</code>, NumPy e <code>memoryview</code> evitano l'overhead per elemento.</li><li><code>tracemalloc</code> per trovare chi alloca.</li></ul>
 <div class="say"><b>Cosa dire.</b> «Prima di mutare dati condivisi mi chiedo quali nomi puntano a quell'oggetto; le risorse le chiudo con with, non con __del__.»</div>`,
@@ -201,7 +228,7 @@ cache = weakref.WeakValueDictionary()     # le voci spariscono quando i valori m
         'Per valore, copiando ogni oggetto che si passa',
         'Per riferimento puro, come i puntatori del C',
         'riferimenti per valore (call by sharing)',
-        "Sempre con una copia profonda dell'oggetto",
+        'Sempre con una copia profonda',
       ],
       2,
       'La funzione ha un nuovo nome per lo stesso oggetto.',
@@ -245,10 +272,18 @@ cache = weakref.WeakValueDictionary()     # le voci spariscono quando i valori m
   ],
   [
     card('c1', 'is vs ==', 'is: stesso oggetto (identità). ==: stesso valore. is solo per None e sentinelle.'),
-    card('c2', 'Copia superficiale', 'list(a), a.copy(), a[:]: stesse liste interne. deepcopy copia ricorsivamente.'),
-    card('c3', 'Refcount a zero', "L'oggetto è liberato subito (CPython); non affidarti a __del__."),
-    card('c4', '__slots__', 'Niente __dict__ per istanza: meno memoria, niente attributi dinamici.'),
-    card('c5', 'Matrice di zeri', '[[0]*3 for _ in range(3)] (mai [[0]*3]*3).'),
+    card(
+      'c2',
+      'Copia superficiale',
+      '<code>list(a), a.copy()</code>, a[:]: stesse liste interne. deepcopy copia ricorsivamente.',
+    ),
+    card('c3', 'Refcount a zero', "L'oggetto è liberato subito (CPython); non affidarti a <code>__del__</code>."),
+    card(
+      'c4',
+      '<code>__slots__</code>',
+      'Niente <code>__dict__</code> per istanza: meno memoria, niente attributi dinamici.',
+    ),
+    card('c5', 'Matrice di zeri', '[[0]*3 for _ in <code>range(3)</code>] (mai [[0]*3]*3).'),
   ],
   [
     prac(
@@ -303,15 +338,21 @@ except ValueError:
 <tr><td><code>type(x) == int</code></td><td><code>isinstance(x, int)</code></td></tr></table></div>
 <h3>Unpacking e stelle</h3><pre><code>primo, *resto = items
 testa, *mezzo, coda = items
-unito = {**default, **override}      # il secondo vince
+# il secondo vince
+unito = {**default, **override}
 tutti = [*xs, *ys]
 f(*args, **kwargs)</code></pre>
-<h3>Truthiness e short-circuit</h3><pre><code>nome = input_utente or "anonimo"          # primo valore truthy
-ok = all(controlla(x) for x in xs)       # si ferma al primo False
-trovato = next((x for x in xs if pred(x)), None)</code></pre>
+<h3>Truthiness e short-circuit</h3><pre><code># primo valore truthy
+nome = input_utente or "anonimo"
+# si ferma al primo False
+ok = all(controlla(x) for x in xs)
+trovato = next(
+    (x for x in xs if pred(x)), None)</code></pre>
 <p>Attenzione: <code>0</code>, <code>""</code>, <code>[]</code> sono falsy. Se zero o vuoto sono valori validi usa <code>is None</code>.</p>
 <h3>Duck typing e libreria standard</h3><ul><li>Chiedi comportamenti, non tipi: «qualcosa di iterabile», «qualcosa con .read()». Documentalo con <code>Protocol</code>.</li><li>Controlla la libreria standard prima di una dipendenza: <code>pathlib</code>, <code>collections</code>, <code>itertools</code>, <code>functools.cache</code>, <code>dataclasses</code>, <code>enum</code>, <code>zoneinfo</code>, <code>tempfile</code>, <code>secrets</code>.</li></ul>
-<h3>Funzioni piccole, argomenti chiari</h3><pre><code>def scarica(url, *, timeout=10, retries=3): ...     # keyword-only dopo l'asterisco
+<h3>Funzioni piccole, argomenti chiari</h3><pre><code># keyword-only dopo l'asterisco
+def scarica(
+    url, *, timeout=10, retries=3): ...
 sorted(utenti, key=lambda u: (u.cognome, u.nome))</code></pre>
 <p>Evita argomenti booleani "flag": dividi in due funzioni o usa keyword-only.</p>
 <h3>Pattern frequenti</h3><ul><li><b>Sentinella</b> quando <code>None</code> è un valore valido: <code>_MISSING = object()</code>.</li><li><b>Dispatch dict</b> al posto di lunghi if/elif: <code>handlers[kind](x)</code>.</li><li><b>Guard clause</b>: ritorno anticipato per appiattire l'annidamento.</li></ul>
@@ -324,7 +365,7 @@ sorted(utenti, key=lambda u: (u.cognome, u.nome))</code></pre>
         "Provo e gestisco l'eccezione",
         'Controllo sempre prima ogni condizione possibile',
         'Evito le eccezioni usando solo valori di ritorno',
-        'Uso soltanto if e mai blocchi try',
+        'Uso if e mai try',
       ],
       0,
       'È lo stile preferito in Python per file, dict e attributi.',
@@ -341,7 +382,7 @@ sorted(utenti, key=lambda u: (u.cognome, u.nome))</code></pre>
       'Come si controlla una lista vuota in modo idiomatico?',
       ['len(xs) == 0', 'xs == []', 'not xs', 'xs is None'],
       2,
-      "Le sequenze vuote sono falsy, quindi not xs è l'idioma; len(xs) == 0 e xs == [] funzionano ma sono più verbosi, e xs is None controlla un'altra cosa.",
+      "Le sequenze vuote sono falsy, quindi not xs è l'idioma; <code>len(xs)</code> == 0 e xs == [] funzionano ma sono più verbosi, e xs is None controlla un'altra cosa.",
     ),
     q(
       'q4',
@@ -357,17 +398,17 @@ sorted(utenti, key=lambda u: (u.cognome, u.nome))</code></pre>
         'Mai: if x è sempre preferibile in ogni caso',
         'Quando 0 o vuoto sono valori validi',
         'Solo quando il valore è una lista di elementi',
-        'Solo nei test, per confrontare con None',
+        'Solo nei test, contro None',
       ],
       1,
       'if x tratta 0 e "" come assenti.',
     ),
   ],
   [
-    card('c1', 'Indice e valore', 'for i, x in enumerate(xs):'),
+    card('c1', 'Indice e valore', '<code>for i, x in enumerate(xs)</code>:'),
     card('c2', 'Unire dict', '{**a, **b} oppure a | b (3.9+).'),
-    card('c3', 'Primo che soddisfa', 'next((x for x in xs if pred(x)), None).'),
-    card('c4', 'Argomento solo per nome', 'def f(a, *, timeout=10).'),
+    card('c3', 'Primo che soddisfa', 'next((x for x in xs if <code>pred(x)</code>), None).'),
+    card('c4', 'Argomento solo per nome', '<code>def f(a, *, timeout=10)</code>.'),
     card('c5', 'Dispatch', 'dict di funzioni al posto di if/elif lunghi.'),
   ],
   [
@@ -406,9 +447,11 @@ export const modern = mod(
 <h3>Pattern matching</h3><p><code>match</code> destruttura i dati per <b>forma</b>: non è lo switch del C.</p>
 <pre><code>def gestisci(ev):
     match ev:
-        case {"type": "click", "pos": (x, y)}:
+        case {
+            "type": "click", "pos": (x, y)}:
             return f"click in {x},{y}"
-        case {"type": "key", "key": "q" | "Q"}:
+        case {
+            "type": "key", "key": "q" | "Q"}:
             return "esci"
         case {"type": "key", "key": str(k)} if k.isdigit():
             return f"cifra {k}"
@@ -421,7 +464,8 @@ export const modern = mod(
 <ul><li>Pattern: letterali, nomi (catturano), <code>_</code>, sequenze, mapping (chiavi extra ammesse), classi, OR con <code>|</code>, guardie con <code>if</code>.</li><li>Un nome nudo <b>cattura sempre</b>: per confrontare con una costante usa un nome puntato (<code>Colore.ROSSO</code>).</li><li>Ottimo per comandi, eventi e payload JSON; per confronti semplici bastano if o un dict.</li></ul>
 <h3>Tipi moderni</h3><pre><code>def trova(id: int) -&gt; Utente | None: ...
 
-type Json = dict[str, "Json"] | list["Json"] | str | int | None   # 3.12
+# 3.12
+type Json = dict[str, "Json"] | list["Json"] | str | int | None
 
 class Pila[T]:                      # 3.12
     def push(self, x: T) -&gt; None: ...
@@ -435,11 +479,13 @@ class Builder:
 while chunk := f.read(8192):
     elabora(chunk)
 
-def f(a, b, /, c, *, d): ...     # a,b solo posizionali; d solo per nome</code></pre>
+# a,b solo posizionali; d solo per nome
+def f(a, b, /, c, *, d): ...</code></pre>
 <h3>Concorrenza strutturata (3.11)</h3><pre><code>async with asyncio.TaskGroup() as tg:
     t1 = tg.create_task(scarica("a"))
     t2 = tg.create_task(scarica("b"))
-# se una fallisce, le altre vengono cancellate e sale un ExceptionGroup
+# se una fallisce, le altre vengono
+# cancellate e sale un ExceptionGroup
 
 try:
     ...
@@ -455,7 +501,7 @@ except* ValueError as eg:
       [
         'Confronta il valore con la costante RED definita fuori',
         'Cattura il valore in RED e matcha sempre',
-        'Dà un errore perché il nome non è definito',
+        'Dà errore: nome non definito',
         'Niente: il caso viene saltato senza effetto',
       ],
       1,
@@ -507,10 +553,10 @@ except* ValueError as eg:
   ],
   [
     card('c1', 'Unione di tipi', 'X | Y (3.10+), X | None per gli opzionali.'),
-    card('c2', 'Walrus', 'if (n := f()) > 3: assegna e usa nella stessa espressione.'),
+    card('c2', 'Walrus', 'if (n := <code>f()</code>) > 3: assegna e usa nella stessa espressione.'),
     card('c3', 'Generico 3.12', 'class Pila[T]: e def f[T](x: T) -> T:'),
     card('c4', 'Gruppo di eccezioni', 'except* ValueError as eg: gestisce quelle del gruppo.'),
-    card('c5', 'Prendere a blocchi', 'itertools.batched(iter, n) (3.12).'),
+    card('c5', 'Prendere a blocchi', '<code>itertools.batched(iter, n) (3.12)</code>.'),
   ],
   [
     prac(
@@ -544,7 +590,8 @@ def f(a, b):
     return a + b * 2
 
 dis.dis(f)
-# LOAD_FAST a / LOAD_FAST b / LOAD_CONST 2 / BINARY_OP * / BINARY_OP + / RETURN_VALUE</code></pre>
+# LOAD_FAST a / LOAD_FAST b / LOAD_CONST 2 /
+# BINARY_OP * / BINARY_OP + / RETURN_VALUE</code></pre>
 <p>Le variabili locali (<code>LOAD_FAST</code>, accesso per indice) sono più veloci delle globali (<code>LOAD_GLOBAL</code>, ricerca in dict) e degli attributi. Da 3.11 le istruzioni "calde" vengono <b>specializzate</b> a runtime.</p>
 <h3>Tutto è un PyObject</h3><p>Ogni oggetto ha refcount e puntatore al tipo. Un <code>int</code> pesa circa 28 byte e una lista contiene puntatori: un milione di interi in lista occupa molto più di un <code>array('i')</code>. Per questo il calcolo numerico va su NumPy o su codice C.</p>
 <h3>Ricerca dei nomi</h3><ul><li><b>LEGB</b>: Local, Enclosing (closure), Global, Builtin.</li><li>Per gli attributi: <code>__dict__</code> dell'istanza e MRO del tipo, con i <b>data descriptor</b> che hanno la precedenza (<code>property</code>, campi Django); le funzioni sono non-data descriptor (solo <code>__get__</code>): così nascono i metodi legati e un attributo d'istanza può oscurarli.</li></ul>
@@ -596,7 +643,7 @@ dis.dis(f)
         'Non lo è: i due accessi hanno lo stesso costo',
       ],
       0,
-      'Le locali sono indici in un array (LOAD_FAST), le globali richiedono una ricerca in un dict (LOAD_GLOBAL): per questo copiare una globale in una locale accelera i cicli.',
+      'Le locali sono indici in un array (<code>LOAD_FAST</code>), le globali richiedono una ricerca in un dict (<code>LOAD_GLOBAL</code>): per questo copiare una globale in una locale accelera i cicli.',
     ),
     q(
       'q4',
@@ -626,9 +673,13 @@ dis.dis(f)
   [
     card('c1', 'LEGB', 'Local, Enclosing, Global, Builtin: ordine di ricerca dei nomi.'),
     card('c2', 'CPU-bound', 'Processi (multiprocessing) o codice nativo, non thread.'),
-    card('c3', 'Bytecode', 'Il file .pyc in __pycache__; si ispeziona con dis.dis(f).'),
+    card('c3', 'Bytecode', 'Il file .pyc in <code>__pycache__</code>; si ispeziona con <code>dis.dis(f)</code>.'),
     card('c4', 'Appartenenza veloce', 'set/dict: O(1) medio; list: O(n).'),
-    card('c5', 'Profilare', 'timeit (micro), cProfile (funzioni), py-spy (processo vivo), tracemalloc (memoria).'),
+    card(
+      'c5',
+      'Profilare',
+      'timeit (micro), <code>cProfile</code> (funzioni), py-spy (processo vivo), tracemalloc (memoria).',
+    ),
   ],
   [
     prac(

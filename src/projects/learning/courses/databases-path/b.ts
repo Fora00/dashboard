@@ -10,9 +10,12 @@ export const transactions = mod(
   `<p class="lead">Una transazione raggruppa operazioni in un'unità "tutto o niente". È ciò che rende un database affidabile sotto concorrenza.</p>
 <h3>ACID</h3><ul><li><b>Atomicità</b>: o tutte le operazioni o nessuna.</li><li><b>Coerenza</b>: si passa da uno stato valido a un altro (i vincoli sono rispettati).</li><li><b>Isolamento</b>: transazioni concorrenti non si vedono a metà.</li><li><b>Durabilità</b>: un commit sopravvive a un crash (log WAL su disco).</li></ul>
 <pre><code>BEGIN;
-UPDATE conti SET saldo = saldo - 100 WHERE id = 1;
-UPDATE conti SET saldo = saldo + 100 WHERE id = 2;
-COMMIT;      -- oppure ROLLBACK per annullare tutto</code></pre>
+UPDATE conti SET saldo = saldo - 100
+  WHERE id = 1;
+UPDATE conti SET saldo = saldo + 100
+  WHERE id = 2;
+-- oppure ROLLBACK per annullare tutto
+COMMIT;</code></pre>
 <h3>Anomalie di concorrenza</h3><div class="tblw"><table><tr><th>Anomalia</th><th>Che cos'è</th></tr>
 <tr><td>Dirty read</td><td>leggi dati non ancora committati</td></tr>
 <tr><td>Non-repeatable read</td><td>rileggi una riga e il valore è cambiato</td></tr>
@@ -26,14 +29,19 @@ COMMIT;      -- oppure ROLLBACK per annullare tutto</code></pre>
 <tr><td>Serializable</td><td>come se fossero eseguite una dopo l'altra; ritenta in caso di errore 40001</td></tr></table></div>
 <h3>MVCC</h3><p>Postgres tiene più <b>versioni</b> di una riga: i lettori vedono uno snapshot e <b>non bloccano</b> gli scrittori (e viceversa). Le versioni vecchie vengono ripulite da <code>VACUUM</code>.</p>
 <h3>Evitare i lost update</h3><pre><code>-- 1. aggiornamento atomico
-UPDATE prodotti SET scorta = scorta - 1 WHERE id = 7 AND scorta &gt; 0;
+UPDATE prodotti SET scorta = scorta - 1
+  WHERE id = 7 AND scorta &gt; 0;
 
 -- 2. lock pessimistico
-SELECT scorta FROM prodotti WHERE id = 7 FOR UPDATE;
+SELECT scorta FROM prodotti
+  WHERE id = 7 FOR UPDATE;
 
 -- 3. concorrenza ottimistica con versione
-UPDATE prodotti SET scorta = 4, versione = versione + 1 WHERE id = 7 AND versione = 12;
--- 0 righe modificate = qualcun altro ha cambiato: rileggi e ritenta</code></pre>
+UPDATE prodotti
+  SET scorta = 4, versione = versione + 1
+  WHERE id = 7 AND versione = 12;
+-- 0 righe modificate = qualcun altro ha
+-- cambiato: rileggi e ritenta</code></pre>
 <h3>Buone pratiche</h3><ul><li>Transazioni <b>brevi</b>: niente chiamate di rete o attese dell'utente dentro.</li><li>Accedi alle risorse sempre nello stesso ordine (deadlock).</li><li>Gestisci gli errori di serializzazione e deadlock con un <b>ritento</b>.</li><li>Scegli il livello più basso che garantisce la correttezza.</li></ul>
 <div class="say"><b>Cosa dire.</b> «Per i saldi uso aggiornamenti atomici o lock di riga in transazioni brevi, ritento sugli errori di serializzazione e scelgo l'isolamento minimo che garantisce la regola.»</div>`,
   [
@@ -50,7 +58,7 @@ UPDATE prodotti SET scorta = 4, versione = versione + 1 WHERE id = 7 AND version
       [
         'Aggiornamento atomico (scorta = scorta - 1 con WHERE) o lock di riga',
         'Leggere il valore, calcolare il nuovo totale in app e poi scriverlo senza lock',
-        'Aumentare il numero di thread del server per smaltire prima le richieste',
+        'Aumentare i thread del server per smaltire le richieste',
         'Mettere una cache davanti alla tabella delle scorte per ridurre le letture',
       ],
       0,
@@ -96,7 +104,7 @@ UPDATE prodotti SET scorta = 4, versione = versione + 1 WHERE id = 7 AND version
   [
     card('c1', 'ACID', 'Atomicità, Coerenza, Isolamento, Durabilità.'),
     card('c2', 'Default Postgres', 'Read Committed; Repeatable Read = snapshot; Serializable = ritenta su 40001.'),
-    card('c3', 'Lost update', 'Aggiornamento atomico, SELECT FOR UPDATE o controllo di versione.'),
+    card('c3', 'Lost update', 'Aggiornamento atomico, SELECT <code>FOR UPDATE</code> o controllo di versione.'),
     card('c4', 'MVCC', 'Più versioni di riga: lettori e scrittori non si bloccano; VACUUM ripulisce.'),
     card('c5', 'Deadlock', 'Stesso ordine di accesso alle risorse e transazioni brevi.'),
   ],
@@ -121,22 +129,36 @@ export const locks = mod(
   'Lock di riga, advisory lock, SKIP LOCKED, deadlock, timeout',
   'tx',
   `<p class="lead">La concorrenza è dove i database "veri" mostrano le differenze: lock, attese e deadlock.</p>
-<h3>Lock di riga</h3><pre><code>SELECT * FROM ordini WHERE id = 5 FOR UPDATE;          -- blocca scrittori e altri FOR UPDATE
-SELECT * FROM ordini WHERE id = 5 FOR SHARE;           -- blocca scritture ma consente altre letture con lock
-SELECT * FROM ordini WHERE id = 5 FOR UPDATE NOWAIT;   -- errore subito se bloccata
-SELECT * FROM lavori WHERE stato = 'nuovo' ORDER BY id LIMIT 1
-FOR UPDATE SKIP LOCKED;                                -- salta le righe bloccate: code di lavori</code></pre>
+<h3>Lock di riga</h3><pre><code>-- blocca scrittori e altri FOR UPDATE
+SELECT * FROM ordini WHERE id = 5 FOR UPDATE;
+-- blocca scritture ma consente altre letture
+-- con lock
+SELECT * FROM ordini WHERE id = 5 FOR SHARE;
+-- errore subito se bloccata
+SELECT * FROM ordini
+  WHERE id = 5 FOR UPDATE NOWAIT;
+SELECT * FROM lavori WHERE stato = 'nuovo'
+  ORDER BY id LIMIT 1
+-- salta le righe bloccate: code di lavori
+FOR UPDATE SKIP LOCKED;</code></pre>
 <h3>Coda di lavori con Postgres</h3><pre><code>WITH prossimo AS (
-  SELECT id FROM lavori WHERE stato = 'nuovo' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED
+  SELECT id FROM lavori WHERE stato = 'nuovo'
+    ORDER BY id
+      LIMIT 1 FOR UPDATE SKIP LOCKED
 )
-UPDATE lavori SET stato = 'in_corso' FROM prossimo WHERE lavori.id = prossimo.id RETURNING lavori.*;</code></pre><p>Più worker prendono lavori diversi senza aspettarsi: una coda semplice e affidabile per carichi moderati.</p>
+UPDATE lavori SET stato = 'in_corso'
+  FROM prossimo WHERE lavori.id = prossimo.id
+  RETURNING lavori.*;</code></pre><p>Più worker prendono lavori diversi senza aspettarsi: una coda semplice e affidabile per carichi moderati.</p>
 <h3>Lock di tabella e DDL</h3><ul><li><code>ALTER TABLE</code> prende un lock forte: una transazione lunga che tiene la tabella aperta può bloccare la migrazione, e tutta la coda di query dietro di essa.</li><li>Usa <code>SET lock_timeout = '2s'</code> nelle migrazioni, e ritenta.</li></ul>
 <h3>Deadlock</h3><p>A tiene la riga 1 e vuole la 2; B tiene la 2 e vuole la 1. Postgres ne rileva uno dopo <code>deadlock_timeout</code> e annulla una transazione con errore <code>40P01</code>.</p><ul><li>Prevenzione: accedi alle righe sempre nello stesso ordine (<code>ORDER BY id</code> prima di <code>FOR UPDATE</code>), transazioni brevi.</li><li>Gestione: ritenta la transazione abortita.</li></ul>
-<h3>Advisory lock</h3><pre><code>SELECT pg_advisory_xact_lock(hashtext('report-giornaliero'));   -- lock applicativo, rilasciato al commit</code></pre><p>Utile per garantire che un job giri su un solo processo, senza una tabella dedicata.</p>
+<h3>Advisory lock</h3><pre><code>-- lock applicativo, rilasciato al commit
+SELECT pg_advisory_xact_lock(hashtext('report-giornaliero'));</code></pre><p>Utile per garantire che un job giri su un solo processo, senza una tabella dedicata.</p>
 <h3>Diagnosticare le attese</h3><pre><code>SELECT pid, wait_event_type, wait_event, state, query
 FROM pg_stat_activity WHERE state &lt;&gt; 'idle';
 
-SELECT pg_blocking_pids(pid) FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) &gt; 0;</code></pre>
+SELECT pg_blocking_pids(pid)
+  FROM pg_stat_activity
+  WHERE cardinality(pg_blocking_pids(pid)) &gt; 0;</code></pre>
 <ul><li>Occhio a <code>idle in transaction</code>: una sessione che ha aperto una transazione e non fa nulla tiene lock e blocca il vacuum. Imposta <code>idle_in_transaction_session_timeout</code>.</li></ul>
 <h3>Timeout utili</h3><ul><li><code>statement_timeout</code>, <code>lock_timeout</code>, <code>idle_in_transaction_session_timeout</code>: proteggono il database da query e client fuori controllo.</li></ul>
 <div class="say"><b>Cosa dire.</b> «Per le code uso SKIP LOCKED, per i job unici gli advisory lock, imposto lock_timeout nelle migrazioni e accedo alle righe sempre nello stesso ordine per evitare deadlock.»</div>`,
@@ -151,7 +173,7 @@ SELECT pg_blocking_pids(pid) FROM pg_stat_activity WHERE cardinality(pg_blocking
         "A ordinare le righe secondo l'ultimo accesso",
       ],
       0,
-      'Con FOR UPDATE SKIP LOCKED un worker salta le righe prese da altri: ogni worker prende lavori diversi, senza code di attesa.',
+      'Con <code>FOR UPDATE SKIP LOCKED</code> un worker salta le righe prese da altri: ogni worker prende lavori diversi, senza code di attesa.',
     ),
     q(
       'q2',
@@ -184,7 +206,7 @@ SELECT pg_blocking_pids(pid) FROM pg_stat_activity WHERE cardinality(pg_blocking
         'Per non restare in coda dietro un lock e bloccare tutto',
         'Per rendere la migrazione più veloce del normale, saltando i controlli',
         'Per non interferire con i backup notturni e le finestre di manutenzione',
-        "Per scrivere meno righe nei log del database durante l'ALTER",
+        "Per scrivere meno righe nei log durante l'ALTER",
       ],
       0,
       'Un ALTER in attesa di un lock mette in coda tutte le query dietro di lui: meglio fallire presto e riprovare.',
@@ -203,11 +225,11 @@ SELECT pg_blocking_pids(pid) FROM pg_stat_activity WHERE cardinality(pg_blocking
     ),
   ],
   [
-    card('c1', 'Coda di lavori', 'SELECT ... FOR UPDATE SKIP LOCKED LIMIT 1.'),
-    card('c2', 'Diagnosi attese', 'pg_stat_activity e pg_blocking_pids(pid).'),
-    card('c3', 'Migrazione sicura', "SET lock_timeout = '2s' e ritenta."),
-    card('c4', 'Job unico', 'pg_advisory_xact_lock(chiave).'),
-    card('c5', 'Protezioni', 'statement_timeout, lock_timeout, idle_in_transaction_session_timeout.'),
+    card('c1', 'Coda di lavori', '<code>SELECT ... FOR UPDATE SKIP LOCKED LIMIT 1</code>.'),
+    card('c2', 'Diagnosi attese', '<code>pg_stat_activity</code> e <code>pg_blocking_pids(pid)</code>.'),
+    card('c3', 'Migrazione sicura', "SET <code>lock_timeout</code> = '2s' e ritenta."),
+    card('c4', 'Job unico', '<code>pg_advisory_xact_lock(chiave)</code>.'),
+    card('c5', 'Protezioni', '<code>statement_timeout, lock_timeout, idle_in_transaction_session_timeout</code>.'),
   ],
   [
     prac(
@@ -218,7 +240,7 @@ SELECT pg_blocking_pids(pid) FROM pg_stat_activity WHERE cardinality(pg_blocking
     prac(
       'p2',
       'Scrivi la query per prelevare il prossimo lavoro da una tabella usata come coda.',
-      "<pre><code>WITH p AS (\n  SELECT id FROM lavori WHERE stato = 'nuovo' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lavori SET stato = 'in_corso' FROM p WHERE lavori.id = p.id RETURNING lavori.*;</code></pre>",
+      "<pre><code>WITH p AS (\n  SELECT id FROM lavori WHERE stato = 'nuovo'\n    ORDER BY id\n      LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lavori SET stato = 'in_corso' FROM p\n  WHERE lavori.id = p.id RETURNING lavori.*;</code></pre>",
     ),
   ],
   'Note del vault: backend/databases/postgresql/locking.md',
@@ -231,12 +253,17 @@ export const pgops = mod(
   'ops',
   `<p class="lead">Sapere usare Postgres da terminale e capire cosa fa in background (vacuum, WAL, statistiche) è ciò che fa la differenza in produzione.</p>
 <h3>psql: i comandi che servono</h3><pre><code>psql "postgresql://utente:pw@host:5432/db"
-\\l              -- database           \\dt            -- tabelle
-\\d ordini       -- struttura         \\di            -- indici
-\\dn             -- schemi            \\du            -- ruoli
-\\x              -- vista espansa     \\timing        -- tempi delle query
+-- database \\dt -- tabelle
+\\l
+-- struttura \\di -- indici
+\\d ordini
+-- schemi \\du -- ruoli
+\\dn
+-- vista espansa \\timing -- tempi delle query
+\\x
 \\copy ordini TO 'ordini.csv' CSV HEADER
-\\i script.sql   -- esegue un file     \\q             -- esci</code></pre>
+-- esegue un file \\q -- esci
+\\i script.sql</code></pre>
 <h3>Funzioni e tipi utili</h3><ul><li>Date: <code>now()</code>, <code>date_trunc('day', t)</code>, <code>interval '7 days'</code>, <code>AT TIME ZONE 'Europe/Rome'</code>.</li><li>Stringhe e regex: <code>ILIKE</code>, <code>~</code>, <code>regexp_replace</code>, <code>string_agg</code>.</li><li>Array e JSONB: <code>ANY(array)</code>, <code>jsonb_array_elements</code>, <code>jsonb_build_object</code>.</li><li>Intervalli, <code>uuid</code> (<code>gen_random_uuid()</code>), enum, <code>tsvector</code> per il full-text.</li></ul>
 <h3>Estensioni comuni</h3><ul><li><code>pg_stat_statements</code> (statistiche query), <code>pg_trgm</code> (ricerca fuzzy e LIKE '%x%'), <code>pgcrypto</code>, <code>uuid-ossp</code>, <code>postgis</code> (geografia), <code>pgvector</code> (embedding), <code>timescaledb</code>.</li></ul>
 <h3>VACUUM e autovacuum</h3><p>Per MVCC, <code>UPDATE</code> e <code>DELETE</code> lasciano <b>versioni morte</b>. <code>VACUUM</code> le ripulisce e aggiorna la mappa di visibilità; <code>ANALYZE</code> aggiorna le statistiche; <b>autovacuum</b> lo fa da solo.</p><ul><li>Segnali di problemi: tabelle "gonfie" (<i>bloat</i>), query che rallentano nel tempo, <code>n_dead_tup</code> alto in <code>pg_stat_user_tables</code>.</li><li>Per tabelle molto aggiornate: abbassa <code>autovacuum_vacuum_scale_factor</code> a livello di tabella.</li><li><code>VACUUM FULL</code> riscrive la tabella e la blocca: da evitare in produzione (usa <code>pg_repack</code>).</li><li>Transazioni lunghe impediscono il vacuum di pulire.</li></ul>
@@ -267,7 +294,7 @@ export const pgops = mod(
         'Non funziona su tabelle con indici o vincoli',
       ],
       0,
-      "Riscrive l'intera tabella tenendo un lock esclusivo: l'app si ferma; pg_repack fa lo stesso senza bloccare a lungo.",
+      "Riscrive l'intera tabella tenendo un lock esclusivo: l'app si ferma; <code>pg_repack</code> fa lo stesso senza bloccare a lungo.",
     ),
     q(
       'q3',
@@ -286,7 +313,7 @@ export const pgops = mod(
       "Quale estensione aiuta con <code>LIKE '%abc%'</code>?",
       ['pg_trgm', 'pgcrypto', 'postgis', 'uuid-ossp'],
       0,
-      "pg_trgm spezza il testo in trigrammi e con indici GIN o GiST rende veloci LIKE '%abc%' e la ricerca per somiglianza; un B-tree non può.",
+      "<code>pg_trgm</code> spezza il testo in trigrammi e con indici GIN o GiST rende veloci LIKE '%abc%' e la ricerca per somiglianza; un B-tree non può.",
     ),
     q(
       'q5',
@@ -302,11 +329,15 @@ export const pgops = mod(
     ),
   ],
   [
-    card('c1', 'Struttura di una tabella', 'psql: \\d nome_tabella.'),
-    card('c2', 'Query lente', 'Estensione pg_stat_statements.'),
-    card('c3', 'Bloat', 'Controlla n_dead_tup, autovacuum per tabella, pg_repack al posto di VACUUM FULL.'),
-    card('c4', 'Cache di Postgres', 'shared_buffers ≈ 25% RAM; effective_cache_size 50-75%.'),
-    card('c5', 'Troppe connessioni', 'Un pooler (PgBouncer), non max_connections alto.'),
+    card('c1', 'Struttura di una tabella', 'psql: \\d <code>nome_tabella</code>.'),
+    card('c2', 'Query lente', 'Estensione <code>pg_stat_statements</code>.'),
+    card(
+      'c3',
+      'Bloat',
+      'Controlla <code>n_dead_tup</code>, autovacuum per tabella, <code>pg_repack</code> al posto di VACUUM FULL.',
+    ),
+    card('c4', 'Cache di Postgres', '<code>shared_buffers</code> ≈ 25% RAM; <code>effective_cache_size</code> 50-75%.'),
+    card('c5', 'Troppe connessioni', 'Un pooler (PgBouncer), non <code>max_connections</code> alto.'),
   ],
   [
     prac(
@@ -336,7 +367,8 @@ export const scaling = mod(
 ) PARTITION BY RANGE (creato);
 
 CREATE TABLE eventi_2026_11 PARTITION OF eventi
-  FOR VALUES FROM ('2026-11-01') TO ('2026-12-01');</code></pre>
+  FOR VALUES
+    FROM ('2026-11-01') TO ('2026-12-01');</code></pre>
 <ul><li>Per tabelle enormi con un criterio naturale (tempo): query che filtrano per partizione ne leggono poche (<i>partition pruning</i>) e puoi eliminare i vecchi dati con <code>DROP</code> invece di milioni di <code>DELETE</code>.</li><li>Tipi: range, list, hash. Gestisci la creazione automatica delle partizioni.</li></ul>
 <h3>Sharding</h3><p>Dividere i dati su più server per chiave (utente, tenant). Aumenta la scala di scrittura ma complica join, transazioni e rebalancing: <b>ultima risorsa</b>. Prima: cache, repliche, partizioni, hardware più grande. Soluzioni: Citus, sharding applicativo, database distribuiti (CockroachDB, Spanner).</p>
 <h3>Backup e recupero</h3><ul><li><b>Logico</b>: <code>pg_dump</code> (portabile, lento per grandi dati). <b>Fisico</b>: <code>pg_basebackup</code> + archiviazione del WAL.</li><li><b>PITR</b> (point-in-time recovery): torni a un istante preciso (prima di un <code>DELETE</code> sbagliato). Strumenti: pgBackRest, WAL-G, servizi gestiti.</li><li><b>Un backup non testato non esiste</b>: ripristina regolarmente in un ambiente di prova e misura <b>RPO</b> (quanti dati puoi perdere) e <b>RTO</b> (in quanto tempo riparti).</li></ul>
@@ -410,7 +442,11 @@ CREATE TABLE eventi_2026_11 PARTITION OF eventi
     card('c2', 'Alta disponibilità', 'Primario + standby con failover automatico (Patroni o servizio gestito).'),
     card('c3', 'RPO e RTO', 'RPO: dati che puoi perdere. RTO: tempo per ripartire.'),
     card('c4', 'Dati temporali enormi', 'Partizioni per intervallo e DROP delle vecchie.'),
-    card('c5', 'Backup', 'Logico: pg_dump. Fisico + PITR: pg_basebackup/pgBackRest/WAL-G. Testa il ripristino.'),
+    card(
+      'c5',
+      'Backup',
+      'Logico: <code>pg_dump</code>. Fisico + PITR: <code>pg_basebackup/pgBackRest</code>/WAL-G. Testa il ripristino.',
+    ),
   ],
   [
     prac(
@@ -441,12 +477,16 @@ export const migrations = mod(
 <tr><td>Aggiungere una FK</td><td>scansione e lock</td><td><code>ADD CONSTRAINT ... NOT VALID</code>, poi <code>VALIDATE CONSTRAINT</code></td></tr>
 <tr><td>Cambiare il tipo di una colonna</td><td>riscrittura della tabella</td><td>colonna nuova + backfill + switch</td></tr>
 <tr><td>Rinominare/eliminare colonne usate</td><td>rompe il codice vecchio</td><td>espandi-migra-contrai</td></tr></table></div>
-<h3>Backfill sicuro</h3><pre><code>-- a lotti, con pause, fuori dall'orario di punta
+<h3>Backfill sicuro</h3><pre><code>-- a lotti, con pause, fuori dall'orario di
+-- punta
 UPDATE ordini SET totale_cent = (totale * 100)::bigint
-WHERE id BETWEEN :da AND :a AND totale_cent IS NULL;</code></pre><ul><li>Lotti piccoli (es. 1.000-10.000 righe), transazioni brevi, controlla replica e carico, rendi lo script ripartibile e idempotente.</li></ul>
+WHERE id BETWEEN :da AND :a
+  AND totale_cent IS NULL;</code></pre><ul><li>Lotti piccoli (es. 1.000-10.000 righe), transazioni brevi, controlla replica e carico, rendi lo script ripartibile e idempotente.</li></ul>
 <h3>Lock e timeout</h3><pre><code>SET lock_timeout = '3s';
 SET statement_timeout = '60s';
-ALTER TABLE ordini ADD COLUMN note text;   -- se non ottiene il lock in 3s, fallisce e si ritenta</code></pre>
+-- se non ottiene il lock in 3s, fallisce e
+-- si ritenta
+ALTER TABLE ordini ADD COLUMN note text;</code></pre>
 <h3>Strumenti</h3><ul><li>Alembic (SQLAlchemy), Django migrations, Prisma Migrate, Flyway, Liquibase, sqitch. Versionano lo schema nel repository.</li><li>Regola: la migrazione è <b>codice</b>: si rivede, si prova su una copia dei dati, ha un piano di rollback.</li><li><code>pg_repack</code>, <code>gh-ost</code>/<code>pt-online-schema-change</code> (MySQL) per riscritture online.</li></ul>
 <h3>Rollback</h3><p>I dati non si "annullano": preferisci migrazioni additive e un rollback del <b>codice</b>; elimina solo quando sei sicuro. Tieni backup prima di operazioni distruttive.</p>
 <h3>Trappole</h3><ul><li>Migrazione e deploy del codice incompatibili nello stesso passo.</li><li>Dimenticare che una transazione lunga in lettura può bloccare un <code>ALTER</code> e fermare tutto.</li><li>Backfill in una sola transazione enorme.</li></ul>
@@ -469,7 +509,7 @@ ALTER TABLE ordini ADD COLUMN note text;   -- se non ottiene il lock in 3s, fall
       'Come aggiungi un indice a una tabella molto usata?',
       ['CREATE INDEX CONCURRENTLY', 'CREATE INDEX normale in orario di punta', 'DROP e ricrea', 'Non si può'],
       0,
-      "CONCURRENTLY costruisce l'indice senza bloccare le scritture; un CREATE INDEX normale le ferma per tutta la durata, un guaio in orario di punta.",
+      "CONCURRENTLY costruisce l'indice senza bloccare le scritture; un <code>CREATE INDEX</code> normale le ferma per tutta la durata, un guaio in orario di punta.",
     ),
     q(
       'q3',
@@ -514,7 +554,7 @@ ALTER TABLE ordini ADD COLUMN note text;   -- se non ottiene il lock in 3s, fall
       'Rinominare una colonna',
       'Aggiungi nuova → scrivi in entrambe → backfill → leggi la nuova → togli la vecchia.',
     ),
-    card('c2', 'Indice online', 'CREATE INDEX CONCURRENTLY.'),
+    card('c2', 'Indice online', '<code>CREATE INDEX CONCURRENTLY</code>.'),
     card('c3', 'Vincolo online', 'NOT VALID poi VALIDATE CONSTRAINT.'),
     card('c4', 'Backfill', 'Lotti piccoli, ripartibile, idempotente, con pause.'),
     card('c5', 'Rollback', 'Preferisci rollback del codice; migrazioni additive.'),
@@ -543,7 +583,9 @@ export const nosql = mod(
 <h3>Modello a documenti (MongoDB)</h3><pre><code>{
   "_id": "ordine-42",
   "cliente": { "id": 7, "nome": "Ada" },
-  "righe": [ { "sku": "A1", "qta": 2 }, { "sku": "B3", "qta": 1 } ],
+  "righe": [
+      { "sku": "A1", "qta": 2 },
+      { "sku": "B3", "qta": 1 }],
   "stato": "pagato"
 }</code></pre><ul><li>Un documento contiene dati correlati <b>annidati</b>: una lettura sola, niente join. Schema flessibile.</li><li>Si <b>incorpora</b> ciò che si legge insieme e cambia insieme; si <b>riferisce</b> ciò che è condiviso o cresce senza limite.</li><li>Query: <code>db.ordini.find({ stato: "pagato" })</code>, aggregation pipeline, indici (anche composti e parziali).</li><li>Attenzione: join e transazioni multi-documento sono possibili ma meno naturali; la flessibilità dello schema sposta la validazione nell'app (usa JSON Schema validation).</li></ul>
 <h3>Chiave-valore (Redis, DynamoDB)</h3><ul><li>Accesso per chiave in O(1); modello di accesso <b>deciso in anticipo</b> (DynamoDB: chiave di partizione e di ordinamento; query diverse dal previsto = nuova tabella o indice).</li><li>Cache, sessioni, contatori, code, classifiche.</li></ul>
@@ -627,7 +669,7 @@ export const nosql = mod(
     card('c2', 'Ricerca', 'Elasticsearch/OpenSearch come indice derivato, non fonte di verità.'),
     card('c3', 'Analisi', 'Colonnare: ClickHouse, BigQuery, DuckDB/Parquet.'),
     card('c4', 'CAP', 'In partizione: coerenza oppure disponibilità.'),
-    card('c5', 'Prima di aggiungere un DB', 'Valuta jsonb, pgvector, full-text, SKIP LOCKED in Postgres.'),
+    card('c5', 'Prima di aggiungere un DB', 'Valuta jsonb, pgvector, full-text, <code>SKIP LOCKED</code> in Postgres.'),
   ],
   [
     prac(
@@ -658,7 +700,8 @@ export const orm = mod(
 <h3>I problemi tipici</h3><ul><li><b>N+1</b>: una query per ogni elemento di una lista. Soluzione: eager loading (<code>select_related</code>/<code>prefetch_related</code>, <code>selectinload</code>, <code>include</code> di Prisma) o una query con JOIN/<code>IN</code>.</li><li><b>Caricare troppo</b>: colonne e relazioni inutili (<code>only</code>, <code>defer</code>, proiezioni).</li><li><b>Query nascoste</b> dietro attributi "pigri" (lazy loading) dentro i cicli o i template.</li><li><b>Sessioni lunghe</b> e oggetti obsoleti; confusione sui confini della transazione.</li><li>Operazioni di massa fatte oggetto per oggetto: usa <code>bulk_create</code>, <code>UPDATE</code> a livello di query.</li></ul>
 <h3>Esempio N+1</h3><pre><code># N+1
 for ordine in session.scalars(select(Ordine)):
-    print(ordine.cliente.nome)              # una query per ordine
+    # una query per ordine
+    print(ordine.cliente.nome)
 
 # corretto
 stmt = select(Ordine).options(selectinload(Ordine.cliente))
@@ -710,7 +753,7 @@ for ordine in session.scalars(stmt):
         'Con più thread per renderli più evidenti',
       ],
       0,
-      'Un test che fissa il numero massimo di query (assertNumQueries o equivalente) fallisce quando si introduce un N+1.',
+      'Un test che fissa il numero massimo di query (<code>assertNumQueries</code> o equivalente) fallisce quando si introduce un N+1.',
     ),
     q(
       'q5',
@@ -726,9 +769,9 @@ for ordine in session.scalars(stmt):
     ),
   ],
   [
-    card('c1', 'N+1', 'Eager loading (select_related/prefetch_related/selectinload) o JOIN.'),
-    card('c2', 'Operazioni di massa', 'bulk_create / UPDATE a livello di query, non oggetto per oggetto.'),
-    card('c3', 'Effetti collaterali', 'Dopo il commit (on_commit / outbox).'),
+    card('c1', 'N+1', 'Eager loading (<code>select_related/prefetch_related</code>/selectinload) o JOIN.'),
+    card('c2', 'Operazioni di massa', '<code>bulk_create</code> / UPDATE a livello di query, non oggetto per oggetto.'),
+    card('c3', 'Effetti collaterali', 'Dopo il commit (<code>on_commit</code> / outbox).'),
     card('c4', 'Test sui dati', 'Database vero in container; asserzione sul numero di query.'),
     card('c5', 'Colonne inutili', 'only/defer/proiezioni invece di SELECT *.'),
   ],
@@ -760,10 +803,14 @@ prodotti(id, nome, categoria)</code></pre>
 <h3>Metodo</h3><ul><li>Scrivi il risultato desiderato a parole.</li><li>Identifica le tabelle e le chiavi di join, poi la granularità del risultato (una riga per cosa?).</li><li>Verifica con pochi dati inventati.</li></ul>`,
   [],
   [
-    card('c1', 'Clienti senza ordini', 'NOT EXISTS o LEFT JOIN ... WHERE o.id IS NULL.'),
-    card('c2', 'Top N per gruppo', 'ROW_NUMBER() OVER (PARTITION BY g ORDER BY x DESC) e filtro in sottoquery.'),
-    card('c3', 'Variazione periodo su periodo', 'LAG() su un aggregato mensile.'),
-    card('c4', 'Duplicati', 'GROUP BY colonne HAVING COUNT(*) > 1.'),
+    card('c1', 'Clienti senza ordini', 'NOT EXISTS o <code>LEFT JOIN</code> ... WHERE o.id IS NULL.'),
+    card(
+      'c2',
+      'Top N per gruppo',
+      '<code>ROW_NUMBER()</code> OVER (<code>PARTITION BY</code> g <code>ORDER BY</code> x DESC) e filtro in sottoquery.',
+    ),
+    card('c3', 'Variazione periodo su periodo', '<code>LAG()</code> su un aggregato mensile.'),
+    card('c4', 'Duplicati', '<code>GROUP BY</code> colonne HAVING <code>COUNT(*)</code> > 1.'),
   ],
   [
     prac(
@@ -774,37 +821,37 @@ prodotti(id, nome, categoria)</code></pre>
     prac(
       's2',
       'Clienti che hanno ordinato in gennaio ma non in febbraio.',
-      "<pre><code>SELECT DISTINCT c.id FROM clienti c\nJOIN ordini o ON o.cliente_id = c.id AND o.creato &gt;= '2026-01-01' AND o.creato &lt; '2026-02-01'\nWHERE NOT EXISTS (\n  SELECT 1 FROM ordini x WHERE x.cliente_id = c.id\n  AND x.creato &gt;= '2026-02-01' AND x.creato &lt; '2026-03-01'\n);</code></pre>",
+      "<pre><code>SELECT DISTINCT c.id FROM clienti c\nJOIN ordini o ON o.cliente_id = c.id\n  AND o.creato &gt;= '2026-01-01'\n  AND o.creato &lt; '2026-02-01'\nWHERE NOT EXISTS (\n  SELECT 1 FROM ordini x\n    WHERE x.cliente_id = c.id\n  AND x.creato &gt;= '2026-02-01'\n    AND x.creato &lt; '2026-03-01'\n);</code></pre>",
     ),
     prac(
       's3',
       'Trova le email duplicate nella tabella clienti (se ci fosse la colonna).',
-      '<pre><code>SELECT lower(email), COUNT(*) FROM clienti GROUP BY lower(email) HAVING COUNT(*) &gt; 1;</code></pre>',
+      '<pre><code>SELECT lower(email), COUNT(*) FROM clienti\n  GROUP BY lower(email) HAVING COUNT(*) &gt; 1;</code></pre>',
     ),
     prac(
       's4',
       'Fatturato per categoria, con la percentuale sul totale.',
-      '<pre><code>SELECT p.categoria,\n  SUM(r.qta * r.prezzo) AS fatturato,\n  round(100.0 * SUM(r.qta * r.prezzo) / SUM(SUM(r.qta * r.prezzo)) OVER (), 1) AS pct\nFROM righe r JOIN prodotti p ON p.id = r.prodotto_id\nGROUP BY p.categoria ORDER BY fatturato DESC;</code></pre>',
+      '<pre><code>SELECT p.categoria,\n  SUM(r.qta * r.prezzo) AS fatturato,\n  round(100.0 * SUM(r.qta * r.prezzo) / SUM(SUM(r.qta * r.prezzo)) OVER (), 1) AS pct\nFROM righe r JOIN prodotti p\n  ON p.id = r.prodotto_id\nGROUP BY p.categoria ORDER BY fatturato DESC;</code></pre>',
     ),
     prac(
       's5',
       'Clienti il cui ultimo ordine ha più di 90 giorni.',
-      "<pre><code>SELECT c.id, MAX(o.creato) AS ultimo\nFROM clienti c JOIN ordini o ON o.cliente_id = c.id\nGROUP BY c.id\nHAVING MAX(o.creato) &lt; now() - interval '90 days';</code></pre>",
+      "<pre><code>SELECT c.id, MAX(o.creato) AS ultimo\nFROM clienti c JOIN ordini o\n  ON o.cliente_id = c.id\nGROUP BY c.id\nHAVING MAX(o.creato) &lt; now() - interval '90 days';</code></pre>",
     ),
     prac(
       's6',
       'Media mobile a 7 giorni del fatturato giornaliero.',
-      '<pre><code>WITH g AS (\n  SELECT creato::date AS giorno, SUM(totale) AS tot FROM ordini GROUP BY 1\n)\nSELECT giorno, AVG(tot) OVER (ORDER BY giorno ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS media7\nFROM g ORDER BY giorno;</code></pre>',
+      '<pre><code>WITH g AS (\n  SELECT creato::date AS giorno, SUM(totale) AS tot\n    FROM ordini GROUP BY 1\n)\nSELECT giorno, AVG(tot) OVER (ORDER BY giorno ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS media7\nFROM g ORDER BY giorno;</code></pre>',
     ),
     prac(
       's7',
       'Il prodotto più venduto di ogni categoria.',
-      '<pre><code>SELECT DISTINCT ON (categoria) categoria, prodotto, venduto FROM (\n  SELECT p.categoria, p.nome AS prodotto, SUM(r.qta) AS venduto\n  FROM righe r JOIN prodotti p ON p.id = r.prodotto_id GROUP BY 1, 2\n) t ORDER BY categoria, venduto DESC;</code></pre>',
+      '<pre><code>SELECT DISTINCT\n  ON (categoria) categoria, prodotto, venduto\n  FROM (\n  SELECT p.categoria, p.nome AS prodotto, SUM(r.qta) AS venduto\n  FROM righe r JOIN prodotti p\n    ON p.id = r.prodotto_id GROUP BY 1, 2\n) t ORDER BY categoria, venduto DESC;</code></pre>',
     ),
     prac(
       's8',
       'Elimina i duplicati tenendo la riga con id minimo.',
-      '<pre><code>DELETE FROM clienti a USING clienti b\nWHERE a.id &gt; b.id AND lower(a.email) = lower(b.email);</code></pre>',
+      '<pre><code>DELETE FROM clienti a USING clienti b\nWHERE a.id &gt; b.id\n  AND lower(a.email) = lower(b.email);</code></pre>',
     ),
     prac(
       's9',
@@ -819,12 +866,12 @@ prodotti(id, nome, categoria)</code></pre>
     prac(
       's11',
       'Quanti clienti hanno fatto 1, 2, 3+ ordini?',
-      "<pre><code>SELECT CASE WHEN n &gt;= 3 THEN '3+' ELSE n::text END AS ordini, COUNT(*) AS clienti\nFROM (SELECT cliente_id, COUNT(*) AS n FROM ordini GROUP BY 1) t GROUP BY 1 ORDER BY 1;</code></pre>",
+      "<pre><code>SELECT CASE WHEN n &gt;= 3 THEN '3+'\n  ELSE n::text\n  END AS ordini, COUNT(*) AS clienti\nFROM (\n    SELECT cliente_id,\n    COUNT(*) AS n FROM ordini GROUP BY 1) t\n  GROUP BY 1 ORDER BY 1;</code></pre>",
     ),
     prac(
       's12',
       'Ordini con totale diverso dalla somma delle righe.',
-      '<pre><code>SELECT o.id, o.totale, SUM(r.qta * r.prezzo) AS somma\nFROM ordini o JOIN righe r ON r.ordine_id = o.id\nGROUP BY o.id HAVING o.totale &lt;&gt; SUM(r.qta * r.prezzo);</code></pre>',
+      '<pre><code>SELECT o.id, o.totale, SUM(r.qta * r.prezzo) AS somma\nFROM ordini o JOIN righe r\n  ON r.ordine_id = o.id\nGROUP BY o.id\n  HAVING o.totale &lt;&gt; SUM(r.qta * r.prezzo);</code></pre>',
     ),
     prac(
       's13',
@@ -834,7 +881,7 @@ prodotti(id, nome, categoria)</code></pre>
     prac(
       's14',
       'Trasferisci 100 da un conto a un altro in modo sicuro.',
-      '<pre><code>BEGIN;\nUPDATE conti SET saldo = saldo - 100 WHERE id = 1 AND saldo &gt;= 100;\n-- verifica: 1 riga aggiornata, altrimenti ROLLBACK\nUPDATE conti SET saldo = saldo + 100 WHERE id = 2;\nCOMMIT;</code></pre>',
+      '<pre><code>BEGIN;\nUPDATE conti SET saldo = saldo - 100\n  WHERE id = 1 AND saldo &gt;= 100;\n-- verifica: 1 riga aggiornata, altrimenti\n-- ROLLBACK\nUPDATE conti SET saldo = saldo + 100\n  WHERE id = 2;\nCOMMIT;</code></pre>',
     ),
     prac(
       's15',

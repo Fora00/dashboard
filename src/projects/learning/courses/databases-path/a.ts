@@ -41,7 +41,7 @@ export const dbIntro = mod(
       [
         'Molte piccole transazioni concorrenti su poche righe',
         'Poche query pesanti di analisi',
-        'Un tipo di indice per accelerare i join',
+        'Un tipo di indice per i join',
         'Un protocollo di rete per replicare i dati',
       ],
       1,
@@ -73,7 +73,7 @@ export const dbIntro = mod(
         'Sempre, fin dal primo giorno, per separare le responsabilità',
         'Quando il carico lo richiede e puoi operarlo',
         'Mai, perché un solo database basta per qualunque carico',
-        'Per moda, quando un nuovo prodotto è popolare',
+        'Per moda, se il prodotto è popolare',
       ],
       1,
       'Ogni sistema in più va sincronizzato e monitorato.',
@@ -111,18 +111,21 @@ export const sqlBase = mod(
 ordini(id, cliente_id, totale, stato, creato)</code></pre>
 <h3>SELECT, WHERE, ORDER BY, LIMIT</h3><pre><code>SELECT nome, citta
 FROM clienti
-WHERE citta = 'Milano' AND creato &gt;= '2026-01-01'
+WHERE citta = 'Milano'
+  AND creato &gt;= '2026-01-01'
 ORDER BY nome ASC
 LIMIT 10;</code></pre>
 <ul><li>Operatori: <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>BETWEEN</code>, <code>IN (...)</code>, <code>LIKE 'Mi%'</code>, <code>IS NULL</code>.</li><li><code>NULL</code> è "sconosciuto": <code>NULL = NULL</code> non è vero. Si usa <code>IS NULL</code> / <code>IS NOT NULL</code>.</li><li>Ordine logico di esecuzione: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</li></ul>
 <h3>JOIN</h3><pre><code>SELECT c.nome, o.totale
 FROM ordini o
-JOIN clienti c ON c.id = o.cliente_id          -- INNER JOIN: solo corrispondenze
+-- INNER JOIN: solo corrispondenze
+JOIN clienti c ON c.id = o.cliente_id
 WHERE o.stato = 'pagato';
 
 SELECT c.nome, COUNT(o.id) AS n_ordini
 FROM clienti c
-LEFT JOIN ordini o ON o.cliente_id = c.id      -- tiene anche i clienti senza ordini
+-- tiene anche i clienti senza ordini
+LEFT JOIN ordini o ON o.cliente_id = c.id
 GROUP BY c.id, c.nome;</code></pre>
 <div class="tblw"><table><tr><th>Join</th><th>Risultato</th></tr>
 <tr><td>INNER</td><td>solo righe con corrispondenza in entrambe</td></tr>
@@ -131,15 +134,18 @@ GROUP BY c.id, c.nome;</code></pre>
 <tr><td>FULL</td><td>tutte da entrambe</td></tr>
 <tr><td>CROSS</td><td>prodotto cartesiano</td></tr></table></div>
 <h3>Aggregazioni</h3><pre><code>SELECT citta, COUNT(*) AS n, AVG(totale) AS medio
-FROM clienti c JOIN ordini o ON o.cliente_id = c.id
+FROM clienti c JOIN ordini o
+  ON o.cliente_id = c.id
 WHERE o.stato = 'pagato'
 GROUP BY citta
 HAVING COUNT(*) &gt; 10
 ORDER BY n DESC;</code></pre>
 <ul><li><code>WHERE</code> filtra le righe <b>prima</b> di raggruppare; <code>HAVING</code> filtra i gruppi <b>dopo</b>.</li><li>Ogni colonna nel SELECT non aggregata deve stare nel <code>GROUP BY</code>.</li><li><code>COUNT(*)</code> conta le righe; <code>COUNT(col)</code> ignora i NULL; <code>COUNT(DISTINCT col)</code>.</li></ul>
 <h3>Sottoquery e DISTINCT</h3><pre><code>SELECT DISTINCT citta FROM clienti;
-SELECT * FROM clienti WHERE id IN (SELECT cliente_id FROM ordini WHERE totale &gt; 1000);
-SELECT * FROM clienti c WHERE EXISTS (SELECT 1 FROM ordini o WHERE o.cliente_id = c.id);</code></pre>
+SELECT * FROM clienti
+  WHERE id IN (SELECT cliente_id FROM ordini WHERE totale &gt; 1000);
+SELECT * FROM clienti c
+  WHERE EXISTS (SELECT 1 FROM ordini o WHERE o.cliente_id = c.id);</code></pre>
 <h3>Trappole</h3><ul><li><code>SELECT *</code> in produzione: colonne inutili e fragilità. Elenca le colonne.</li><li><code>NOT IN</code> con sottoquery che contiene NULL non restituisce nulla: usa <code>NOT EXISTS</code>.</li><li>Un JOIN sbagliato moltiplica le righe (e le somme): controlla la cardinalità.</li><li>Senza <code>ORDER BY</code> l'ordine dei risultati non è garantito.</li></ul>
 <div class="say"><b>Cosa dire.</b> «Scrivo il risultato che voglio con JOIN e GROUP BY, elenco le colonne e uso EXISTS invece di NOT IN quando ci sono NULL.»</div>`,
   [
@@ -196,21 +202,29 @@ SELECT * FROM clienti c WHERE EXISTS (SELECT 1 FROM ordini o WHERE o.cliente_id 
       "Cosa garantisce l'ordine dei risultati?",
       ['Niente', 'ORDER BY', "L'indice", 'LIMIT'],
       1,
-      "Senza ORDER BY l'ordine è indefinito.",
+      "Senza <code>ORDER BY</code> l'ordine è indefinito.",
     ),
   ],
   [
-    card('c1', 'Ordine logico', 'FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.'),
-    card('c2', 'Clienti senza ordini', 'LEFT JOIN ... WHERE o.id IS NULL (o NOT EXISTS).'),
-    card('c3', 'Contare', 'COUNT(*) righe; COUNT(col) non NULL; COUNT(DISTINCT col).'),
+    card(
+      'c1',
+      'Ordine logico',
+      'FROM → WHERE → <code>GROUP BY</code> → HAVING → SELECT → <code>ORDER BY</code> → LIMIT.',
+    ),
+    card('c2', 'Clienti senza ordini', '<code>LEFT JOIN ... WHERE o.id IS NULL (o NOT EXISTS)</code>.'),
+    card(
+      'c3',
+      'Contare',
+      '<code>COUNT(*)</code> righe; <code>COUNT(col)</code> non NULL; <code>COUNT(DISTINCT col)</code>.',
+    ),
     card('c4', 'Cercare NULL', 'IS NULL / IS NOT NULL (mai = NULL).'),
-    card('c5', 'Filtrare i gruppi', 'HAVING COUNT(*) > 10.'),
+    card('c5', 'Filtrare i gruppi', '<code>HAVING COUNT(*) > 10</code>.'),
   ],
   [
     prac(
       'p1',
       'Scrivi: fatturato per città, solo città con più di 10 ordini pagati, dal più alto.',
-      "<pre><code>SELECT c.citta, SUM(o.totale) AS fatturato\nFROM clienti c JOIN ordini o ON o.cliente_id = c.id\nWHERE o.stato = 'pagato'\nGROUP BY c.citta\nHAVING COUNT(*) &gt; 10\nORDER BY fatturato DESC;</code></pre>",
+      "<pre><code>SELECT c.citta, SUM(o.totale) AS fatturato\nFROM clienti c JOIN ordini o\n  ON o.cliente_id = c.id\nWHERE o.stato = 'pagato'\nGROUP BY c.citta\nHAVING COUNT(*) &gt; 10\nORDER BY fatturato DESC;</code></pre>",
     ),
     prac(
       'p2',
@@ -232,15 +246,22 @@ export const sqlWrite = mod(
   'INSERT, UPDATE, DELETE, upsert, tipi, constraint, DDL',
   'fond',
   `<p class="lead">Leggere è facile; scrivere bene richiede tipi giusti e <b>vincoli</b> che rendano impossibili i dati sbagliati.</p>
-<h3>DML</h3><pre><code>INSERT INTO clienti (nome, citta) VALUES ('Ada', 'Milano'), ('Linus', 'Trento')
-RETURNING id;                                   -- Postgres: restituisce le righe create
+<h3>DML</h3><pre><code>INSERT INTO clienti (nome, citta)
+  VALUES ('Ada', 'Milano'), ('Linus', 'Trento')
+-- Postgres: restituisce le righe create
+RETURNING id;
 
-UPDATE ordini SET stato = 'spedito' WHERE id = 42;     -- SEMPRE con WHERE
-DELETE FROM ordini WHERE stato = 'annullato' AND creato &lt; now() - interval '90 days';
+-- SEMPRE con WHERE
+UPDATE ordini SET stato = 'spedito'
+  WHERE id = 42;
+DELETE FROM ordini WHERE stato = 'annullato'
+  AND creato &lt; now() - interval '90 days';
 
 -- upsert: inserisci o aggiorna
-INSERT INTO conteggi (chiave, n) VALUES ('visite', 1)
-ON CONFLICT (chiave) DO UPDATE SET n = conteggi.n + 1;</code></pre>
+INSERT INTO conteggi (chiave, n)
+  VALUES ('visite', 1)
+ON CONFLICT (chiave) DO UPDATE
+  SET n = conteggi.n + 1;</code></pre>
 <p>Prima di un <code>UPDATE</code> o <code>DELETE</code> in produzione, scrivi la <code>SELECT</code> con lo stesso <code>WHERE</code> e dentro una transazione controlla il numero di righe.</p>
 <h3>Tipi principali (Postgres)</h3><div class="tblw"><table><tr><th>Dato</th><th>Tipo</th><th>Nota</th></tr>
 <tr><td>Interi</td><td><code>integer</code>, <code>bigint</code></td><td><code>bigint</code> per gli id che crescono tanto</td></tr>
@@ -252,7 +273,8 @@ ON CONFLICT (chiave) DO UPDATE SET n = conteggi.n + 1;</code></pre>
 <tr><td>Semi-strutturati</td><td><code>jsonb</code></td><td>indicizzabile con GIN</td></tr></table></div>
 <h3>DDL e vincoli</h3><pre><code>CREATE TABLE ordini (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  cliente_id  bigint NOT NULL REFERENCES clienti(id) ON DELETE RESTRICT,
+  cliente_id  bigint NOT NULL REFERENCES clienti(id)
+    ON DELETE RESTRICT,
   totale      numeric(12,2) NOT NULL CHECK (totale &gt;= 0),
   stato       text NOT NULL DEFAULT 'nuovo' CHECK (stato IN ('nuovo','pagato','spedito','annullato')),
   creato      timestamptz NOT NULL DEFAULT now(),
@@ -284,7 +306,7 @@ CREATE INDEX ON ordini (cliente_id);</code></pre>
       [
         'Upsert: inserisce o aggiorna se esiste',
         'Elimina la riga in conflitto e inserisce quella nuova',
-        "Ignora sempre l'inserimento e non segnala nulla",
+        "Ignora sempre l'inserimento",
         'Crea un indice univoco sulla colonna in conflitto',
       ],
       0,
@@ -296,7 +318,7 @@ CREATE INDEX ON ordini (cliente_id);</code></pre>
       [
         "Solo nell'app, perché è lì che si conosce la logica",
         "Nel database come vincoli (anche nell'app)",
-        'Nei log, così si possono verificare dopo i fatti',
+        'Nei log, da verificare dopo',
         "Nel frontend, per avvisare subito l'utente di un errore",
       ],
       1,
@@ -323,11 +345,11 @@ CREATE INDEX ON ordini (cliente_id);</code></pre>
     ),
   ],
   [
-    card('c1', 'Upsert', 'INSERT ... ON CONFLICT (chiave) DO UPDATE SET ...'),
+    card('c1', 'Upsert', 'INSERT ... <code>ON CONFLICT</code> (chiave) DO UPDATE SET ...'),
     card('c2', 'Restituire id creato', 'INSERT ... RETURNING id.'),
-    card('c3', 'Integrità referenziale', 'FOREIGN KEY ... REFERENCES t(id) ON DELETE RESTRICT/CASCADE.'),
+    card('c3', 'Integrità referenziale', '<code>FOREIGN KEY ... REFERENCES t(id) ON DELETE RESTRICT/CASCADE</code>.'),
     card('c4', 'Regola di dominio', 'CHECK (totale >= 0), NOT NULL, UNIQUE.'),
-    card('c5', 'Indice su FK', 'Non automatico in Postgres: CREATE INDEX ON t (fk).'),
+    card('c5', 'Indice su FK', 'Non automatico in Postgres: <code>CREATE INDEX</code> ON t (fk).'),
   ],
   [
     prac(
@@ -357,14 +379,20 @@ export const design = mod(
 <tr><td>2NF</td><td>ogni attributo dipende dall'<b>intera</b> chiave</td><td>nome prodotto in una tabella con chiave (ordine, prodotto)</td></tr>
 <tr><td>3NF</td><td>niente dipendenze tra attributi non chiave</td><td>CAP e città insieme al cliente</td></tr></table></div>
 <p>Obiettivo pratico: <b>ogni fatto in un posto solo</b>. Così un aggiornamento non lascia copie incoerenti (anomalie di aggiornamento, inserimento, cancellazione).</p>
-<h3>Esempio</h3><pre><code>-- male: cliente e prodotto ripetuti in ogni riga
-ordini_righe(ordine_id, cliente_nome, cliente_citta, prodotto_nome, prezzo, qta)
+<h3>Esempio</h3><pre><code>-- male: cliente e prodotto ripetuti in ogni
+-- riga
+ordini_righe(
+    ordine_id, cliente_nome, cliente_citta,
+    prodotto_nome, prezzo, qta)
 
 -- bene
 clienti(id, nome, citta)
 prodotti(id, nome, prezzo)
 ordini(id, cliente_id, creato)
-righe_ordine(ordine_id, prodotto_id, qta, prezzo_unitario)   -- prezzo copiato a ragione: storico</code></pre>
+-- prezzo copiato a ragione: storico
+righe_ordine(
+    ordine_id, prodotto_id, qta,
+    prezzo_unitario)</code></pre>
 <p>Il prezzo in <code>righe_ordine</code> è una <b>denormalizzazione voluta</b>: il prezzo del prodotto cambierà, ma l'ordine deve ricordare quello pagato.</p>
 <h3>Denormalizzare con giudizio</h3><ul><li>Per prestazioni di lettura (contatori, totali precalcolati, tabelle di report): accetti duplicazione e la mantieni coerente con trigger, job o eventi.</li><li>Prima misura il problema; molte "ottimizzazioni" sono premature.</li></ul>
 <h3>Altri schemi utili</h3><ul><li><b>Storico/temporale</b>: righe con <code>valido_da</code>, <code>valido_a</code>; tabelle di audit.</li><li><b>Gerarchie</b>: <code>parent_id</code> + CTE ricorsive; <code>ltree</code> in Postgres.</li><li><b>Multi-tenant</b>: <code>tenant_id</code> in ogni tabella con vincoli e RLS (row-level security).</li><li><b>Dati flessibili</b>: <code>jsonb</code> per la parte variabile, colonne vere per ciò che filtri e colleghi.</li></ul>
@@ -397,7 +425,7 @@ righe_ordine(ordine_id, prodotto_id, qta, prezzo_unitario)   -- prezzo copiato a
         'È un errore di normalizzazione da correggere sempre',
         'Per ricordare il prezzo pagato: storico',
         'Per velocità, perché i join sono sempre troppo lenti',
-        'È obbligatorio in ogni schema relazionale',
+        'È obbligatorio in ogni schema',
       ],
       1,
       "Il prezzo di listino cambia nel tempo: copiarlo nella riga d'ordine conserva quello realmente pagato, è una denormalizzazione voluta.",
@@ -420,7 +448,7 @@ righe_ordine(ordine_id, prodotto_id, qta, prezzo_unitario)   -- prezzo copiato a
       [
         'La tabella ponte per le relazioni molti-a-molti',
         'EAV (chiave/valore universale)',
-        'Le chiavi esterne tra tabelle correlate',
+        'Le chiavi esterne tra tabelle',
         'I vincoli CHECK sui valori delle colonne',
       ],
       1,
@@ -432,7 +460,7 @@ righe_ordine(ordine_id, prodotto_id, qta, prezzo_unitario)   -- prezzo copiato a
     card('c2', 'Obiettivo della normalizzazione', 'Ogni fatto in un posto solo.'),
     card('c3', 'Quando denormalizzare', 'Storico o prestazioni misurate, mantenendo la coerenza.'),
     card('c4', 'Dati flessibili', 'jsonb per la parte variabile, colonne vere per ciò che si filtra.'),
-    card('c5', 'Multi-tenant', 'tenant_id ovunque + vincoli o row-level security.'),
+    card('c5', 'Multi-tenant', '<code>tenant_id</code> ovunque + vincoli o row-level security.'),
   ],
   [
     prac(
@@ -457,16 +485,19 @@ export const sqlAdv = mod(
   `<p class="lead">Con CTE e window function risolvi in SQL ciò che altrimenti richiederebbe cicli nell'applicazione.</p>
 <h3>CTE (WITH)</h3><pre><code>WITH mensili AS (
   SELECT date_trunc('month', creato) AS mese, SUM(totale) AS tot
-  FROM ordini WHERE stato = 'pagato' GROUP BY 1
+  FROM ordini WHERE stato = 'pagato'
+    GROUP BY 1
 )
 SELECT mese, tot, tot - LAG(tot) OVER (ORDER BY mese) AS delta
 FROM mensili ORDER BY mese;</code></pre>
 <p>Una CTE dà un nome a un passaggio e rende la query leggibile. Dalla versione 12 Postgres la inlinea di solito: non è una barriera di ottimizzazione (si può forzare con <code>MATERIALIZED</code>).</p>
 <h3>CTE ricorsive</h3><pre><code>WITH RECURSIVE sotto AS (
-  SELECT id, parent_id, nome, 1 AS livello FROM categorie WHERE id = 1
+  SELECT id, parent_id, nome, 1 AS livello
+    FROM categorie WHERE id = 1
   UNION ALL
   SELECT c.id, c.parent_id, c.nome, s.livello + 1
-  FROM categorie c JOIN sotto s ON c.parent_id = s.id
+  FROM categorie c JOIN sotto s
+    ON c.parent_id = s.id
 )
 SELECT * FROM sotto;</code></pre>
 <p>Per alberi, organigrammi, grafi. Attenzione ai cicli: aggiungi un limite di profondità o tieni traccia dei nodi visti.</p>
@@ -477,18 +508,35 @@ SELECT * FROM sotto;</code></pre>
   LAG(totale)  OVER (PARTITION BY cliente_id ORDER BY creato)      AS precedente
 FROM ordini;</code></pre>
 <ul><li>A differenza di <code>GROUP BY</code> <b>non</b> riducono le righe: aggiungono una colonna calcolata su una "finestra".</li><li><code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, <code>NTILE</code>; <code>LAG</code>/<code>LEAD</code>; <code>FIRST_VALUE</code>; aggregati su finestra.</li><li>Top-N per gruppo: calcola <code>ROW_NUMBER()</code> in una sottoquery e filtra <code>pos &lt;= 3</code>.</li></ul>
-<h3>Insiemi e altro</h3><pre><code>SELECT email FROM clienti UNION     SELECT email FROM newsletter;   -- senza duplicati
-SELECT email FROM clienti INTERSECT SELECT email FROM newsletter;
-SELECT email FROM clienti EXCEPT    SELECT email FROM disiscritti;
+<h3>Insiemi e altro</h3><pre><code>-- senza duplicati
+SELECT email FROM clienti
+UNION
+SELECT email FROM newsletter;
+SELECT email FROM clienti
+INTERSECT
+SELECT email FROM newsletter;
+SELECT email FROM clienti
+EXCEPT
+SELECT email FROM disiscritti;
 
-SELECT id, COALESCE(telefono, 'n/d') FROM clienti;
-SELECT CASE WHEN totale &gt;= 1000 THEN 'alto' WHEN totale &gt;= 100 THEN 'medio' ELSE 'basso' END FROM ordini;
-SELECT * FROM generate_series('2026-01-01'::date, '2026-01-07', '1 day');   -- serie di date</code></pre>
+SELECT id, COALESCE(telefono, 'n/d')
+  FROM clienti;
+SELECT CASE WHEN totale &gt;= 1000 THEN 'alto'
+  WHEN totale &gt;= 100 THEN 'medio'
+    ELSE 'basso'
+  END FROM ordini;
+-- serie di date
+SELECT *
+  FROM generate_series(
+      '2026-01-01'::date, '2026-01-07',
+      '1 day');</code></pre>
 <h3>JSONB</h3><pre><code>SELECT dati-&gt;&gt;'nome' AS nome, dati-&gt;'indirizzo'-&gt;&gt;'citta' AS citta
-FROM profili WHERE dati @&gt; '{"attivo": true}';
+FROM profili
+  WHERE dati @&gt; '{"attivo": true}';
 CREATE INDEX ON profili USING gin (dati);</code></pre>
 <h3>LATERAL e DISTINCT ON</h3><pre><code>-- ultimo ordine per cliente (Postgres)
-SELECT DISTINCT ON (cliente_id) cliente_id, id, creato
+SELECT DISTINCT
+  ON (cliente_id) cliente_id, id, creato
 FROM ordini ORDER BY cliente_id, creato DESC;</code></pre>
 <h3>Trappole</h3><ul><li><code>UNION</code> deduplica (costa); se sai che non ci sono duplicati usa <code>UNION ALL</code>.</li><li>Le window function si valutano dopo WHERE/GROUP BY: per filtrarle serve una sottoquery o CTE.</li><li>Cercare "le date mancanti" richiede <code>generate_series</code> e LEFT JOIN.</li></ul>
 <div class="say"><b>Cosa dire.</b> «Per top-N per gruppo e confronti con il periodo precedente uso window function; per gerarchie CTE ricorsive; UNION ALL quando non servono i duplicati rimossi.»</div>`,
@@ -522,12 +570,12 @@ FROM ordini ORDER BY cliente_id, creato DESC;</code></pre>
       'Differenza tra UNION e UNION ALL?',
       [
         'UNION deduplica (costa), UNION ALL no',
-        'Nessuna: sono due nomi dello stesso operatore',
+        'Nessuna: sono lo stesso operatore',
         'UNION ALL ordina anche il risultato, UNION no',
         'UNION è più veloce perché salta il controllo dei duplicati',
       ],
       0,
-      'UNION ALL quando i duplicati non servono rimossi.',
+      '<code>UNION ALL</code> quando i duplicati non servono rimossi.',
     ),
     q(
       'q4',
@@ -539,7 +587,7 @@ FROM ordini ORDER BY cliente_id, creato DESC;</code></pre>
         'A fare il join tra due tabelle che non hanno una chiave comune',
       ],
       0,
-      'Produce una sequenza di numeri o date: unita con LEFT JOIN rivela i giorni senza dati, che un semplice GROUP BY non mostrerebbe.',
+      'Produce una sequenza di numeri o date: unita con <code>LEFT JOIN</code> rivela i giorni senza dati, che un semplice <code>GROUP BY</code> non mostrerebbe.',
     ),
     q(
       'q5',
@@ -550,11 +598,15 @@ FROM ordini ORDER BY cliente_id, creato DESC;</code></pre>
     ),
   ],
   [
-    card('c1', 'Differenza dal periodo precedente', 'LAG(valore) OVER (ORDER BY periodo).'),
-    card('c2', 'Ultimo per gruppo', 'DISTINCT ON (g) ... ORDER BY g, data DESC oppure ROW_NUMBER.'),
-    card('c3', 'Gerarchie', 'WITH RECURSIVE: caso base UNION ALL passo ricorsivo.'),
-    card('c4', 'Giorni mancanti', 'generate_series + LEFT JOIN.'),
-    card('c5', 'Ranking', 'ROW_NUMBER (unico), RANK (con salti), DENSE_RANK (senza salti).'),
+    card('c1', 'Differenza dal periodo precedente', '<code>LAG(valore)</code> OVER (<code>ORDER BY</code> periodo).'),
+    card(
+      'c2',
+      'Ultimo per gruppo',
+      'DISTINCT ON (g) ... <code>ORDER BY</code> g, data DESC oppure <code>ROW_NUMBER</code>.',
+    ),
+    card('c3', 'Gerarchie', 'WITH RECURSIVE: caso base <code>UNION ALL</code> passo ricorsivo.'),
+    card('c4', 'Giorni mancanti', '<code>generate_series</code> + <code>LEFT JOIN</code>.'),
+    card('c5', 'Ranking', '<code>ROW_NUMBER</code> (unico), RANK (con salti), <code>DENSE_RANK</code> (senza salti).'),
   ],
   [
     prac(
@@ -565,12 +617,12 @@ FROM ordini ORDER BY cliente_id, creato DESC;</code></pre>
     prac(
       'p2',
       'Totale mensile e variazione percentuale sul mese precedente.',
-      "<pre><code>WITH m AS (\n  SELECT date_trunc('month', creato) AS mese, SUM(totale) AS tot FROM ordini GROUP BY 1\n)\nSELECT mese, tot,\n  round(100.0 * (tot - LAG(tot) OVER (ORDER BY mese)) / NULLIF(LAG(tot) OVER (ORDER BY mese), 0), 1) AS var_pct\nFROM m ORDER BY mese;</code></pre>",
+      "<pre><code>WITH m AS (\n  SELECT date_trunc('month', creato) AS mese, SUM(totale) AS tot\n    FROM ordini GROUP BY 1\n)\nSELECT mese, tot,\n  round(100.0 * (tot - LAG(tot) OVER (ORDER BY mese)) / NULLIF(LAG(tot) OVER (ORDER BY mese), 0), 1) AS var_pct\nFROM m ORDER BY mese;</code></pre>",
     ),
     prac(
       'p3',
       'Trova i giorni di gennaio senza ordini.',
-      "<pre><code>SELECT d::date FROM generate_series('2026-01-01'::date, '2026-01-31', '1 day') d\nLEFT JOIN ordini o ON o.creato::date = d::date\nWHERE o.id IS NULL;</code></pre>",
+      "<pre><code>SELECT d::date\n  FROM generate_series(\n      '2026-01-01'::date, '2026-01-31',\n      '1 day') d\nLEFT JOIN ordini o\n  ON o.creato::date = d::date\nWHERE o.id IS NULL;</code></pre>",
     ),
   ],
   'Note del vault: backend/databases/sql-advanced.md',
@@ -589,16 +641,27 @@ export const indexes = mod(
 <tr><td>GIN</td><td>jsonb, array, full-text: "contiene"</td></tr>
 <tr><td>GiST / SP-GiST</td><td>geometrie, intervalli, ricerca per prossimità</td></tr>
 <tr><td>BRIN</td><td>tabelle enormi con dati correlati all'ordine fisico (log, serie temporali)</td></tr></table></div>
-<h3>Indici composti</h3><pre><code>CREATE INDEX ON ordini (cliente_id, creato DESC);</code></pre>
+<h3>Indici composti</h3><pre><code>CREATE INDEX
+  ON ordini (cliente_id, creato DESC);</code></pre>
 <ul><li>Vale la <b>regola del prefisso</b>: serve per <code>WHERE cliente_id = ?</code> e per <code>cliente_id = ? ORDER BY creato DESC</code>, <b>in genere non</b> per <code>WHERE creato = ?</code> da solo (da PostgreSQL 18 uno <i>skip scan</i> può usarlo se la prima colonna ha pochi valori distinti, ma non contarci).</li><li>Ordine delle colonne: prima quelle con uguaglianza, poi quelle con intervallo/ordinamento.</li></ul>
-<h3>Parziali, covering, su espressioni</h3><pre><code>CREATE INDEX ON ordini (creato) WHERE stato = 'nuovo';          -- parziale: piccolo e mirato
-CREATE INDEX ON ordini (cliente_id) INCLUDE (totale);            -- covering: index-only scan
-CREATE INDEX ON clienti (lower(email));                          -- su espressione
-CREATE UNIQUE INDEX ON utenti (email) WHERE cancellato_il IS NULL;   -- unicità con soft delete</code></pre>
+<h3>Parziali, covering, su espressioni</h3><pre><code>-- parziale: piccolo e mirato
+CREATE INDEX ON ordini (creato)
+  WHERE stato = 'nuovo';
+-- covering: index-only scan
+CREATE INDEX
+  ON ordini (cliente_id) INCLUDE (totale);
+-- su espressione
+CREATE INDEX ON clienti (lower(email));
+-- unicità con soft delete
+CREATE UNIQUE INDEX ON utenti (email)
+  WHERE cancellato_il IS NULL;</code></pre>
 <h3>Quando l'indice NON si usa</h3><ul><li>Funzione sulla colonna: <code>WHERE lower(email) = ...</code> senza indice su espressione; <code>WHERE creato::date = ...</code>.</li><li>Prefisso jolly: <code>LIKE '%abc'</code> (serve <code>pg_trgm</code>).</li><li>Tipi diversi (confronto stringa/intero) o collation diverse.</li><li>Il planner stima che leggere quasi tutta la tabella costi meno (selettività bassa).</li></ul>
 <h3>Costi</h3><ul><li>Ogni indice rallenta <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> e occupa spazio e cache.</li><li>Indici inutilizzati: trovali con <code>pg_stat_user_indexes</code> (<code>idx_scan = 0</code>) e rimuovili.</li></ul>
-<h3>In produzione</h3><pre><code>CREATE INDEX CONCURRENTLY idx_ordini_cliente ON ordini (cliente_id);   -- non blocca le scritture
-REINDEX INDEX CONCURRENTLY idx_ordini_cliente;                          -- per il bloat</code></pre>
+<h3>In produzione</h3><pre><code>-- non blocca le scritture
+CREATE INDEX CONCURRENTLY idx_ordini_cliente
+  ON ordini (cliente_id);
+-- per il bloat
+REINDEX INDEX CONCURRENTLY idx_ordini_cliente;</code></pre>
 <h3>Metodo</h3><ol><li>Individua le query lente (<code>pg_stat_statements</code>).</li><li>Leggi <code>EXPLAIN (ANALYZE, BUFFERS)</code>.</li><li>Crea l'indice più piccolo che aiuta, verifica il piano e il miglioramento reale.</li></ol>
 <div class="say"><b>Cosa dire.</b> «Parto da pg_stat_statements ed EXPLAIN, creo indici composti rispettando il prefisso, uso CONCURRENTLY in produzione e tolgo quelli inutilizzati.»</div>`,
   [
@@ -609,7 +672,7 @@ REINDEX INDEX CONCURRENTLY idx_ordini_cliente;                          -- per i
         "Sì, sempre, perché l'indice contiene anche b",
         'In genere no: serve il prefisso a',
         'Solo se la query ha anche un ORDER BY',
-        'Solo se la query ha anche un LIMIT',
+        'Solo con un LIMIT',
       ],
       1,
       "In genere no: l'indice è ordinato prima per a, quindi senza il prefisso a il planner non può restringere la ricerca; vale la regola del prefisso.",
@@ -624,7 +687,7 @@ REINDEX INDEX CONCURRENTLY idx_ordini_cliente;                          -- per i
         "Succede solo in MySQL, mentre in Postgres l'indice viene usato",
       ],
       0,
-      "L'indice è sul valore grezzo di email, non su lower(email): per usarlo serve un indice su espressione con la stessa funzione.",
+      "L'indice è sul valore grezzo di email, non su <code>lower(email)</code>: per usarlo serve un indice su espressione con la stessa funzione.",
     ),
     q(
       'q3',
@@ -664,10 +727,10 @@ REINDEX INDEX CONCURRENTLY idx_ordini_cliente;                          -- per i
       'Regola del prefisso',
       'Indice (a, b) serve per a, e per a+b; per b da solo in genere no (skip scan da PG 18 solo se a ha pochi valori).',
     ),
-    card('c2', 'Indice piccolo e mirato', 'Indice parziale: CREATE INDEX ... WHERE condizione.'),
+    card('c2', 'Indice piccolo e mirato', 'Indice parziale: <code>CREATE INDEX</code> ... WHERE condizione.'),
     card('c3', 'Index-only scan', 'Indice covering con INCLUDE (colonne lette).'),
-    card('c4', 'Non bloccare', 'CREATE INDEX CONCURRENTLY.'),
-    card('c5', 'Indici inutilizzati', 'pg_stat_user_indexes: idx_scan = 0.'),
+    card('c4', 'Non bloccare', '<code>CREATE INDEX CONCURRENTLY</code>.'),
+    card('c5', 'Indici inutilizzati', '<code>pg_stat_user_indexes</code>: <code>idx_scan</code> = 0.'),
   ],
   [
     prac(
@@ -690,8 +753,11 @@ export const explain = mod(
   'Piano, scansioni, join, statistiche, anti-pattern, pg_stat_statements',
   'sql',
   `<p class="lead">Non si ottimizza a intuito: si legge il <b>piano di esecuzione</b> e si confronta con la realtà.</p>
-<h3>EXPLAIN e ANALYZE</h3><pre><code>EXPLAIN SELECT ...;                       -- piano stimato
-EXPLAIN (ANALYZE, BUFFERS) SELECT ...;    -- ESEGUE la query e mostra tempi e righe reali</code></pre>
+<h3>EXPLAIN e ANALYZE</h3><pre><code>-- piano stimato
+EXPLAIN SELECT ...;
+-- ESEGUE la query e mostra tempi e righe
+-- reali
+EXPLAIN (ANALYZE, BUFFERS) SELECT ...;</code></pre>
 <p>Attenzione: <code>ANALYZE</code> esegue davvero la query (anche <code>UPDATE</code>/<code>DELETE</code>): dentro una transazione con <code>ROLLBACK</code>.</p>
 <h3>Cosa guardare</h3><ul><li><b>Righe stimate contro reali</b> (<code>rows=</code> vs <code>actual ... rows=</code>): grandi differenze indicano statistiche vecchie (<code>ANALYZE tabella</code>) o correlazioni non viste.</li><li><b>Tipo di scansione</b>: <i>Seq Scan</i> (tutta la tabella), <i>Index Scan</i>, <i>Index Only Scan</i>, <i>Bitmap Heap Scan</i>.</li><li><b>Tipo di join</b>: <i>Nested Loop</i> (bene con poche righe esterne e indice), <i>Hash Join</i>, <i>Merge Join</i>.</li><li><b>Sort</b> su disco (<code>Sort Method: external merge</code>), <i>loops</i> molto alti, <b>Buffers</b> letti dal disco.</li></ul>
 <h3>Esempio di ragionamento</h3><pre><code>Seq Scan on ordini (cost=0.00..183000 rows=12 width=60) (actual time=0.1..950 rows=12 loops=1)
@@ -710,7 +776,7 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT ...;    -- ESEGUE la query e mostra tempi e ri
       [
         'Esegue la query e mostra tempi e righe reali',
         'Mostra solo la stima del planner, senza eseguire la query',
-        'Crea un indice sulle colonne usate dal filtro',
+        'Crea un indice sulle colonne del filtro',
         'Esegue il vacuum e aggiorna le statistiche della tabella',
       ],
       0,
@@ -767,10 +833,10 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT ...;    -- ESEGUE la query e mostra tempi e ri
   ],
   [
     card('c1', 'Piano reale', 'EXPLAIN (ANALYZE, BUFFERS) — in transazione con ROLLBACK se è un DML.'),
-    card('c2', 'Query pesanti', 'pg_stat_statements ordinato per total_exec_time.'),
+    card('c2', 'Query pesanti', '<code>pg_stat_statements</code> ordinato per <code>total_exec_time</code>.'),
     card('c3', 'Statistiche vecchie', 'ANALYZE tabella; autovacuum ben configurato.'),
     card('c4', 'N+1', "Una query per riga: usa JOIN, IN o prefetch dell'ORM."),
-    card('c5', 'Paginazione veloce', 'Keyset: WHERE (creato, id) &lt; (:c, :i) ORDER BY ... LIMIT.'),
+    card('c5', 'Paginazione veloce', 'Keyset: WHERE (creato, id) &lt; (:c, :i) <code>ORDER BY</code> ... LIMIT.'),
   ],
   [
     prac(

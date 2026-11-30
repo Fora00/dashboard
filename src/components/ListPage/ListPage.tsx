@@ -5,7 +5,7 @@ import type { CloudSync } from '../../lib/cloudSync'
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { INPUT } from '../field'
-import { FOCUS_RING_FIELD } from '../focus'
+import { FOCUS_RING_FIELD, FOCUS_RING_INSET } from '../focus'
 import { Button } from '../Button'
 import { EmptyState } from '../EmptyState'
 import { Kbd } from '../Kbd'
@@ -18,6 +18,7 @@ import { SwipeableRow } from '../SwipeableRow'
 import { SyncCard } from '../SyncCard'
 import { ListEmptyState } from './ListEmptyState'
 import { FlagToggle } from './ListPageFlag'
+import { resolveLabels, type ListPageLabels } from './listPageLabels'
 import {
   ChipFilterBar,
   PeopleEditor,
@@ -41,8 +42,24 @@ export interface ListPageItem {
   text: string
 }
 
+/** What ListPage hands a project's people manager (see `people.manager`). */
+export interface PeopleManagerContext<T> {
+  open: boolean
+  onClose: () => void
+  /** Everyone that can be picked, display order. */
+  people: readonly ListPerson[]
+  /** Every row (unfiltered), e.g. to count how many carry each person. */
+  rows: readonly T[]
+  /** Show an Undo snackbar. */
+  trigger: (label: string, undo: () => void | Promise<void>) => void
+  /** Drop a deleted person from the active people filter. */
+  forget: (personId: string) => void
+}
+
 export interface ListPageConfig<T extends ListPageItem> {
   // --- Copy ---------------------------------------------------------------
+  /** Overrides of the built-in strings and aria labels (English defaults; see listPageLabels.ts). */
+  labels?: Partial<ListPageLabels> | undefined
   emoji: string
   title: string
   subtitle: string
@@ -106,6 +123,8 @@ export interface ListPageConfig<T extends ListPageItem> {
     add?: (name: string) => Promise<AddPersonResult>
     max: number
     maxNameLength: number
+    /** A "manage people" button after the filter chips, opening the sheet `render` returns. */
+    manager?: { label: string; render: (ctx: PeopleManagerContext<T>) => ReactNode }
   }
   /** Groups the open rows into titled sections. */
   groups?: { by: (row: T) => string; label?: (key: string) => string; order?: (a: string, b: string) => number }
@@ -141,6 +160,7 @@ const NO_PEOPLE: ListPerson[] = []
 
 export function ListPage<T extends ListPageItem>({ config }: { config: ListPageConfig<T> }) {
   const { done: doneCfg, notes, tags, people, groups, randomPick, flag } = config
+  const l = resolveLabels(config.labels)
   const expandable = Boolean(notes || config.updateText || tags || people)
 
   const [text, setText] = useState('')
@@ -150,6 +170,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [selectedPeople, setSelectedPeople] = useState<string[]>([])
   const [flagFilter, setFlagFilter] = useState<boolean | null>(null)
+  const [managerOpen, setManagerOpen] = useState(false)
   const rows = useLiveQuery(config.query, [config])
   const peopleRows = useLiveQuery(() => (people ? people.query() : Promise.resolve(NO_PEOPLE)), [people]) ?? NO_PEOPLE
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
@@ -204,7 +225,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
     if (expandedId === row.id) setExpandedId(null)
     if (pickedId === row.id) setPickedId(null)
     await config.remove(row.id)
-    if (restore) trigger(`Deleted "${row.text}" · Undo`, () => restore(row))
+    if (restore) trigger(l.deleted(row.text), () => restore(row))
   }
 
   async function clearDone() {
@@ -214,12 +235,9 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
     const [one, many] = doneCfg.clearNoun ?? ['done item', 'done items']
     await doneCfg.clear()
     if (!restore) return
-    trigger(
-      snapshot.length === 1 ? `Cleared 1 ${one} · Undo` : `Cleared ${snapshot.length} ${many} · Undo`,
-      async () => {
-        for (const row of snapshot) await restore(row)
-      },
-    )
+    trigger(l.cleared(snapshot.length, one, many), async () => {
+      for (const row of snapshot) await restore(row)
+    })
   }
 
   async function addTag(row: T, raw: string): Promise<boolean> {
@@ -361,7 +379,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
             {expandable && toggle && (
               <ListRow
                 onClick={toggle}
-                aria-label={isDone ? `Mark ${row.text} as not done` : `Mark ${row.text} as done`}
+                aria-label={isDone ? l.markNotDone(row.text) : l.markDone(row.text)}
                 className="flex min-h-12 w-10 shrink-0 items-center justify-center text-lg"
               >
                 {isDone ? '●' : '○'}
@@ -375,12 +393,13 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
                 itemLabel={row.text}
                 on={flag.get(row)}
                 onToggle={() => void flag.toggle(row)}
+                labels={config.labels}
               />
             )}
             <Button
               variant="danger"
               onClick={() => void remove(row)}
-              aria-label={`Delete ${row.text}`}
+              aria-label={l.deleteItem(row.text)}
               className="min-w-10"
             >
               ✕
@@ -396,8 +415,8 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
                   void config.updateText?.(row, e.target.value)
                   if (!e.target.value.trim()) e.target.value = row.text
                 }}
-                placeholder="Title"
-                aria-label={`Title of ${row.text}`}
+                placeholder={l.titlePlaceholder}
+                aria-label={l.titleAria(row.text)}
                 maxLength={config.maxTextLength}
                 autoComplete="off"
                 enterKeyHint="done"
@@ -410,8 +429,8 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
                 onBlur={(e) => {
                   if (e.target.value !== notes.get(row)) void notes.update(row, e.target.value)
                 }}
-                placeholder="Notes…"
-                aria-label={`Notes for ${row.text}`}
+                placeholder={l.notesPlaceholder}
+                aria-label={l.notesAria(row.text)}
                 rows={4}
                 maxLength={notes.maxLength}
                 className={NOTES_CLASS}
@@ -426,6 +445,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
                 optionsId={tagOptionsId}
                 onAdd={(raw) => addTag(row, raw)}
                 onRemove={(tag) => void tags.remove(row, tag)}
+                labels={config.labels}
               />
             )}
             {people && (
@@ -437,6 +457,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
                 maxNameLength={people.maxNameLength}
                 onChange={(ids) => void people.set(row, ids)}
                 onCreate={people.add}
+                labels={config.labels}
               />
             )}
           </div>
@@ -470,7 +491,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
           {config.kbdHint && !text && <Kbd>/</Kbd>}
         </div>
         <Button type="submit" disabled={!text.trim()}>
-          Add
+          {l.add}
         </Button>
       </form>
 
@@ -484,12 +505,38 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
         </datalist>
       )}
 
-      {(tags || people || flag) && <ChipFilterBar chips={filterChips} filtering={filtering} onClear={clearFilters} />}
+      {(tags || people || flag) && (
+        <ChipFilterBar
+          chips={filterChips}
+          filtering={filtering}
+          onClear={clearFilters}
+          labels={config.labels}
+          trailing={
+            people?.manager && (
+              <button
+                type="button"
+                onClick={() => setManagerOpen(true)}
+                className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
+              >
+                {people.manager.label}
+              </button>
+            )
+          }
+        />
+      )}
+      {people?.manager?.render({
+        open: managerOpen,
+        onClose: () => setManagerOpen(false),
+        people: peopleRows,
+        rows: rows ?? [],
+        trigger,
+        forget: (id) => setSelectedPeople((cur) => cur.filter((p) => p !== id)),
+      })}
 
       {randomPick && pickPool.length > 0 && !picked && (
         <div className="mb-4">
           <Button variant="ghost" onClick={pick}>
-            🎲 {randomPick.label ?? 'Pick one'}
+            🎲 {randomPick.label ?? l.pickOne}
           </Button>
         </div>
       )}
@@ -500,6 +547,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
           onAgain={pick}
           onClose={() => setPickedId(null)}
           canAgain={pickPool.length > 1}
+          labels={config.labels}
         />
       )}
 
@@ -509,10 +557,10 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
         <ListEmptyState emoji={config.empty.emoji ?? '🌤️'} title={config.empty.title} hint={config.empty.hint} />
       ) : visible.length === 0 ? (
         <div className="space-y-3">
-          <EmptyState emoji="🏷️" title="Nothing matches these filters" />
+          <EmptyState emoji="🏷️" title={l.noMatches} />
           <div className="flex justify-center">
             <Button variant="ghost" onClick={clearFilters}>
-              ✕ Clear filters
+              {l.clearFiltersButton}
             </Button>
           </div>
         </div>
@@ -536,7 +584,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
                 </h2>
                 {doneCfg?.clear && (
                   <Button variant="danger" onClick={() => void clearDone()}>
-                    Clear done
+                    {l.clearDone}
                   </Button>
                 )}
               </div>

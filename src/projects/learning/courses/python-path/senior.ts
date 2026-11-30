@@ -15,8 +15,10 @@ export const sqldeep = mod(
 <tr><td>Serializable</td><td>nessuna, ma possibili errori di serializzazione da ritentare</td></tr></table></div>
 <ul><li><b>Dirty read</b>: leggere dati non committati. <b>Non-repeatable read</b>: due letture della stessa riga danno valori diversi. <b>Phantom</b>: righe nuove compaiono tra due query. <b>Lost update</b>: due transazioni sovrascrivono lo stesso valore.</li><li>Postgres usa <b>MVCC</b>: i lettori non bloccano gli scrittori, ogni transazione vede uno snapshot; le righe vecchie vengono ripulite da <code>VACUUM</code>.</li></ul>
 <h3>Lock e concorrenza</h3><pre><code>BEGIN;
-SELECT * FROM conti WHERE id = 1 FOR UPDATE;      -- blocca la riga
-UPDATE conti SET saldo = saldo - 100 WHERE id = 1;
+-- blocca la riga
+SELECT * FROM conti WHERE id = 1 FOR UPDATE;
+UPDATE conti SET saldo = saldo - 100
+  WHERE id = 1;
 COMMIT;
 
 -- coda di lavori senza contesa tra worker
@@ -25,7 +27,8 @@ ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED;</code></pre>
 <ul><li>Per evitare i <b>deadlock</b>: acquisisci i lock sempre nello stesso ordine e tieni le transazioni brevi.</li><li>Alternativa ottimistica: colonna <code>versione</code> e <code>UPDATE ... WHERE versione = :v</code>; se nessuna riga cambia, ritenta.</li></ul>
 <h3>Indici</h3><ul><li>B-tree (default): uguaglianza, range, ordinamento. GIN: JSONB, array, full-text. Hash e BRIN per casi mirati.</li><li><b>Indice composto</b>: l'ordine delle colonne conta; <code>(a, b)</code> serve per <code>WHERE a</code> e <code>WHERE a AND b</code>, non per <code>WHERE b</code>.</li><li><b>Indice parziale</b> (<code>WHERE attivo</code>) e <b>covering</b> (<code>INCLUDE</code>) riducono dimensione e accessi alla tabella.</li><li>Ogni indice rallenta le scritture e occupa spazio: non indicizzare tutto.</li></ul>
 <h3>Leggere EXPLAIN</h3><pre><code>EXPLAIN (ANALYZE, BUFFERS)
-SELECT * FROM ordini WHERE cliente_id = 42 ORDER BY creato DESC LIMIT 20;</code></pre>
+SELECT * FROM ordini WHERE cliente_id = 42
+  ORDER BY creato DESC LIMIT 20;</code></pre>
 <p>Cerca <i>Seq Scan</i> su tabelle grandi, stime di righe molto diverse da quelle reali (statistiche vecchie: <code>ANALYZE</code>), <i>Sort</i> su disco, <i>Nested Loop</i> con molte iterazioni.</p>
 <h3>SQL che si chiede ai colloqui</h3><pre><code>-- window function: top 3 ordini per cliente
 SELECT * FROM (
@@ -38,7 +41,8 @@ WITH mensili AS (
   SELECT date_trunc('month', creato) AS mese, SUM(totale) AS tot
   FROM ordini GROUP BY 1
 )
-SELECT mese, tot, tot - LAG(tot) OVER (ORDER BY mese) AS delta FROM mensili;</code></pre>
+SELECT mese, tot, tot - LAG(tot) OVER (ORDER BY mese) AS delta
+  FROM mensili;</code></pre>
 <ul><li>Join: INNER, LEFT (righe senza corrispondenza), anti-join con <code>NOT EXISTS</code>.</li><li><code>NOT IN</code> con NULL dà risultati sorprendenti: preferisci <code>NOT EXISTS</code>.</li></ul>
 <h3>Paginazione</h3><p><code>OFFSET</code> grandi sono lenti (scarta righe). Preferisci la <b>keyset pagination</b>: <code>WHERE (creato, id) &lt; (:c, :i) ORDER BY creato DESC, id DESC LIMIT 20</code>.</p>
 <h3>Altro che serve</h3><ul><li>Connection pooling (PgBouncer): troppe connessioni uccidono Postgres.</li><li>Migrazioni sicure: colonne nullable prima, backfill a lotti, indici con <code>CREATE INDEX CONCURRENTLY</code>.</li><li>JSONB per dati semi-strutturati, ma con indici GIN e senza abusarne.</li><li>Repliche in lettura: attenzione al ritardo di replica (read-your-writes).</li></ul>
@@ -69,7 +73,7 @@ SELECT mese, tot, tot - LAG(tot) OVER (ORDER BY mese) AS delta FROM mensili;</co
       [
         "Sì, sempre, perché l'indice contiene anche la colonna b",
         'In genere no: serve il prefisso a',
-        'Solo se la query ha anche un ORDER BY',
+        'Solo con un ORDER BY',
         'Solo in MySQL, non in Postgres, che usa altri indici',
       ],
       1,
@@ -94,17 +98,17 @@ SELECT mese, tot, tot - LAG(tot) OVER (ORDER BY mese) AS delta FROM mensili;</co
         'I lettori non bloccano gli scrittori',
         'Transazioni che non usano mai nessun lock',
         'Transazioni che non richiedono mai un commit',
-        'Query più corte da scrivere e da leggere',
+        'Query più corte da scrivere',
       ],
       0,
       'Ogni transazione lavora su uno snapshot.',
     ),
   ],
   [
-    card('c1', 'Lock su riga', 'SELECT ... FOR UPDATE dentro una transazione.'),
-    card('c2', 'Coda di lavori', 'FOR UPDATE SKIP LOCKED.'),
-    card('c3', 'Indice senza bloccare', 'CREATE INDEX CONCURRENTLY.'),
-    card('c4', 'Top-N per gruppo', 'ROW_NUMBER() OVER (PARTITION BY g ORDER BY x DESC).'),
+    card('c1', 'Lock su riga', 'SELECT ... <code>FOR UPDATE</code> dentro una transazione.'),
+    card('c2', 'Coda di lavori', '<code>FOR UPDATE SKIP LOCKED</code>.'),
+    card('c3', 'Indice senza bloccare', '<code>CREATE INDEX CONCURRENTLY</code>.'),
+    card('c4', 'Top-N per gruppo', '<code>ROW_NUMBER() OVER (PARTITION BY g ORDER BY x DESC)</code>.'),
     card('c5', 'Piano di esecuzione', 'EXPLAIN (ANALYZE, BUFFERS): cerca Seq Scan e stime sbagliate.'),
   ],
   [
@@ -139,12 +143,15 @@ export const redis = mod(
     if (v := r.get(chiave)) is not None:
         return json.loads(v)
     u = db.carica_utente(uid)
-    r.set(chiave, json.dumps(u), ex=300 + random.randint(0, 60))
+    r.set(
+        chiave, json.dumps(u),
+        ex=300 + random.randint(0, 60))
     return u
 
 def aggiorna(uid, dati):
     db.salva(uid, dati)
-    r.delete(f"utente:{uid}")       # invalida alla scrittura</code></pre>
+    # invalida alla scrittura
+    r.delete(f"utente:{uid}")</code></pre>
 <h3>Problemi classici</h3><ul><li><b>Cache stampede</b> (dogpile): una chiave molto richiesta scade e mille richieste colpiscono il database insieme. Rimedi: lock di ricostruzione, TTL con jitter, ricalcolo anticipato, <i>stale-while-revalidate</i>.</li><li><b>Penetrazione</b>: richieste per chiavi inesistenti saltano sempre la cache; memorizza anche il "non trovato" con TTL breve o usa un Bloom filter.</li><li><b>Invalidazione</b>: la parte più difficile; preferisci TTL brevi e invalidazione mirata alla scrittura.</li></ul>
 <h3>Strutture di Redis</h3><div class="tblw"><table><tr><th>Struttura</th><th>Uso tipico</th></tr>
 <tr><td>String</td><td>valori cache, contatori (<code>INCR</code>)</td></tr>
@@ -154,12 +161,15 @@ def aggiorna(uid, dati):
 <tr><td>Stream</td><td>log di eventi con consumer group</td></tr>
 <tr><td>Pub/Sub</td><td>notifiche in tempo reale (senza persistenza)</td></tr></table></div>
 <h3>Lock distribuito e rate limiter</h3><pre><code># lock semplice (un solo nodo Redis)
-ok = r.set("lock:report", token, nx=True, ex=30)
+ok = r.set(
+    "lock:report", token, nx=True, ex=30)
 if ok:
     try:
         genera_report()
     finally:
-        if r.get("lock:report") == token:      # in produzione: script Lua per atomicità
+        # in produzione: script Lua per
+        # atomicità
+        if r.get("lock:report") == token:
             r.delete("lock:report")
 
 # rate limiter a finestra fissa
@@ -262,11 +272,18 @@ export const security = mod(
   'master',
   `<p class="lead">La sicurezza si chiede a ogni colloquio senior. L'elenco OWASP Top 10 è la mappa; qui la applichiamo a Python, Django e FastAPI.</p>
 <h3>Injection</h3><pre><code># SQL: sempre parametrizzata
-cur.execute("SELECT * FROM utenti WHERE email = %s", (email,))      # corretto
-cur.execute(f"SELECT * FROM utenti WHERE email = '{email}'")         # VULNERABILE
+# corretto
+cur.execute(
+    "SELECT * FROM utenti WHERE email = %s",
+    (email,))
+# VULNERABILE
+cur.execute(f"SELECT * FROM utenti WHERE email = '{email}'")
 
-# comandi: lista di argomenti, mai shell=True con input utente
-subprocess.run(["convert", nome_file, "out.png"], check=True)</code></pre>
+# comandi: lista di argomenti, mai shell=True
+# con input utente
+subprocess.run(
+    ["convert", nome_file, "out.png"],
+    check=True)</code></pre>
 <ul><li>Anche NoSQL e template (SSTI) sono bersagli. Mai <code>eval</code>/<code>exec</code> su input esterno.</li><li>Deserializzazione: <code>pickle.loads</code> e <code>yaml.load</code> su dati non fidati eseguono codice: usa JSON e <code>yaml.safe_load</code>.</li></ul>
 <h3>Autenticazione</h3><ul><li>Password: hash lento con salt (<code>argon2</code>, <code>bcrypt</code>), mai SHA/MD5 semplici, mai in chiaro. Confronti con <code>hmac.compare_digest</code>.</li><li>Sessioni (cookie <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code>) contro token (JWT): i JWT non si revocano facilmente, tieni scadenze brevi, verifica sempre firma e <code>alg</code>, non mettere dati sensibili nel payload.</li><li>OAuth2/OIDC: usa il flusso Authorization Code con PKCE; non scrivere il tuo protocollo.</li><li>Rate limit e blocco temporaneo contro il brute force; MFA dove possibile.</li></ul>
 <h3>Autorizzazione</h3><ul><li><b>IDOR / Broken Access Control</b>: controlla sempre che l'utente possa accedere a <b>quell'</b>oggetto, non solo che sia loggato (<code>get_object_or_404(Ordine, pk=pk, utente=request.user)</code>).</li><li>Principio del privilegio minimo; controlli lato server, mai solo nel client.</li></ul>
@@ -317,7 +334,7 @@ subprocess.run(["convert", nome_file, "out.png"], check=True)</code></pre>
       'Quale funzione evitare su dati non fidati?',
       ['json.loads', 'yaml.safe_load', 'pickle.loads', 'int()'],
       2,
-      'pickle.loads può eseguire codice arbitrario incorporato nei dati; json.loads, yaml.safe_load e int() leggono soltanto valori e non lanciano codice.',
+      '<code>pickle.loads</code> può eseguire codice arbitrario incorporato nei dati; <code>json.loads, yaml.safe_load</code> e <code>int()</code> leggono soltanto valori e non lanciano codice.',
     ),
     q(
       'q5',
@@ -333,11 +350,15 @@ subprocess.run(["convert", nome_file, "out.png"], check=True)</code></pre>
     ),
   ],
   [
-    card('c1', 'SQL sicuro', 'Query parametrizzate: execute("... %s", (valore,)).'),
-    card('c2', 'Deserializzazione sicura', 'JSON e yaml.safe_load; mai pickle su input esterno.'),
-    card('c3', 'IDOR', 'Filtra sempre per proprietario: get_object_or_404(M, pk=pk, utente=request.user).'),
-    card('c4', 'Confronto sicuro', 'hmac.compare_digest per token e firme.'),
-    card('c5', 'Path traversal', 'Path(p).resolve().is_relative_to(base).'),
+    card('c1', 'SQL sicuro', 'Query parametrizzate: <code>execute("... %s", (valore,))</code>.'),
+    card('c2', 'Deserializzazione sicura', 'JSON e <code>yaml.safe_load</code>; mai pickle su input esterno.'),
+    card(
+      'c3',
+      'IDOR',
+      'Filtra sempre per proprietario: <code>get_object_or_404(M, pk=pk, utente=request.user)</code>.',
+    ),
+    card('c4', 'Confronto sicuro', '<code>hmac.compare_digest</code> per token e firme.'),
+    card('c5', 'Path traversal', '<code>Path(p).resolve().is_relative_to(base)</code>.'),
   ],
   [
     prac(
@@ -369,8 +390,12 @@ export const observability = mod(
 <h3>Metriche che contano: RED e USE</h3><ul><li><b>RED</b> per i servizi: <i>Rate</i> (richieste/s), <i>Errors</i> (tasso di errori), <i>Duration</i> (latenza, con percentili p50/p95/p99, non la media).</li><li><b>USE</b> per le risorse: <i>Utilization</i>, <i>Saturation</i>, <i>Errors</i> (CPU, memoria, pool di connessioni, code).</li></ul>
 <pre><code>from prometheus_client import Counter, Histogram
 
-RICHIESTE = Counter("http_richieste_totali", "Richieste", ["metodo", "stato"])
-LATENZA = Histogram("http_latenza_secondi", "Latenza", ["rotta"])
+RICHIESTE = Counter(
+    "http_richieste_totali", "Richieste",
+    ["metodo", "stato"])
+LATENZA = Histogram(
+    "http_latenza_secondi", "Latenza",
+    ["rotta"])
 
 with LATENZA.labels("/ordini").time():
     ...
@@ -378,9 +403,12 @@ RICHIESTE.labels("GET", "200").inc()</code></pre>
 <p>Attenzione alla <b>cardinalità</b>: etichette come l'id utente fanno esplodere le serie temporali.</p>
 <h3>Tracing con OpenTelemetry</h3><ul><li>Strumenta FastAPI/Django, <code>httpx</code>, SQLAlchemy e Celery con le librerie di auto-instrumentation.</li><li>Propaga il contesto (<code>traceparent</code>) tra servizi e dentro i messaggi dei task; usa lo stesso <b>correlation id</b> nei log.</li><li>Span personalizzati attorno alle operazioni importanti.</li></ul>
 <h3>SLO e allarmi</h3><ul><li><b>SLI</b>: cosa misuri (es. % richieste sotto 300 ms). <b>SLO</b>: l'obiettivo (99,5% in 30 giorni). <b>Error budget</b>: quanto puoi sbagliare.</li><li>Allarmi sui <b>sintomi</b> (utenti colpiti, burn rate) più che sulle cause (CPU alta); ogni allarme deve avere un'azione.</li></ul>
-<h3>Debug in Python</h3><pre><code>import pdb; pdb.set_trace()      # oppure breakpoint()
-python -m pdb script.py            # post-mortem sul crash
-pytest --pdb                       # apre pdb al primo fallimento</code></pre>
+<h3>Debug in Python</h3><pre><code># oppure breakpoint()
+import pdb; pdb.set_trace()
+# post-mortem sul crash
+python -m pdb script.py
+# apre pdb al primo fallimento
+pytest --pdb</code></pre>
 <ul><li>In pdb: <code>n</code> (next), <code>s</code> (step), <code>c</code> (continue), <code>p expr</code>, <code>l</code>, <code>bt</code>, <code>up</code>.</li><li><b>Su un processo vivo</b>: <code>py-spy dump --pid N</code> mostra dove sta ogni thread; <code>py-spy record</code> produce un flame graph; <code>faulthandler</code> stampa lo stack in caso di blocco.</li><li>Memoria: <code>tracemalloc</code>, <code>memray</code>; cerca crescita continua tra due snapshot.</li></ul>
 <h3>Diagnosticare un incidente: metodo</h3><ol><li><b>Stabilizza</b>: rollback, feature flag, scala; comunica.</li><li><b>Osserva</b>: dashboard RED, cosa è cambiato (deploy, config, traffico, dipendenza).</li><li><b>Restringi</b>: tracce e log per la richiesta lenta, trova lo span o la query colpevole.</li><li><b>Ipotizza e verifica</b> una causa alla volta.</li><li><b>Dopo</b>: post-mortem senza colpe, azioni correttive, nuovi allarmi o test.</li></ol>
 <div class="say"><b>Cosa dire.</b> «Misuro RED, uso tracce e correlation id per restringere il problema, stabilizzo prima di cercare la causa e chiudo con un post-mortem.»</div>`,
@@ -431,7 +459,7 @@ pytest --pdb                       # apre pdb al primo fallimento</code></pre>
         'Nessuno: più etichette danno solo più dettaglio',
       ],
       0,
-      'Ogni valore di id_utente crea una nuova serie temporale: il numero di serie esplode (cardinalità) e il sistema di metriche rallenta o costa troppo.',
+      'Ogni valore di <code>id_utente</code> crea una nuova serie temporale: il numero di serie esplode (cardinalità) e il sistema di metriche rallenta o costa troppo.',
     ),
     q(
       'q5',
@@ -449,8 +477,8 @@ pytest --pdb                       # apre pdb al primo fallimento</code></pre>
   [
     card('c1', 'RED', 'Rate, Errors, Duration (per servizi).'),
     card('c2', 'USE', 'Utilization, Saturation, Errors (per risorse).'),
-    card('c3', 'Debugger', 'breakpoint(); pytest --pdb; python -m pdb.'),
-    card('c4', 'Processo vivo', 'py-spy dump --pid / py-spy record; faulthandler.'),
+    card('c3', 'Debugger', '<code>breakpoint(); pytest --pdb; python -m pdb</code>.'),
+    card('c4', 'Processo vivo', 'py-spy dump <code>--pid</code> / py-spy record; faulthandler.'),
     card('c5', 'Correlation id', 'Lo stesso id nei log, nelle tracce e nei messaggi dei task.'),
   ],
   [
@@ -535,7 +563,7 @@ export const sysdesign = mod(
         'Per account con moltissimi follower',
         'Per account piccoli con pochi follower, sempre',
         'Mai: il fan-out in scrittura va bene sempre',
-        'Solo quando si usa una cache come Redis',
+        'Solo con una cache come Redis',
       ],
       0,
       'Il fan-out in scrittura sarebbe troppo costoso per i grandi account.',
@@ -575,11 +603,16 @@ export const review = mod(
   'master',
   `<p class="lead">Un senior passa più tempo a leggere codice che a scriverlo. Saper entrare in un progetto sconosciuto e fare review utili è una competenza da colloquio e da lavoro.</p>
 <h3>Entrare in un codebase: procedura</h3><ol><li><b>README e struttura</b>: cosa fa, come si avvia, come si testa.</li><li><b>Punti d'ingresso</b>: <code>main</code>, route, comandi CLI, task Celery, signal.</li><li><b>Segui un caso d'uso</b> dall'ingresso al database (una richiesta vera).</li><li><b>Leggi i test</b>: sono la documentazione eseguibile.</li><li><b>Dipendenze e configurazione</b>: <code>pyproject.toml</code>, variabili d'ambiente, <code>docker-compose</code>.</li><li><b>Fai girare tutto</b> in locale e prova a rompere qualcosa.</li></ol>
-<h3>Archeologia con git</h3><pre><code>git log --oneline -- percorso/file.py        # storia di un file
-git blame -L 40,60 file.py                   # chi e quando ha scritto le righe
-git log -S "nome_funzione" --oneline         # quando è comparsa/scomparsa una stringa
-git log -p --follow file.py                  # modifiche, anche dopo rinomine
-git bisect start / good / bad                # trova il commit che ha rotto qualcosa</code></pre>
+<h3>Archeologia con git</h3><pre><code>-- percorso/file.py # storia di un file
+git log --oneline
+# chi e quando ha scritto le righe
+git blame -L 40,60 file.py
+# quando è comparsa/scomparsa una stringa
+git log -S "nome_funzione" --oneline
+# modifiche, anche dopo rinomine
+git log -p --follow file.py
+# trova il commit che ha rotto qualcosa
+git bisect start / good / bad</code></pre>
 <h3>Strumenti per leggere in Python</h3><ul><li>Vai alla definizione nell'editor; <code>grep -rn</code>/<code>ripgrep</code> per usi e chiamanti.</li><li>REPL: <code>help(obj)</code>, <code>dir(obj)</code>, <code>inspect.getsource(f)</code>, <code>type(x).__mro__</code>.</li><li>Debugger con <code>breakpoint()</code> per vedere i dati reali; <code>pytest -x --pdb</code> sul primo fallimento.</li></ul>
 <h3>Checklist di review per Python</h3><ul><li><b>Correttezza</b>: casi limite (vuoto, None, duplicati), argomenti di default mutabili, confronto con <code>is</code>, eccezioni troppo larghe.</li><li><b>Dati</b>: N+1, transazioni, race condition, migrazioni compatibili, indici.</li><li><b>Concorrenza</b>: codice bloccante in async, stato condiviso, idempotenza dei task.</li><li><b>Sicurezza</b>: input non validato, query non parametrizzate, segreti nel codice, autorizzazione.</li><li><b>Test</b>: copre il comportamento, non l'implementazione; casi di errore.</li><li><b>Leggibilità</b>: nomi, funzioni corte, tipi, commenti che spiegano il <i>perché</i>.</li><li><b>Compatibilità</b>: API pubblica, log, metriche, rollback possibile.</li></ul>
 <h3>Commenti che insegnano</h3><ul><li>Spiega il <b>perché</b> e proponi un'alternativa; distingui bloccante da suggerimento (<i>nit:</i>).</li><li>Fai domande invece di dare ordini («cosa succede se la lista è vuota?»).</li><li>Riconosci ciò che è fatto bene. Mantieni le PR piccole e focalizzate.</li></ul>
@@ -597,7 +630,7 @@ git bisect start / good / bad                # trova il commit che ha rotto qual
         'git tag, che segna un commit con un nome',
       ],
       0,
-      'git log -S cerca i commit che cambiano il numero di occorrenze.',
+      '<code>git log -S</code> cerca i commit che cambiano il numero di occorrenze.',
     ),
     q(
       'q2',
@@ -644,10 +677,10 @@ git bisect start / good / bad                # trova il commit che ha rotto qual
     ),
   ],
   [
-    card('c1', 'Chi ha scritto queste righe', 'git blame -L 40,60 file.py'),
-    card('c2', 'Quando è comparsa una funzione', 'git log -S "nome" --oneline'),
-    card('c3', 'Trovare il commit del bug', 'git bisect start; good; bad.'),
-    card('c4', 'Ispezionare un oggetto', 'help(x), dir(x), inspect.getsource(f).'),
+    card('c1', 'Chi ha scritto queste righe', 'git blame <code>-L</code> 40,60 <code>file.py</code>'),
+    card('c2', 'Quando è comparsa una funzione', '<code>git log -S</code> "nome" <code>--oneline</code>'),
+    card('c3', 'Trovare il commit del bug', '<code>git bisect start</code>; good; bad.'),
+    card('c4', 'Ispezionare un oggetto', '<code>help(x), dir(x), inspect.getsource(f)</code>.'),
     card('c5', 'ADR', 'Contesto, decisione, alternative, conseguenze.'),
   ],
   [

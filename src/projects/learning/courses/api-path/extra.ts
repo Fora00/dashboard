@@ -41,7 +41,7 @@ export const apisec = mod(
         'Con più thread per validare le richieste in parallelo',
       ],
       0,
-      'Il client non deve poter scrivere is_admin o campi interni.',
+      'Il client non deve poter scrivere <code>is_admin</code> o campi interni.',
     ),
     q(
       'q3',
@@ -49,7 +49,7 @@ export const apisec = mod(
       [
         "L'endpoint dei metadata (169.254.169.254)",
         'Il DNS pubblico, per risolvere gli indirizzi esterni',
-        "Il browser dell'utente, per rubargli la sessione",
+        "Il browser dell'utente, per la sessione",
         'Il database di test, che di solito non ha dati veri',
       ],
       0,
@@ -73,11 +73,11 @@ export const apisec = mod(
       [
         'Schemi di risposta espliciti (response_model)',
         'Restituire il modello intero e lasciare il filtro al client',
-        'Comprimere la risposta per rendere i campi illeggibili',
+        'Comprimere la risposta per oscurarli',
         'Nascondere i campi interni nel client dopo averli ricevuti',
       ],
       0,
-      'Con uno schema di risposta esplicito (response_model) escono solo i campi dichiarati: nascondere i campi nel client non li protegge, perché sono già nella risposta.',
+      'Con uno schema di risposta esplicito (<code>response_model</code>) escono solo i campi dichiarati: nascondere i campi nel client non li protegge, perché sono già nella risposta.',
     ),
   ],
   [
@@ -120,16 +120,21 @@ ada@esempio.it,sbagliata,401
 ,corretta,422</code></pre>
 <ul><li><b>Postman</b>: Collection Runner, scegli il file di dati; nelle richieste usa <code>{{email}}</code> e nei test <code>pm.iterationData.get("stato_atteso")</code>. Da CLI: <code>newman run collezione.json -d dati.csv -e staging.json</code>.</li><li><b>Bruno</b>: il runner e la CLI supportano file di dati CSV/JSON (controlla <code>bru run --help</code> per i flag della tua versione, es. <code>--csv-file-path</code>); le colonne diventano variabili.</li></ul>
 <h3>Ordine e condizioni di esecuzione</h3><ul><li>Bruno: <code>seq</code> nel file decide l'ordine; in uno script puoi saltare o ripetere: <code>bru.setNextRequest("nome richiesta")</code> / <code>bru.runner.skipRequest()</code>.</li><li>Postman: <code>pm.execution.setNextRequest("nome")</code> per ramificare.</li><li>Tieni le richieste indipendenti o dichiara bene le dipendenze (login → crea → leggi → pulisci).</li></ul>
-<h3>Codice riusabile</h3><pre><code>// Bruno: libreria in un file JS della collezione
+<h3>Codice riusabile</h3><pre><code>// Bruno: libreria in un file JS della
+// collezione
 const { firma } = require("./lib/firma.js");
-req.setHeader("X-Signature", firma(req.getBody()));
+req.setHeader(
+    "X-Signature", firma(req.getBody()));
 
-// Postman: script a livello di collezione per l'autenticazione
+// Postman: script a livello di collezione
+// per l'autenticazione
 pm.sendRequest({ url: pm.environment.get("authUrl"), method: "POST", body: {...} }, (err, res) =&gt; {
-  pm.environment.set("token", res.json().access_token);
+  pm.environment.set(
+      "token", res.json().access_token);
 });</code></pre><p>Metti nel <b>pre-request di collezione</b> la logica comune (token, firme, timestamp), non in ogni richiesta.</p>
 <h3>Report</h3><pre><code>bru run -r --env staging --reporter-junit risultati.xml --reporter-html report.html
-newman run collezione.json -e staging.json --reporters cli,junit,htmlextra</code></pre><p>Il JUnit si legge in GitHub Actions, GitLab CI e Jenkins; l'HTML è comodo da allegare.</p>
+newman run collezione.json -e staging.json \
+  --reporters cli,junit,htmlextra</code></pre><p>Il JUnit si legge in GitHub Actions, GitLab CI e Jenkins; l'HTML è comodo da allegare.</p>
 <h3>GitHub Actions</h3><pre><code>name: smoke-api
 on:
   deployment_status:
@@ -148,7 +153,9 @@ jobs:
           API_TOKEN: \${{ secrets.STAGING_API_TOKEN }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: smoke, path: api-collezione/smoke.xml }</code></pre>
+        with: {
+            name: smoke,
+            path: api-collezione/smoke.xml}</code></pre>
 <ul><li>I segreti arrivano dai <i>secrets</i> della CI, mai dal repository; passali con <code>--env-var</code> o variabili d'ambiente.</li><li>Fai fallire la pipeline se lo smoke test fallisce; carica il report anche in caso di errore (<code>if: always()</code>).</li></ul>
 <h3>Buone pratiche</h3><ul><li>Un ambiente di test dedicato con utenti di prova e dati ripristinabili.</li><li>Tempi massimi nelle asserzioni (<code>res.responseTime: lt 800</code>) per accorgersi di regressioni evidenti.</li><li>Dividi le collezioni: <b>smoke</b> (veloce, dopo ogni deploy), <b>regressione</b> (completa, notturna), <b>carico</b> (k6/locust).</li></ul>
 <div class="say"><b>Cosa dire.</b> «Collezioni guidate da CSV per i casi limite, logica comune nel pre-request di collezione, e in CI una CLI con report JUnit e segreti dai secrets della pipeline.»</div>`,
@@ -171,7 +178,7 @@ jobs:
       [
         'Nel pre-request script di collezione',
         'Ripetuta a mano in ogni singola richiesta della collezione',
-        'Nel README, da copiare quando serve eseguirla',
+        'Nel README, da copiare',
         'Nel body della richiesta, prima dei campi dati',
       ],
       0,
@@ -199,7 +206,7 @@ jobs:
         'Via URL, come parametro in chiaro della richiesta',
       ],
       0,
-      'La CI conserva il segreto e lo passa con --env-var: non entra mai nel repository né nei log, e il file .bru resta pubblico.',
+      'La CI conserva il segreto e lo passa con <code>--env-var</code>: non entra mai nel repository né nei log, e il file <code>.bru</code> resta pubblico.',
     ),
     q(
       'q5',
@@ -215,10 +222,18 @@ jobs:
     ),
   ],
   [
-    card('c1', 'Dati da file in Postman', 'newman run c.json -d dati.csv -e env.json; pm.iterationData.get("campo").'),
-    card('c2', 'Report in Bruno', 'bru run -r --env staging --reporter-junit risultati.xml (anche --reporter-html).'),
+    card(
+      'c1',
+      'Dati da file in Postman',
+      '<code>newman run c.json -d dati.csv -e env.json; pm.iterationData.get("campo")</code>.',
+    ),
+    card(
+      'c2',
+      'Report in Bruno',
+      '<code>bru run -r --env</code> staging <code>--reporter-junit risultati.xml</code> (anche <code>--reporter-html</code>).',
+    ),
     card('c3', 'Logica comune', 'Pre-request di collezione (token, firme, timestamp).'),
-    card('c4', 'Segreti in CI', "Secrets della pipeline → --env-var o variabili d'ambiente."),
+    card('c4', 'Segreti in CI', "Secrets della pipeline → <code>--env-var</code> o variabili d'ambiente."),
     card('c5', 'Tre suite', 'Smoke (dopo ogni deploy), regressione (notturna), carico (k6/locust).'),
   ],
   [
@@ -251,11 +266,15 @@ Location: /report/jobs/981
 Retry-After: 5
 { "id": 981, "stato": "in_coda" }</code></pre>
 <pre><code>GET /report/jobs/981
-{ "id": 981, "stato": "in_corso", "avanzamento": 40 }
+{
+    "id": 981, "stato": "in_corso",
+    "avanzamento": 40}
 
 GET /report/jobs/981
 HTTP/1.1 303 See Other
-Location: /report/risultati/981        # oppure il risultato incluso con stato "completato"</code></pre>
+# oppure il risultato incluso con stato
+# "completato"
+Location: /report/risultati/981</code></pre>
 <ul><li>Il server <b>accetta</b> subito (202), crea un job e dice dove guardare (<code>Location</code>).</li><li>Il client controlla la risorsa di stato finché lo <code>stato</code> è <code>completato</code> o <code>fallito</code>.</li><li>Stati tipici: <code>in_coda</code>, <code>in_corso</code>, <code>completato</code>, <code>fallito</code> (con <code>errore</code>), <code>annullato</code>.</li></ul>
 <h3>Come il client scopre l'esito</h3><div class="tblw"><table><tr><th>Metodo</th><th>Pro</th><th>Contro</th></tr>
 <tr><td>Polling</td><td>semplice, funziona ovunque</td><td>traffico inutile, latenza</td></tr>
@@ -287,7 +306,7 @@ Location: /report/risultati/981        # oppure il risultato incluso con stato "
       [
         'Un retry non crea un secondo job',
         'Per cifrare i dati del job tra client e server',
-        'Per mettere in cache la risposta del job',
+        'Per cacheare la risposta',
         "Per ordinare i job nell'ordine di arrivo",
       ],
       0,
@@ -305,7 +324,7 @@ Location: /report/risultati/981        # oppure il risultato incluso con stato "
       'Qual è il vantaggio del webhook rispetto al polling?',
       [
         'Notifica immediata senza traffico inutile',
-        'È più semplice da implementare e da testare',
+        'È più semplice da testare',
         'Non richiede nessuna misura di sicurezza particolare',
         "Funziona anche quando non c'è un server in ascolto",
       ],
@@ -326,8 +345,8 @@ Location: /report/risultati/981        # oppure il risultato incluso con stato "
     ),
   ],
   [
-    card('c1', 'Avvio', '202 Accepted + Location: /job/id (+ Retry-After).'),
-    card('c2', 'Stati del job', 'in_coda, in_corso, completato, fallito, annullato.'),
+    card('c1', 'Avvio', '202 Accepted + Location: <code>/job/id</code> (+ Retry-After).'),
+    card('c2', 'Stati del job', '<code>in_coda, in_corso</code>, completato, fallito, annullato.'),
     card('c3', 'Polling educato', 'Rispetta Retry-After e usa backoff con un massimo di tentativi.'),
     card('c4', "Scoprire l'esito", 'Polling, webhook firmato, SSE/WebSocket.'),
     card('c5', 'Risultato grande', 'Link firmato a object storage, non nel JSON.'),
@@ -384,11 +403,11 @@ export const apiobs = mod(
       [
         'Gli id reali fanno esplodere la cardinalità',
         'È solo più leggibile nei grafici delle dashboard',
-        'Lo impone il protocollo HTTP per ogni metrica',
+        'Lo impone il protocollo HTTP',
         'Serve a far funzionare meglio la cache delle risposte',
       ],
       0,
-      'Con /utenti/{id} le serie sono poche; con id reali ogni utente crea una nuova serie e il sistema di metriche si gonfia (cardinalità).',
+      'Con <code>/utenti/{id}</code> le serie sono poche; con id reali ogni utente crea una nuova serie e il sistema di metriche si gonfia (cardinalità).',
     ),
     q(
       'q3',
@@ -425,9 +444,9 @@ export const apiobs = mod(
   [
     card('c1', 'RED', 'Rate, Errors, Duration (p50/p95/p99).'),
     card('c2', 'Correlazione', 'X-Request-Id restituito nella risposta; traceparent per il tracing.'),
-    card('c3', 'Etichette', "Rotta modello (/ordini/{id}), mai l'URL reale."),
+    card('c3', 'Etichette', "Rotta modello (<code>/ordini/{id}</code>), mai l'URL reale."),
     card('c4', 'Allarmi', "Sui sintomi (errori, latenza, burn rate) con un'azione chiara."),
-    card('c5', 'Salute', '/health (liveness) e /ready (readiness) + synthetic check.'),
+    card('c5', 'Salute', '<code>/health</code> (liveness) e <code>/ready</code> (readiness) + synthetic check.'),
   ],
   [
     prac(

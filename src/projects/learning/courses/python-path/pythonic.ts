@@ -44,7 +44,8 @@ class Utente:
     email: str
     ruoli: list[str] = field(default_factory=list)
 
-u = Utente("Ada", "ada@x.it")   # __init__, __repr__, __eq__ gratis</code></pre>
+# __init__, __repr__, __eq__ gratis
+u = Utente("Ada", "ada@x.it")</code></pre>
 <p>Con <code>@dataclass(frozen=True)</code> l'oggetto è immutabile. <code>@classmethod</code> e <code>@staticmethod</code> servono per costruttori alternativi e funzioni di utilità.</p>
 <div class="say"><b>Cosa dire.</b> «Per dati semplici uso una dataclass; per esporre un valore calcolato, una property.»</div>`,
   [
@@ -67,7 +68,7 @@ u = Utente("Ada", "ada@x.it")   # __init__, __repr__, __eq__ gratis</code></pre>
         'È più veloce di un default scritto come lista vuota',
         'Per evitare un default mutabile condiviso',
         'Serve a ordinare i valori della lista inizializzata',
-        'È obbligatorio per i campi di tipo numerico',
+        'È obbligatorio per i numeri',
       ],
       1,
       'Stessa trappola dei default mutabili nelle funzioni.',
@@ -89,14 +90,14 @@ u = Utente("Ada", "ada@x.it")   # __init__, __repr__, __eq__ gratis</code></pre>
       'Quale dunder serve per <code>len(obj)</code>?',
       ['__size__', '__len__', '__count__', '__length__'],
       1,
-      'len(obj) chiama il metodo speciale __len__; gli altri nomi non esistono come hook di Python, quindi len() darebbe un TypeError.',
+      '<code>len(obj)</code> chiama il metodo speciale <code>__len__</code>; gli altri nomi non esistono come hook di Python, quindi <code>len()</code> darebbe un TypeError.',
     ),
   ],
   [
-    card('c1', 'Costruttore', 'def __init__(self, ...): imposta gli attributi su self.'),
-    card('c2', '__repr__ vs __str__', 'repr per sviluppatori (non ambiguo), str per utenti.'),
-    card('c3', 'Dataclass immutabile', '@dataclass(frozen=True).'),
-    card('c4', 'Costruttore alternativo', '@classmethod def da_dict(cls, d): return cls(**d).'),
+    card('c1', 'Costruttore', 'def <code>__init__(self, ...)</code>: imposta gli attributi su self.'),
+    card('c2', '<code>__repr__</code> vs <code>__str__</code>', 'repr per sviluppatori (non ambiguo), str per utenti.'),
+    card('c3', 'Dataclass immutabile', '<code>@dataclass(frozen=True)</code>.'),
+    card('c4', 'Costruttore alternativo', '<code>@classmethod def da_dict(cls, d): return cls(**d)</code>.'),
   ],
   [
     prac(
@@ -148,7 +149,8 @@ class HaClose(Protocol):
     def close(self) -&gt; None: ...
 
 def chiudi(x: HaClose):
-    x.close()           # qualunque oggetto con close() va bene</code></pre>
+    # qualunque oggetto con close() va bene
+    x.close()</code></pre>
 <h3>Enum</h3><pre><code>from enum import Enum
 
 class Stato(Enum):
@@ -178,7 +180,7 @@ Stato("aperto") is Stato.APERTO   # True</code></pre>
         'A chiamare il costruttore della classe padre',
         'A creare un singleton condiviso da tutte le istanze',
         "A clonare l'oggetto e a copiarne gli attributi",
-        'A importare la classe padre da un altro modulo',
+        'A importare la classe padre',
       ],
       0,
       'Chiama il costruttore della classe padre così la parte ereditata viene inizializzata; senza questa chiamata gli attributi del padre mancano.',
@@ -205,7 +207,7 @@ Stato("aperto") is Stato.APERTO   # True</code></pre>
         'Il garbage collector che libera gli oggetti inutili',
       ],
       0,
-      "Method Resolution Order: l'ordine in cui Python cerca un metodo nella classe e nei suoi padri, visibile in Classe.__mro__; con ereditarietà multipla segue C3.",
+      "Method Resolution Order: l'ordine in cui Python cerca un metodo nella classe e nei suoi padri, visibile in Classe.<code>__mro__</code>; con ereditarietà multipla segue C3.",
     ),
   ],
   [
@@ -215,8 +217,8 @@ Stato("aperto") is Stato.APERTO   # True</code></pre>
       'Preferisci avere un oggetto (has-a) che ereditare (is-a), se non serve davvero.',
     ),
     card('c2', 'Protocol', 'Interfaccia strutturale: basta avere i metodi giusti, senza ereditare.'),
-    card('c3', 'Metodo astratto', '@abstractmethod dentro una classe che eredita da ABC.'),
-    card('c4', 'Enum', 'Insieme di costanti con nome: class Stato(Enum): A = 1.'),
+    card('c3', 'Metodo astratto', '<code>@abstractmethod</code> dentro una classe che eredita da ABC.'),
+    card('c4', 'Enum', 'Insieme di costanti con nome: class <code>Stato(Enum)</code>: A = 1.'),
   ],
   [
     prac(
@@ -247,19 +249,22 @@ export const iterators = mod(
 for x in conta(3):
     print(x)               # 0 1 2
 
-somma = sum(n * n for n in range(1_000_000))   # generator expression: nessuna lista</code></pre>
+# generator expression: nessuna lista
+somma = sum(n * n for n in range(1_000_000))</code></pre>
 <h3>Come funziona</h3><ul><li><code>yield</code> sospende la funzione e restituisce un valore; alla richiesta successiva riparte da lì.</li><li>Un <b>iterabile</b> ha <code>__iter__</code>; un <b>iteratore</b> ha anche <code>__next__</code> e solleva <code>StopIteration</code> alla fine.</li><li>Un generatore si consuma <b>una sola volta</b>.</li></ul>
 <pre><code>def leggi_righe(path):
     with open(path, encoding="utf-8") as f:
         for riga in f:
             yield riga.strip()
 
-prime_dieci = list(itertools.islice(leggi_righe("big.txt"), 10))</code></pre>
+prime_dieci = list(itertools.islice(
+    leggi_righe("big.txt"), 10))</code></pre>
 <h3>Utili</h3><pre><code>zip(a, b)            # coppie
 enumerate(x, start=1)
 any(...), all(...)
 sorted(x), reversed(x)
-next(it, None)       # primo elemento o default</code></pre>
+# primo elemento o default
+next(it, None)</code></pre>
 <div class="say"><b>Cosa dire.</b> «Per file grandi uso generatori, così la memoria resta costante.»</div>`,
   [
     q(
@@ -269,7 +274,7 @@ next(it, None)       # primo elemento o default</code></pre>
         'Termina la funzione e restituisce il valore finale',
         'Restituisce un valore e sospende la funzione',
         'Solleva un errore se la funzione ha già finito',
-        'Crea un nuovo thread per la funzione chiamata',
+        'Crea un nuovo thread per la funzione',
       ],
       1,
       'La funzione riprende dallo stesso punto alla chiamata successiva.',
@@ -308,9 +313,13 @@ next(it, None)       # primo elemento o default</code></pre>
   ],
   [
     card('c1', 'Generator expression', '(espr for x in iter): come una comprehension ma lazy, tra tonde.'),
-    card('c2', 'Primo elemento con default', 'next(iteratore, None).'),
-    card('c3', 'Iterabile vs iteratore', 'Iterabile: ha __iter__. Iteratore: ha anche __next__ e si consuma.'),
-    card('c4', 'Prendere i primi N', 'itertools.islice(it, N).'),
+    card('c2', 'Primo elemento con default', '<code>next(iteratore, None)</code>.'),
+    card(
+      'c3',
+      'Iterabile vs iteratore',
+      'Iterabile: ha <code>__iter__</code>. Iteratore: ha anche <code>__next__</code> e si consuma.',
+    ),
+    card('c4', 'Prendere i primi N', '<code>itertools.islice(it, N)</code>.'),
   ],
   [
     prac(
@@ -380,7 +389,7 @@ with trasferimento(db) as d:
       'Cosa equivale a <code>@deco</code> sopra <code>def f</code>?',
       ['f = deco(f)', 'deco = f(deco)', 'deco(f())', 'f.deco()'],
       0,
-      'Il decorator sostituisce f con il risultato di deco(f).',
+      'Il decorator sostituisce f con il risultato di <code>deco(f)</code>.',
     ),
     q(
       'q2',
@@ -388,7 +397,7 @@ with trasferimento(db) as d:
       [
         'Per velocità, perché la funzione decorata è più rapida',
         'Per conservare nome e docstring originali',
-        'Per poterla usare dentro i thread senza problemi',
+        'Per usarla nei thread',
         'Per rendere la funzione decorata testabile con pytest',
       ],
       1,
@@ -399,7 +408,7 @@ with trasferimento(db) as d:
       'A cosa serve <code>lru_cache</code>?',
       [
         'A memoizzare i risultati di una funzione',
-        'A leggere file di grandi dimensioni a blocchi',
+        'A leggere file grandi a blocchi',
         'A ordinare le liste restituite dalla funzione',
         'A gestire le eccezioni sollevate dagli argomenti',
       ],
@@ -416,14 +425,22 @@ with trasferimento(db) as d:
         'Più velocità di esecuzione per il blocco racchiuso',
       ],
       1,
-      "__exit__ viene eseguito sempre, anche se nel blocco with viene sollevata un'eccezione: file, lock e connessioni si chiudono comunque.",
+      "<code>__exit__</code> viene eseguito sempre, anche se nel blocco with viene sollevata un'eccezione: file, lock e connessioni si chiudono comunque.",
     ),
   ],
   [
     card('c1', 'Decorator in una riga', 'Funzione che riceve una funzione e restituisce una funzione.'),
-    card('c2', 'Memoizzare', '@functools.lru_cache(maxsize=None) oppure @cache.'),
-    card('c3', 'Context manager con generatore', '@contextmanager, yield nel mezzo, cleanup dopo (in finally).'),
-    card('c4', 'Decorator con parametri', 'Tre livelli: ripeti(n) → deco(fn) → wrapper(*a, **k).'),
+    card('c2', 'Memoizzare', '<code>@functools.lru_cache(maxsize=None)</code> oppure <code>@cache</code>.'),
+    card(
+      'c3',
+      'Context manager con generatore',
+      '<code>@contextmanager</code>, yield nel mezzo, cleanup dopo (in finally).',
+    ),
+    card(
+      'c4',
+      'Decorator con parametri',
+      'Tre livelli: <code>ripeti(n)</code> → <code>deco(fn)</code> → <code>wrapper(*a, **k)</code>.',
+    ),
   ],
   [
     prac(
@@ -451,7 +468,8 @@ export const typing = mod(
 utenti: list[str] = []
 voti: dict[str, int] = {}
 punto: tuple[int, int] = (1, 2)
-id_utente: int | None = None       # Python 3.10+: unione con |</code></pre>
+# Python 3.10+: unione con |
+id_utente: int | None = None</code></pre>
 <h3>Tipi utili</h3><pre><code>from typing import Any, Callable, Literal, TypedDict, Protocol
 
 Ruolo = Literal["admin", "user"]
@@ -460,7 +478,8 @@ class UtenteDict(TypedDict):
     nome: str
     eta: int
 
-def applica(f: Callable[[int], int], x: int) -&gt; int:
+def applica(
+    f: Callable[[int], int], x: int) -&gt; int:
     return f(x)</code></pre>
 <h3>Generics</h3><pre><code>from typing import TypeVar
 T = TypeVar("T")
@@ -468,7 +487,8 @@ T = TypeVar("T")
 def primo(xs: list[T]) -&gt; T | None:
     return xs[0] if xs else None</code></pre>
 <h3>Controllo statico</h3><pre><code>pip install mypy
-mypy src/            # trova i mismatch senza eseguire il codice</code></pre>
+# trova i mismatch senza eseguire il codice
+mypy src/</code></pre>
 <ul><li>Gli hint non sono obbligatori e <b>non</b> sono verificati da Python quando gira.</li><li>Librerie come Pydantic e FastAPI li usano a runtime per validare i dati.</li></ul>
 <div class="say"><b>Cosa dire.</b> «Annoto le interfacce pubbliche e uso mypy in CI; con Pydantic gli hint diventano anche validazione.»</div>`,
   [
@@ -479,7 +499,7 @@ mypy src/            # trova i mismatch senza eseguire il codice</code></pre>
         'Sì, sempre, e un tipo sbagliato solleva un errore',
         'No, li usano i tool esterni (mypy, editor)',
         "Solo per i tipi int, che l'interprete conosce bene",
-        'Solo quando Python gira in modalità di debug',
+        'Solo in modalità di debug',
       ],
       1,
       "Sono annotazioni: ignorate dall'interprete salvo librerie che le leggono.",
@@ -512,7 +532,7 @@ mypy src/            # trova i mismatch senza eseguire il codice</code></pre>
     ),
   ],
   [
-    card('c1', 'Annotare una funzione', 'def f(x: int, y: str = "a") -> bool:'),
+    card('c1', 'Annotare una funzione', 'def <code>f(x: int, y: str = "a")</code> -> bool:'),
     card('c2', 'Lista di stringhe', 'list[str] (3.9+); dict[str, int].'),
     card('c3', 'Opzionale', 'T | None (o Optional[T]).'),
     card('c4', 'Type checker', 'mypy src/ oppure pyright.'),
@@ -539,9 +559,11 @@ export const stdlib = mod(
   `<p class="lead">La libreria standard è enorme: batterie incluse. Questi sono i pezzi che userai di continuo.</p>
 <h3>collections</h3><pre><code>from collections import Counter, defaultdict, deque
 
-Counter("banana").most_common(2)     # [('a', 3), ('n', 2)]
+# [('a', 3), ('n', 2)]
+Counter("banana").most_common(2)
 gruppi = defaultdict(list)
-gruppi["x"].append(1)                # niente KeyError
+# niente KeyError
+gruppi["x"].append(1)
 coda = deque([1, 2, 3]); coda.popleft()</code></pre>
 <h3>datetime</h3><pre><code>from datetime import datetime, timedelta, timezone
 
@@ -553,7 +575,8 @@ ora.strftime("%d/%m/%Y")</code></pre>
 <p>Usa sempre date <b>timezone-aware</b> per evitare errori. </p>
 <h3>re, logging, argparse</h3><pre><code>import re, logging, argparse
 
-re.findall(r"\\d+", "a1b22")          # ['1', '22']
+# ['1', '22']
+re.findall(r"\\d+", "a1b22")
 m = re.search(r"(?P&lt;anno&gt;\\d{4})", "nel 2026")
 m.group("anno")
 
@@ -617,10 +640,10 @@ args = p.parse_args()</code></pre>
     ),
   ],
   [
-    card('c1', 'Contare occorrenze', 'collections.Counter(iterabile).'),
-    card('c2', 'Coda efficiente', 'collections.deque (append/popleft in O(1)).'),
-    card('c3', 'Data UTC adesso', 'datetime.now(timezone.utc).'),
-    card('c4', 'Argomenti da riga di comando', 'argparse.ArgumentParser().'),
+    card('c1', 'Contare occorrenze', '<code>collections.Counter(iterabile)</code>.'),
+    card('c2', 'Coda efficiente', '<code>collections.deque</code> (append/popleft in O(1)).'),
+    card('c3', 'Data UTC adesso', '<code>datetime.now(timezone.utc)</code>.'),
+    card('c4', 'Argomenti da riga di comando', '<code>argparse.ArgumentParser()</code>.'),
   ],
   [
     prac(

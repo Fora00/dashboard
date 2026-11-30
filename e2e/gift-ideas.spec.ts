@@ -7,17 +7,17 @@ const row = (page: Page, text: string) => page.getByRole('button', { name: new R
 
 async function addIdea(page: Page, text: string, person: string, occasion: string) {
   await page.getByRole('textbox', { name: /^Aggiungi un.idea regalo$/ }).fill(text)
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
   await row(page, text).click()
   await expect(row(page, text)).toHaveAttribute('aria-expanded', 'true')
-  await page.getByRole('button', { name: '+ Person' }).click()
-  await page.getByRole('textbox', { name: "New person's name" }).fill(person)
-  await page.getByRole('textbox', { name: "New person's name" }).press('Enter')
+  await page.getByRole('button', { name: '+ Persona' }).click()
+  await page.getByRole('textbox', { name: 'Nome della nuova persona' }).fill(person)
+  await page.getByRole('textbox', { name: 'Nome della nuova persona' }).press('Enter')
   await expect(
-    page.getByRole('group', { name: `People for ${text}` }).getByRole('button', { name: person }),
+    page.getByRole('group', { name: `Persone per ${text}` }).getByRole('button', { name: person }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('combobox', { name: `Add a tag to ${text}` }).fill(occasion)
-  await page.getByRole('combobox', { name: `Add a tag to ${text}` }).press('Enter')
+  await page.getByRole('combobox', { name: `Aggiungi un’occasione a ${text}` }).fill(occasion)
+  await page.getByRole('combobox', { name: `Aggiungi un’occasione a ${text}` }).press('Enter')
   await row(page, text).click()
   await expect(row(page, text)).toHaveAttribute('aria-expanded', 'false')
 }
@@ -47,25 +47,39 @@ test('gift ideas: person, occasion, comprato, regalato, filters, offline reload'
   await page.getByRole('button', { name: 'Anna', exact: true }).click()
   await expect(row(page, 'Lego Technic')).toBeVisible()
   await expect(row(page, 'Un libro di viaggi')).toHaveCount(0)
-  await page.getByRole('button', { name: '✕ Clear' }).click()
+  await page.getByRole('button', { name: '✕ Azzera' }).click()
   await expect(row(page, 'Un libro di viaggi')).toBeVisible()
 
   // Filter by the flag: "Da comprare" leaves only what is still to buy.
   await page.getByRole('button', { name: 'Da comprare', exact: true }).click()
   await expect(row(page, 'Un libro di viaggi')).toBeVisible()
   await expect(row(page, 'Lego Technic')).toHaveCount(0)
-  await page.getByRole('button', { name: '✕ Clear' }).click()
+  await page.getByRole('button', { name: '✕ Azzera' }).click()
 
   // Regalato = done: moves to the done section, the flag toggle goes away.
-  await page.getByRole('button', { name: 'Mark Lego Technic as done' }).click()
+  await page.getByRole('button', { name: 'Segna Lego Technic come regalato' }).click()
   await expect(page.getByText('Regalati · 1')).toBeVisible()
   await expect(page.getByText('Da regalare · 1')).toBeVisible()
   await expect(bought).toHaveCount(0)
 
+  // People manager: rename, then delete removes the person from the ideas.
+  await page.getByRole('button', { name: 'Persone', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'Persone' })
+  const marco = sheet.getByRole('textbox', { name: 'Nome di Marco' })
+  await marco.fill('Marco R.')
+  await marco.press('Enter')
+  await expect(sheet.getByRole('textbox', { name: 'Nome di Marco R.' })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Elimina Anna' }).click()
+  await page.getByRole('button', { name: 'Elimina', exact: true }).click()
+  await expect(page.getByText(/Eliminata Anna da 1 idea/)).toBeVisible()
+  await expect(row(page, 'Lego Technic')).not.toContainText('Anna')
+  await expect(row(page, 'Un libro di viaggi')).toContainText('Marco R.')
+
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByText('Regalati · 1')).toBeVisible()
-  await expect(row(page, 'Lego Technic')).toContainText('Anna')
+  await expect(row(page, 'Lego Technic')).toContainText('Natale')
+  await expect(row(page, 'Un libro di viaggi')).toContainText('Marco R.')
   await expect(row(page, 'Un libro di viaggi')).toContainText('Compleanno')
   await expect(page.getByRole('button', { name: 'Comprato: Un libro di viaggi' })).toHaveAttribute(
     'aria-pressed',

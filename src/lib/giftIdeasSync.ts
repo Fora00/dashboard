@@ -216,6 +216,57 @@ export async function addGiftPerson(rawName: string): Promise<AddGiftPersonResul
   })
 }
 
+export type RenameGiftPersonResult = { ok: true } | { ok: false; reason: 'duplicate' | 'empty' }
+
+/** Rename a person (case-insensitive unique; the stored row is edited, not the caller's copy). */
+export async function renameGiftPerson(id: string, rawName: string): Promise<RenameGiftPersonResult> {
+  const name = normalizePersonName(rawName)
+  if (!name) return { ok: false, reason: 'empty' }
+  return db.transaction('rw', db.giftPeople, db.outbox, async (): Promise<RenameGiftPersonResult> => {
+    const current = await db.giftPeople.get(id)
+    if (!current) return { ok: false, reason: 'empty' }
+    const key = name.toLowerCase()
+    if ((await db.giftPeople.toArray()).some((p) => p.id !== id && p.name.toLowerCase() === key)) {
+      return { ok: false, reason: 'duplicate' }
+    }
+    if (name !== current.name) await engine.upsert('gift_people', { ...current, name, updatedAt: Date.now() })
+    return { ok: true }
+  })
+}
+
+/**
+ * Delete a person and strip their id from every idea that carries it, in ONE
+ * transaction (ideas first in the outbox, so the server never holds a dangling
+ * id after the person delete; as deleteCompanion in tripsSync.ts). Returns the
+ * snapshot Undo needs, or null if the person is already gone.
+ */
+export async function deleteGiftPerson(id: string): Promise<{ person: GiftPerson; ideas: GiftIdea[] } | null> {
+  return db.transaction('rw', db.giftIdeas, db.giftPeople, db.outbox, async () => {
+    const person = await db.giftPeople.get(id)
+    if (!person) return null
+    const ideas = await db.giftIdeas.where('personIds').equals(id).toArray()
+    const now = Date.now()
+    await engine.upsertMany(
+      'gift_ideas',
+      ideas.map((i) => ({ ...i, personIds: (i.personIds ?? []).filter((p) => p !== id), updatedAt: now })),
+    )
+    await engine.remove('gift_people', id)
+    return { person, ideas }
+  })
+}
+
+/** Undo of deleteGiftPerson: the person and the original ideas, fresh updatedAt so they win. */
+export async function restoreGiftPerson(snapshot: { person: GiftPerson; ideas: GiftIdea[] }): Promise<void> {
+  const now = Date.now()
+  await db.transaction('rw', db.giftIdeas, db.giftPeople, db.outbox, async () => {
+    await engine.upsert('gift_people', { ...snapshot.person, updatedAt: now })
+    await engine.upsertMany(
+      'gift_ideas',
+      snapshot.ideas.map((i) => ({ ...i, updatedAt: now })),
+    )
+  })
+}
+
 // --- Sync engine ------------------------------------------------------------
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */

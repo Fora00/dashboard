@@ -454,6 +454,28 @@
   cursor: grab;
   background: #111;
 }
+/* Deform handles (text): stretch on the right and bottom edge, lean on the top edge. Square = stretch,
+   diamond = lean. */
+.zine-app .handle.deform {
+  border-radius: calc(3px / var(--scale));
+}
+.zine-app .handle.sx {
+  right: calc(-7px / var(--scale));
+  top: calc(50% - 7px / var(--scale));
+  cursor: ew-resize;
+}
+.zine-app .handle.sy {
+  bottom: calc(-7px / var(--scale));
+  left: calc(50% - 7px / var(--scale));
+  cursor: ns-resize;
+}
+.zine-app .handle.skew {
+  top: calc(-7px / var(--scale));
+  left: calc(50% - 7px / var(--scale));
+  cursor: ew-resize;
+  background: #111;
+  rotate: 45deg;
+}
 @media (pointer: coarse) {
   /* Bigger, and centred 6px outside the corners so the two never overlap on a thin element (tape). */
   .zine-app .handle {
@@ -467,6 +489,24 @@
   .zine-app .handle.rotate {
     right: calc(-19px / var(--scale));
     top: calc(-19px / var(--scale));
+  }
+  .zine-app .handle.sx {
+    right: calc(-19px / var(--scale));
+    top: calc(50% - 13px / var(--scale));
+  }
+  .zine-app .handle.sy {
+    bottom: calc(-19px / var(--scale));
+    left: calc(50% - 13px / var(--scale));
+  }
+  .zine-app .handle.skew {
+    top: calc(-19px / var(--scale));
+    left: calc(50% - 13px / var(--scale));
+  }
+  /* ~44px finger target around the 26px dot. */
+  .zine-app .handle::after {
+    content: '';
+    position: absolute;
+    inset: calc(-9px / var(--scale));
   }
 }
 

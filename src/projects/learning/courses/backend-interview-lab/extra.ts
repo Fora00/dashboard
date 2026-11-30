@@ -26,7 +26,7 @@ export const langs: CourseModule = {
     {
       id: 'q1',
       q: 'Quale di questi linguaggi usa goroutine e canali per la concorrenza?',
-      options: ['Rust', 'Go', 'Python', 'Java'],
+      options: ['C', 'Go', 'Python', 'Java'],
       answer: 1,
       explanation: 'Sono il modello di concorrenza di Go: goroutine leggere che comunicano attraverso canali.',
     },
@@ -125,7 +125,7 @@ export const gaps: CourseModule = {
       options: [
         'Dire che la conosci già per non sembrare impreparato, e poi studiarla di nascosto dopo il colloquio',
         'Dire che non l’hai usata, spiegare cosa fa, collegarla a ciò che sai e come la impareresti',
-        'Cambiare discorso e spostarlo su qualcosa che conosci molto bene, sperando che non insistano',
+        'Cambiare discorso e spostarlo su ciò che conosci bene',
         'Dire che non ti interessa, perché non fa parte del tuo lavoro quotidiano né dei tuoi progetti',
       ],
       answer: 1,

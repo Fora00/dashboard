@@ -16,6 +16,20 @@ import {
   type Margins,
 } from './margins'
 import {
+  SCALE_MAX,
+  SCALE_MIN,
+  SKEW_MAX,
+  clearDeform,
+  deformCss,
+  deformOf,
+  hasDeform,
+  setScale,
+  setSkew,
+  skewFromDrag,
+  stretch,
+  type TextDeform,
+} from './deform'
+import {
   DEFAULT_OUTLINE_W,
   SHADOWS,
   clearTextStyle,
@@ -100,7 +114,7 @@ interface ElBase {
   rot: number
   z: number
 }
-interface TextEl extends ElBase, TextStyle {
+interface TextEl extends ElBase, TextStyle, TextDeform {
   type: 'text'
   text: string
   font: string
@@ -182,6 +196,8 @@ type Gesture =
       d0: number
       a0: number
       c0: Pt
+      /** Second finger minus first at the start (deform pinch: stretch along each axis). */
+      v0: Pt
     }
   | {
       kind: 'margin'
@@ -746,10 +762,14 @@ export function mountZine(root: HTMLElement): () => void {
   let navTimer: ReturnType<typeof setTimeout> | undefined
   let lastTap: { id: string; t: number } | null = null
   let pdfBusy = false
+  // Deform handles (T11b) instead of resize on the selected text; editor state, not saved in the doc.
+  let deformOn = false
   let drag: {
     el: El
     node: HTMLElement
-    mode: 'move' | 'resize' | 'rotate'
+    mode: 'move' | 'resize' | 'rotate' | 'sx' | 'sy' | 'skew'
+    /** Element height at the start, mm (deform handles). */
+    hmm: number
     sx: number
     sy: number
     start: El
@@ -1063,7 +1083,7 @@ export function mountZine(root: HTMLElement): () => void {
     d.style.transform = `rotate(${el.rot || 0}deg)`
     d.style.zIndex = String(el.z || 1)
     const t = d.querySelector<HTMLElement>('.txt')
-    if (t && el.type === 'text') t.style.fontSize = el.size + 'mm'
+    if (t && el.type === 'text') Object.assign(t.style, deformCss(el, el.w, el.size))
   }
 
   function renderEl(el: El, edit: boolean) {
@@ -1103,7 +1123,17 @@ export function mountZine(root: HTMLElement): () => void {
       d.style.opacity = String(el.opacity)
     }
     applyElStyle(d, el)
-    if (edit && el.id === sel) d.append(h('div', { class: 'handle resize' }), h('div', { class: 'handle rotate' }))
+    if (edit && el.id === sel)
+      d.append(
+        ...(el.type === 'text' && deformOn
+          ? [
+              h('div', { class: 'handle deform sx', title: 'Larghezza' }),
+              h('div', { class: 'handle deform sy', title: 'Altezza' }),
+              h('div', { class: 'handle deform skew', title: 'Inclinazione' }),
+            ]
+          : [h('div', { class: 'handle resize' })]),
+        h('div', { class: 'handle rotate' }),
+      )
     return d
   }
 
@@ -1804,6 +1834,47 @@ export function mountZine(root: HTMLElement): () => void {
     return out
   }
 
+  // Deform (deform.ts): the toggle swaps the resize handle for the stretch/skew ones; sliders are live.
+  function deformPanel(el: TextEl): Node[] {
+    const { sx, sy, skew } = deformOf(el)
+    return [
+      h('h3', { class: ui.heading }, 'Deforma'),
+      check('Maniglie per deformare', deformOn, (v) => {
+        deformOn = v
+        renderStage()
+      }),
+      field(
+        'Larghezza',
+        range(sx, SCALE_MIN, SCALE_MAX, 0.05, (v) =>
+          liveChange(() => {
+            setScale(el, 'x', v)
+          }),
+        ),
+      ),
+      field(
+        'Altezza',
+        range(sy, SCALE_MIN, SCALE_MAX, 0.05, (v) =>
+          liveChange(() => {
+            setScale(el, 'y', v)
+          }),
+        ),
+      ),
+      field(
+        'Inclinazione',
+        range(skew, -SKEW_MAX, SKEW_MAX, 1, (v) =>
+          liveChange(() => {
+            setSkew(el, v)
+          }),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'row' },
+        h('button', { class: ui.btn, onclick: () => hasDeform(el) && change(() => clearDeform(el)) }, 'Forma normale'),
+      ),
+    ]
+  }
+
   function elementPanel(el: El, pi: number): Node[] {
     const out: Node[] = [
       h(
@@ -1897,7 +1968,7 @@ export function mountZine(root: HTMLElement): () => void {
             ),
           ),
         )
-      out.push(...textStylePanel(el))
+      out.push(...textStylePanel(el), ...deformPanel(el))
     } else if (el.type === 'image') {
       const reprocess = async (fn: () => void) => {
         pushHistory()
@@ -2525,6 +2596,7 @@ export function mountZine(root: HTMLElement): () => void {
   const two = () => {
     const [a, b] = [...touches.values()] as [Pt, Pt]
     return {
+      v: { x: b.x - a.x, y: b.y - a.y },
       d: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
       a: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
       c: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
@@ -2550,6 +2622,7 @@ export function mountZine(root: HTMLElement): () => void {
         d0: p.d,
         a0: p.a,
         c0: p.c,
+        v0: p.v,
       }
     } else if (gesture?.kind === 'view' && compact()) {
       spreadWrap.style.translate = ''
@@ -2605,6 +2678,7 @@ export function mountZine(root: HTMLElement): () => void {
       layoutStage()
     } else if (g.kind === 'pinch-el' && touches.size >= 2) {
       const p = two()
+      if (deformOn && g.el.type === 'text' && g.start.type === 'text') return pinchDeform(g, p)
       // At most ~3 page widths, at least a few mm.
       const k = clamp(p.d / g.d0, 3 / g.start.w, (3 * PW) / g.start.w),
         s = g.start,
@@ -2621,6 +2695,29 @@ export function mountZine(root: HTMLElement): () => void {
       el.y = r1(cy - hmm / 2)
       applyElStyle(g.node, el)
     }
+  }
+  // Deform mode, two fingers on a text: the spread along the element's own x and y stretches it on that axis
+  // (an axis the fingers barely span stays put); the midpoint moves it. No rotation.
+  function pinchDeform(g: Extract<Gesture, { kind: 'pinch-el' }>, p: ReturnType<typeof two>) {
+    const el = g.el as TextEl,
+      s = g.start as TextEl
+    const a = (-(s.rot || 0) * Math.PI) / 180
+    const local = (v: Pt) => ({
+      x: Math.abs(v.x * Math.cos(a) - v.y * Math.sin(a)),
+      y: Math.abs(v.x * Math.sin(a) + v.y * Math.cos(a)),
+    })
+    const l0 = local(g.v0),
+      l1 = local(p.v)
+    const kx = l0.x > 40 ? l1.x / l0.x : 1,
+      ky = l0.y > 40 ? l1.y / l0.y : 1
+    stretch(el, s, 'x', kx)
+    stretch(el, s, 'y', ky)
+    const hmm = (g.hmm * (el.scaleY ?? 1)) / (s.scaleY ?? 1)
+    const cx = s.x + s.w / 2 + (p.c.x - g.c0.x) / (scale * MM),
+      cy = s.y + g.hmm / 2 + (p.c.y - g.c0.y) / (scale * MM)
+    el.x = r1(cx - el.w / 2)
+    el.y = r1(cy - hmm / 2)
+    applyElStyle(g.node, el)
   }
   // Tap on empty space (touch): what a press there does with a mouse, deferred to the lift so a swipe or a
   // pinch does not deselect.
@@ -2785,6 +2882,7 @@ export function mountZine(root: HTMLElement): () => void {
       }
       const id = elD.dataset.id ?? ''
       const isHandle = tgt.classList.contains('handle')
+      const handleMode = (['rotate', 'sx', 'sy', 'skew'] as const).find((c) => tgt.classList.contains(c)) ?? 'resize'
       if (sel !== id || selPage !== pi) {
         sel = id
         selPage = pi
@@ -2798,7 +2896,8 @@ export function mountZine(root: HTMLElement): () => void {
       drag = {
         el: found.el,
         node,
-        mode: isHandle ? (tgt.classList.contains('rotate') ? 'rotate' : 'resize') : 'move',
+        mode: isHandle ? handleMode : 'move',
+        hmm: node.offsetHeight / MM,
         sx: e.clientX,
         sy: e.clientY,
         start: { ...found.el },
@@ -2842,6 +2941,15 @@ export function mountZine(root: HTMLElement): () => void {
       if (el.type === 'image' && s.type === 'image') el.h = r1((el.w * s.h) / s.w)
       else if (el.type === 'tape' || el.type === 'box') el.h = Math.max(2, r1((s as TapeEl | BoxEl).h + ly))
       else if (el.type === 'text' && s.type === 'text' && e.shiftKey) el.size = r1(clamp((s.size * el.w) / s.w, 1, 80))
+    } else if (drag.mode === 'sx' || drag.mode === 'sy' || drag.mode === 'skew') {
+      if (el.type !== 'text' || s.type !== 'text') return
+      // Element frame (undo the rotation), as for resize.
+      const a = (-(s.rot || 0) * Math.PI) / 180
+      const lx = dx * Math.cos(a) - dy * Math.sin(a),
+        ly = dx * Math.sin(a) + dy * Math.cos(a)
+      if (drag.mode === 'sx') stretch(el, s, 'x', Math.max(1, s.w + lx) / s.w)
+      else if (drag.mode === 'sy') stretch(el, s, 'y', Math.max(1, drag.hmm + ly) / Math.max(1, drag.hmm))
+      else setSkew(el, skewFromDrag(s.skewX ?? 0, lx, drag.hmm, e.shiftKey))
     } else {
       const ang = (Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx) * 180) / Math.PI + 45 // maniglia in alto a destra
       el.rot = e.shiftKey ? Math.round(ang / 15) * 15 : Math.round(ang)

@@ -4,6 +4,7 @@ import { Button } from '../Button'
 import { Chip } from '../Chip'
 import { FOCUS_RING_INSET } from '../focus'
 import { personLabel } from './listPageLogic'
+import { resolveLabels, type ListPageLabels } from './listPageLabels'
 
 // The optional pieces of <ListPage>: the filter chip bar, the tag editor
 // (pattern from Links), the people editor (pattern from Trips) and the random
@@ -33,20 +34,23 @@ export function ChipFilterBar({
   filtering,
   onClear,
   trailing,
+  labels,
 }: {
   chips: FilterChip[]
   filtering: boolean
   onClear: () => void
   /** Optional extra control after the chips (e.g. a "Manage tags" link). */
   trailing?: ReactNode
+  labels?: Partial<ListPageLabels> | undefined
 }) {
+  const l = resolveLabels(labels)
   if (chips.length === 0 && !filtering) return null
   return (
     <div className="-mx-4 mb-4 overflow-x-auto px-4 pb-1">
       <div className="flex w-max items-center gap-2">
         {filtering && (
           <Chip toggle={false} active={false} onClick={onClear}>
-            ✕ Clear
+            {l.clearFilters}
           </Chip>
         )}
         {chips.map((c) => (
@@ -69,6 +73,7 @@ export function TagEditor({
   optionsId,
   onAdd,
   onRemove,
+  labels,
 }: {
   itemLabel: string
   tags: readonly string[]
@@ -79,7 +84,9 @@ export function TagEditor({
   /** Returns false when the value was rejected, so the field keeps it to be fixed. */
   onAdd: (raw: string) => Promise<boolean>
   onRemove: (tag: string) => void
+  labels?: Partial<ListPageLabels> | undefined
 }) {
+  const l = resolveLabels(labels)
   async function commit(input: HTMLInputElement) {
     if (!input.value.trim()) {
       input.value = ''
@@ -99,7 +106,7 @@ export function TagEditor({
           <button
             type="button"
             onClick={() => onRemove(tag)}
-            aria-label={`Remove tag ${tag}`}
+            aria-label={l.removeTag(tag)}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 dark:active:bg-slate-600"
           >
             ✕
@@ -107,7 +114,7 @@ export function TagEditor({
         </span>
       ))}
       {tags.length >= max ? (
-        <span className="text-xs text-slate-500 dark:text-slate-400">{max} tags max</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">{l.tagsMax(max)}</span>
       ) : (
         <input
           list={optionsId}
@@ -118,12 +125,12 @@ export function TagEditor({
           }}
           onBlur={(e) => void commit(e.target)}
           maxLength={maxLength}
-          placeholder="Add tag…"
+          placeholder={l.addTagPlaceholder}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="done"
-          aria-label={`Add a tag to ${itemLabel}`}
+          aria-label={l.addTagAria(itemLabel)}
           className="min-h-10 w-32 rounded-full border border-slate-300 bg-white px-3.5 text-xs placeholder:text-slate-500 focus:border-(color:--accent-ring) focus:outline-none focus-visible:ring-2 focus-visible:ring-(color:--accent-ring) dark:border-slate-700 dark:bg-slate-800"
         />
       )}
@@ -142,6 +149,7 @@ export function PeopleEditor({
   maxNameLength,
   onChange,
   onCreate,
+  labels,
 }: {
   itemLabel: string
   people: readonly ListPerson[]
@@ -151,7 +159,9 @@ export function PeopleEditor({
   onChange: (ids: string[]) => void
   /** Absent = no inline add (people are managed elsewhere). */
   onCreate?: ((name: string) => Promise<AddPersonResult>) | undefined
+  labels?: Partial<ListPageLabels> | undefined
 }) {
+  const l = resolveLabels(labels)
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -166,7 +176,7 @@ export function PeopleEditor({
     if (!onCreate) return
     const result = await onCreate(name)
     if (!result.ok) {
-      setError(result.reason === 'duplicate' ? 'That name already exists' : 'Enter a name')
+      setError(result.reason === 'duplicate' ? l.duplicateName : l.enterName)
       return
     }
     setName('')
@@ -176,7 +186,7 @@ export function PeopleEditor({
   }
 
   return (
-    <div className="space-y-2" role="group" aria-label={`People for ${itemLabel}`}>
+    <div className="space-y-2" role="group" aria-label={l.peopleFor(itemLabel)}>
       <div className="flex flex-wrap items-center gap-2">
         {people.map((p) => (
           <Chip key={p.id} active={selected.includes(p.id)} onClick={() => toggle(p.id)} className="max-w-48 truncate">
@@ -189,7 +199,7 @@ export function PeopleEditor({
             onClick={() => setAdding(true)}
             className={`min-h-10 shrink-0 rounded-full border-2 border-dashed border-slate-300 px-3.5 text-xs font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800 ${FOCUS_RING_INSET}`}
           >
-            + Person
+            {l.addPerson}
           </button>
         )}
       </div>
@@ -211,16 +221,16 @@ export function PeopleEditor({
                 if (e.key === 'Escape') setAdding(false)
               }}
               maxLength={maxNameLength}
-              placeholder="Name…"
+              placeholder={l.newPersonPlaceholder}
               autoComplete="off"
               enterKeyHint="done"
-              aria-label="New person's name"
+              aria-label={l.newPersonAria}
               className={INPUT}
             />
             <Button type="button" onClick={() => void create()}>
-              Add
+              {l.add}
             </Button>
-            <Button type="button" variant="ghost" aria-label="Cancel" onClick={() => setAdding(false)}>
+            <Button type="button" variant="ghost" aria-label={l.cancel} onClick={() => setAdding(false)}>
               ✕
             </Button>
           </div>
@@ -238,6 +248,7 @@ export function RandomPickCard({
   onAgain,
   onClose,
   canAgain,
+  labels,
 }: {
   text: string
   /** Absent when rows don't expand. */
@@ -245,7 +256,9 @@ export function RandomPickCard({
   onAgain: () => void
   onClose: () => void
   canAgain: boolean
+  labels?: Partial<ListPageLabels> | undefined
 }) {
+  const l = resolveLabels(labels)
   return (
     <div
       role="status"
@@ -267,10 +280,10 @@ export function RandomPickCard({
       )}
       {canAgain && (
         <Button variant="ghost" onClick={onAgain}>
-          Again
+          {l.again}
         </Button>
       )}
-      <Button variant="ghost" onClick={onClose} aria-label="Close the pick" className="min-w-10">
+      <Button variant="ghost" onClick={onClose} aria-label={l.closePick} className="min-w-10">
         ✕
       </Button>
     </div>

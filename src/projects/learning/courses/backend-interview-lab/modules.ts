@@ -100,7 +100,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>openapi-fundamentals</b>, <b>django/drf</b>, <b>grpc-patterns</b>. Hai già usato contratti OpenAPI: è una storia da raccontare.',
     lesson:
-      '<p class="lead">Una buona API è prevedibile. L\'intervistatore vuole vedere che pensi a chi la consuma, e tu l\'hai fatto dal lato frontend.</p><h3>Regole di base</h3><ul><li>URL con sostantivi al plurale: <code>/orders</code>, <code>/orders/42/items</code>. Il verbo sta nel metodo HTTP.</li><li>Annidamento al massimo di un livello.</li><li>Filtri e ordinamento come query string: <code>?status=paid&amp;sort=-created_at</code>.</li><li>Valida l\'input al bordo; non esporre mai il modello del DB così com\'è (usa serializer o DTO).</li></ul><h3>Paginazione</h3><div class="tblw"><table><tr><th>Tipo</th><th>Pro</th><th>Contro</th></tr><tr><td>Offset/limit</td><td>semplice, si può saltare a pagina N</td><td>lento con offset grandi; duplicati o buchi se i dati cambiano</td></tr><tr><td>Cursor</td><td>stabile, veloce (usa un indice)</td><td>niente salto a pagina N</td></tr></table></div><h3>Errori coerenti</h3><pre><code>HTTP 422\n{\n  "type": "validation_error",\n  "title": "Dati non validi",\n  "detail": "email già in uso",\n  "errors": [{"field": "email", "code": "taken"}]\n}</code></pre><h3>Versioning e compatibilità</h3><p>Aggiungere un campo opzionale è compatibile. Rimuovere o rinominare un campo, cambiare un tipo o rendere obbligatorio un campo sono breaking change: richiedono <code>/v2</code> o un periodo di deprecazione.</p><h3>Idempotency key e rate limit</h3><p>Per i POST sensibili (pagamenti) il client manda un header <code>Idempotency-Key</code>; il server salva la risposta e, se riceve di nuovo la chiave, restituisce quella. Il rate limit risponde 429 con <code>Retry-After</code>; l\'algoritmo classico è il token bucket.</p><div class="say"><b>Come dirlo</b>"Parto dalle risorse e dai casi d\'uso del client, poi decido paginazione, errori e versioning. Scrivo il contratto in OpenAPI prima del codice."</div>',
+      '<p class="lead">Una buona API è prevedibile. L\'intervistatore vuole vedere che pensi a chi la consuma, e tu l\'hai fatto dal lato frontend.</p><h3>Regole di base</h3><ul><li>URL con sostantivi al plurale: <code>/orders</code>, <code>/orders/42/items</code>. Il verbo sta nel metodo HTTP.</li><li>Annidamento al massimo di un livello.</li><li>Filtri e ordinamento come query string: <code>?status=paid&amp;sort=-created_at</code>.</li><li>Valida l\'input al bordo; non esporre mai il modello del DB così com\'è (usa serializer o DTO).</li></ul><h3>Paginazione</h3><div class="tblw"><table><tr><th>Tipo</th><th>Pro</th><th>Contro</th></tr><tr><td>Offset/limit</td><td>semplice, si può saltare a pagina N</td><td>lento con offset grandi; duplicati o buchi se i dati cambiano</td></tr><tr><td>Cursor</td><td>stabile, veloce (usa un indice)</td><td>niente salto a pagina N</td></tr></table></div><h3>Errori coerenti</h3><pre><code>HTTP 422\n{\n  "type": "validation_error",\n  "title": "Dati non validi",\n  "detail": "email già in uso",\n  "errors": [{\n      "field": "email", "code": "taken"}]\n}</code></pre><h3>Versioning e compatibilità</h3><p>Aggiungere un campo opzionale è compatibile. Rimuovere o rinominare un campo, cambiare un tipo o rendere obbligatorio un campo sono breaking change: richiedono <code>/v2</code> o un periodo di deprecazione.</p><h3>Idempotency key e rate limit</h3><p>Per i POST sensibili (pagamenti) il client manda un header <code>Idempotency-Key</code>; il server salva la risposta e, se riceve di nuovo la chiave, restituisce quella. Il rate limit risponde 429 con <code>Retry-After</code>; l\'algoritmo classico è il token bucket.</p><div class="say"><b>Come dirlo</b>"Parto dalle risorse e dai casi d\'uso del client, poi decido paginazione, errori e versioning. Scrivo il contratto in OpenAPI prima del codice."</div>',
     quiz: [
       {
         id: 'q1',
@@ -134,7 +134,7 @@ export const modules: CourseModule[] = [
           "Autenticare il client davanti al server dell'API, al posto del token di accesso",
           'Evitare che un retry di un POST crei due volte la stessa operazione',
           'Cifrare il corpo della richiesta mentre viaggia sulla rete tra client e server',
-          "Limitare il numero di richieste al minuto di un singolo client dell'API",
+          'Limitare le richieste al minuto di un client',
         ],
         answer: 1,
         explanation: 'Il server riconosce la chiave già vista e restituisce la risposta salvata invece di rieseguire.',
@@ -142,10 +142,10 @@ export const modules: CourseModule[] = [
       {
         id: 'q4',
         q: 'Quale URL è più RESTful per leggere gli ordini di un utente?',
-        options: ['GET /getOrders?user=7', 'POST /users/7/getOrders', 'GET /users/7/orders', 'GET /orders/user/7/all'],
+        options: ['GET /getOrders', 'POST /users/7/getOrders', 'GET /users/7/orders', 'GET /orders/user/7/all'],
         answer: 2,
         explanation:
-          "Nell'URL vanno sostantivi al plurale che identificano le risorse, e il verbo sta nel metodo HTTP: GET /users/7/orders legge, mentre getOrders mette l'azione nel percorso.",
+          "Nell'URL vanno sostantivi al plurale che identificano le risorse, e il verbo sta nel metodo HTTP: GET <code>/users/7/orders</code> legge, mentre <code>getOrders</code> mette l'azione nel percorso.",
       },
     ],
     cards: [
@@ -192,7 +192,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>web-security</b>, <b>nextauth-jwt-periodic-revalidation</b>, <b>spicedb</b> e <b>django/permissions</b>. Ottimo materiale per esempi reali.',
     lesson:
-      '<p class="lead">Ti chiederanno quasi certamente "sessioni o JWT?" e "come ti difendi da SQL injection?".</p><h3>Authn vs authz</h3><p>Autenticazione: chi sei. Autorizzazione: cosa puoi fare. Sono due controlli distinti e il secondo va fatto su ogni richiesta, lato server.</p><h3>Sessioni vs JWT</h3><div class="tblw"><table><tr><th></th><th>Sessione (cookie)</th><th>JWT</th></tr><tr><td>Stato</td><td>sul server (DB/Redis)</td><td>nel token, firmato</td></tr><tr><td>Revoca</td><td>immediata (cancelli la sessione)</td><td>difficile: scade da sé; serve una blocklist</td></tr><tr><td>Scalare</td><td>serve store condiviso</td><td>nessuno store per validare</td></tr><tr><td>Rischi</td><td>CSRF (mitigato con SameSite)</td><td>furto del token se in localStorage (XSS)</td></tr></table></div><p>Pattern comune: access token breve (5-15 min) + refresh token lungo e revocabile, in un cookie <code>httpOnly</code>, <code>Secure</code>, <code>SameSite</code>.</p><h3>Password</h3><p>Mai in chiaro, mai SHA/MD5 semplici. Si usano algoritmi lenti con salt: <b>argon2</b>, <b>bcrypt</b>, scrypt. Il salt è unico per password e rende inutili le rainbow table.</p><h3>OAuth2 / OIDC</h3><p>OAuth2 delega l\'<b>autorizzazione</b> (accesso a risorse); OpenID Connect aggiunge l\'<b>identità</b>. Il flusso per app web e mobile è authorization code con PKCE. Il tuo backend non vede mai la password dell\'utente su Google.</p><h3>OWASP: le quattro da saper spiegare</h3><ul><li><b>SQL injection</b>: query parametrizzate o ORM, mai concatenare stringhe.</li><li><b>XSS</b>: escape dell\'output, Content-Security-Policy, cookie httpOnly.</li><li><b>CSRF</b>: SameSite, token anti-CSRF per richieste che cambiano stato.</li><li><b>IDOR / broken access control</b>: controllare che la risorsa appartenga all\'utente, non solo che sia loggato.</li></ul><pre><code># vulnerabile\ncur.execute(f"SELECT * FROM users WHERE email = \'{email}\'")\n# corretto\ncur.execute("SELECT * FROM users WHERE email = %s", [email])</code></pre><div class="say"><b>Come dirlo</b>"Autenticare non basta: su ogni endpoint controllo anche che l\'oggetto richiesto appartenga all\'utente. È l\'errore di sicurezza più comune nelle API."</div>',
+      '<p class="lead">Ti chiederanno quasi certamente "sessioni o JWT?" e "come ti difendi da SQL injection?".</p><h3>Authn vs authz</h3><p>Autenticazione: chi sei. Autorizzazione: cosa puoi fare. Sono due controlli distinti e il secondo va fatto su ogni richiesta, lato server.</p><h3>Sessioni vs JWT</h3><div class="tblw"><table><tr><th></th><th>Sessione (cookie)</th><th>JWT</th></tr><tr><td>Stato</td><td>sul server (DB/Redis)</td><td>nel token, firmato</td></tr><tr><td>Revoca</td><td>immediata (cancelli la sessione)</td><td>difficile: scade da sé; serve una blocklist</td></tr><tr><td>Scalare</td><td>serve store condiviso</td><td>nessuno store per validare</td></tr><tr><td>Rischi</td><td>CSRF (mitigato con SameSite)</td><td>furto del token se in localStorage (XSS)</td></tr></table></div><p>Pattern comune: access token breve (5-15 min) + refresh token lungo e revocabile, in un cookie <code>httpOnly</code>, <code>Secure</code>, <code>SameSite</code>.</p><h3>Password</h3><p>Mai in chiaro, mai SHA/MD5 semplici. Si usano algoritmi lenti con salt: <b>argon2</b>, <b>bcrypt</b>, scrypt. Il salt è unico per password e rende inutili le rainbow table.</p><h3>OAuth2 / OIDC</h3><p>OAuth2 delega l\'<b>autorizzazione</b> (accesso a risorse); OpenID Connect aggiunge l\'<b>identità</b>. Il flusso per app web e mobile è authorization code con PKCE. Il tuo backend non vede mai la password dell\'utente su Google.</p><h3>OWASP: le quattro da saper spiegare</h3><ul><li><b>SQL injection</b>: query parametrizzate o ORM, mai concatenare stringhe.</li><li><b>XSS</b>: escape dell\'output, Content-Security-Policy, cookie httpOnly.</li><li><b>CSRF</b>: SameSite, token anti-CSRF per richieste che cambiano stato.</li><li><b>IDOR / broken access control</b>: controllare che la risorsa appartenga all\'utente, non solo che sia loggato.</li></ul><pre><code># vulnerabile\ncur.execute(f"SELECT * FROM users WHERE email = \'{email}\'")\n# corretto\ncur.execute(\n    "SELECT * FROM users WHERE email = %s",\n    [email])</code></pre><div class="say"><b>Come dirlo</b>"Autenticare non basta: su ogni endpoint controllo anche che l\'oggetto richiesto appartenga all\'utente. È l\'errore di sicurezza più comune nelle API."</div>',
     quiz: [
       {
         id: 'q1',
@@ -288,7 +288,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>sql-basics</b>, <b>sql-advanced</b>, <b>postgresql/indexing</b>, <b>query-optimization</b>, <b>psql-cli</b>. Sono la base di questo modulo.',
     lesson:
-      '<p class="lead">È il modulo che pesa di più. Se scrivi SQL con sicurezza e sai leggere un EXPLAIN, parti avanti.</p><h3>Ordine logico di esecuzione</h3><p><code>FROM/JOIN</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code> → <code>LIMIT</code>. Per questo non puoi usare un alias del SELECT nel WHERE, e <code>HAVING</code> filtra dopo l\'aggregazione.</p><h3>JOIN</h3><ul><li><b>INNER</b>: solo le righe con corrispondenza.</li><li><b>LEFT</b>: tutte a sinistra, NULL a destra se manca. Un filtro sulla tabella destra nel <code>WHERE</code> lo trasforma di fatto in INNER: mettilo nell\'<code>ON</code>.</li><li><b>FULL</b>, <b>CROSS</b>, self-join.</li></ul><h3>NULL</h3><p><code>NULL = NULL</code> non è vero: usa <code>IS NULL</code>. <code>COUNT(*)</code> conta le righe, <code>COUNT(col)</code> salta i NULL.</p><h3>Window function e CTE</h3><pre><code>-- secondo stipendio più alto per reparto\nWITH ranked AS (\n  SELECT dept, name, salary,\n         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS r\n  FROM employees\n)\nSELECT dept, name, salary FROM ranked WHERE r = 2;</code></pre><p>Una window function calcola sulla finestra senza collassare le righe, a differenza di GROUP BY. Altre utili: <code>ROW_NUMBER</code>, <code>LAG/LEAD</code>, <code>SUM() OVER</code> (totali cumulativi).</p><h3>Indici</h3><ul><li>B-tree di default: uguaglianza, range, ordinamento.</li><li>Indice composto <code>(a, b)</code>: serve per filtri su <code>a</code> o su <code>a, b</code>, non su solo <code>b</code> (prefisso sinistro).</li><li>Un indice costa: rallenta le scritture e occupa spazio.</li><li><b>Non viene usato</b> se applichi una funzione alla colonna (<code>WHERE lower(email)=…</code>), con <code>LIKE \'%x\'</code>, con tipi diversi, o se la tabella è piccola.</li></ul><pre><code>EXPLAIN (ANALYZE, BUFFERS)\nSELECT * FROM orders WHERE customer_id = 7 ORDER BY created_at DESC LIMIT 20;\n-- cerca: Seq Scan vs Index Scan, rows stimate vs reali, tempo</code></pre><div class="say"><b>Come dirlo</b>"Prima misuro con EXPLAIN ANALYZE, poi decido: indice, riscrittura della query o cambio di schema. Non aggiungo indici a caso."</div>',
+      '<p class="lead">È il modulo che pesa di più. Se scrivi SQL con sicurezza e sai leggere un EXPLAIN, parti avanti.</p><h3>Ordine logico di esecuzione</h3><p><code>FROM/JOIN</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code> → <code>LIMIT</code>. Per questo non puoi usare un alias del SELECT nel WHERE, e <code>HAVING</code> filtra dopo l\'aggregazione.</p><h3>JOIN</h3><ul><li><b>INNER</b>: solo le righe con corrispondenza.</li><li><b>LEFT</b>: tutte a sinistra, NULL a destra se manca. Un filtro sulla tabella destra nel <code>WHERE</code> lo trasforma di fatto in INNER: mettilo nell\'<code>ON</code>.</li><li><b>FULL</b>, <b>CROSS</b>, self-join.</li></ul><h3>NULL</h3><p><code>NULL = NULL</code> non è vero: usa <code>IS NULL</code>. <code>COUNT(*)</code> conta le righe, <code>COUNT(col)</code> salta i NULL.</p><h3>Window function e CTE</h3><pre><code>-- secondo stipendio più alto per reparto\nWITH ranked AS (\n  SELECT dept, name, salary,\n         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS r\n  FROM employees\n)\nSELECT dept, name, salary FROM ranked\n  WHERE r = 2;</code></pre><p>Una window function calcola sulla finestra senza collassare le righe, a differenza di GROUP BY. Altre utili: <code>ROW_NUMBER</code>, <code>LAG/LEAD</code>, <code>SUM() OVER</code> (totali cumulativi).</p><h3>Indici</h3><ul><li>B-tree di default: uguaglianza, range, ordinamento.</li><li>Indice composto <code>(a, b)</code>: serve per filtri su <code>a</code> o su <code>a, b</code>, non su solo <code>b</code> (prefisso sinistro).</li><li>Un indice costa: rallenta le scritture e occupa spazio.</li><li><b>Non viene usato</b> se applichi una funzione alla colonna (<code>WHERE lower(email)=…</code>), con <code>LIKE \'%x\'</code>, con tipi diversi, o se la tabella è piccola.</li></ul><pre><code>EXPLAIN (ANALYZE, BUFFERS)\nSELECT * FROM orders WHERE customer_id = 7\n  ORDER BY created_at DESC LIMIT 20;\n-- cerca: Seq Scan vs Index Scan, rows\n-- stimate vs reali, tempo</code></pre><div class="say"><b>Come dirlo</b>"Prima misuro con EXPLAIN ANALYZE, poi decido: indice, riscrittura della query o cambio di schema. Non aggiungo indici a caso."</div>',
     quiz: [
       {
         id: 'q1',
@@ -327,7 +327,7 @@ export const modules: CourseModule[] = [
         q: 'Una tabella ha 10 righe con 3 NULL in <code>phone</code>. Cosa restituisce <code>COUNT(phone)</code>?',
         options: ['10', '7', '3', '0'],
         answer: 1,
-        explanation: 'COUNT(colonna) ignora i NULL: 10 − 3 = 7. COUNT(*) darebbe 10.',
+        explanation: '<code>COUNT(colonna)</code> ignora i NULL: 10 − 3 = 7. <code>COUNT(*)</code> darebbe 10.',
       },
       {
         id: 'q5',
@@ -335,7 +335,7 @@ export const modules: CourseModule[] = [
         options: [
           'Perché lower è deprecato nelle ultime versioni di Postgres',
           "L'indice è sul valore originale, non su lower(email)",
-          'Perché la colonna email è di tipo testo e non numerico',
+          'Perché email è testo e non numerico',
           "Non lo è: l'indice su email viene usato comunque dal planner",
         ],
         answer: 1,
@@ -345,8 +345,8 @@ export const modules: CourseModule[] = [
     cards: [
       {
         id: 'c1',
-        front: 'Window function vs GROUP BY',
-        back: 'GROUP BY riduce le righe a una per gruppo. La window function aggiunge un valore calcolato su una finestra mantenendo tutte le righe.',
+        front: 'Window function vs <code>GROUP BY</code>',
+        back: '<code>GROUP BY</code> riduce le righe a una per gruppo. La window function aggiunge un valore calcolato su una finestra mantenendo tutte le righe.',
       },
       {
         id: 'c2',
@@ -360,7 +360,7 @@ export const modules: CourseModule[] = [
       },
       {
         id: 'c4',
-        front: 'Cosa guardo in EXPLAIN ANALYZE',
+        front: 'Cosa guardo in <code>EXPLAIN ANALYZE</code>',
         back: 'Tipo di scansione (Seq/Index), righe stimate vs reali (statistiche vecchie?), tempo per nodo, sort su disco, loop annidati con molte iterazioni.',
       },
     ],
@@ -387,7 +387,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>transactions-and-isolation</b>, <b>postgresql/locking</b>, <b>database-internals</b>. Rileggi la tabella delle anomalie.',
     lesson:
-      '<p class="lead">Qui si distingue chi ha solo usato un ORM da chi capisce cosa succede sotto.</p><h3>ACID</h3><ul><li><b>Atomicity</b>: tutto o niente.</li><li><b>Consistency</b>: i vincoli restano veri.</li><li><b>Isolation</b>: le transazioni concorrenti non si vedono a metà.</li><li><b>Durability</b>: dopo il commit i dati sopravvivono a un crash (WAL).</li></ul><h3>Livelli di isolamento (Postgres)</h3><div class="tblw"><table><tr><th>Livello</th><th>Non-repeatable read</th><th>Phantom</th><th>Anomalia di serializzazione</th></tr><tr><td>Read Committed (default)</td><td>possibile</td><td>possibile</td><td>possibile</td></tr><tr><td>Repeatable Read</td><td>no</td><td>no (in PG)</td><td>possibile</td></tr><tr><td>Serializable</td><td>no</td><td>no</td><td>no</td></tr></table></div><p>Postgres usa <b>MVCC</b>: i lettori vedono uno snapshot e non bloccano chi scrive. Ai livelli alti una transazione può fallire con errore di serializzazione: l\'app deve ritentare.</p><h3>Lost update</h3><p>Due richieste leggono saldo = 100, entrambe scrivono 100 − 50. Il saldo finale è 50 invece di 0. Soluzioni:</p><pre><code>-- 1. operazione atomica nel DB\nUPDATE accounts SET balance = balance - 50\nWHERE id = 1 AND balance &gt;= 50;\n\n-- 2. lock pessimistico\nBEGIN;\nSELECT balance FROM accounts WHERE id = 1 FOR UPDATE;\n-- ...calcoli...\nUPDATE accounts SET balance = ... WHERE id = 1;\nCOMMIT;\n\n-- 3. lock ottimistico con versione\nUPDATE tickets SET qty = qty - 1, version = version + 1\nWHERE id = 9 AND version = 4;   -- 0 righe toccate = conflitto, riprova</code></pre><h3>Deadlock</h3><p>A blocca la riga 1 e aspetta la 2; B blocca la 2 e aspetta la 1. Il DB ne uccide una. Prevenzione: prendere i lock sempre nello stesso ordine, transazioni brevi, retry.</p><div class="say"><b>Come dirlo</b>"Preferisco spostare la logica in un\'unica istruzione atomica nel DB. Se non si può, lock esplicito o versione, e ritento sul conflitto."</div>',
+      '<p class="lead">Qui si distingue chi ha solo usato un ORM da chi capisce cosa succede sotto.</p><h3>ACID</h3><ul><li><b>Atomicity</b>: tutto o niente.</li><li><b>Consistency</b>: i vincoli restano veri.</li><li><b>Isolation</b>: le transazioni concorrenti non si vedono a metà.</li><li><b>Durability</b>: dopo il commit i dati sopravvivono a un crash (WAL).</li></ul><h3>Livelli di isolamento (Postgres)</h3><div class="tblw"><table><tr><th>Livello</th><th>Non-repeatable read</th><th>Phantom</th><th>Anomalia di serializzazione</th></tr><tr><td>Read Committed (default)</td><td>possibile</td><td>possibile</td><td>possibile</td></tr><tr><td>Repeatable Read</td><td>no</td><td>no (in PG)</td><td>possibile</td></tr><tr><td>Serializable</td><td>no</td><td>no</td><td>no</td></tr></table></div><p>Postgres usa <b>MVCC</b>: i lettori vedono uno snapshot e non bloccano chi scrive. Ai livelli alti una transazione può fallire con errore di serializzazione: l\'app deve ritentare.</p><h3>Lost update</h3><p>Due richieste leggono saldo = 100, entrambe scrivono 100 − 50. Il saldo finale è 50 invece di 0. Soluzioni:</p><pre><code>-- 1. operazione atomica nel DB\nUPDATE accounts SET balance = balance - 50\nWHERE id = 1 AND balance &gt;= 50;\n\n-- 2. lock pessimistico\nBEGIN;\nSELECT balance FROM accounts\n  WHERE id = 1 FOR UPDATE;\n-- ...calcoli...\nUPDATE accounts SET balance = ...\n  WHERE id = 1;\nCOMMIT;\n\n-- 3. lock ottimistico con versione\nUPDATE tickets SET qty = qty - 1, version = version + 1\n-- 0 righe toccate = conflitto, riprova\nWHERE id = 9 AND version = 4;</code></pre><h3>Deadlock</h3><p>A blocca la riga 1 e aspetta la 2; B blocca la 2 e aspetta la 1. Il DB ne uccide una. Prevenzione: prendere i lock sempre nello stesso ordine, transazioni brevi, retry.</p><div class="say"><b>Come dirlo</b>"Preferisco spostare la logica in un\'unica istruzione atomica nel DB. Se non si può, lock esplicito o versione, e ritento sul conflitto."</div>',
     quiz: [
       {
         id: 'q1',
@@ -403,7 +403,7 @@ export const modules: CourseModule[] = [
           'Leggere e poi scrivere in due query',
           'UPDATE … SET n = n + 1',
           'Un sleep tra le due query',
-          'Un commit più frequente',
+          'Commit frequenti',
         ],
         answer: 1,
         explanation: "L'incremento atomico avviene nel DB sotto lock di riga.",
@@ -441,8 +441,8 @@ export const modules: CourseModule[] = [
       },
       {
         id: 'c2',
-        front: 'SELECT … FOR UPDATE',
-        back: 'Blocca le righe selezionate fino al commit. Altri FOR UPDATE aspettano. Con <code>SKIP LOCKED</code> si costruiscono code di lavoro nel DB.',
+        front: '<code>SELECT … FOR UPDATE</code>',
+        back: 'Blocca le righe selezionate fino al commit. Altri <code>FOR UPDATE</code> aspettano. Con <code>SKIP LOCKED</code> si costruiscono code di lavoro nel DB.',
       },
       {
         id: 'c3',
@@ -478,7 +478,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>database-design-normalization</b>, <b>zero-downtime-migrations</b>, <b>connection-pooling</b>, <b>nosql-databases</b>, <b>django/models-orm</b>.',
     lesson:
-      '<p class="lead">Mostra che pensi al modello prima che al codice, e che sai cambiare uno schema in produzione senza rompere niente.</p><h3>Normalizzazione in pratica</h3><ul><li><b>1NF</b>: valori atomici, niente liste in una colonna.</li><li><b>2NF</b>: ogni colonna dipende dall\'intera chiave.</li><li><b>3NF</b>: nessuna dipendenza tra colonne non chiave.</li><li>Si denormalizza di proposito per leggere più in fretta (contatori, riepiloghi), sapendo che poi si mantiene la coerenza a mano.</li></ul><h3>Vincoli: il DB è l\'ultima difesa</h3><p>PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK. Un controllo solo nel codice dell\'app si rompe alla prima race condition.</p><h3>Il problema N+1</h3><p>Carichi 100 ordini (1 query) e per ognuno leggi il cliente (100 query). Con un ORM succede senza accorgersene.</p><pre><code># Django\norders = Order.objects.select_related("customer")        # JOIN per FK/OneToOne\norders = Order.objects.prefetch_related("items")          # 2 query per molti-a-molti</code></pre><h3>Migrazioni senza downtime: expand / contract</h3><ol><li><b>Expand</b>: aggiungi la colonna nuova, nullable, senza default pesanti.</li><li>Il codice scrive su entrambe; backfill a lotti.</li><li>Il codice legge la nuova.</li><li><b>Contract</b>: rimuovi la vecchia in un deploy successivo.</li></ol><p>Un <code>ALTER TABLE … ADD COLUMN … NOT NULL DEFAULT …</code> su una tabella enorme può bloccarla; <code>CREATE INDEX CONCURRENTLY</code> evita di bloccare le scritture.</p><h3>SQL o NoSQL?</h3><p>Default: relazionale (Postgres). NoSQL quando l\'accesso è per chiave a documenti, lo schema varia molto, o serve scalare le scritture in orizzontale. Va detto cosa si perde: join e transazioni multi-documento.</p><h3>Connection pooling</h3><p>Aprire connessioni al DB è costoso e Postgres ne regge poche centinaia. Si usa un pool nell\'app e, con molti worker, un proxy come PgBouncer.</p>',
+      '<p class="lead">Mostra che pensi al modello prima che al codice, e che sai cambiare uno schema in produzione senza rompere niente.</p><h3>Normalizzazione in pratica</h3><ul><li><b>1NF</b>: valori atomici, niente liste in una colonna.</li><li><b>2NF</b>: ogni colonna dipende dall\'intera chiave.</li><li><b>3NF</b>: nessuna dipendenza tra colonne non chiave.</li><li>Si denormalizza di proposito per leggere più in fretta (contatori, riepiloghi), sapendo che poi si mantiene la coerenza a mano.</li></ul><h3>Vincoli: il DB è l\'ultima difesa</h3><p>PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK. Un controllo solo nel codice dell\'app si rompe alla prima race condition.</p><h3>Il problema N+1</h3><p>Carichi 100 ordini (1 query) e per ognuno leggi il cliente (100 query). Con un ORM succede senza accorgersene.</p><pre><code># Django\n# JOIN per FK/OneToOne\norders = Order.objects.select_related("customer")\n# 2 query per molti-a-molti\norders = Order.objects.prefetch_related("items")</code></pre><h3>Migrazioni senza downtime: expand / contract</h3><ol><li><b>Expand</b>: aggiungi la colonna nuova, nullable, senza default pesanti.</li><li>Il codice scrive su entrambe; backfill a lotti.</li><li>Il codice legge la nuova.</li><li><b>Contract</b>: rimuovi la vecchia in un deploy successivo.</li></ol><p>Un <code>ALTER TABLE … ADD COLUMN … NOT NULL DEFAULT …</code> su una tabella enorme può bloccarla; <code>CREATE INDEX CONCURRENTLY</code> evita di bloccare le scritture.</p><h3>SQL o NoSQL?</h3><p>Default: relazionale (Postgres). NoSQL quando l\'accesso è per chiave a documenti, lo schema varia molto, o serve scalare le scritture in orizzontale. Va detto cosa si perde: join e transazioni multi-documento.</p><h3>Connection pooling</h3><p>Aprire connessioni al DB è costoso e Postgres ne regge poche centinaia. Si usa un pool nell\'app e, con molti worker, un proxy come PgBouncer.</p>',
     quiz: [
       {
         id: 'q1',
@@ -490,7 +490,8 @@ export const modules: CourseModule[] = [
           'Un errore di join che duplica le righe del risultato di una query',
         ],
         answer: 1,
-        explanation: 'Si risolve con join o caricamento anticipato (select_related/prefetch_related, include).',
+        explanation:
+          'Si risolve con join o caricamento anticipato (<code>select_related/prefetch_related</code>, include).',
       },
       {
         id: 'q2',
@@ -523,7 +524,7 @@ export const modules: CourseModule[] = [
           "Per cifrare il traffico tra l'applicazione e il database durante ogni richiesta",
           'Aprire connessioni è costoso e il DB ne supporta un numero limitato',
           'Per poter eseguire i join tra tabelle molto grandi senza esaurire la memoria',
-          'Per eseguire le migrazioni dello schema senza dover fermare il servizio',
+          'Per migrare lo schema senza fermare il servizio',
         ],
         answer: 1,
         explanation: 'Il pool riusa un numero limitato di connessioni tra molte richieste.',
@@ -532,8 +533,8 @@ export const modules: CourseModule[] = [
     cards: [
       {
         id: 'c1',
-        front: 'select_related vs prefetch_related',
-        back: 'select_related: JOIN in una query (FK, OneToOne). prefetch_related: query separata per relazione e unione in Python (molti-a-molti, relazioni inverse).',
+        front: '<code>select_related</code> vs <code>prefetch_related</code>',
+        back: '<code>select_related</code>: JOIN in una query (FK, OneToOne). <code>prefetch_related</code>: query separata per relazione e unione in Python (molti-a-molti, relazioni inverse).',
       },
       {
         id: 'c2',
@@ -543,11 +544,11 @@ export const modules: CourseModule[] = [
       {
         id: 'c3',
         front: 'Soft delete',
-        back: 'Colonna deleted_at invece di DELETE. Pro: recupero, audit. Contro: ogni query deve filtrare, gli UNIQUE si complicano, dati personali restano (GDPR).',
+        back: 'Colonna <code>deleted_at</code> invece di DELETE. Pro: recupero, audit. Contro: ogni query deve filtrare, gli UNIQUE si complicano, dati personali restano (GDPR).',
       },
       {
         id: 'c4',
-        front: 'CREATE INDEX CONCURRENTLY',
+        front: '<code>CREATE INDEX CONCURRENTLY</code>',
         back: "Costruisce l'indice senza bloccare le scritture. Più lento, non si può usare in una transazione, può lasciare un indice invalido da ricreare.",
       },
     ],
@@ -613,7 +614,7 @@ export const modules: CourseModule[] = [
           'Dati letti molto spesso e cambiati soltanto di rado, come un catalogo prodotti',
           'Risultati costosi da calcolare a ogni richiesta, come un report aggregato',
           'Dati che devono essere sempre perfettamente aggiornati, come un saldo',
-          'Pagine pubbliche uguali per tutti gli utenti, come la home page del sito',
+          'Pagine pubbliche uguali per tutti, come la home',
         ],
         answer: 2,
         explanation: 'Dove la staleness non è tollerabile la cache costa più di quanto rende.',
@@ -663,7 +664,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>celery/tasks</b>, <b>kafka-retry-dlq-sentry-throttle</b>, <b>chargebee/webhooks-events</b>, <b>distributed-systems-patterns</b>. Hai già affrontato casi reali.',
     lesson:
-      "<p class=\"lead\">Quando qualcosa può fallire o durare a lungo, esce dalla richiesta web. Le domande verteranno su cosa succede quando il job fallisce o viene eseguito due volte.</p><h3>Perché asincrono</h3><p>Email, report, import, chiamate a servizi esterni, webhook. La richiesta risponde subito (202 Accepted); un worker fa il lavoro in background.</p><h3>Architettura</h3><p><b>Producer</b> (l'app) → <b>broker</b> (Redis, RabbitMQ, Kafka) → <b>worker</b> (Celery e simili) → risultato o effetto collaterale.</p><h3>Consegna e idempotenza</h3><ul><li><b>At-most-once</b>: può perdere messaggi.</li><li><b>At-least-once</b> (la scelta tipica): può duplicare.</li><li><b>Exactly-once</b>: in pratica si ottiene con at-least-once + handler <b>idempotente</b>.</li></ul><pre><code>def handle_payment(event):\n    if Processed.objects.filter(event_id=event.id).exists():\n        return                      # già visto\n    with transaction.atomic():\n        apply_payment(event)\n        Processed.objects.create(event_id=event.id)</code></pre><h3>Retry, backoff, DLQ</h3><p>Riprova con <b>exponential backoff + jitter</b> (1s, 2s, 4s… con casualità). Dopo N tentativi il messaggio va in una <b>dead-letter queue</b> per ispezione manuale. Non riprovare errori permanenti (dati invalidi).</p><h3>Outbox pattern</h3><p>Problema: salvi nel DB e poi pubblichi sul broker; se il processo muore in mezzo, hai uno stato senza evento. Soluzione: scrivi l'evento in una tabella <code>outbox</code> nella stessa transazione, e un processo separato lo pubblica.</p><h3>Ricevere webhook</h3><p>Verifica la firma, rispondi 2xx in fretta e accoda il lavoro, deduplica per id evento, aspettati eventi fuori ordine.</p><h3>Kafka in due righe</h3><p>Log distribuito diviso in partizioni; l'ordine è garantito solo dentro una partizione; i consumer di un gruppo si dividono le partizioni; l'offset segna il punto raggiunto.</p>",
+      "<p class=\"lead\">Quando qualcosa può fallire o durare a lungo, esce dalla richiesta web. Le domande verteranno su cosa succede quando il job fallisce o viene eseguito due volte.</p><h3>Perché asincrono</h3><p>Email, report, import, chiamate a servizi esterni, webhook. La richiesta risponde subito (202 Accepted); un worker fa il lavoro in background.</p><h3>Architettura</h3><p><b>Producer</b> (l'app) → <b>broker</b> (Redis, RabbitMQ, Kafka) → <b>worker</b> (Celery e simili) → risultato o effetto collaterale.</p><h3>Consegna e idempotenza</h3><ul><li><b>At-most-once</b>: può perdere messaggi.</li><li><b>At-least-once</b> (la scelta tipica): può duplicare.</li><li><b>Exactly-once</b>: in pratica si ottiene con at-least-once + handler <b>idempotente</b>.</li></ul><pre><code>def handle_payment(event):\n    if Processed.objects.filter(event_id=event.id).exists():\n        # già visto\n        return\n    with transaction.atomic():\n        apply_payment(event)\n        Processed.objects.create(event_id=event.id)</code></pre><h3>Retry, backoff, DLQ</h3><p>Riprova con <b>exponential backoff + jitter</b> (1s, 2s, 4s… con casualità). Dopo N tentativi il messaggio va in una <b>dead-letter queue</b> per ispezione manuale. Non riprovare errori permanenti (dati invalidi).</p><h3>Outbox pattern</h3><p>Problema: salvi nel DB e poi pubblichi sul broker; se il processo muore in mezzo, hai uno stato senza evento. Soluzione: scrivi l'evento in una tabella <code>outbox</code> nella stessa transazione, e un processo separato lo pubblica.</p><h3>Ricevere webhook</h3><p>Verifica la firma, rispondi 2xx in fretta e accoda il lavoro, deduplica per id evento, aspettati eventi fuori ordine.</p><h3>Kafka in due righe</h3><p>Log distribuito diviso in partizioni; l'ordine è garantito solo dentro una partizione; i consumer di un gruppo si dividono le partizioni; l'offset segna il punto raggiunto.</p>",
     quiz: [
       {
         id: 'q1',
@@ -688,7 +689,7 @@ export const modules: CourseModule[] = [
         id: 'q3',
         q: "Perché l'outbox pattern?",
         options: [
-          'Per risparmiare memoria sul broker dei messaggi eliminando le code inutilizzate',
+          'Per risparmiare memoria sul broker eliminando le code',
           "Per rendere atomici il salvataggio dei dati e la pubblicazione dell'evento",
           'Per evitare completamente i retry dei consumer in caso di errore di rete',
           "Per usare meno worker nell'elaborazione dei task e ridurre i costi",
@@ -700,7 +701,7 @@ export const modules: CourseModule[] = [
         id: 'q4',
         q: 'Il tuo endpoint webhook impiega 20 s per elaborare. Cosa cambi?',
         options: [
-          'Aumento il timeout impostato dal provider',
+          'Aumento il timeout',
           'Accodo il lavoro e rispondo subito 200',
           'Rispondo 500 e lascio che il provider riprovi',
           'Lo trasformo in una chiamata GET più semplice',
@@ -754,7 +755,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>system-design</b>, <b>cap-theorem-distributed</b>, <b>distributed-systems-patterns</b>, <b>postgresql/partitioning-and-replication</b>.',
     lesson:
-      '<p class="lead">Per un ruolo junior/mid la domanda è semplice: non cercano la soluzione perfetta, cercano un ragionamento ordinato.</p><h3>Metodo in sei passi</h3><ol><li><b>Requisiti</b>: funzionali e non (utenti, letture/scritture, latenza, disponibilità).</li><li><b>Stime</b>: richieste al secondo, dati al giorno.</li><li><b>API</b> principali.</li><li><b>Modello dati</b>.</li><li><b>Architettura</b> ad alto livello (client, LB, app, DB, cache, coda).</li><li><b>Colli di bottiglia</b> e compromessi.</li></ol><h3>Scalare</h3><ul><li><b>Verticale</b>: macchina più grande. Semplice, ha un tetto.</li><li><b>Orizzontale</b>: più istanze dietro un load balancer; richiede app <b>stateless</b> (sessioni in Redis/DB, non in memoria).</li><li><b>Read replica</b> per le letture (con replication lag); <b>sharding</b> per le scritture (scelta della chiave critica, query cross-shard difficili).</li></ul><h3>CAP e consistenza</h3><p>In presenza di una partizione di rete devi scegliere tra consistenza (C) e disponibilità (A). Sistemi CP rifiutano richieste per restare coerenti; sistemi AP rispondono con dati possibilmente vecchi. <b>Eventual consistency</b>: le repliche convergono col tempo.</p><h3>Monolite o microservizi</h3><p>Default sensato: <b>monolite modulare</b>. I microservizi portano deploy indipendenti e scalabilità per team, al prezzo di rete, osservabilità, consistenza distribuita e complessità operativa. Si spezza quando il dolore è misurabile.</p><h3>Esempio: accorciatore di URL</h3><pre><code>POST /links {url}      -&gt; {code}\nGET  /{code}           -&gt; 301/302 verso url\n\nDati: links(code PK, url, created_at, owner_id)\ncode: base62 di un contatore o hash troncato (gestire collisioni)\nLetture &gt;&gt; scritture: cache Redis davanti al DB, CDN per i redirect\nAnalytics clic: evento su coda, aggregato in batch</code></pre>',
+      '<p class="lead">Per un ruolo junior/mid la domanda è semplice: non cercano la soluzione perfetta, cercano un ragionamento ordinato.</p><h3>Metodo in sei passi</h3><ol><li><b>Requisiti</b>: funzionali e non (utenti, letture/scritture, latenza, disponibilità).</li><li><b>Stime</b>: richieste al secondo, dati al giorno.</li><li><b>API</b> principali.</li><li><b>Modello dati</b>.</li><li><b>Architettura</b> ad alto livello (client, LB, app, DB, cache, coda).</li><li><b>Colli di bottiglia</b> e compromessi.</li></ol><h3>Scalare</h3><ul><li><b>Verticale</b>: macchina più grande. Semplice, ha un tetto.</li><li><b>Orizzontale</b>: più istanze dietro un load balancer; richiede app <b>stateless</b> (sessioni in Redis/DB, non in memoria).</li><li><b>Read replica</b> per le letture (con replication lag); <b>sharding</b> per le scritture (scelta della chiave critica, query cross-shard difficili).</li></ul><h3>CAP e consistenza</h3><p>In presenza di una partizione di rete devi scegliere tra consistenza (C) e disponibilità (A). Sistemi CP rifiutano richieste per restare coerenti; sistemi AP rispondono con dati possibilmente vecchi. <b>Eventual consistency</b>: le repliche convergono col tempo.</p><h3>Monolite o microservizi</h3><p>Default sensato: <b>monolite modulare</b>. I microservizi portano deploy indipendenti e scalabilità per team, al prezzo di rete, osservabilità, consistenza distribuita e complessità operativa. Si spezza quando il dolore è misurabile.</p><h3>Esempio: accorciatore di URL</h3><pre><code>POST /links {url}      -&gt; {code}\nGET  /{code}           -&gt; 301/302 verso url\n\nDati: links(\n    code PK, url, created_at, owner_id)\ncode: base62 di un contatore o hash troncato (gestire collisioni)\nLetture &gt;&gt; scritture: cache Redis davanti al DB, CDN per i redirect\nAnalytics clic: evento su coda, aggregato in batch</code></pre>',
     quiz: [
       {
         id: 'q1',
@@ -796,7 +797,7 @@ export const modules: CourseModule[] = [
       {
         id: 'q4',
         q: 'Per un team piccolo e un prodotto nuovo, la scelta di default?',
-        options: ['Dieci microservizi', 'Un monolite modulare', 'Serverless ovunque', 'Un servizio per tabella'],
+        options: ['Dieci microservizi', 'Un monolite modulare', 'Serverless ovunque', 'Un servizio a tabella'],
         answer: 1,
         explanation: "Meno complessità operativa; si estrae un servizio quando c'è una ragione misurata.",
       },
@@ -845,7 +846,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>docker</b>, <b>gitlab-ci</b>, <b>opentelemetry</b>, <b>otel-sentry-unified-tracing</b>, <b>pytest</b>, <b>django/shell-testing</b>.',
     lesson:
-      '<p class="lead">Cosa fa un backend developer quando il codice è scritto: testarlo, impacchettarlo, rilasciarlo, capire perché si rompe.</p><h3>Test</h3><ul><li><b>Unit</b>: veloci, isolano la logica.</li><li><b>Integration</b>: con DB reale (container), verificano che i pezzi parlino tra loro. Per un backend sono i più preziosi.</li><li><b>End-to-end</b>: pochi, sui percorsi critici.</li><li>Mock solo ai bordi (servizi esterni, orologio). Troppi mock testano il mock.</li><li>Factory/fixture per i dati; un test = un comportamento.</li></ul><h3>Docker</h3><ul><li><b>Image</b>: modello immutabile a layer. <b>Container</b>: istanza in esecuzione.</li><li>Ordina il Dockerfile dal meno al più mutevole per sfruttare la cache dei layer (prima le dipendenze, poi il codice).</li><li><b>Multi-stage build</b>: compili in un\'immagine, copi l\'artefatto in una piccola.</li><li>Dati persistenti nei <b>volumi</b>. <b>docker compose</b> per app + DB + Redis in locale.</li></ul><pre><code>FROM python:3.12-slim AS base\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nUSER nobody\nCMD ["gunicorn", "app.wsgi", "-b", "0.0.0.0:8000"]</code></pre><h3>CI/CD e configurazione</h3><p>Pipeline: lint → test → build immagine → deploy (staging, poi produzione). Config via <b>variabili d\'ambiente</b> (12-factor), mai segreti nel repository. Strategie di rilascio: rolling, blue/green, canary; feature flag per separare deploy e rilascio.</p><h3>Osservabilità</h3><ul><li><b>Log</b> strutturati (JSON) con request id.</li><li><b>Metriche</b>: RED = Rate, Errors, Duration (per servizio), USE per le risorse.</li><li><b>Tracce</b> distribuite (OpenTelemetry) per seguire una richiesta tra servizi.</li><li><b>Health check</b>: liveness (il processo vive) e readiness (può ricevere traffico).</li></ul>',
+      '<p class="lead">Cosa fa un backend developer quando il codice è scritto: testarlo, impacchettarlo, rilasciarlo, capire perché si rompe.</p><h3>Test</h3><ul><li><b>Unit</b>: veloci, isolano la logica.</li><li><b>Integration</b>: con DB reale (container), verificano che i pezzi parlino tra loro. Per un backend sono i più preziosi.</li><li><b>End-to-end</b>: pochi, sui percorsi critici.</li><li>Mock solo ai bordi (servizi esterni, orologio). Troppi mock testano il mock.</li><li>Factory/fixture per i dati; un test = un comportamento.</li></ul><h3>Docker</h3><ul><li><b>Image</b>: modello immutabile a layer. <b>Container</b>: istanza in esecuzione.</li><li>Ordina il Dockerfile dal meno al più mutevole per sfruttare la cache dei layer (prima le dipendenze, poi il codice).</li><li><b>Multi-stage build</b>: compili in un\'immagine, copi l\'artefatto in una piccola.</li><li>Dati persistenti nei <b>volumi</b>. <b>docker compose</b> per app + DB + Redis in locale.</li></ul><pre><code>FROM python:3.12-slim AS base\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nUSER nobody\nCMD [\n    "gunicorn", "app.wsgi", "-b",\n    "0.0.0.0:8000"]</code></pre><h3>CI/CD e configurazione</h3><p>Pipeline: lint → test → build immagine → deploy (staging, poi produzione). Config via <b>variabili d\'ambiente</b> (12-factor), mai segreti nel repository. Strategie di rilascio: rolling, blue/green, canary; feature flag per separare deploy e rilascio.</p><h3>Osservabilità</h3><ul><li><b>Log</b> strutturati (JSON) con request id.</li><li><b>Metriche</b>: RED = Rate, Errors, Duration (per servizio), USE per le risorse.</li><li><b>Tracce</b> distribuite (OpenTelemetry) per seguire una richiesta tra servizi.</li><li><b>Health check</b>: liveness (il processo vive) e readiness (può ricevere traffico).</li></ul>',
     quiz: [
       {
         id: 'q1',
@@ -866,7 +867,7 @@ export const modules: CourseModule[] = [
           'Per ragioni di sicurezza, così le dipendenze non si mescolano al codice',
           'Sfrutta la cache dei layer: le dipendenze cambiano meno del codice',
           "È obbligatorio: senza questo ordine Docker non riesce a costruire l'immagine",
-          "Per ridurre la quantità di codice che finisce dentro l'immagine finale",
+          "Per ridurre il codice nell'immagine finale",
         ],
         answer: 1,
         explanation: 'Se il codice cambia ma le dipendenze no, Docker riusa il layer di install.',
@@ -940,7 +941,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>algorithmic-interview-patterns</b>, <b>big-o-notation</b>, <b>data-structures-algorithms</b>, <b>graph-algorithms</b>.',
     lesson:
-      '<p class="lead">Non serve una preparazione da competizione. Serve riconoscere cinque schemi e spiegare la complessità.</p><h3>Complessità</h3><div class="tblw"><table><tr><th>Operazione</th><th>Costo</th></tr><tr><td>Accesso a un indice di array; lookup in dict/set</td><td>O(1) in media</td></tr><tr><td>Ricerca binaria</td><td>O(log n)</td></tr><tr><td>Scansione, filtro</td><td>O(n)</td></tr><tr><td>Ordinamento</td><td>O(n log n)</td></tr><tr><td>Doppio ciclo annidato</td><td>O(n²)</td></tr></table></div><h3>Gli schemi</h3><ul><li><b>Hashmap</b>: scambia memoria con tempo. Cerchi un complemento, conti occorrenze, deduplichi.</li><li><b>Due puntatori</b>: array ordinato, palindromi, partizioni.</li><li><b>Sliding window</b>: sottostringhe/sottoarray contigui, rate limiter a finestra.</li><li><b>Stack</b>: parentesi bilanciate, annidamenti.</li><li><b>BFS/DFS</b>: grafi, alberi, cammino minimo non pesato (BFS).</li></ul><h3>Esempio: two sum in O(n)</h3><pre><code>def two_sum(nums, target):\n    seen = {}                      # valore -&gt; indice\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i\n    return None</code></pre><h3>Esempio: rate limiter a finestra scorrevole</h3><pre><code>from collections import deque\nimport time\n\nclass Limiter:\n    def __init__(self, limit, window):\n        self.limit, self.window, self.hits = limit, window, deque()\n\n    def allow(self):\n        now = time.monotonic()\n        while self.hits and now - self.hits[0] &gt; self.window:\n            self.hits.popleft()\n        if len(self.hits) &lt; self.limit:\n            self.hits.append(now)\n            return True\n        return False</code></pre><div class="say"><b>Come dirlo</b>"Parto dalla soluzione ovvia, dico la sua complessità, poi chiedo: posso scambiare memoria per tempo?"</div>',
+      '<p class="lead">Non serve una preparazione da competizione. Serve riconoscere cinque schemi e spiegare la complessità.</p><h3>Complessità</h3><div class="tblw"><table><tr><th>Operazione</th><th>Costo</th></tr><tr><td>Accesso a un indice di array; lookup in dict/set</td><td>O(1) in media</td></tr><tr><td>Ricerca binaria</td><td>O(log n)</td></tr><tr><td>Scansione, filtro</td><td>O(n)</td></tr><tr><td>Ordinamento</td><td>O(n log n)</td></tr><tr><td>Doppio ciclo annidato</td><td>O(n²)</td></tr></table></div><h3>Gli schemi</h3><ul><li><b>Hashmap</b>: scambia memoria con tempo. Cerchi un complemento, conti occorrenze, deduplichi.</li><li><b>Due puntatori</b>: array ordinato, palindromi, partizioni.</li><li><b>Sliding window</b>: sottostringhe/sottoarray contigui, rate limiter a finestra.</li><li><b>Stack</b>: parentesi bilanciate, annidamenti.</li><li><b>BFS/DFS</b>: grafi, alberi, cammino minimo non pesato (BFS).</li></ul><h3>Esempio: two sum in O(n)</h3><pre><code>def two_sum(nums, target):\n    # valore -&gt; indice\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i\n    return None</code></pre><h3>Esempio: rate limiter a finestra scorrevole</h3><pre><code>from collections import deque\nimport time\n\nclass Limiter:\n    def __init__(self, limit, window):\n        self.limit, self.window, self.hits = limit, window, deque()\n\n    def allow(self):\n        now = time.monotonic()\n        while self.hits and now - self.hits[0] &gt; self.window:\n            self.hits.popleft()\n        if len(self.hits) &lt; self.limit:\n            self.hits.append(now)\n            return True\n        return False</code></pre><div class="say"><b>Come dirlo</b>"Parto dalla soluzione ovvia, dico la sua complessità, poi chiedo: posso scambiare memoria per tempo?"</div>',
     quiz: [
       {
         id: 'q1',
@@ -1026,14 +1027,14 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>javascript</b>, <b>typescript</b> (advanced types, Zod), <b>patterns/bullmq</b>, <b>node</b>. Sono la tua base più forte: qui devi saper spiegare il <i>perché</i>.',
     lesson:
-      '<p class="lead">Con uno stack JS il colloquio parte dai fondamentali del linguaggio e dell\'event loop. Tu li usi già dal frontend; il lato server aggiunge I/O, processi e carico.</p><h3>Event loop</h3><p>Il tuo codice gira su <b>un solo thread</b>. L\'I/O viene delegato al sistema operativo o al thread pool di libuv (4 thread di default: fs, crypto, dns.lookup, zlib). Ordine di esecuzione:</p><ol><li>codice sincrono</li><li><code>process.nextTick</code></li><li>microtask (promise, <code>await</code>)</li><li>fasi del loop: timers → poll (I/O) → check (<code>setImmediate</code>)</li></ol><pre><code>console.log("A");\nsetTimeout(() =&gt; console.log("B"), 0);\nPromise.resolve().then(() =&gt; console.log("C"));\nprocess.nextTick(() =&gt; console.log("D"));\nconsole.log("E");\n// CommonJS: A E D C B</code></pre><h3>Non bloccare il loop</h3><p>Un lavoro CPU-bound (JSON.parse enorme, crypto sincrona, regex catastrofica, ciclo lungo) ferma <b>tutte</b> le richieste. Soluzioni: <code>worker_threads</code>, un processo o servizio separato, una coda di job, spezzare il lavoro. <code>cluster</code> o più repliche (pod) sfruttano più CPU ma non risolvono un handler bloccante. Lo si osserva misurando l\'event loop lag.</p><h3>Promise e async</h3><div class="tblw"><table><tr><th>API</th><th>Comportamento</th></tr><tr><td><code>Promise.all</code></td><td>fallisce subito al primo errore (fail-fast)</td></tr><tr><td><code>Promise.allSettled</code></td><td>aspetta tutte e riporta esito per ciascuna</td></tr><tr><td><code>Promise.race</code> / <code>any</code></td><td>la prima conclusa / la prima riuscita</td></tr></table></div><ul><li><code>array.forEach(async …)</code> <b>non aspetta</b>: usa <code>for…of</code> con await o <code>Promise.all(map)</code>.</li><li>Un <code>Promise.all</code> su 10.000 elementi satura DB e rete: limita la concorrenza (es. p-limit).</li><li>Una promise rifiutata e non gestita termina il processo (Node ≥ 15).</li></ul><h3>Stream e backpressure</h3><p>Per file e payload grandi non caricare tutto in memoria. Se <code>write()</code> restituisce <code>false</code> il consumatore è lento: aspetta l\'evento <code>drain</code>. <code>stream.pipeline</code> gestisce backpressure ed errori per te.</p><h3>Fondamentali JS che escono sempre</h3><ul><li>Closure, <code>this</code> (dipende da come chiami la funzione; le arrow lo ereditano), prototipi.</li><li><code>==</code> vs <code>===</code>; <code>var</code>/<code>let</code>/<code>const</code> e TDZ.</li><li>ESM (<code>import</code>) vs CommonJS (<code>require</code>).</li></ul><h3>TypeScript</h3><ul><li>Sistema di tipi <b>strutturale</b>. I tipi <b>spariscono a runtime</b>: l\'input di una richiesta va validato con JSON Schema, Zod o TypeBox, non solo tipizzato.</li><li><code>unknown</code> obbliga a controllare prima di usare il valore; <code>any</code> spegne il controllo.</li><li>Union discriminate e narrowing, generics, utility type (<code>Partial</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>), <code>strict: true</code>.</li></ul><pre><code>type Result =\n  | { ok: true; data: User }\n  | { ok: false; error: string };\n\nfunction show(r: Result) {\n  if (r.ok) return r.data.name;   // narrowing\n  return r.error;\n}</code></pre>',
+      '<p class="lead">Con uno stack JS il colloquio parte dai fondamentali del linguaggio e dell\'event loop. Tu li usi già dal frontend; il lato server aggiunge I/O, processi e carico.</p><h3>Event loop</h3><p>Il tuo codice gira su <b>un solo thread</b>. L\'I/O viene delegato al sistema operativo o al thread pool di libuv (4 thread di default: fs, crypto, dns.lookup, zlib). Ordine di esecuzione:</p><ol><li>codice sincrono</li><li><code>process.nextTick</code></li><li>microtask (promise, <code>await</code>)</li><li>fasi del loop: timers → poll (I/O) → check (<code>setImmediate</code>)</li></ol><pre><code>console.log("A");\nsetTimeout(() =&gt; console.log("B"), 0);\nPromise.resolve().then(() =&gt; console.log("C"));\nprocess.nextTick(() =&gt; console.log("D"));\nconsole.log("E");\n// CommonJS: A E D C B</code></pre><h3>Non bloccare il loop</h3><p>Un lavoro CPU-bound (JSON.parse enorme, crypto sincrona, regex catastrofica, ciclo lungo) ferma <b>tutte</b> le richieste. Soluzioni: <code>worker_threads</code>, un processo o servizio separato, una coda di job, spezzare il lavoro. <code>cluster</code> o più repliche (pod) sfruttano più CPU ma non risolvono un handler bloccante. Lo si osserva misurando l\'event loop lag.</p><h3>Promise e async</h3><div class="tblw"><table><tr><th>API</th><th>Comportamento</th></tr><tr><td><code>Promise.all</code></td><td>fallisce subito al primo errore (fail-fast)</td></tr><tr><td><code>Promise.allSettled</code></td><td>aspetta tutte e riporta esito per ciascuna</td></tr><tr><td><code>Promise.race</code> / <code>any</code></td><td>la prima conclusa / la prima riuscita</td></tr></table></div><ul><li><code>array.forEach(async …)</code> <b>non aspetta</b>: usa <code>for…of</code> con await o <code>Promise.all(map)</code>.</li><li>Un <code>Promise.all</code> su 10.000 elementi satura DB e rete: limita la concorrenza (es. p-limit).</li><li>Una promise rifiutata e non gestita termina il processo (Node ≥ 15).</li></ul><h3>Stream e backpressure</h3><p>Per file e payload grandi non caricare tutto in memoria. Se <code>write()</code> restituisce <code>false</code> il consumatore è lento: aspetta l\'evento <code>drain</code>. <code>stream.pipeline</code> gestisce backpressure ed errori per te.</p><h3>Fondamentali JS che escono sempre</h3><ul><li>Closure, <code>this</code> (dipende da come chiami la funzione; le arrow lo ereditano), prototipi.</li><li><code>==</code> vs <code>===</code>; <code>var</code>/<code>let</code>/<code>const</code> e TDZ.</li><li>ESM (<code>import</code>) vs CommonJS (<code>require</code>).</li></ul><h3>TypeScript</h3><ul><li>Sistema di tipi <b>strutturale</b>. I tipi <b>spariscono a runtime</b>: l\'input di una richiesta va validato con JSON Schema, Zod o TypeBox, non solo tipizzato.</li><li><code>unknown</code> obbliga a controllare prima di usare il valore; <code>any</code> spegne il controllo.</li><li>Union discriminate e narrowing, generics, utility type (<code>Partial</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>), <code>strict: true</code>.</li></ul><pre><code>type Result =\n  | { ok: true; data: User }\n  | { ok: false; error: string };\n\nfunction show(r: Result) {\n  // narrowing\n  if (r.ok) return r.data.name;\n  return r.error;\n}</code></pre>',
     quiz: [
       {
         id: 'q1',
         q: 'Output in CommonJS di: log A; setTimeout(B,0); Promise.then(C); nextTick(D); log E',
         options: ['A B C D E', 'A E C D B', 'A E D C B', 'A E B C D'],
         answer: 2,
-        explanation: 'Prima il sincrono (A, E), poi nextTick (D), poi le microtask (C), poi il timer (B).',
+        explanation: 'Prima il sincrono (A, E), poi <code>nextTick</code> (D), poi le microtask (C), poi il timer (B).',
       },
       {
         id: 'q2',
@@ -1087,13 +1088,13 @@ export const modules: CourseModule[] = [
     cards: [
       {
         id: 'c1',
-        front: 'nextTick vs setImmediate',
+        front: '<code>nextTick</code> vs <code>setImmediate</code>',
         back: "<code>nextTick</code> esegue prima di qualsiasi altra cosa appena finito il codice corrente (può affamare il loop se ricorsivo). <code>setImmediate</code> esegue nella fase check, dopo l'I/O.",
       },
       {
         id: 'c2',
-        front: 'worker_threads vs cluster',
-        back: 'worker_threads: thread dentro un processo, per CPU-bound, con memoria condivisibile. cluster: più processi che condividono la porta, per usare più core con handler normali.',
+        front: '<code>worker_threads</code> vs cluster',
+        back: '<code>worker_threads</code>: thread dentro un processo, per CPU-bound, con memoria condivisibile. cluster: più processi che condividono la porta, per usare più core con handler normali.',
       },
       {
         id: 'c3',
@@ -1130,7 +1131,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>patterns</b> (tRPC, config-driven), <b>openapi-*</b> e <b>typescript</b>. Confronta con come hai strutturato API in Express/Next.',
     lesson:
-      '<p class="lead">Fastify è un framework web per Node pensato per velocità e struttura. Le domande tipiche: plugin, hook, validazione e differenza con Express.</p><h3>Una route con schema</h3><pre><code>import Fastify from "fastify";\nconst app = Fastify({ logger: true });\n\napp.get("/orders/:id", {\n  schema: {\n    params: { type: "object", required: ["id"],\n              properties: { id: { type: "string", format: "uuid" } } },\n    response: { 200: { type: "object",\n      properties: { id: { type: "string" }, total: { type: "number" } } } }\n  }\n}, async (req, reply) =&gt; {\n  const order = await repo.find(req.params.id);\n  if (!order) return reply.code(404).send({ error: "not_found" });\n  return order;\n});\n\nawait app.listen({ port: 3000, host: "0.0.0.0" });</code></pre><ul><li>Lo <b>schema di input</b> è validato con Ajv (e fa coercizione dei tipi su query e params).</li><li>Lo <b>schema di risposta</b> serializza con fast-json-stringify: più veloce e <b>scarta i campi non dichiarati</b> (es. <code>password_hash</code>).</li><li>In container serve <code>host: "0.0.0.0"</code>: di default ascolta solo su localhost.</li><li>Con TypeBox o i type provider lo schema produce anche i tipi TypeScript.</li></ul><h3>Plugin ed encapsulation</h3><p>Ogni <code>app.register(plugin)</code> crea uno <b>scope</b> figlio. Decorator, hook e route aggiunti là dentro non sono visibili ai fratelli né al genitore. Per condividere (es. la connessione al DB) si avvolge il plugin con <code>fastify-plugin</code>, che rompe l\'encapsulation in modo esplicito.</p><pre><code>export default fp(async (app) =&gt; {\n  const pool = new Pool({ connectionString: process.env.DATABASE_URL });\n  app.decorate("db", pool);\n  app.addHook("onClose", async () =&gt; pool.end());\n});</code></pre><h3>Ciclo di vita e hook</h3><p><code>onRequest</code> → <code>preParsing</code> → <code>preValidation</code> → <code>preHandler</code> → handler → <code>preSerialization</code> → <code>onSend</code> → <code>onResponse</code>. L\'autenticazione sta di solito in <code>onRequest</code> (prima di leggere il body) o in <code>preHandler</code> (se serve il body già validato).</p><h3>Errori, log, test, shutdown</h3><ul><li>Un <code>throw</code> in un handler async va all\'error handler (<code>setErrorHandler</code>); non mescolare <code>reply.send()</code> e <code>return</code> di un valore.</li><li>Log JSON con pino già integrato, con id di richiesta.</li><li>Test senza aprire porte: <code>await app.inject({ method: "GET", url: "/orders/…" })</code>.</li><li>Alla <code>SIGTERM</code> chiama <code>app.close()</code>: smette di accettare, finisce le richieste in corso, chiude le connessioni (hook <code>onClose</code>).</li></ul><h3>Fastify vs Express</h3><p>Express è un catena di middleware senza validazione né schema; Fastify ha plugin con scope, validazione/serializzazione dichiarativa, log integrato e prestazioni migliori. Express ha più esempi in giro; Fastify scala meglio come struttura.</p>',
+      '<p class="lead">Fastify è un framework web per Node pensato per velocità e struttura. Le domande tipiche: plugin, hook, validazione e differenza con Express.</p><h3>Una route con schema</h3><pre><code>import Fastify from "fastify";\nconst app = Fastify({ logger: true });\n\napp.get("/orders/:id", {\n  schema: {\n    params: { type: "object", required: ["id"],\n              properties: { id: {\n                  type: "string",\n                  format: "uuid"} } },\n    response: { 200: { type: "object",\n      properties: {\n          id: { type: "string" },\n          total: { type: "number" }} } }\n  }\n}, async (req, reply) =&gt; {\n  const order = await repo.find(req.params.id);\n  if (!order) return reply.code(404).send({ error: "not_found" });\n  return order;\n});\n\nawait app.listen({\n    port: 3000, host: "0.0.0.0"});</code></pre><ul><li>Lo <b>schema di input</b> è validato con Ajv (e fa coercizione dei tipi su query e params).</li><li>Lo <b>schema di risposta</b> serializza con fast-json-stringify: più veloce e <b>scarta i campi non dichiarati</b> (es. <code>password_hash</code>).</li><li>In container serve <code>host: "0.0.0.0"</code>: di default ascolta solo su localhost.</li><li>Con TypeBox o i type provider lo schema produce anche i tipi TypeScript.</li></ul><h3>Plugin ed encapsulation</h3><p>Ogni <code>app.register(plugin)</code> crea uno <b>scope</b> figlio. Decorator, hook e route aggiunti là dentro non sono visibili ai fratelli né al genitore. Per condividere (es. la connessione al DB) si avvolge il plugin con <code>fastify-plugin</code>, che rompe l\'encapsulation in modo esplicito.</p><pre><code>export default fp(async (app) =&gt; {\n  const pool = new Pool({ connectionString: process.env.DATABASE_URL });\n  app.decorate("db", pool);\n  app.addHook(\n      "onClose", async () =&gt; pool.end());\n});</code></pre><h3>Ciclo di vita e hook</h3><p><code>onRequest</code> → <code>preParsing</code> → <code>preValidation</code> → <code>preHandler</code> → handler → <code>preSerialization</code> → <code>onSend</code> → <code>onResponse</code>. L\'autenticazione sta di solito in <code>onRequest</code> (prima di leggere il body) o in <code>preHandler</code> (se serve il body già validato).</p><h3>Errori, log, test, shutdown</h3><ul><li>Un <code>throw</code> in un handler async va all\'error handler (<code>setErrorHandler</code>); non mescolare <code>reply.send()</code> e <code>return</code> di un valore.</li><li>Log JSON con pino già integrato, con id di richiesta.</li><li>Test senza aprire porte: <code>await app.inject({ method: "GET", url: "/orders/…" })</code>.</li><li>Alla <code>SIGTERM</code> chiama <code>app.close()</code>: smette di accettare, finisce le richieste in corso, chiude le connessioni (hook <code>onClose</code>).</li></ul><h3>Fastify vs Express</h3><p>Express è un catena di middleware senza validazione né schema; Fastify ha plugin con scope, validazione/serializzazione dichiarativa, log integrato e prestazioni migliori. Express ha più esempi in giro; Fastify scala meglio come struttura.</p>',
     quiz: [
       {
         id: 'q1',
@@ -1162,7 +1163,7 @@ export const modules: CourseModule[] = [
         options: [
           'Manca il body parser per leggere le richieste',
           'Ascolta solo su 127.0.0.1: serve host "0.0.0.0"',
-          'Fastify non può girare dentro un container Docker',
+          'Fastify non gira dentro Docker',
           'Manca la configurazione di CORS sul server',
         ],
         answer: 1,
@@ -1191,8 +1192,8 @@ export const modules: CourseModule[] = [
     cards: [
       {
         id: 'c1',
-        front: 'decorate / decorateRequest',
-        back: "Aggiungono proprietà all'istanza, alla request o alla reply (es. <code>app.db</code>, <code>req.user</code>) in modo dichiarato e ottimizzato da V8.",
+        front: 'decorate / <code>decorateRequest</code>',
+        back: "Aggiungono proprietà all'istanza, alla request o alla reply (es. <code>app.db, req.user</code>) in modo dichiarato e ottimizzato da V8.",
       },
       {
         id: 'c2',
@@ -1201,7 +1202,7 @@ export const modules: CourseModule[] = [
       },
       {
         id: 'c3',
-        front: 'reply.send vs return',
+        front: '<code>reply.send vs return</code>',
         back: 'In un handler async basta <code>return valore</code>. Se usi <code>reply.send</code> devi restituire <code>reply</code>. Mescolare i due genera errori o doppia risposta.',
       },
       {
@@ -1233,7 +1234,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>nosql-databases</b>, <b>cap-theorem-distributed</b>, <b>postgresql/*</b> e <b>prisma</b>. Per Postgres il modulo SQL e quello su transazioni già bastano.',
     lesson:
-      '<p class="lead">Usano sia Postgres sia Mongo, quindi il tema è <i>quando scegliere cosa</i>, più che sapere tutto di Mongo.</p><h3>Modello a documenti</h3><p>Documenti JSON (BSON) in collection, senza schema rigido (si può imporre con validation). Si modella <b>in base agli accessi</b>: ciò che si legge insieme si salva insieme.</p><div class="tblw"><table><tr><th>Scelta</th><th>Quando</th></tr><tr><td><b>Embed</b></td><td>dati letti insieme, relazione 1-a-pochi, array limitato</td></tr><tr><td><b>Reference</b></td><td>molti-a-molti, array che cresce senza limite, entità aggiornate in modo indipendente</td></tr></table></div><p>Un documento può pesare al massimo 16 MB: un array che cresce all\'infinito è un errore di modello. Non ci sono foreign key: l\'integrità sta nel codice.</p><h3>Indici</h3><ul><li>Gli indici composti seguono la regola <b>ESR</b>: prima i campi in <b>E</b>guaglianza, poi quelli di <b>S</b>ort, poi i <b>R</b>ange.</li><li>Indici TTL per scadenze automatiche, indici parziali, indici unici.</li><li>Verifica con <code>explain("executionStats")</code>: cerca <code>COLLSCAN</code> contro <code>IXSCAN</code> e il rapporto documenti esaminati/restituiti.</li></ul><h3>Aggregation pipeline</h3><pre><code>db.orders.aggregate([\n  { $match: { status: "paid", createdAt: { $gte: since } } },   // prima: usa l\'indice\n  { $group: { _id: "$customerId", total: { $sum: "$amount" } } },\n  { $sort: { total: -1 } },\n  { $limit: 10 }\n]);</code></pre><p><code>$match</code> e <code>$limit</code> il più presto possibile. <code>$lookup</code> è un join, ma costoso: se lo usi dappertutto forse il tuo modello è relazionale.</p><h3>Consistenza e transazioni</h3><ul><li>Le operazioni su <b>un singolo documento</b> sono atomiche (<code>$inc</code>, <code>findOneAndUpdate</code>).</li><li>Le transazioni multi-documento esistono (serve un replica set) ma costano: se le usi spesso, rivedi il modello.</li><li><b>Replica set</b>: un primario, secondari, failover automatico. <code>writeConcern: majority</code> per non perdere dati dopo un failover; <code>readPreference</code> secondary può dare dati vecchi.</li><li><b>Sharding</b>: la shard key decide la distribuzione; una scelta sbagliata (es. timestamp crescente) crea un hot spot.</li></ul><h3>Mongo o Postgres?</h3><div class="tblw"><table><tr><th>Postgres</th><th>Mongo</th></tr><tr><td>relazioni, vincoli, join, transazioni forti, report</td><td>documenti con forma variabile, accessi per chiave/aggregato, scalabilità orizzontale delle scritture</td></tr></table></div><p>Postgres ha anche <code>JSONB</code> con indici GIN: spesso basta per dati semistrutturati.</p>',
+      '<p class="lead">Usano sia Postgres sia Mongo, quindi il tema è <i>quando scegliere cosa</i>, più che sapere tutto di Mongo.</p><h3>Modello a documenti</h3><p>Documenti JSON (BSON) in collection, senza schema rigido (si può imporre con validation). Si modella <b>in base agli accessi</b>: ciò che si legge insieme si salva insieme.</p><div class="tblw"><table><tr><th>Scelta</th><th>Quando</th></tr><tr><td><b>Embed</b></td><td>dati letti insieme, relazione 1-a-pochi, array limitato</td></tr><tr><td><b>Reference</b></td><td>molti-a-molti, array che cresce senza limite, entità aggiornate in modo indipendente</td></tr></table></div><p>Un documento può pesare al massimo 16 MB: un array che cresce all\'infinito è un errore di modello. Non ci sono foreign key: l\'integrità sta nel codice.</p><h3>Indici</h3><ul><li>Gli indici composti seguono la regola <b>ESR</b>: prima i campi in <b>E</b>guaglianza, poi quelli di <b>S</b>ort, poi i <b>R</b>ange.</li><li>Indici TTL per scadenze automatiche, indici parziali, indici unici.</li><li>Verifica con <code>explain("executionStats")</code>: cerca <code>COLLSCAN</code> contro <code>IXSCAN</code> e il rapporto documenti esaminati/restituiti.</li></ul><h3>Aggregation pipeline</h3><pre><code>db.orders.aggregate([\n  // prima: usa l\'indice\n  { $match: {\n      status: "paid",\n      createdAt: { $gte: since }} },\n  { $group: {\n      _id: "$customerId",\n      total: { $sum: "$amount" }} },\n  { $sort: { total: -1 } },\n  { $limit: 10 }\n]);</code></pre><p><code>$match</code> e <code>$limit</code> il più presto possibile. <code>$lookup</code> è un join, ma costoso: se lo usi dappertutto forse il tuo modello è relazionale.</p><h3>Consistenza e transazioni</h3><ul><li>Le operazioni su <b>un singolo documento</b> sono atomiche (<code>$inc</code>, <code>findOneAndUpdate</code>).</li><li>Le transazioni multi-documento esistono (serve un replica set) ma costano: se le usi spesso, rivedi il modello.</li><li><b>Replica set</b>: un primario, secondari, failover automatico. <code>writeConcern: majority</code> per non perdere dati dopo un failover; <code>readPreference</code> secondary può dare dati vecchi.</li><li><b>Sharding</b>: la shard key decide la distribuzione; una scelta sbagliata (es. timestamp crescente) crea un hot spot.</li></ul><h3>Mongo o Postgres?</h3><div class="tblw"><table><tr><th>Postgres</th><th>Mongo</th></tr><tr><td>relazioni, vincoli, join, transazioni forti, report</td><td>documenti con forma variabile, accessi per chiave/aggregato, scalabilità orizzontale delle scritture</td></tr></table></div><p>Postgres ha anche <code>JSONB</code> con indici GIN: spesso basta per dati semistrutturati.</p>',
     quiz: [
       {
         id: 'q1',
@@ -1245,7 +1246,7 @@ export const modules: CourseModule[] = [
           'status, createdAt, amount',
         ],
         answer: 1,
-        explanation: 'Eguaglianza (status), Sort (amount), Range (createdAt).',
+        explanation: 'Eguaglianza (status), Sort (amount), Range (<code>createdAt</code>).',
       },
       {
         id: 'q2',
@@ -1287,7 +1288,7 @@ export const modules: CourseModule[] = [
     cards: [
       {
         id: 'c1',
-        front: 'writeConcern majority',
+        front: '<code>writeConcern</code> majority',
         back: "La scrittura è confermata solo quando la maggioranza dei nodi l'ha ricevuta: sopravvive a un failover del primario.",
       },
       {
@@ -1329,7 +1330,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>kafka-retry-dlq-sentry-throttle</b>, <b>patterns/bullmq</b>, <b>pub-sub-and-streams</b>. I concetti di retry, DLQ e idempotenza sono gli stessi del modulo "Code e job asincroni".',
     lesson:
-      '<p class="lead">RabbitMQ è un broker con routing flessibile. Le domande girano attorno a: come arriva il messaggio, cosa succede se il worker muore, come ritenti.</p><h3>Modello</h3><p><b>Producer</b> → <b>exchange</b> → (binding con routing key) → <b>queue</b> → <b>consumer</b>. Il producer parla con l\'exchange, mai direttamente con la coda.</p><div class="tblw"><table><tr><th>Exchange</th><th>Instrada</th></tr><tr><td>direct</td><td>routing key uguale al binding</td></tr><tr><td>fanout</td><td>a tutte le code collegate (broadcast)</td></tr><tr><td>topic</td><td>pattern: <code>orders.*.created</code>, <code>orders.#</code></td></tr><tr><td>headers</td><td>in base agli header</td></tr></table></div><h3>Affidabilità: la checklist</h3><ul><li>Coda <b>durable</b> e messaggi <b>persistent</b> (sopravvivono al riavvio del broker).</li><li><b>Publisher confirms</b>: il broker conferma di aver preso in carico il messaggio.</li><li><b>Ack manuale</b> dopo aver finito il lavoro. Se il consumer muore senza ack, il messaggio torna in coda.</li><li><b>Prefetch</b> (<code>basic.qos</code>): limita i messaggi non confermati per consumer; evita che uno ne accumuli troppi.</li><li>Consumer <b>idempotente</b>: la consegna è at-least-once.</li><li>Per l\'alta disponibilità, code <b>quorum</b> (replicate con Raft).</li></ul><pre><code>await ch.assertQueue("orders.created", { durable: true, deadLetterExchange: "orders.dlx" });\nch.prefetch(10);\nawait ch.consume("orders.created", async (msg) =&gt; {\n  if (!msg) return;\n  try {\n    await handle(JSON.parse(msg.content.toString()));\n    ch.ack(msg);\n  } catch (err) {\n    ch.nack(msg, false, false);   // requeue=false: va nel DLX\n  }\n});</code></pre><h3>Retry e dead-letter</h3><p>Un messaggio rifiutato (<code>nack</code> senza requeue), scaduto (TTL) o oltre il limite di coda va nel <b>dead letter exchange</b>. Retry con attesa: una coda di retry con <code>x-message-ttl</code> che, scaduto il tempo, rimanda il messaggio alla coda principale tramite DLX. Conta i tentativi dall\'header <code>x-death</code> e dopo N finisci in una coda "parking". Un <code>nack</code> con requeue immediato crea un loop infinito.</p><h3>Ordine e parallelismo</h3><p>Più consumer sulla stessa coda (<i>competing consumers</i>) distribuiscono il lavoro ma rompono l\'ordine. L\'ordine è garantito solo con un consumer e senza requeue.</p><h3>RabbitMQ vs Kafka (e Pub/Sub)</h3><div class="tblw"><table><tr><th></th><th>RabbitMQ</th><th>Kafka</th></tr><tr><td>Modello</td><td>broker che instrada e rimuove dopo l\'ack</td><td>log persistente, i consumer tengono l\'offset</td></tr><tr><td>Replay</td><td>no (salvo stream)</td><td>sì, entro la retention</td></tr><tr><td>Punti di forza</td><td>routing, task queue, priorità</td><td>throughput, event streaming</td></tr></table></div><p>Su GCP l\'equivalente gestito è Pub/Sub.</p>',
+      '<p class="lead">RabbitMQ è un broker con routing flessibile. Le domande girano attorno a: come arriva il messaggio, cosa succede se il worker muore, come ritenti.</p><h3>Modello</h3><p><b>Producer</b> → <b>exchange</b> → (binding con routing key) → <b>queue</b> → <b>consumer</b>. Il producer parla con l\'exchange, mai direttamente con la coda.</p><div class="tblw"><table><tr><th>Exchange</th><th>Instrada</th></tr><tr><td>direct</td><td>routing key uguale al binding</td></tr><tr><td>fanout</td><td>a tutte le code collegate (broadcast)</td></tr><tr><td>topic</td><td>pattern: <code>orders.*.created</code>, <code>orders.#</code></td></tr><tr><td>headers</td><td>in base agli header</td></tr></table></div><h3>Affidabilità: la checklist</h3><ul><li>Coda <b>durable</b> e messaggi <b>persistent</b> (sopravvivono al riavvio del broker).</li><li><b>Publisher confirms</b>: il broker conferma di aver preso in carico il messaggio.</li><li><b>Ack manuale</b> dopo aver finito il lavoro. Se il consumer muore senza ack, il messaggio torna in coda.</li><li><b>Prefetch</b> (<code>basic.qos</code>): limita i messaggi non confermati per consumer; evita che uno ne accumuli troppi.</li><li>Consumer <b>idempotente</b>: la consegna è at-least-once.</li><li>Per l\'alta disponibilità, code <b>quorum</b> (replicate con Raft).</li></ul><pre><code>await ch.assertQueue("orders.created", {\n    durable: true,\n    deadLetterExchange: "orders.dlx"});\nch.prefetch(10);\nawait ch.consume("orders.created", async (msg) =&gt; {\n  if (!msg) return;\n  try {\n    await handle(JSON.parse(msg.content.toString()));\n    ch.ack(msg);\n  } catch (err) {\n    // requeue=false: va nel DLX\n    ch.nack(msg, false, false);\n  }\n});</code></pre><h3>Retry e dead-letter</h3><p>Un messaggio rifiutato (<code>nack</code> senza requeue), scaduto (TTL) o oltre il limite di coda va nel <b>dead letter exchange</b>. Retry con attesa: una coda di retry con <code>x-message-ttl</code> che, scaduto il tempo, rimanda il messaggio alla coda principale tramite DLX. Conta i tentativi dall\'header <code>x-death</code> e dopo N finisci in una coda "parking". Un <code>nack</code> con requeue immediato crea un loop infinito.</p><h3>Ordine e parallelismo</h3><p>Più consumer sulla stessa coda (<i>competing consumers</i>) distribuiscono il lavoro ma rompono l\'ordine. L\'ordine è garantito solo con un consumer e senza requeue.</p><h3>RabbitMQ vs Kafka (e Pub/Sub)</h3><div class="tblw"><table><tr><th></th><th>RabbitMQ</th><th>Kafka</th></tr><tr><td>Modello</td><td>broker che instrada e rimuove dopo l\'ack</td><td>log persistente, i consumer tengono l\'offset</td></tr><tr><td>Replay</td><td>no (salvo stream)</td><td>sì, entro la retention</td></tr><tr><td>Punti di forza</td><td>routing, task queue, priorità</td><td>throughput, event streaming</td></tr></table></div><p>Su GCP l\'equivalente gestito è Pub/Sub.</p>',
     quiz: [
       {
         id: 'q1',
@@ -1416,13 +1417,13 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>docker</b> e <b>gitlab-ci</b> per la parte di build. Qui serve costruire il modello mentale di Kubernetes da zero.',
     lesson:
-      '<p class="lead">Non ti chiederanno di amministrare un cluster. Ti chiederanno di capire come gira il tuo servizio e come lo rilasci con Helm.</p><h3>Oggetti da conoscere</h3><div class="tblw"><table><tr><th>Oggetto</th><th>A cosa serve</th></tr><tr><td>Pod</td><td>unità minima: uno o più container che condividono rete e volumi</td></tr><tr><td>Deployment</td><td>mantiene N repliche di un Pod, gestisce rolling update e rollback</td></tr><tr><td>Service</td><td>IP/DNS stabile davanti ai Pod (ClusterIP, NodePort, LoadBalancer)</td></tr><tr><td>Ingress</td><td>routing HTTP(S) dall\'esterno ai Service</td></tr><tr><td>ConfigMap / Secret</td><td>configurazione / dati sensibili (il Secret è base64, non cifratura)</td></tr><tr><td>Job / CronJob</td><td>lavori una tantum o schedulati (es. migrazioni)</td></tr><tr><td>HPA</td><td>scala le repliche in base a CPU o metriche</td></tr></table></div><h3>Probe e risorse</h3><ul><li><b>Liveness</b>: se fallisce, il container viene riavviato.</li><li><b>Readiness</b>: se fallisce, il Pod esce dal Service (niente traffico) ma non viene riavviato.</li><li><b>Startup</b>: dà tempo alle app lente prima delle altre probe.</li><li><b>requests</b> (garanzia usata dallo scheduler) e <b>limits</b> (tetto). Superare il limite di memoria porta a <code>OOMKilled</code>; il limite di CPU causa throttling.</li></ul><h3>Shutdown con Node</h3><p>Kubernetes manda <code>SIGTERM</code> e dopo il <code>terminationGracePeriodSeconds</code> (30 s di default) un <code>SIGKILL</code>. Il servizio deve intercettare SIGTERM, smettere di accettare richieste e chiudere le connessioni. Con <code>CMD ["npm", "start"]</code> il segnale può non arrivare a Node: avvia <code>node</code> direttamente.</p><h3>Helm</h3><p>Helm è il package manager di Kubernetes. Un <b>chart</b> è una cartella di template più i valori di default.</p><pre><code>mychart/\n  Chart.yaml        # nome, versione del chart, appVersion\n  values.yaml       # valori di default\n  templates/        # YAML con template Go\n    deployment.yaml\n    service.yaml\n    _helpers.tpl\n\n# deployment.yaml (estratto)\nimage: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"\nreplicas: {{ .Values.replicaCount }}</code></pre><ul><li>Un ambiente = un file di valori: <code>helm upgrade --install api ./mychart -f values-prod.yaml --set image.tag=1.4.2</code>.</li><li><code>helm template</code> renderizza lo YAML senza applicarlo; <code>helm lint</code> controlla il chart; <code>--dry-run</code> simula.</li><li><b>Release</b> e <b>revision</b>: <code>helm history</code>, <code>helm rollback api 3</code>.</li><li><code>--atomic</code> annulla l\'upgrade se non va a buon fine.</li><li>Hook (<code>pre-upgrade</code>) per eseguire un Job di migrazione prima del rilascio.</li><li>I segreti non si mettono in <code>values.yaml</code> nel repository: si usano Secret gestiti (es. Secret Manager, sealed/external secrets).</li></ul><h3>Rolling update</h3><p>Il Deployment sostituisce i Pod a gruppi (<code>maxSurge</code>, <code>maxUnavailable</code>). Con la readiness corretta non passa traffico ai nuovi Pod finché non sono pronti. Per questo le migrazioni devono essere compatibili con la versione vecchia e nuova del codice (expand/contract).</p>',
+      '<p class="lead">Non ti chiederanno di amministrare un cluster. Ti chiederanno di capire come gira il tuo servizio e come lo rilasci con Helm.</p><h3>Oggetti da conoscere</h3><div class="tblw"><table><tr><th>Oggetto</th><th>A cosa serve</th></tr><tr><td>Pod</td><td>unità minima: uno o più container che condividono rete e volumi</td></tr><tr><td>Deployment</td><td>mantiene N repliche di un Pod, gestisce rolling update e rollback</td></tr><tr><td>Service</td><td>IP/DNS stabile davanti ai Pod (ClusterIP, NodePort, LoadBalancer)</td></tr><tr><td>Ingress</td><td>routing HTTP(S) dall\'esterno ai Service</td></tr><tr><td>ConfigMap / Secret</td><td>configurazione / dati sensibili (il Secret è base64, non cifratura)</td></tr><tr><td>Job / CronJob</td><td>lavori una tantum o schedulati (es. migrazioni)</td></tr><tr><td>HPA</td><td>scala le repliche in base a CPU o metriche</td></tr></table></div><h3>Probe e risorse</h3><ul><li><b>Liveness</b>: se fallisce, il container viene riavviato.</li><li><b>Readiness</b>: se fallisce, il Pod esce dal Service (niente traffico) ma non viene riavviato.</li><li><b>Startup</b>: dà tempo alle app lente prima delle altre probe.</li><li><b>requests</b> (garanzia usata dallo scheduler) e <b>limits</b> (tetto). Superare il limite di memoria porta a <code>OOMKilled</code>; il limite di CPU causa throttling.</li></ul><h3>Shutdown con Node</h3><p>Kubernetes manda <code>SIGTERM</code> e dopo il <code>terminationGracePeriodSeconds</code> (30 s di default) un <code>SIGKILL</code>. Il servizio deve intercettare SIGTERM, smettere di accettare richieste e chiudere le connessioni. Con <code>CMD ["npm", "start"]</code> il segnale può non arrivare a Node: avvia <code>node</code> direttamente.</p><h3>Helm</h3><p>Helm è il package manager di Kubernetes. Un <b>chart</b> è una cartella di template più i valori di default.</p><pre><code>mychart/\n  # nome, versione del chart, appVersion\n  Chart.yaml\n  values.yaml       # valori di default\n  templates/        # YAML con template Go\n    deployment.yaml\n    service.yaml\n    _helpers.tpl\n\n# deployment.yaml (estratto)\nimage: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"\nreplicas: {{ .Values.replicaCount }}</code></pre><ul><li>Un ambiente = un file di valori: <code>helm upgrade --install api ./mychart -f values-prod.yaml --set image.tag=1.4.2</code>.</li><li><code>helm template</code> renderizza lo YAML senza applicarlo; <code>helm lint</code> controlla il chart; <code>--dry-run</code> simula.</li><li><b>Release</b> e <b>revision</b>: <code>helm history</code>, <code>helm rollback api 3</code>.</li><li><code>--atomic</code> annulla l\'upgrade se non va a buon fine.</li><li>Hook (<code>pre-upgrade</code>) per eseguire un Job di migrazione prima del rilascio.</li><li>I segreti non si mettono in <code>values.yaml</code> nel repository: si usano Secret gestiti (es. Secret Manager, sealed/external secrets).</li></ul><h3>Rolling update</h3><p>Il Deployment sostituisce i Pod a gruppi (<code>maxSurge</code>, <code>maxUnavailable</code>). Con la readiness corretta non passa traffico ai nuovi Pod finché non sono pronti. Per questo le migrazioni devono essere compatibili con la versione vecchia e nuova del codice (expand/contract).</p>',
     quiz: [
       {
         id: 'q1',
         q: 'La readiness probe fallisce. Cosa fa Kubernetes?',
         options: [
-          "Riavvia il container in cui gira l'applicazione",
+          "Riavvia il container dell'app",
           'Toglie il Pod dal Service senza riavviarlo',
           'Elimina il Deployment e ne crea uno nuovo',
           'Niente: la probe è solo informativa',
@@ -1450,7 +1451,7 @@ export const modules: CourseModule[] = [
           'Nessuna: sono due nomi per lo stesso comando, usati in contesti diversi',
           'template stampa lo YAML renderizzato senza toccare il cluster',
           'install stampa soltanto lo YAML renderizzato e non applica nulla al cluster',
-          'template installa il chart sul cluster in una modalità di prova',
+          'template installa il chart in prova',
         ],
         answer: 1,
         explanation: 'È il primo strumento per capire cosa verrà applicato.',
@@ -1462,7 +1463,7 @@ export const modules: CourseModule[] = [
           "Elimini il namespace e ripeti l'installazione da capo con i values salvati",
           '<code>helm rollback &lt;release&gt; &lt;revision&gt;</code>',
           'Ricrei il chart partendo dalla versione precedente e lo installi di nuovo',
-          'Riavvii il nodo in cui gira il servizio, così riparte da zero',
+          'Riavvii il nodo del servizio',
         ],
         answer: 1,
         explanation: 'Con <code>helm history</code> vedi le revisioni. Un rollback non annulla le migrazioni dati.',
@@ -1493,7 +1494,7 @@ export const modules: CourseModule[] = [
       },
       {
         id: 'c3',
-        front: 'values.yaml e override',
+        front: '<code>values.yaml</code> e override',
         back: "Default nel chart; ambiente con <code>-f values-prod.yaml</code>; singoli valori con <code>--set</code>. Più file: vince l'ultimo.",
       },
       {
@@ -1534,7 +1535,7 @@ export const modules: CourseModule[] = [
           'Una chiave JSON scaricata e salvata nel repository del progetto insieme al codice',
           'Service account con ruolo minimo, collegato via Workload Identity',
           "Un bucket pubblico, leggibile da chiunque conosca l'URL della risorsa",
-          'Una password scritta in chiaro nel file values.yaml del chart Helm',
+          'Una password in chiaro nel values.yaml del chart',
         ],
         answer: 1,
         explanation: "Niente chiavi a lunga durata: l'identità arriva dalla piattaforma.",
@@ -1663,7 +1664,7 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>javascript/closures-scope</b>, <b>async-promises</b>, <b>javascript-gotchas</b>, <b>iterators-generators</b>, <b>sets-and-maps</b> e <b>typescript</b> (advanced types, Zod).',
     lesson:
-      '<p class="lead">Anche se il colloquio non è profondo sul linguaggio, queste domande escono sempre come aperture. Le risposte devono durare trenta secondi e avere un esempio.</p>\n<h3>Closure</h3><p>Una funzione che ricorda le variabili dello scope in cui è stata creata, anche dopo che quello scope è finito. Serve per stato privato, factory, debounce, hook.</p>\n<pre><code>function counter() {\n  let n = 0;\n  return () =&gt; ++n;      // n sopravvive tra le chiamate\n}\nconst c = counter(); c(); c(); // 1, 2\n\nfor (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i)); // 3 3 3\nfor (let i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i)); // 0 1 2</code></pre>\n<p>Con <code>var</code> c\'è una sola variabile per tutto il ciclo; con <code>let</code> ogni iterazione ha la sua.</p>\n<h3>this: quattro regole in ordine</h3><ol><li><code>new F()</code>: <code>this</code> è l\'oggetto nuovo.</li><li><code>call / apply / bind</code>: <code>this</code> è quello passato.</li><li>Chiamata come metodo <code>obj.f()</code>: <code>this</code> è <code>obj</code>.</li><li>Altrimenti: <code>undefined</code> (strict) o l\'oggetto globale.</li></ol>\n<p>Le <b>arrow function</b> non hanno un loro <code>this</code>: prendono quello dello scope in cui sono scritte. Per questo sono ottime nelle callback e sbagliate come metodi di un oggetto.</p>\n<h3>Prototipi</h3><p>Ogni oggetto ha un link nascosto a un altro oggetto (il prototipo). Se una proprietà non c\'è, JS risale la catena. <code>class</code> è zucchero sintattico sui prototipi; i metodi stanno sul prototipo, non su ogni istanza.</p>\n<h3>Event loop nel browser</h3><p>Ordine: codice sincrono, poi <b>tutte</b> le microtask (promise, <code>queueMicrotask</code>), poi eventualmente il rendering, poi <b>una</b> macrotask (<code>setTimeout</code>, eventi, I/O). Le microtask passano davanti ai timer anche con ritardo 0.</p>\n<pre><code>console.log(1);\nsetTimeout(() =&gt; console.log(2), 0);\nPromise.resolve().then(() =&gt; console.log(3));\nconsole.log(4);\n// 1 4 3 2</code></pre>\n<p>Conseguenza pratica: un lavoro lungo sul main thread blocca input e rendering. Si spezza, si sposta in un Web Worker o si usa <code>requestIdleCallback</code>.</p>\n<h3>Coercion e confronti</h3><ul><li>Usa <code>===</code>. <code>null == undefined</code> è l\'unico <code>==</code> accettabile.</li><li><code>typeof null === "object"</code>, <code>NaN !== NaN</code> (usa <code>Number.isNaN</code>).</li><li><code>[10, 9, 1].sort()</code> ordina come stringhe: <code>[1, 10, 9]</code>. Serve <code>(a, b) =&gt; a - b</code>.</li><li>Valori falsy: <code>false, 0, "", null, undefined, NaN, 0n</code>. <code>[]</code> e <code>{}</code> sono truthy.</li></ul>\n<h3>Promise: combinatori</h3><div class="tblw"><table><tr><th>Metodo</th><th>Risolve quando</th><th>Rifiuta quando</th></tr><tr><td>all</td><td>tutte ok</td><td>la prima fallisce</td></tr><tr><td>allSettled</td><td>tutte finite (ok o no)</td><td>mai</td></tr><tr><td>race</td><td>la prima finisce</td><td>se la prima è un errore</td></tr><tr><td>any</td><td>la prima ok</td><td>tutte falliscono</td></tr></table></div>\n<p>Errore tipico: <code>await</code> dentro un <code>for</code> quando le richieste sono indipendenti. Sono sequenziali; con <code>Promise.all(items.map(...))</code> partono insieme.</p>\n<h3>TypeScript che si chiede davvero</h3><ul><li><b>unknown vs any</b>: <code>any</code> spegne il controllo; <code>unknown</code> obbliga a restringere il tipo prima dell\'uso. Le risposte API sono <code>unknown</code> finché non le validi (Zod).</li><li><b>Narrowing</b>: <code>typeof</code>, <code>in</code>, <code>instanceof</code>, controlli di uguaglianza, type guard <code>x is T</code>.</li><li><b>Discriminated union</b>: un campo letterale comune che permette di restringere. Ottimo per gli stati di una richiesta.</li><li><b>Generics</b>: tipi che dipendono da un parametro, con vincoli (<code>T extends { id: string }</code>).</li><li><b>Utility types</b>: <code>Partial, Required, Pick, Omit, Record, ReturnType, Awaited, NonNullable</code>.</li><li><b>as const</b> e <b>satisfies</b>: mantieni i letterali, controlla la forma senza allargare il tipo.</li><li>I tipi sono <b>cancellati a runtime</b>: non proteggono dai dati che arrivano dalla rete.</li></ul>\n<pre><code>type State&lt;T&gt; =\n  | { status: "loading" }\n  | { status: "error"; error: Error }\n  | { status: "ok"; data: T };\n\nfunction render(s: State&lt;User&gt;) {\n  switch (s.status) {\n    case "loading": return "...";\n    case "error":   return s.error.message;   // qui s ha error\n    case "ok":      return s.data.name;       // qui s ha data\n  }\n}</code></pre>\n<div class="say"><b>Come dirlo</b>"Preferisco unknown ad any e valido ai confini con Zod: i tipi spariscono a runtime, quindi il confine con la rete va controllato, non solo tipizzato."</div>',
+      '<p class="lead">Anche se il colloquio non è profondo sul linguaggio, queste domande escono sempre come aperture. Le risposte devono durare trenta secondi e avere un esempio.</p>\n<h3>Closure</h3><p>Una funzione che ricorda le variabili dello scope in cui è stata creata, anche dopo che quello scope è finito. Serve per stato privato, factory, debounce, hook.</p>\n<pre><code>function counter() {\n  let n = 0;\n  // n sopravvive tra le chiamate\n  return () =&gt; ++n;\n}\nconst c = counter(); c(); c(); // 1, 2\n\n// 3 3 3\nfor (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));\n// 0 1 2\nfor (let i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));</code></pre>\n<p>Con <code>var</code> c\'è una sola variabile per tutto il ciclo; con <code>let</code> ogni iterazione ha la sua.</p>\n<h3>this: quattro regole in ordine</h3><ol><li><code>new F()</code>: <code>this</code> è l\'oggetto nuovo.</li><li><code>call / apply / bind</code>: <code>this</code> è quello passato.</li><li>Chiamata come metodo <code>obj.f()</code>: <code>this</code> è <code>obj</code>.</li><li>Altrimenti: <code>undefined</code> (strict) o l\'oggetto globale.</li></ol>\n<p>Le <b>arrow function</b> non hanno un loro <code>this</code>: prendono quello dello scope in cui sono scritte. Per questo sono ottime nelle callback e sbagliate come metodi di un oggetto.</p>\n<h3>Prototipi</h3><p>Ogni oggetto ha un link nascosto a un altro oggetto (il prototipo). Se una proprietà non c\'è, JS risale la catena. <code>class</code> è zucchero sintattico sui prototipi; i metodi stanno sul prototipo, non su ogni istanza.</p>\n<h3>Event loop nel browser</h3><p>Ordine: codice sincrono, poi <b>tutte</b> le microtask (promise, <code>queueMicrotask</code>), poi eventualmente il rendering, poi <b>una</b> macrotask (<code>setTimeout</code>, eventi, I/O). Le microtask passano davanti ai timer anche con ritardo 0.</p>\n<pre><code>console.log(1);\nsetTimeout(() =&gt; console.log(2), 0);\nPromise.resolve().then(() =&gt; console.log(3));\nconsole.log(4);\n// 1 4 3 2</code></pre>\n<p>Conseguenza pratica: un lavoro lungo sul main thread blocca input e rendering. Si spezza, si sposta in un Web Worker o si usa <code>requestIdleCallback</code>.</p>\n<h3>Coercion e confronti</h3><ul><li>Usa <code>===</code>. <code>null == undefined</code> è l\'unico <code>==</code> accettabile.</li><li><code>typeof null === "object"</code>, <code>NaN !== NaN</code> (usa <code>Number.isNaN</code>).</li><li><code>[10, 9, 1].sort()</code> ordina come stringhe: <code>[1, 10, 9]</code>. Serve <code>(a, b) =&gt; a - b</code>.</li><li>Valori falsy: <code>false, 0, "", null, undefined, NaN, 0n</code>. <code>[]</code> e <code>{}</code> sono truthy.</li></ul>\n<h3>Promise: combinatori</h3><div class="tblw"><table><tr><th>Metodo</th><th>Risolve quando</th><th>Rifiuta quando</th></tr><tr><td>all</td><td>tutte ok</td><td>la prima fallisce</td></tr><tr><td>allSettled</td><td>tutte finite (ok o no)</td><td>mai</td></tr><tr><td>race</td><td>la prima finisce</td><td>se la prima è un errore</td></tr><tr><td>any</td><td>la prima ok</td><td>tutte falliscono</td></tr></table></div>\n<p>Errore tipico: <code>await</code> dentro un <code>for</code> quando le richieste sono indipendenti. Sono sequenziali; con <code>Promise.all(items.map(...))</code> partono insieme.</p>\n<h3>TypeScript che si chiede davvero</h3><ul><li><b>unknown vs any</b>: <code>any</code> spegne il controllo; <code>unknown</code> obbliga a restringere il tipo prima dell\'uso. Le risposte API sono <code>unknown</code> finché non le validi (Zod).</li><li><b>Narrowing</b>: <code>typeof</code>, <code>in</code>, <code>instanceof</code>, controlli di uguaglianza, type guard <code>x is T</code>.</li><li><b>Discriminated union</b>: un campo letterale comune che permette di restringere. Ottimo per gli stati di una richiesta.</li><li><b>Generics</b>: tipi che dipendono da un parametro, con vincoli (<code>T extends { id: string }</code>).</li><li><b>Utility types</b>: <code>Partial, Required, Pick, Omit, Record, ReturnType, Awaited, NonNullable</code>.</li><li><b>as const</b> e <b>satisfies</b>: mantieni i letterali, controlla la forma senza allargare il tipo.</li><li>I tipi sono <b>cancellati a runtime</b>: non proteggono dai dati che arrivano dalla rete.</li></ul>\n<pre><code>type State&lt;T&gt; =\n  | { status: "loading" }\n  | { status: "error"; error: Error }\n  | { status: "ok"; data: T };\n\nfunction render(s: State&lt;User&gt;) {\n  switch (s.status) {\n    case "loading": return "...";\n    // qui s ha error\n    case "error":   return s.error.message;\n    // qui s ha data\n    case "ok":      return s.data.name;\n  }\n}</code></pre>\n<div class="say"><b>Come dirlo</b>"Preferisco unknown ad any e valido ai confini con Zod: i tipi spariscono a runtime, quindi il confine con la rete va controllato, non solo tipizzato."</div>',
     quiz: [
       {
         id: 'q1',
@@ -1719,7 +1720,7 @@ export const modules: CourseModule[] = [
         options: [
           'I tipi sono cancellati in compilazione e non validano i dati reali',
           'I generics non funzionano con la funzione fetch e restituiscono sempre any',
-          'TypeScript è lento a controllare le risposte e le salta in produzione',
+          'TypeScript salta i controlli in produzione',
           "Succede soltanto per colpa dell'uso esplicito di any nel codice dell'app",
         ],
         answer: 0,
@@ -1731,7 +1732,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c1',
         front: "Cos'è una closure?",
-        back: 'Una funzione che mantiene accesso alle variabili del suo scope di creazione anche dopo la sua uscita. Esempio: counter(), debounce, hook di React (e il loro bug classico: stale closure).',
+        back: 'Una funzione che mantiene accesso alle variabili del suo scope di creazione anche dopo la sua uscita. Esempio: <code>counter()</code>, debounce, hook di React (e il loro bug classico: stale closure).',
       },
       {
         id: 'c2',
@@ -1741,7 +1742,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c3',
         front: 'Microtask vs macrotask',
-        back: 'Microtask (promise, queueMicrotask) si svuotano tutte prima del rendering e prima della prossima macrotask (timer, eventi, I/O).',
+        back: 'Microtask (promise, <code>queueMicrotask</code>) si svuotano tutte prima del rendering e prima della prossima macrotask (timer, eventi, I/O).',
       },
       {
         id: 'c4',
@@ -1793,17 +1794,12 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>react/react-rendering-internals</b>, <b>hooks</b>, <b>performance</b>, <b>error-boundaries-suspense</b>, <b>react-refs-imperative-patterns</b>, <b>component-api-design</b>, <b>server-components</b>.',
     lesson:
-      '<p class="lead">Il livello senior in React non è conoscere più hook, è sapere <b>quando un componente si ridisegna e perché</b>, e quando non serve un effetto.</p>\n<h3>Render e commit</h3><ol><li><b>Render</b>: React chiama le funzioni dei componenti e costruisce il nuovo albero di elementi. Deve essere puro e può essere interrotto.</li><li><b>Reconciliation</b>: confronta il nuovo albero con il vecchio (O(n): tipo diverso = rimonta, stessa posizione e stessa key = aggiorna).</li><li><b>Commit</b>: applica al DOM solo le differenze, poi esegue <code>useLayoutEffect</code> (prima del paint) e <code>useEffect</code> (dopo).</li></ol>\n<p>"Il componente si è ridisegnato" non significa "il DOM è cambiato".</p>\n<h3>Quando un componente si ridisegna</h3><ul><li>Il suo stato cambia (con un nuovo riferimento: un oggetto uguale ma nuovo conta come cambiamento).</li><li>Il <b>genitore</b> si ridisegna, anche se le props sono identiche (a meno di <code>React.memo</code>).</li><li>Un <b>context</b> che consuma cambia valore (tutti i consumer, anche se leggono una parte sola).</li></ul>\n<h3>Le key</h3><p>La key è l\'identità. Con indice come key, inserire in testa fa "scivolare" stato e focus sulla riga sbagliata. Cambiare la key di un componente è il modo corretto per <b>resettarlo</b> (es. form di un\'altra entità).</p>\n<h3>useEffect: la regola</h3><p>Un effetto serve per <b>sincronizzarsi con qualcosa fuori da React</b> (rete, DOM, timer, subscription). Non serve per derivare stato da altro stato né per rispondere a un click.</p>\n<pre><code>// Sbagliato: stato derivato in un effetto (render in più, più bug)\nuseEffect(() =&gt; setFull(first + " " + last), [first, last]);\n// Giusto: calcolalo nel render\nconst full = first + " " + last;\n\n// Fetch con cleanup (race condition evitata)\nuseEffect(() =&gt; {\n  const ctrl = new AbortController();\n  fetch("/api/u/" + id, { signal: ctrl.signal }).then(r =&gt; r.json()).then(setUser);\n  return () =&gt; ctrl.abort();\n}, [id]);</code></pre>\n<ul><li><b>Stale closure</b>: l\'effetto vede lo stato del render in cui è nato. Soluzioni: dipendenze corrette, forma funzionale <code>setX(x =&gt; x + 1)</code>, ref.</li><li><b>Dipendenze</b>: un oggetto/array/funzione creato nel render è "nuovo" a ogni render. Stabilizza o sposta fuori.</li><li><b>StrictMode</b> in sviluppo esegue effetti due volte per scovare cleanup mancanti. Non è un bug.</li></ul>\n<h3>Memoizzazione: quando sì</h3><p>Prima misura (Profiler). <code>useMemo / useCallback / memo</code> servono se: il valore è dipendenza di un altro hook, viene passato a un figlio in <code>memo</code>, o il calcolo è davvero costoso. Spesso basta <b>spostare lo stato più in basso</b> o passare i figli come <code>children</code>.</p>\n<h3>Composizione e API dei componenti</h3><ul><li><b>children</b> e slot al posto di mille prop booleane.</li><li><b>Compound components</b> (<code>&lt;Tabs&gt;&lt;Tabs.List/&gt;</code>) con context interno.</li><li><b>Controlled vs uncontrolled</b>: il valore vive nel genitore (<code>value + onChange</code>) o nel DOM/componente (<code>defaultValue</code>, ref).</li><li><b>Custom hook</b> per riusare logica con stato, non per nascondere un effetto.</li></ul>\n<h3>React 18 e 19 in breve</h3><ul><li><code>useTransition / useDeferredValue</code>: aggiornamenti non urgenti, l\'input resta fluido.</li><li>Rendering concorrente e batching automatico.</li><li><b>Suspense</b> per attesa dichiarativa; <b>Error Boundary</b> per errori di render (non coprono eventi e codice async).</li><li>React 19: <code>use</code>, Actions e <code>useActionState</code>, <code>useOptimistic</code>, <code>ref</code> come prop. Citali solo se li hai provati.</li></ul>\n<div class="say"><b>Come dirlo</b>"Prima di aggiungere memo guardo il Profiler. Di solito il problema è dove vive lo stato, non la mancanza di memoizzazione."</div>',
+      '<p class="lead">Il livello senior in React non è conoscere più hook, è sapere <b>quando un componente si ridisegna e perché</b>, e quando non serve un effetto.</p>\n<h3>Render e commit</h3><ol><li><b>Render</b>: React chiama le funzioni dei componenti e costruisce il nuovo albero di elementi. Deve essere puro e può essere interrotto.</li><li><b>Reconciliation</b>: confronta il nuovo albero con il vecchio (O(n): tipo diverso = rimonta, stessa posizione e stessa key = aggiorna).</li><li><b>Commit</b>: applica al DOM solo le differenze, poi esegue <code>useLayoutEffect</code> (prima del paint) e <code>useEffect</code> (dopo).</li></ol>\n<p>"Il componente si è ridisegnato" non significa "il DOM è cambiato".</p>\n<h3>Quando un componente si ridisegna</h3><ul><li>Il suo stato cambia (con un nuovo riferimento: un oggetto uguale ma nuovo conta come cambiamento).</li><li>Il <b>genitore</b> si ridisegna, anche se le props sono identiche (a meno di <code>React.memo</code>).</li><li>Un <b>context</b> che consuma cambia valore (tutti i consumer, anche se leggono una parte sola).</li></ul>\n<h3>Le key</h3><p>La key è l\'identità. Con indice come key, inserire in testa fa "scivolare" stato e focus sulla riga sbagliata. Cambiare la key di un componente è il modo corretto per <b>resettarlo</b> (es. form di un\'altra entità).</p>\n<h3>useEffect: la regola</h3><p>Un effetto serve per <b>sincronizzarsi con qualcosa fuori da React</b> (rete, DOM, timer, subscription). Non serve per derivare stato da altro stato né per rispondere a un click.</p>\n<pre><code>// Sbagliato: stato derivato in un effetto\n// (render in più, più bug)\nuseEffect(\n    () =&gt; setFull(first + " " + last),\n    [first, last]);\n// Giusto: calcolalo nel render\nconst full = first + " " + last;\n\n// Fetch con cleanup (race condition evitata)\nuseEffect(() =&gt; {\n  const ctrl = new AbortController();\n  fetch("/api/u/" + id, { signal: ctrl.signal }).then(r =&gt; r.json()).then(setUser);\n  return () =&gt; ctrl.abort();\n}, [id]);</code></pre>\n<ul><li><b>Stale closure</b>: l\'effetto vede lo stato del render in cui è nato. Soluzioni: dipendenze corrette, forma funzionale <code>setX(x =&gt; x + 1)</code>, ref.</li><li><b>Dipendenze</b>: un oggetto/array/funzione creato nel render è "nuovo" a ogni render. Stabilizza o sposta fuori.</li><li><b>StrictMode</b> in sviluppo esegue effetti due volte per scovare cleanup mancanti. Non è un bug.</li></ul>\n<h3>Memoizzazione: quando sì</h3><p>Prima misura (Profiler). <code>useMemo / useCallback / memo</code> servono se: il valore è dipendenza di un altro hook, viene passato a un figlio in <code>memo</code>, o il calcolo è davvero costoso. Spesso basta <b>spostare lo stato più in basso</b> o passare i figli come <code>children</code>.</p>\n<h3>Composizione e API dei componenti</h3><ul><li><b>children</b> e slot al posto di mille prop booleane.</li><li><b>Compound components</b> (<code>&lt;Tabs&gt;&lt;Tabs.List/&gt;</code>) con context interno.</li><li><b>Controlled vs uncontrolled</b>: il valore vive nel genitore (<code>value + onChange</code>) o nel DOM/componente (<code>defaultValue</code>, ref).</li><li><b>Custom hook</b> per riusare logica con stato, non per nascondere un effetto.</li></ul>\n<h3>React 18 e 19 in breve</h3><ul><li><code>useTransition / useDeferredValue</code>: aggiornamenti non urgenti, l\'input resta fluido.</li><li>Rendering concorrente e batching automatico.</li><li><b>Suspense</b> per attesa dichiarativa; <b>Error Boundary</b> per errori di render (non coprono eventi e codice async).</li><li>React 19: <code>use</code>, Actions e <code>useActionState</code>, <code>useOptimistic</code>, <code>ref</code> come prop. Citali solo se li hai provati.</li></ul>\n<div class="say"><b>Come dirlo</b>"Prima di aggiungere memo guardo il Profiler. Di solito il problema è dove vive lo stato, non la mancanza di memoizzazione."</div>',
     quiz: [
       {
         id: 'q1',
         q: 'Un componente padre si ridisegna. I figli con props identiche...',
-        options: [
-          'Si ridisegnano, salvo React.memo',
-          'Si rimontano',
-          'Non si ridisegnano mai',
-          'Si ridisegnano solo se usano state',
-        ],
+        options: ['Si ridisegnano, salvo React.memo', 'Si rimontano', 'Non si ridisegnano mai', 'Solo se usano state'],
         answer: 0,
         explanation:
           'Per default il re-render scende a tutti i discendenti. <code>React.memo</code> lo interrompe se le props sono shallow-uguali.',
@@ -1823,7 +1819,7 @@ export const modules: CourseModule[] = [
       {
         id: 'q3',
         q: 'Dove va il calcolo di fullName = first + " " + last?',
-        options: ['Direttamente nel render', 'In un context', 'In useMemo sempre', 'In useEffect con setState'],
+        options: ['Direttamente nel render', 'In un context', 'In useMemo sempre', 'In un useEffect'],
         answer: 0,
         explanation:
           'Lo stato derivato si calcola durante il render. Un effetto aggiunge un render inutile e può mostrare un valore vecchio.',
@@ -1847,7 +1843,7 @@ export const modules: CourseModule[] = [
           "Manca la funzione di cleanup dell'effetto che ferma il setInterval",
           "È un bug noto di React nell'esecuzione degli effetti con array vuoto",
           "Stale closure: l'effetto ha catturato il count del primo render",
-          "Il timer del browser è lento e salta alcuni tick dell'intervallo",
+          "Il browser salta alcuni tick dell'intervallo",
         ],
         answer: 2,
         explanation: 'Soluzioni: forma funzionale <code>setCount(c =&gt; c + 1)</code>, dipendenze corrette o un ref.',
@@ -1874,18 +1870,18 @@ export const modules: CourseModule[] = [
       },
       {
         id: 'c2',
-        front: 'Quando serve davvero useEffect?',
+        front: 'Quando serve davvero <code>useEffect</code>?',
         back: 'Per sincronizzarsi con sistemi esterni: rete, DOM, timer, subscription. Non per stato derivato o gestori di eventi.',
       },
       {
         id: 'c3',
-        front: 'useMemo/useCallback: quando?',
+        front: '<code>useMemo/useCallback</code>: quando?',
         back: 'Dipendenza di un altro hook, prop per un figlio in memo, calcolo costoso misurato. Altrimenti è rumore.',
       },
       {
         id: 'c4',
         front: 'Controlled vs uncontrolled',
-        back: "Controlled: valore nello stato React, value + onChange. Uncontrolled: lo tiene il DOM, lo leggi con ref o FormData. Per form grandi l'uncontrolled (react-hook-form) evita re-render a ogni tasto.",
+        back: "Controlled: valore nello stato React, value + <code>onChange</code>. Uncontrolled: lo tiene il DOM, lo leggi con ref o FormData. Per form grandi l'uncontrolled (react-hook-form) evita re-render a ogni tasto.",
       },
       {
         id: 'c5',
@@ -1894,12 +1890,12 @@ export const modules: CourseModule[] = [
       },
       {
         id: 'c6',
-        front: 'useTransition',
+        front: '<code>useTransition</code>',
         back: "Segna un aggiornamento come non urgente: React può interromperlo per input più importanti. L'input resta reattivo mentre la lista pesante si aggiorna.",
       },
       {
         id: 'c7',
-        front: 'useLayoutEffect vs useEffect',
+        front: '<code>useLayoutEffect</code> vs <code>useEffect</code>',
         back: 'Layout: sincrono dopo il DOM e prima del paint (misure, evitare flicker). Effect: dopo il paint, per tutto il resto.',
       },
     ],
@@ -1957,7 +1953,8 @@ export const modules: CourseModule[] = [
           'staleTime vale solo per le mutation e non ha effetto sulle query',
         ],
         answer: 0,
-        explanation: 'Con staleTime alto non fa refetch; gcTime decide quando la cache inattiva viene eliminata.',
+        explanation:
+          'Con <code>staleTime</code> alto non fa refetch; <code>gcTime</code> decide quando la cache inattiva viene eliminata.',
       },
       {
         id: 'q3',
@@ -1995,7 +1992,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c1',
         front: 'Optimistic update: i passi',
-        back: 'onMutate: cancella le query, salva lo snapshot, aggiorna la cache. onError: ripristina lo snapshot. onSettled: invalida per riallinearti al server.',
+        back: '<code>onMutate</code>: cancella le query, salva lo snapshot, aggiorna la cache. <code>onError</code>: ripristina lo snapshot. <code>onSettled</code>: invalida per riallinearti al server.',
       },
       {
         id: 'c2',
@@ -2005,7 +2002,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c3',
         front: 'Selettori in Zustand',
-        back: 'useStore(s =&gt; s.campo) fa ridisegnare il componente solo se quel campo cambia. Senza selettore si ridisegna a ogni modifica.',
+        back: '<code>useStore</code>(s =&gt; s.campo) fa ridisegnare il componente solo se quel campo cambia. Senza selettore si ridisegna a ogni modifica.',
       },
       {
         id: 'c4',
@@ -2015,12 +2012,12 @@ export const modules: CourseModule[] = [
       {
         id: 'c5',
         front: 'Form accessibile',
-        back: 'label htmlFor, errori legati con aria-describedby, aria-invalid, focus sul primo errore, messaggi chiari e non solo colore.',
+        back: 'label <code>htmlFor</code>, errori legati con aria-describedby, aria-invalid, focus sul primo errore, messaggi chiari e non solo colore.',
       },
       {
         id: 'c6',
         front: 'Race condition nelle fetch',
-        back: 'Due richieste in volo, risponde prima la vecchia. Soluzioni: AbortController nel cleanup, o una libreria che gestisce la queryKey.',
+        back: 'Due richieste in volo, risponde prima la vecchia. Soluzioni: AbortController nel cleanup, o una libreria che gestisce la <code>queryKey</code>.',
       },
     ],
     practice: [
@@ -2072,7 +2069,8 @@ export const modules: CourseModule[] = [
           "Un bug del bundler che rompe l'idratazione dei componenti nel client",
         ],
         answer: 2,
-        explanation: 'Cause tipiche: date, numeri casuali, accesso a window o localStorage durante il render.',
+        explanation:
+          'Cause tipiche: date, numeri casuali, accesso a window o <code>localStorage</code> durante il render.',
       },
       {
         id: 'q3',
@@ -2081,7 +2079,7 @@ export const modules: CourseModule[] = [
           "Solo se si usa l'hook use per leggere lo stato",
           'Sì, come in un normale componente React',
           'No: stato ed eventi richiedono un Client Component',
-          'Soltanto in sviluppo, non nella build di produzione',
+          'Solo in sviluppo, non in produzione',
         ],
         answer: 2,
         explanation: 'Gli hook di stato/effetto e i gestori di eventi stanno nei Client Components.',
@@ -2091,7 +2089,7 @@ export const modules: CourseModule[] = [
         q: 'Una Server Action...',
         options: [
           "Non può scrivere sul database dell'applicazione",
-          'È privata perché il suo codice sta solo sul server',
+          'È privata: il codice sta sul server',
           'È un endpoint pubblico: va validata e autorizzata',
           'Sostituisce completamente il codice del client',
         ],
@@ -2198,7 +2196,7 @@ export const modules: CourseModule[] = [
       {
         id: 'q3',
         q: "L'immagine hero è sopra la piega. Cosa NON fai?",
-        options: ['loading="lazy"', 'fetchpriority="high"', 'Formato AVIF/WebP', 'Dimensioni esplicite'],
+        options: ['loading="lazy"', 'fetchpriority="high"', 'AVIF', 'Dimensioni esplicite'],
         answer: 0,
         explanation: "Il lazy loading ritarda proprio l'elemento che determina l'LCP.",
       },
@@ -2208,7 +2206,7 @@ export const modules: CourseModule[] = [
         options: [
           'Riservi lo spazio con width/height o aspect-ratio',
           'Eviti di usare immagini nelle pagine importanti',
-          "Imposti display:none finché l'immagine non è pronta",
+          'Imposti display:none finché non è pronta',
           'Usi più JavaScript per posizionare gli elementi',
         ],
         answer: 0,
@@ -2220,7 +2218,7 @@ export const modules: CourseModule[] = [
         options: [
           'Un task sul main thread &gt; 50 ms che blocca input e rendering',
           'Un job che gira nel backend per molto tempo, per esempio una migrazione',
-          'Un timer impostato con setTimeout che resta in attesa nel browser',
+          'Un setTimeout in attesa nel browser',
           'Una richiesta di rete che risponde in modo lento a causa del server',
         ],
         answer: 0,
@@ -2236,12 +2234,12 @@ export const modules: CourseModule[] = [
       {
         id: 'c2',
         front: 'Code splitting',
-        back: 'Dividere il bundle per rotta o componente e caricare con import() dinamico. Riduce il JS iniziale.',
+        back: 'Dividere il bundle per rotta o componente e caricare con <code>import()</code> dinamico. Riduce il JS iniziale.',
       },
       {
         id: 'c3',
         front: 'Layout thrashing',
-        back: 'Alternare letture (offsetHeight) e scritture di stile in un ciclo: forza layout ripetuti. Raggruppa prima le letture, poi le scritture.',
+        back: 'Alternare letture (<code>offsetHeight</code>) e scritture di stile in un ciclo: forza layout ripetuti. Raggruppa prima le letture, poi le scritture.',
       },
       {
         id: 'c4',
@@ -2296,7 +2294,7 @@ export const modules: CourseModule[] = [
         options: [
           'Dalla lettura del cookie da parte di JS (quindi da furto via XSS)',
           "Dall'intercettazione del traffico tra browser e server (attacco MITM)",
-          'Dalle richieste forzate da altri siti con il cookie allegato (CSRF)',
+          'Dalle richieste forzate da altri siti (CSRF)',
           'Dalle regole CORS che il browser applica a ogni richiesta con cookie',
         ],
         answer: 0,
@@ -2346,7 +2344,7 @@ export const modules: CourseModule[] = [
         q: 'React è immune da XSS?',
         options: [
           'Sì, ma solo se nel progetto si usa TypeScript con le opzioni strette',
-          'Sì, sempre, perché React fa escape di tutto ciò che viene mostrato',
+          'Sì, React fa escape di tutto',
           'No: dangerouslySetInnerHTML, href javascript:, librerie di terzi',
           'Solo nella build di produzione, non in quella di sviluppo con gli hot reload',
         ],
@@ -2373,7 +2371,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c4',
         front: 'Dove metto il token',
-        back: 'Meglio cookie HttpOnly+Secure+SameSite. In alternativa access token in memoria e refresh in cookie HttpOnly. localStorage espone a XSS.',
+        back: 'Meglio cookie HttpOnly+Secure+SameSite. In alternativa access token in memoria e refresh in cookie HttpOnly. <code>localStorage</code> espone a XSS.',
       },
       {
         id: 'c5',
@@ -2423,7 +2421,7 @@ export const modules: CourseModule[] = [
         options: [
           'Grid con repeat(auto-fit, minmax(...))',
           'position: absolute su ogni card della galleria',
-          'Tabelle HTML con una cella per ogni card',
+          'Tabelle HTML',
           'Flex con float per far andare a capo le card',
         ],
         answer: 0,
@@ -2432,7 +2430,7 @@ export const modules: CourseModule[] = [
       {
         id: 'q2',
         q: 'Un figlio flex con testo lungo non si restringe. Cosa manca?',
-        options: ['flex-wrap: nowrap', 'display: block', 'overflow: scroll sul padre', 'min-width: 0 sul figlio'],
+        options: ['flex-wrap: nowrap', 'display: block', 'overflow: auto sul padre', 'min-width: 0 sul figlio'],
         answer: 3,
         explanation:
           'I flex item hanno <code>min-width: auto</code>: non scendono sotto il contenuto. <code>min-width: 0</code> lo consente.',
@@ -2478,7 +2476,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c2',
         front: "Specificità: l'ordine",
-        back: "!important &gt; inline &gt; id &gt; classe/attributo/pseudo-classe &gt; elemento. A parità, l'ultima regola. :where() ha specificità 0.",
+        back: "!important &gt; inline &gt; id &gt; classe/attributo/pseudo-classe &gt; elemento. A parità, l'ultima regola. :<code>where()</code> ha specificità 0.",
       },
       {
         id: 'c3',
@@ -2493,7 +2491,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c5',
         front: 'aria-label vs label',
-        back: 'Una label visibile collegata (htmlFor) è meglio. aria-label per controlli senza testo (icona). aria-labelledby per riusare un testo esistente.',
+        back: 'Una label visibile collegata (<code>htmlFor</code>) è meglio. aria-label per controlli senza testo (icona). aria-labelledby per riusare un testo esistente.',
       },
       {
         id: 'c6',
@@ -2530,20 +2528,20 @@ export const modules: CourseModule[] = [
     vault:
       'Nel vault: <b>react-testing-library</b> (queries, async, user-interactions, mocking), <b>jest-vitest</b>, <b>playwright</b> (how-to, fixtures, routes), <b>testing-fundamentals</b>, <b>visual-regression-testing</b>, <b>vite</b>, <b>storybook</b>.',
     lesson:
-      '<p class="lead">Dire "testo il comportamento, non l\'implementazione" è il segnale che cercano. Sotto ci sono gli strumenti e gli errori comuni.</p>\n<h3>La piramide, versione frontend</h3><div class="tblw"><table><tr><th>Livello</th><th>Strumento</th><th>Cosa prova</th></tr><tr><td>Unit</td><td>Vitest / Jest</td><td>funzioni pure, reducer, utility</td></tr><tr><td>Componente</td><td>Testing Library</td><td>cosa vede e fa l\'utente</td></tr><tr><td>Integrazione</td><td>Testing Library + MSW</td><td>componente + rete simulata</td></tr><tr><td>E2E</td><td>Playwright</td><td>flussi veri nel browser</td></tr><tr><td>Visivo</td><td>Playwright / Storybook</td><td>regressioni grafiche</td></tr></table></div>\n<h3>Testing Library: principi</h3><ul><li>Cerca gli elementi come un utente: <code>getByRole</code> (prima scelta), <code>getByLabelText</code>, <code>getByText</code>. <code>getByTestId</code> è l\'ultima risorsa.</li><li><code>userEvent</code> (simula sequenze reali) meglio di <code>fireEvent</code>.</li><li>Async: <code>findBy*</code> e <code>waitFor</code>, mai <code>sleep</code> fissi.</li><li>Non testare lo stato interno né i dettagli di implementazione: un refactor non deve rompere i test.</li></ul>\n<pre><code>test("mostra l\'errore se il login fallisce", async () =&gt; {\n  server.use(http.post("/api/login", () =&gt; new HttpResponse(null, { status: 401 })));\n  render(&lt;Login /&gt;);\n  await userEvent.type(screen.getByLabelText(/email/i), "a@b.it");\n  await userEvent.click(screen.getByRole("button", { name: /accedi/i }));\n  expect(await screen.findByRole("alert")).toHaveTextContent(/credenziali/i);\n});</code></pre>\n<h3>Mock</h3><p>Mocka ai <b>confini</b>: rete con <b>MSW</b> (intercetta le richieste vere), timer con fake timers, data con orologio finto. Evita di mockare i tuoi stessi moduli: i test diventano specchi dell\'implementazione.</p>\n<h3>Playwright</h3><ul><li>Auto-waiting, locator per ruolo, trace viewer, esecuzione parallela, più browser.</li><li>Test stabili: dati di test controllati, login riusato (storage state), niente <code>waitForTimeout</code>.</li><li>Page object o fixture per non ripetere i passaggi.</li><li>Pochi E2E sui flussi critici (login, checkout), il resto a livelli più bassi.</li></ul>\n<h3>Tooling e CI</h3><ul><li><b>Vite</b>: dev server con ESM nativo, build con Rollup, plugin, variabili <code>import.meta.env</code>.</li><li>ESLint + Prettier + <code>tsc --noEmit</code> in pre-commit e in CI.</li><li>Pipeline: install con cache, lint, typecheck, unit, build, E2E su preview, deploy.</li><li>Storybook per sviluppare e documentare i componenti.</li></ul>\n<div class="say"><b>Come dirlo</b>"Scrivo test che un refactor non rompe: cerco per ruolo come un utente, simulo la rete con MSW e tengo pochi E2E sui flussi critici."</div>',
+      '<p class="lead">Dire "testo il comportamento, non l\'implementazione" è il segnale che cercano. Sotto ci sono gli strumenti e gli errori comuni.</p>\n<h3>La piramide, versione frontend</h3><div class="tblw"><table><tr><th>Livello</th><th>Strumento</th><th>Cosa prova</th></tr><tr><td>Unit</td><td>Vitest / Jest</td><td>funzioni pure, reducer, utility</td></tr><tr><td>Componente</td><td>Testing Library</td><td>cosa vede e fa l\'utente</td></tr><tr><td>Integrazione</td><td>Testing Library + MSW</td><td>componente + rete simulata</td></tr><tr><td>E2E</td><td>Playwright</td><td>flussi veri nel browser</td></tr><tr><td>Visivo</td><td>Playwright / Storybook</td><td>regressioni grafiche</td></tr></table></div>\n<h3>Testing Library: principi</h3><ul><li>Cerca gli elementi come un utente: <code>getByRole</code> (prima scelta), <code>getByLabelText</code>, <code>getByText</code>. <code>getByTestId</code> è l\'ultima risorsa.</li><li><code>userEvent</code> (simula sequenze reali) meglio di <code>fireEvent</code>.</li><li>Async: <code>findBy*</code> e <code>waitFor</code>, mai <code>sleep</code> fissi.</li><li>Non testare lo stato interno né i dettagli di implementazione: un refactor non deve rompere i test.</li></ul>\n<pre><code>test("mostra l\'errore se il login fallisce", async () =&gt; {\n  server.use(http.post("/api/login", () =&gt; new HttpResponse(null, { status: 401 })));\n  render(&lt;Login /&gt;);\n  await userEvent.type(\n      screen.getByLabelText(/email/i),\n      "a@b.it");\n  await userEvent.click(screen.getByRole(\n      "button", { name: /accedi/i }));\n  expect(await screen.findByRole("alert")).toHaveTextContent(/credenziali/i);\n});</code></pre>\n<h3>Mock</h3><p>Mocka ai <b>confini</b>: rete con <b>MSW</b> (intercetta le richieste vere), timer con fake timers, data con orologio finto. Evita di mockare i tuoi stessi moduli: i test diventano specchi dell\'implementazione.</p>\n<h3>Playwright</h3><ul><li>Auto-waiting, locator per ruolo, trace viewer, esecuzione parallela, più browser.</li><li>Test stabili: dati di test controllati, login riusato (storage state), niente <code>waitForTimeout</code>.</li><li>Page object o fixture per non ripetere i passaggi.</li><li>Pochi E2E sui flussi critici (login, checkout), il resto a livelli più bassi.</li></ul>\n<h3>Tooling e CI</h3><ul><li><b>Vite</b>: dev server con ESM nativo, build con Rollup, plugin, variabili <code>import.meta.env</code>.</li><li>ESLint + Prettier + <code>tsc --noEmit</code> in pre-commit e in CI.</li><li>Pipeline: install con cache, lint, typecheck, unit, build, E2E su preview, deploy.</li><li>Storybook per sviluppare e documentare i componenti.</li></ul>\n<div class="say"><b>Come dirlo</b>"Scrivo test che un refactor non rompe: cerco per ruolo come un utente, simulo la rete con MSW e tengo pochi E2E sui flussi critici."</div>',
     quiz: [
       {
         id: 'q1',
         q: 'Qual è la query preferita in Testing Library?',
-        options: ['getByRole', 'querySelector', 'getByTestId', 'getByClassName'],
+        options: ['getByRole', 'querySelector', 'getById', 'getByClassName'],
         answer: 0,
         explanation:
-          'getByRole rispecchia come utenti e tecnologie assistive vedono la pagina, ed è un test di accessibilità implicito.',
+          '<code>getByRole</code> rispecchia come utenti e tecnologie assistive vedono la pagina, ed è un test di accessibilità implicito.',
       },
       {
         id: 'q2',
         q: 'Come aspetti un elemento che appare dopo una fetch?',
-        options: ['await screen.findBy...', 'Nessun modo', 'setTimeout di 1 secondo', 'Un ciclo while'],
+        options: ['await screen.findBy...', 'Nessun modo', 'Un setTimeout fisso', 'Un ciclo while'],
         answer: 0,
         explanation: "<code>findBy</code> ritenta finché l'elemento compare o scade il timeout.",
       },
@@ -2599,8 +2597,8 @@ export const modules: CourseModule[] = [
       },
       {
         id: 'c4',
-        front: 'userEvent vs fireEvent',
-        back: 'userEvent riproduce la sequenza reale (focus, tasti, click); fireEvent lancia un solo evento DOM.',
+        front: '<code>userEvent</code> vs <code>fireEvent</code>',
+        back: '<code>userEvent</code> riproduce la sequenza reale (focus, tasti, click); <code>fireEvent</code> lancia un solo evento DOM.',
       },
       {
         id: 'c5',
@@ -2675,7 +2673,7 @@ export const modules: CourseModule[] = [
         q: 'Come rilevi la fine della lista per caricare altro?',
         options: [
           'setInterval',
-          'Evento scroll con calcoli a ogni pixel',
+          'Evento scroll a ogni pixel',
           'IntersectionObserver su un sentinella',
           'Ricarico tutto',
         ],
@@ -2815,7 +2813,7 @@ export const modules: CourseModule[] = [
       {
         id: 'q2',
         q: 'Lista di 5.000 elementi: cosa usi?',
-        options: ['FlatList o FlashList', 'WebView', 'Un ciclo for con View', 'ScrollView con map'],
+        options: ['FlatList o FlashList', 'WebView', 'Un for con View', 'ScrollView con map'],
         answer: 0,
         explanation: 'Le liste virtualizzate renderizzano solo gli elementi vicini alla finestra visibile.',
       },
@@ -2851,7 +2849,7 @@ export const modules: CourseModule[] = [
           "Sostituisce React come libreria con cui si descrive l'interfaccia",
           'È più bella da vedere delle animazioni standard della piattaforma',
           'Le anima sul thread UI, senza dipendere dal thread JS',
-          'Non richiede il motore Hermes per girare sul dispositivo',
+          'Non richiede il motore Hermes',
         ],
         answer: 2,
         explanation: "Un thread JS occupato non fa saltare i frame di un'animazione che vive sul thread UI.",
@@ -2937,7 +2935,7 @@ export const modules: CourseModule[] = [
         q: "Chi consegna una push a un'app chiusa?",
         options: [
           'Il service worker, che gira anche ad app chiusa',
-          'Il tuo server direttamente, aprendo un socket sul telefono',
+          'Il tuo server, con un socket sul telefono',
           'APNs (Apple) o FCM (Google), a cui il tuo server invia',
           'Il WebSocket rimasto aperto con il tuo server',
         ],
@@ -2980,7 +2978,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c1',
         front: 'Universal Links / App Links',
-        back: "URL https che aprono l'app. Richiedono un file di associazione sul dominio (AASA, assetlinks.json). Fallback al sito se l'app manca.",
+        back: "URL https che aprono l'app. Richiedono un file di associazione sul dominio (AASA, <code>assetlinks.json</code>). Fallback al sito se l'app manca.",
       },
       {
         id: 'c2',
@@ -3046,7 +3044,7 @@ export const modules: CourseModule[] = [
           'Disegna la UI con un proprio motore invece di usare viste native',
           'Usa una WebView per mostrare le schermate come pagine web incorporate',
           'Non compila il codice, lo interpreta sempre a runtime sul dispositivo',
-          "Usa JavaScript come linguaggio di programmazione dell'applicazione",
+          'Usa solo JavaScript per la UI',
         ],
         answer: 0,
         explanation: 'Flutter non ha bridge né widget nativi: controlla il rendering.',
@@ -3054,7 +3052,7 @@ export const modules: CourseModule[] = [
       {
         id: 'q2',
         q: 'Quale linguaggio usa Flutter?',
-        options: ['Swift', 'TypeScript', 'Kotlin', 'Dart'],
+        options: ['C#', 'TypeScript', 'Kotlin', 'Dart'],
         answer: 3,
         explanation: 'Dart: tipizzato, null safe, compilato AOT in release.',
       },
@@ -3075,7 +3073,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c1',
         front: 'StatelessWidget vs StatefulWidget',
-        back: 'Stateless: dipende solo dai parametri. Stateful: ha un oggetto State e setState per ridisegnare.',
+        back: 'Stateless: dipende solo dai parametri. Stateful: ha un oggetto State e <code>setState</code> per ridisegnare.',
       },
       {
         id: 'c2',
@@ -3116,7 +3114,7 @@ export const modules: CourseModule[] = [
         id: 'q1',
         q: 'Cosa fai per primo in un problema di live coding?',
         options: [
-          "Cerco subito l'algoritmo perfetto e più efficiente",
+          "Cerco subito l'algoritmo più efficiente",
           "Aspetto in silenzio che mi venga un'idea",
           'Ripeto il problema e chiedo input e casi limite',
           'Scrivo subito il codice della prima idea',
@@ -3226,12 +3224,13 @@ export const modules: CourseModule[] = [
         q: 'Cosa stampa: console.log([1,2,3].map(parseInt))?',
         options: ['[1, NaN, NaN]', '[1, 2, 3]', 'Errore', '[NaN, NaN, NaN]'],
         answer: 0,
-        explanation: 'map passa (valore, indice, array): parseInt("2", 1) è NaN e parseInt("3", 2) è NaN.',
+        explanation:
+          'map passa (valore, indice, array): <code>parseInt("2", 1)</code> è NaN e <code>parseInt("3", 2)</code> è NaN.',
       },
       {
         id: 'q2',
         q: 'Quale struttura rende O(1) "ho già visto questo valore?"',
-        options: ['Stack', 'Linked list', 'Set', 'Array'],
+        options: ['Map', 'Linked list', 'Set', 'Array'],
         answer: 2,
         explanation: 'Un Set (o una Map) ha ricerca media O(1).',
       },
@@ -3269,7 +3268,7 @@ export const modules: CourseModule[] = [
       {
         id: 'c3',
         front: 'Deep clone',
-        back: 'structuredClone gestisce Date, Map, Set, cicli; JSON.parse(JSON.stringify()) perde Date, undefined, funzioni.',
+        back: '<code>structuredClone</code> gestisce Date, Map, Set, cicli; <code>JSON.parse(JSON.stringify())</code> perde Date, undefined, funzioni.',
       },
       {
         id: 'c4',
@@ -3282,7 +3281,7 @@ export const modules: CourseModule[] = [
         id: 'p1',
         question: '1. Debounce: scrivi debounce(fn, ms).',
         answer:
-          '<pre><code>function debounce(fn, ms) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), ms);\n  };\n}\n</code></pre><p>Closure sul timer, <code>this</code> e argomenti preservati. Estensioni: <code>cancel()</code>, <code>leading</code>.</p>',
+          '<pre><code>function debounce(fn, ms) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(\n        () => fn.apply(this, args), ms);\n  };\n}\n</code></pre><p>Closure sul timer, <code>this</code> e argomenti preservati. Estensioni: <code>cancel()</code>, <code>leading</code>.</p>',
       },
       {
         id: 'p2',
@@ -3300,7 +3299,7 @@ export const modules: CourseModule[] = [
         id: 'p4',
         question: '4. Deep clone di oggetti e array (senza structuredClone).',
         answer:
-          '<pre><code>function deepClone(value, seen = new WeakMap()) {\n  if (value === null || typeof value !== "object") return value;\n  if (seen.has(value)) return seen.get(value);       // cicli\n  if (value instanceof Date) return new Date(value);\n  const copy = Array.isArray(value) ? [] : {};\n  seen.set(value, copy);\n  for (const key of Object.keys(value)) {\n    copy[key] = deepClone(value[key], seen);\n  }\n  return copy;\n}\n</code></pre><p>Tempo O(n) sui nodi. Dì che nella vita reale usi <code>structuredClone</code>, che gestisce anche Map, Set e cicli.</p>',
+          '<pre><code>function deepClone(\n    value, seen = new WeakMap()) {\n  if (value === null || typeof value !== "object") return value;\n  // cicli\n  if (seen.has(value)) return seen.get(value);\n  if (value instanceof Date) return new Date(value);\n  const copy = Array.isArray(value) ? [] : {};\n  seen.set(value, copy);\n  for (const key of Object.keys(value)) {\n    copy[key] = deepClone(value[key], seen);\n  }\n  return copy;\n}\n</code></pre><p>Tempo O(n) sui nodi. Dì che nella vita reale usi <code>structuredClone</code>, che gestisce anche Map, Set e cicli.</p>',
       },
       {
         id: 'p5',
@@ -3318,7 +3317,7 @@ export const modules: CourseModule[] = [
         id: 'p7',
         question: '7. Promise.all a mano: promiseAll(promises).',
         answer:
-          '<pre><code>function promiseAll(items) {\n  return new Promise((resolve, reject) => {\n    const results = new Array(items.length);\n    let done = 0;\n    if (items.length === 0) return resolve(results);\n    items.forEach((item, i) => {\n      Promise.resolve(item).then(value => {\n        results[i] = value;                 // per indice, non per arrivo\n        if (++done === items.length) resolve(results);\n      }, reject);\n    });\n  });\n}\n</code></pre><p>Casi: array vuoto, valori non-promise (<code>Promise.resolve</code>), ordine preservato, rifiuto alla prima.</p>',
+          '<pre><code>function promiseAll(items) {\n  return new Promise((resolve, reject) => {\n    const results = new Array(items.length);\n    let done = 0;\n    if (items.length === 0) return resolve(results);\n    items.forEach((item, i) => {\n      Promise.resolve(item).then(value => {\n        // per indice, non per arrivo\n        results[i] = value;\n        if (++done === items.length) resolve(results);\n      }, reject);\n    });\n  });\n}\n</code></pre><p>Casi: array vuoto, valori non-promise (<code>Promise.resolve</code>), ordine preservato, rifiuto alla prima.</p>',
       },
       {
         id: 'p8',
@@ -3330,37 +3329,37 @@ export const modules: CourseModule[] = [
         id: 'p9',
         question: '9. Retry con backoff: riprova una funzione async fino a n volte.',
         answer:
-          '<pre><code>async function retry(fn, { retries = 3, baseMs = 200 } = {}) {\n  let attempt = 0;\n  while (true) {\n    try {\n      return await fn();\n    } catch (err) {\n      if (attempt++ >= retries) throw err;\n      const delay = baseMs * 2 ** attempt + Math.random() * 100; // backoff + jitter\n      await new Promise(r => setTimeout(r, delay));\n    }\n  }\n}\n</code></pre><p>Ritenta solo errori transitori (rete, 5xx, 429) e operazioni idempotenti. Jitter per evitare che tutti i client riprovino insieme.</p>',
+          '<pre><code>async function retry(\n    fn, { retries = 3, baseMs = 200 } = {}) {\n  let attempt = 0;\n  while (true) {\n    try {\n      return await fn();\n    } catch (err) {\n      if (attempt++ >= retries) throw err;\n      // backoff + jitter\n      const delay = baseMs * 2 ** attempt + Math.random() * 100;\n      await new Promise(r => setTimeout(r, delay));\n    }\n  }\n}\n</code></pre><p>Ritenta solo errori transitori (rete, 5xx, 429) e operazioni idempotenti. Jitter per evitare che tutti i client riprovino insieme.</p>',
       },
       {
         id: 'p10',
         question: '10. EventEmitter minimo: on, off, emit, once.',
         answer:
-          "<pre><code>class Emitter {\n  #handlers = new Map();\n  on(event, fn) {\n    if (!this.#handlers.has(event)) this.#handlers.set(event, new Set());\n    this.#handlers.get(event).add(fn);\n    return () => this.off(event, fn);       // restituisce l'unsubscribe\n  }\n  off(event, fn) { this.#handlers.get(event)?.delete(fn); }\n  emit(event, ...args) {\n    this.#handlers.get(event)?.forEach(fn => fn(...args));\n  }\n  once(event, fn) {\n    const off = this.on(event, (...args) => { off(); fn(...args); });\n    return off;\n  }\n}\n</code></pre><p>Set evita doppioni. Discussione: ordine di esecuzione, errori in un handler, memory leak se non fai <code>off</code>.</p>",
+          "<pre><code>class Emitter {\n  #handlers = new Map();\n  on(event, fn) {\n    if (!this.#handlers.has(event)) this.#handlers.set(event, new Set());\n    this.#handlers.get(event).add(fn);\n    // restituisce l'unsubscribe\n    return () => this.off(event, fn);\n  }\n  off(event, fn) { this.#handlers.get(event)?.delete(fn); }\n  emit(event, ...args) {\n    this.#handlers.get(event)?.forEach(fn => fn(...args));\n  }\n  once(event, fn) {\n    const off = this.on(event, (...args) => { off(); fn(...args); });\n    return off;\n  }\n}\n</code></pre><p>Set evita doppioni. Discussione: ordine di esecuzione, errori in un handler, memory leak se non fai <code>off</code>.</p>",
       },
       {
         id: 'p11',
         question: '11. withTimeout(promise, ms): rifiuta se la promise non finisce entro ms.',
         answer:
-          '<pre><code>function withTimeout(promise, ms) {\n  let timer;\n  const timeout = new Promise((_, reject) => {\n    timer = setTimeout(() => reject(new Error("timeout")), ms);\n  });\n  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));\n}\n</code></pre><p>Il timeout non annulla il lavoro sotto: per le fetch combina con <code>AbortController</code> (<code>AbortSignal.timeout(ms)</code>).</p>',
+          '<pre><code>function withTimeout(promise, ms) {\n  let timer;\n  const timeout = new Promise((_, reject) => {\n    timer = setTimeout(\n        () => reject(new Error("timeout")),\n        ms);\n  });\n  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));\n}\n</code></pre><p>Il timeout non annulla il lavoro sotto: per le fetch combina con <code>AbortController</code> (<code>AbortSignal.timeout(ms)</code>).</p>',
       },
       {
         id: 'p12',
         question: '12. Two sum: dato un array e un target, restituisci gli indici di due numeri che sommano al target.',
         answer:
-          '<pre><code>function twoSum(nums, target) {\n  const seen = new Map();               // valore -> indice\n  for (let i = 0; i &lt; nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return null;\n}\n</code></pre><p>Ingenua O(n²) con due cicli; con la mappa O(n) tempo, O(n) spazio. Cattura i duplicati (3 + 3 = 6) perché controlla prima di inserire.</p>',
+          '<pre><code>function twoSum(nums, target) {\n  // valore -> indice\n  const seen = new Map();\n  for (let i = 0; i &lt; nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return null;\n}\n</code></pre><p>Ingenua O(n²) con due cicli; con la mappa O(n) tempo, O(n) spazio. Cattura i duplicati (3 + 3 = 6) perché controlla prima di inserire.</p>',
       },
       {
         id: 'p13',
         question: '13. Parentesi bilanciate: "()[]{}" valido, "(]" no.',
         answer:
-          '<pre><code>function isBalanced(s) {\n  const pairs = { ")": "(", "]": "[", "}": "{" };\n  const stack = [];\n  for (const ch of s) {\n    if (ch in pairs) {\n      if (stack.pop() !== pairs[ch]) return false;\n    } else if ("([{".includes(ch)) {\n      stack.push(ch);\n    }\n  }\n  return stack.length === 0;\n}\n</code></pre><p>O(n) tempo e spazio. Casi: stringa vuota, solo chiusure, parentesi non chiuse alla fine.</p>',
+          '<pre><code>function isBalanced(s) {\n  const pairs = {\n      ")": "(", "]": "[", "}": "{"};\n  const stack = [];\n  for (const ch of s) {\n    if (ch in pairs) {\n      if (stack.pop() !== pairs[ch]) return false;\n    } else if ("([{".includes(ch)) {\n      stack.push(ch);\n    }\n  }\n  return stack.length === 0;\n}\n</code></pre><p>O(n) tempo e spazio. Casi: stringa vuota, solo chiusure, parentesi non chiuse alla fine.</p>',
       },
       {
         id: 'p14',
         question: '14. Raggruppa gli anagrammi: ["eat","tea","tan","ate","nat","bat"].',
         answer:
-          '<pre><code>function groupAnagrams(words) {\n  const groups = new Map();\n  for (const w of words) {\n    const key = [...w].sort().join("");   // chiave canonica\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(w);\n  }\n  return [...groups.values()];\n}\n</code></pre><p>O(n · k log k) con k la lunghezza media. Alternativa: chiave dal conteggio delle lettere, O(n · k).</p>',
+          '<pre><code>function groupAnagrams(words) {\n  const groups = new Map();\n  for (const w of words) {\n    // chiave canonica\n    const key = [...w].sort().join("");\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(w);\n  }\n  return [...groups.values()];\n}\n</code></pre><p>O(n · k log k) con k la lunghezza media. Alternativa: chiave dal conteggio delle lettere, O(n · k).</p>',
       },
       {
         id: 'p15',
@@ -3372,7 +3371,7 @@ export const modules: CourseModule[] = [
         id: 'p16',
         question: '16. Lunghezza della più lunga sottostringa senza caratteri ripetuti.',
         answer:
-          '<pre><code>function longestUnique(s) {\n  const lastSeen = new Map();\n  let start = 0, best = 0;\n  for (let i = 0; i &lt; s.length; i++) {\n    const ch = s[i];\n    if (lastSeen.has(ch) &amp;&amp; lastSeen.get(ch) >= start) {\n      start = lastSeen.get(ch) + 1;    // sposta la finestra\n    }\n    lastSeen.set(ch, i);\n    best = Math.max(best, i - start + 1);\n  }\n  return best;\n}\n</code></pre><p>Finestra scorrevole: O(n). "abcabcbb" → 3.</p>',
+          '<pre><code>function longestUnique(s) {\n  const lastSeen = new Map();\n  let start = 0, best = 0;\n  for (let i = 0; i &lt; s.length; i++) {\n    const ch = s[i];\n    if (lastSeen.has(ch) &amp;&amp; lastSeen.get(ch) >= start) {\n      // sposta la finestra\n      start = lastSeen.get(ch) + 1;\n    }\n    lastSeen.set(ch, i);\n    best = Math.max(best, i - start + 1);\n  }\n  return best;\n}\n</code></pre><p>Finestra scorrevole: O(n). "abcabcbb" → 3.</p>',
       },
       {
         id: 'p17',
@@ -3384,13 +3383,13 @@ export const modules: CourseModule[] = [
         id: 'p18',
         question: '18. BFS: cammino minimo (numero di archi) tra due nodi in un grafo non pesato.',
         answer:
-          '<pre><code>function shortestPath(graph, start, goal) {\n  const queue = [[start, 0]];\n  const visited = new Set([start]);\n  while (queue.length) {\n    const [node, dist] = queue.shift();       // per grafi grandi usa un indice di testa\n    if (node === goal) return dist;\n    for (const next of graph[node] ?? []) {\n      if (!visited.has(next)) {\n        visited.add(next);\n        queue.push([next, dist + 1]);\n      }\n    }\n  }\n  return -1;\n}\n</code></pre><p>O(V + E). Marca i visitati quando metti in coda, non quando togli. BFS dà il minimo solo se gli archi non hanno peso.</p>',
+          '<pre><code>function shortestPath(graph, start, goal) {\n  const queue = [[start, 0]];\n  const visited = new Set([start]);\n  while (queue.length) {\n    // per grafi grandi usa un indice di\n    // testa\n    const [node, dist] = queue.shift();\n    if (node === goal) return dist;\n    for (const next of graph[node] ?? []) {\n      if (!visited.has(next)) {\n        visited.add(next);\n        queue.push([next, dist + 1]);\n      }\n    }\n  }\n  return -1;\n}\n</code></pre><p>O(V + E). Marca i visitati quando metti in coda, non quando togli. BFS dà il minimo solo se gli archi non hanno peso.</p>',
       },
       {
         id: 'p19',
         question: '19. LRU cache: get(key) e put(key, value) in O(1), con capienza massima.',
         answer:
-          "<pre><code>class LRUCache {\n  constructor(capacity) {\n    this.capacity = capacity;\n    this.map = new Map();             // l'ordine di inserimento è l'ordine di uso\n  }\n  get(key) {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key);\n    this.map.delete(key);\n    this.map.set(key, value);         // lo sposta in fondo (più recente)\n    return value;\n  }\n  put(key, value) {\n    if (this.map.has(key)) this.map.delete(key);\n    else if (this.map.size >= this.capacity) {\n      this.map.delete(this.map.keys().next().value); // il più vecchio\n    }\n    this.map.set(key, value);\n  }\n}\n</code></pre><p>La Map di JS mantiene l'ordine di inserimento, quindi basta. Nelle altre lingue: hashmap + lista doppiamente concatenata. Dì entrambe.</p>",
+          "<pre><code>class LRUCache {\n  constructor(capacity) {\n    this.capacity = capacity;\n    // l'ordine di inserimento è l'ordine di\n    // uso\n    this.map = new Map();\n  }\n  get(key) {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key);\n    this.map.delete(key);\n    // lo sposta in fondo (più recente)\n    this.map.set(key, value);\n    return value;\n  }\n  put(key, value) {\n    if (this.map.has(key)) this.map.delete(key);\n    else if (this.map.size >= this.capacity) {\n      // il più vecchio\n      this.map.delete(this.map.keys().next().value);\n    }\n    this.map.set(key, value);\n  }\n}\n</code></pre><p>La Map di JS mantiene l'ordine di inserimento, quindi basta. Nelle altre lingue: hashmap + lista doppiamente concatenata. Dì entrambe.</p>",
       },
       {
         id: 'p20',

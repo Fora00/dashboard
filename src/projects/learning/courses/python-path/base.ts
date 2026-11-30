@@ -44,7 +44,7 @@ else:
         "None, perché l'operazione non è definita per i tipi misti",
       ],
       2,
-      'Python ha tipi forti: non converte da solo una stringa in numero. Serve int("1") o str(1).',
+      'Python ha tipi forti: non converte da solo una stringa in numero. Serve <code>int("1")</code> o <code>str(1)</code>.',
     ),
     q(
       'q2',
@@ -56,7 +56,7 @@ else:
     q(
       'q3',
       'Una lista vuota <code>[]</code> in un if è…',
-      ['truthy', 'falsy', 'un errore', 'dipende dal browser'],
+      ['True', 'falsy', 'un errore', 'dipende dal browser'],
       1,
       'Liste, stringhe, dict vuoti, 0 e None sono falsy.',
     ),
@@ -75,7 +75,7 @@ else:
       "<code>==</code> confronta i valori, <code>is</code> l'identità dell'oggetto (si usa per None).",
     ),
     card('c2', 'Cosa delimita un blocco?', "L'indentazione (4 spazi) dopo i due punti, non le graffe."),
-    card('c3', 'Valori falsy', '0, "", [], {}, set(), None, False.'),
+    card('c3', 'Valori falsy', '0, "", [], {}, <code>set()</code>, None, False.'),
     card('c4', 'Interpolazione di stringhe', 'f"Ciao {nome}"; espressioni anche dentro: f"{a + b}".'),
   ],
   [
@@ -101,7 +101,8 @@ export const setup = mod(
 <h3>Interprete e REPL</h3><ul><li><code>python3 --version</code> per controllare (usa 3.11 o più recente).</li><li><code>python3</code> da solo apre il <b>REPL</b>: scrivi un'espressione e vedi il risultato. Esci con <code>exit()</code>.</li><li><code>python3 script.py</code> esegue un file.</li></ul>
 <h3>Ambiente virtuale</h3><p>Ogni progetto ha le sue dipendenze, isolate in una cartella <code>.venv</code>: è come <code>node_modules</code>, ma va attivato.</p>
 <pre><code>python3 -m venv .venv
-source .venv/bin/activate      # su Windows: .venv\\Scripts\\activate
+# su Windows: .venv\\Scripts\\activate
+source .venv/bin/activate
 pip install requests
 pip freeze &gt; requirements.txt
 deactivate</code></pre>
@@ -126,7 +127,7 @@ if __name__ == "__main__":
         'Installa una nuova versione di Python sul sistema',
         'Crea un ambiente isolato per le dipendenze',
         'Compila lo script in bytecode per eseguirlo più in fretta',
-        'Aggiorna pip e le dipendenze globali del sistema',
+        'Aggiorna pip e le dipendenze globali',
       ],
       1,
       'Crea una cartella con un interprete e un site-packages propri del progetto.',
@@ -141,7 +142,7 @@ if __name__ == "__main__":
         'Niente: è una riga di commento convenzionale',
       ],
       0,
-      'Quando il file è importato, __name__ è il nome del modulo e il blocco non gira.',
+      'Quando il file è importato, <code>__name__</code> è il nome del modulo e il blocco non gira.',
     ),
     q(
       'q3',
@@ -153,7 +154,7 @@ if __name__ == "__main__":
         'python lock, che blocca le versioni installate',
       ],
       1,
-      'freeze elenca i pacchetti con le versioni; oggi si usa spesso anche pyproject.toml.',
+      'freeze elenca i pacchetti con le versioni; oggi si usa spesso anche <code>pyproject.toml</code>.',
     ),
     q(
       'q4',
@@ -169,10 +170,14 @@ if __name__ == "__main__":
     ),
   ],
   [
-    card('c1', 'Creare e attivare un venv', 'python3 -m venv .venv, poi source .venv/bin/activate.'),
-    card('c2', 'Installare una libreria', 'pip install nome (dentro il venv attivo).'),
-    card('c3', 'Il main di uno script', 'def main(): ... e if __name__ == "__main__": main().'),
-    card('c4', 'Equivalente di node_modules', 'La cartella .venv/lib/.../site-packages.'),
+    card(
+      'c1',
+      'Creare e attivare un venv',
+      '<code>python3 -m venv .venv</code>, poi source <code>.venv/bin/activate</code>.',
+    ),
+    card('c2', 'Installare una libreria', '<code>pip install</code> nome (dentro il venv attivo).'),
+    card('c3', 'Il main di uno script', '<code>def main(): ... e if __name__ == "__main__": main()</code>.'),
+    card('c4', 'Equivalente di <code>node_modules</code>', 'La cartella <code>.venv/lib/.../site-packages</code>.'),
   ],
   [
     prac(
@@ -199,14 +204,16 @@ x = 3.14        # float
 ok = True       # bool
 testo = "ciao"  # str (immutabile)
 niente = None
-print(type(n), 7 // 2, 7 % 2, 2 ** 10)  # 3 1 1024</code></pre>
+# 3 1 1024
+print(type(n), 7 // 2, 7 % 2, 2 ** 10)</code></pre>
 <ul><li><code>/</code> divide sempre in float, <code>//</code> è la divisione intera, <code>**</code> è la potenza.</li><li>Le stringhe usano <code>'</code> o <code>"</code>, e <code>"""</code> per più righe.</li></ul>
 <h3>Stringhe</h3><pre><code>s = "Milano"
 s.upper(); s.lower(); s.replace("M", "m")
 "a,b,c".split(",")        # ['a', 'b', 'c']
 "-".join(["a", "b"])      # 'a-b'
 s[0]; s[-1]; s[1:4]       # 'M', 'o', 'ila'
-f"{s:&gt;10}"                # allineata a destra</code></pre>
+# allineata a destra
+f"{s:&gt;10}"</code></pre>
 <h3>Condizioni e cicli</h3><pre><code>if x &gt; 10:
     ...
 elif x == 10:
@@ -242,7 +249,7 @@ while n &gt; 0:
     q(
       'q3',
       "Come si prende l'ultimo carattere di s?",
-      ['s[len]', 's[-1]', 's.last()', 's[end]'],
+      ['s[0]', 's[-1]', 's.last()', 's[end]'],
       1,
       'Gli indici negativi contano dalla fine.',
     ),
@@ -256,9 +263,9 @@ while n &gt; 0:
   ],
   [
     card('c1', 'Potenza e divisione intera', '2 ** 3 = 8; 7 // 2 = 3.'),
-    card('c2', 'Indice e valore insieme', 'for i, v in enumerate(lista):'),
+    card('c2', 'Indice e valore insieme', '<code>for i, v in enumerate(lista)</code>:'),
     card('c3', 'Incrementare', 'i += 1 (non esiste i++).'),
-    card('c4', 'Unire e dividere stringhe', '"-".join(lista) e testo.split(",").'),
+    card('c4', 'Unire e dividere stringhe', '"-".join(lista) e <code>testo.split(",")</code>.'),
   ],
   [
     prac(
@@ -287,11 +294,13 @@ nums[0]; nums[-1]; nums[1:3]; nums[::-1]
 len(nums); 8 in nums</code></pre>
 <h3>Dict</h3><pre><code>utente = {"nome": "Ada", "eta": 36}
 utente["citta"] = "Milano"
-utente.get("x", "n/d")        # nessun KeyError
+# nessun KeyError
+utente.get("x", "n/d")
 for k, v in utente.items():
     print(k, v)</code></pre>
 <h3>Set e tuple</h3><pre><code>tag = {"a", "b", "a"}          # {'a', 'b'}
-tag | {"c"}; tag &amp; {"a"}        # unione, intersezione
+# unione, intersezione
+tag | {"c"}; tag &amp; {"a"}
 punto = (3, 4)
 x, y = punto                   # unpacking</code></pre>
 <h3>Comprehension</h3><pre><code>quadrati = [n * n for n in range(5) if n % 2 == 0]
@@ -305,7 +314,7 @@ unici = {t.lower() for t in tag}</code></pre>
       'Cosa succede con <code>d["x"]</code> se la chiave manca?',
       ['None', 'KeyError', '0', 'Crea la chiave'],
       1,
-      'Per evitarlo si usa d.get("x") o d.get("x", default).',
+      'Per evitarlo si usa <code>d.get("x")</code> o <code>d.get("x", default)</code>.',
     ),
     q(
       'q2',
@@ -335,8 +344,8 @@ unici = {t.lower() for t in tag}</code></pre>
     ),
   ],
   [
-    card('c1', 'Dict con default', 'd.get(chiave, default).'),
-    card('c2', 'Copiare una lista', 'a.copy() oppure list(a) oppure a[:].'),
+    card('c1', 'Dict con default', '<code>d.get(chiave, default)</code>.'),
+    card('c2', 'Copiare una lista', '<code>a.copy()</code> oppure <code>list(a)</code> oppure a[:].'),
     card('c3', 'List comprehension', '[espr for x in iter if cond].'),
     card('c4', 'Tuple vs lista', 'La tuple è immutabile e può essere chiave di un dict.'),
   ],
@@ -365,17 +374,22 @@ export const functions = mod(
     return f"{saluto}, {nome}!"
 
 saluta("Ada")
-saluta("Ada", saluto="Buongiorno")   # argomento con nome</code></pre>
-<h3>*args e **kwargs</h3><pre><code>def somma(*numeri):          # tuple di posizionali
+# argomento con nome
+saluta("Ada", saluto="Buongiorno")</code></pre>
+<h3>*args e **kwargs</h3><pre><code># tuple di posizionali
+def somma(*numeri):
     return sum(numeri)
 
-def opzioni(**kw):           # dict di argomenti con nome
+# dict di argomenti con nome
+def opzioni(**kw):
     return kw
 
 somma(1, 2, 3)               # 6
 valori = [1, 2, 3]
-somma(*valori)               # spacchetta la lista</code></pre>
-<h3>La trappola del default mutabile</h3><pre><code>def aggiungi(x, lista=[]):       # SBAGLIATO: la lista è creata una volta sola
+# spacchetta la lista
+somma(*valori)</code></pre>
+<h3>La trappola del default mutabile</h3><pre><code># SBAGLIATO: la lista è creata una volta sola
+def aggiungi(x, lista=[]):
     lista.append(x)
     return lista
 
@@ -384,7 +398,8 @@ def aggiungi(x, lista=None):     # giusto
         lista = []
     lista.append(x)
     return lista</code></pre>
-<h3>Lambda e closure</h3><pre><code>ordinati = sorted(utenti, key=lambda u: u["eta"])
+<h3>Lambda e closure</h3><pre><code>ordinati = sorted(
+    utenti, key=lambda u: u["eta"])
 
 def contatore():
     n = 0
@@ -441,10 +456,10 @@ def contatore():
     ),
   ],
   [
-    card('c1', 'Argomenti con nome', 'f(a=1, b=2); in definizione **kwargs raccoglie i nome=valore.'),
-    card('c2', 'Spacchettare una lista', 'f(*lista) e f(**dizionario).'),
+    card('c1', 'Argomenti con nome', '<code>f(a=1, b=2)</code>; in definizione **kwargs raccoglie i nome=valore.'),
+    card('c2', 'Spacchettare una lista', '<code>f(*lista) e f(**dizionario)</code>.'),
     card('c3', 'Default sicuro', 'x=None e poi if x is None: x = [].'),
-    card('c4', 'Ordinare per campo', 'sorted(lista, key=lambda u: u["campo"]).'),
+    card('c4', 'Ordinare per campo', '<code>sorted(lista, key=lambda u: u["campo"])</code>.'),
   ],
   [
     prac(
@@ -490,7 +505,8 @@ raise ValueError("valore non valido")</code></pre>
 <ul><li>Cattura eccezioni <b>specifiche</b>, non <code>except:</code> nudo.</li><li>Puoi definire le tue: <code>class ErroreApp(Exception): pass</code>.</li><li>Filosofia EAFP: prova e gestisci l'errore, invece di controllare prima.</li></ul>
 <h3>JSON e CSV</h3><pre><code>import json, csv
 
-dati = json.loads('{"a": 1}')      # str -&gt; dict
+# str -&gt; dict
+dati = json.loads('{"a": 1}')
 testo = json.dumps(dati, indent=2)
 with open("x.json", encoding="utf-8") as f:
     dati = json.load(f)
@@ -504,7 +520,7 @@ with open("x.csv", newline="", encoding="utf-8") as f:
       'q1',
       'Perché usare <code>with open(...)</code>?',
       [
-        'È più veloce di open e close chiamati a mano',
+        'È più veloce di open e close',
         'Chiude il file anche in caso di errore',
         'Apre il file in modalità binaria per sicurezza',
         'È obbligatorio: Python rifiuta open senza with',
@@ -538,15 +554,15 @@ with open("x.csv", newline="", encoding="utf-8") as f:
         'Easier to Ask Forgiveness than Permission',
         'Execute And Finish Properly, il controllo dei risultati',
         'Error And Fix Plan, un piano per correggere gli errori',
-        'Nulla: è un nome di libreria senza un significato',
+        'Nulla: è il nome di una libreria',
       ],
       0,
       "È lo stile pythonic: provi l'operazione e gestisci l'eccezione se fallisce, invece di controllare prima ogni condizione (LBYL).",
     ),
   ],
   [
-    card('c1', 'Leggere un file di testo', 'Path(p).read_text(encoding="utf-8") o with open(...).'),
-    card('c2', 'Sollevare un errore', 'raise ValueError("messaggio").'),
+    card('c1', 'Leggere un file di testo', '<code>Path(p).read_text(encoding="utf-8") o with open(...)</code>.'),
+    card('c2', 'Sollevare un errore', 'raise <code>ValueError("messaggio")</code>.'),
     card('c3', 'dumps vs dump', 'dumps → stringa; dump → file. Stessa cosa per loads/load.'),
     card('c4', 'Blocchi try', 'try / except / else (nessun errore) / finally (sempre).'),
   ],
