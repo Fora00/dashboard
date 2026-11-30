@@ -1639,7 +1639,7 @@ local part already works for anyone with the link; the cloud part still needs an
 - [x] T10 Zine draggable margins [opus, M] (owner, 2026-11-20), done 2026-11-20 (`margins.ts`, Chromium +
       WebKit iPhone/iPad flows; follow-ups: reset button, page numbers follow margins): four margins (top, bottom,
       outer, spine) dragged on the page guides, mirrored per side, four inputs in settings.
-- [ ] T11 Zine text manipulation (owner, 2026-11-20, all four wanted; ONE builder at a time, in order,
+- [x] T11 Zine text manipulation (owner, 2026-11-20, all four wanted; ONE builder at a time, in order,
       after T10 since all touch editor.ts):
   - [x] a [opus, S] Spacing and lines: letter spacing, line height, uppercase, outline, shadow. **DONE 2026-11-30**
         (`zine/textStyle.ts`, panel "Spaziatura e linee", ransom keeps its letters, e2e zine-text-style; PDF via the
@@ -1655,7 +1655,12 @@ local part already works for anyone with the link; the cloud part still needs an
         hint when a button does nothing; fade/arrows on narrow bar rows; [owner] real iPhone check of selection
         handles + bar. Was: Per-word style: select part of the text and change font, colour, size, bold,
         underline (rich runs in the doc; ransom mode, print and PDF must still work).
-  - [ ] d [opus, M] Zine effects: text on a curve/circle, vertical text, smudged/crooked photocopy letters.
+  - [x] d [opus, M] Zine effects: text on a curve/circle, vertical text, smudged/crooked photocopy letters. **DONE 2026-11-30**
+        (`zine/effects.ts`; panel "Effetti": Curva -360..360 as per-letter translate+rotate measured from the straight
+        layout, Testo verticale via writing-mode upright, Fotocopia sbavata seeded per letter; curve and vertical exclusive;
+        plain while editing; e2e zine-text-effects incl. PDF). Follow-ups [sonnet, XS]: slider values; "Nessun effetto"
+        shows during drag; vertical resize = font size; box ignores scaleX in vertical; multi-codepoint emoji split into
+        letters; T5 PDF e2e with a curved text; [owner] real iPhone check of vertical text and smudge blur in the PDF.
 - [ ] T5 Zine e2e [sonnet, S]: test in `e2e/` that clicks Scarica PDF and checks page count and
       MediaBox; adapt the T2 Playwright scripts (session scratchpad, may be gone: rewrite).
 - [ ] T6 Zine "Qualità" option [sonnet, XS, optional]: 200 / 300 dpi in the PDF dialog.

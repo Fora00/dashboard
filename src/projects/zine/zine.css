@@ -628,6 +628,32 @@
   -webkit-box-decoration-break: clone;
   padding: 0.02em 0.25em;
 }
+/* Text effects (T11d, effects.ts). Letters are inline-block spans (smudge, curve); words never break inside. */
+.zine-scope .fx-w {
+  white-space: nowrap;
+}
+.zine-scope .fx-l {
+  display: inline-block;
+}
+/* Curve: one line per text line, letters moved onto the arc by layoutCurve() (offsets from the .txt). */
+.zine-scope .txt.fx-curve {
+  position: relative;
+  white-space: pre;
+}
+/* Vertical: upright letters top to bottom, text lines become columns (first on the left); the box hugs them. */
+.zine-scope .txt.fx-vertical {
+  writing-mode: vertical-lr;
+  text-orientation: upright;
+  width: max-content !important;
+  height: max-content;
+}
+.zine-scope .el.fx-vertical {
+  width: max-content !important;
+}
+.zine-scope .fx-vertical .rs-space {
+  width: auto;
+  height: 0.35em;
+}
 
 /* ---------- dialog + progress (look: ui.dialog) ---------- */
 .zine-app .dlg-actions {
@@ -654,7 +680,8 @@
 .zine-pdf {
   display: none;
 }
-.zine-pdf.on {
+.zine-pdf.on,
+.zine-print.measure {
   display: block;
   position: fixed;
   left: -100000px;

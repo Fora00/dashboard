@@ -57,6 +57,21 @@ import {
   type RunPatch,
   type RunStyle,
 } from './runs'
+import {
+  CURVE_MAX,
+  clearEffects,
+  dropEffectLayout,
+  effectsOf,
+  fixEffects,
+  hasEffects,
+  layoutCurve,
+  layoutEffects,
+  letterize,
+  setCurve,
+  setSmudge,
+  setVertical,
+  type TextEffects,
+} from './effects'
 import { insertPlain, readRuns, renderEditable, selectOffsets, selectionOffsets } from './richEdit'
 
 const MM = 96 / 25.4 // px per mm (CSS)
@@ -153,7 +168,7 @@ interface ElBase {
   rot: number
   z: number
 }
-interface TextEl extends ElBase, TextStyle, TextDeform {
+interface TextEl extends ElBase, TextStyle, TextDeform, TextEffects {
   type: 'text'
   /** Plain text; with `runs` always their concatenation (runs.ts). */
   text: string
@@ -417,7 +432,12 @@ function loadDoc(z: Partial<ZineDoc> & { margin?: number; gutter?: number }): Zi
   const doc: ZineDoc & { margin?: number; gutter?: number } = { ...blankZine(), ...z, margins: marginsOf(z) }
   delete doc.margin
   delete doc.gutter
-  for (const p of doc.pages) for (const el of p.els) if (el.type === 'text') fixRuns(el)
+  for (const p of doc.pages)
+    for (const el of p.els)
+      if (el.type === 'text') {
+        fixRuns(el)
+        fixEffects(el)
+      }
   return doc
 }
 
@@ -1144,7 +1164,11 @@ export function mountZine(root: HTMLElement): () => void {
     d.style.transform = `rotate(${el.rot || 0}deg)`
     d.style.zIndex = String(el.z || 1)
     const t = d.querySelector<HTMLElement>('.txt')
-    if (t && el.type === 'text') Object.assign(t.style, deformCss(el, el.w, el.size))
+    if (t && el.type === 'text') {
+      Object.assign(t.style, deformCss(el, el.w, el.size))
+      // A resize or deform drag changes the box: put the curved letters back on the arc.
+      if (t.classList.contains('fx-curve')) layoutCurve(t)
+    }
   }
 
   function renderEl(el: El, edit: boolean) {
@@ -1175,6 +1199,16 @@ export function mountZine(root: HTMLElement): () => void {
       else t.textContent = el.text
       if (el.bg === 'block' && el.font !== 'ransom')
         Object.assign(t.style, { background: colorVar(el.color), color: inverse, padding: '.35em .5em' })
+      // Effects (effects.ts): none set = nothing here, the text renders exactly as before.
+      const fx = effectsOf(el)
+      if (fx.curve || fx.smudge) letterize(t, el.seed, fx.smudge, !!fx.curve)
+      if (fx.curve) {
+        t.classList.add('fx-curve')
+        t.dataset.curve = String(fx.curve)
+      } else if (fx.vertical) {
+        t.classList.add('fx-vertical')
+        d.classList.add('fx-vertical')
+      }
       d.append(t)
     } else if (el.type === 'image') {
       d.append(h('img', { src: el.src, draggable: 'false', alt: '' }))
@@ -1406,6 +1440,8 @@ export function mountZine(root: HTMLElement): () => void {
       animateView()
     }
     if (s !== 'none') requestAnimationFrame(() => ensureSelVisible())
+    // Thumbnails rendered while the sheet was hidden could not measure their curved texts.
+    if (s === 'nav') requestAnimationFrame(() => layoutEffects(nav))
   }
   const toggleSheet = (s: 'panel' | 'nav') => setSheet(sheet === s ? 'none' : s, 'half')
 
@@ -1428,6 +1464,7 @@ export function mountZine(root: HTMLElement): () => void {
       if (s[0] !== selPage && s[1] !== selPage) selPage = s[1] ?? s[0]!
     }
     layoutStage()
+    layoutEffects(spreadEl)
     spreadLabelEl.textContent = `${spreadLabel(cur)} · ${cur + 1}/${spreads().length} · PagSu/PagGiù per sfogliare`
     pagerLabel.textContent =
       mode === 'phone'
@@ -1502,6 +1539,7 @@ export function mountZine(root: HTMLElement): () => void {
         ),
       )
     })
+    layoutEffects(nav)
   }
   function renderNavHead() {
     navHead.replaceChildren(
@@ -1564,6 +1602,7 @@ export function mountZine(root: HTMLElement): () => void {
         )
       })
     nav.append(grid, h('p', { class: ui.hint }, `${N() / 4} fogli A4 · le pagine vanno a multipli di 4`))
+    layoutEffects(nav)
   }
 
   /* ---------- panel ---------- */
@@ -1977,6 +2016,50 @@ export function mountZine(root: HTMLElement): () => void {
     ]
   }
 
+  // Effects (effects.ts): curve and vertical exclude each other (the vertical toggle hides the curve slider);
+  // sliders are live.
+  function effectsPanel(el: TextEl): Node[] {
+    const fx = effectsOf(el)
+    const out: Node[] = [h('h3', { class: ui.heading }, 'Effetti')]
+    if (fx.vertical)
+      out.push(h('p', { class: ui.hint }, 'La curva non va col testo verticale: togli “Testo verticale” per curvare.'))
+    else
+      out.push(
+        field(
+          'Curva',
+          range(fx.curve, -CURVE_MAX, CURVE_MAX, 5, (v) =>
+            liveChange(() => {
+              setCurve(el, v)
+            }),
+          ),
+        ),
+      )
+    out.push(
+      check('Testo verticale', fx.vertical, (v) =>
+        change(() => {
+          setVertical(el, v)
+        }),
+      ),
+      field(
+        'Fotocopia sbavata',
+        range(fx.smudge, 0, 1, 0.05, (v) =>
+          liveChange(() => {
+            setSmudge(el, v)
+          }),
+        ),
+      ),
+    )
+    if (hasEffects(el))
+      out.push(
+        h(
+          'div',
+          { class: 'row' },
+          h('button', { class: ui.btn, onclick: () => change(() => clearEffects(el)) }, 'Nessun effetto'),
+        ),
+      )
+    return out
+  }
+
   function elementPanel(el: El, pi: number): Node[] {
     const out: Node[] = [
       h(
@@ -2071,7 +2154,7 @@ export function mountZine(root: HTMLElement): () => void {
             ),
           ),
         )
-      out.push(...wordStylePanel(el), ...textStylePanel(el), ...deformPanel(el))
+      out.push(...wordStylePanel(el), ...textStylePanel(el), ...deformPanel(el), ...effectsPanel(el))
     } else if (el.type === 'image') {
       const reprocess = async (fn: () => void) => {
         pushHistory()
@@ -2432,6 +2515,10 @@ export function mountZine(root: HTMLElement): () => void {
         : '@page { size: 297mm 210mm; margin: 0; }'
     await sheetsReady(printRoot)
     if (disposed) return
+    // The print root is display:none on screen: lay it out off-screen for a moment to bend curved texts.
+    printRoot.classList.add('measure')
+    layoutEffects(printRoot)
+    printRoot.classList.remove('measure')
     const prev = document.title
     document.title = slug(zine.title)
     window.print()
@@ -2474,6 +2561,7 @@ export function mountZine(root: HTMLElement): () => void {
       const size = buildSheets(opt, pdfRoot)
       pdfRoot.classList.add('on')
       const [{ renderSheetsToPdf }] = await Promise.all([import('./pdf'), sheetsReady(pdfRoot)])
+      layoutEffects(pdfRoot)
       const sheets = [...pdfRoot.querySelectorAll<HTMLElement>('.sheet')]
       const blob = await renderSheetsToPdf(sheets, {
         widthMm: size.w,
@@ -2543,6 +2631,8 @@ export function mountZine(root: HTMLElement): () => void {
     if (!t) return
     // One span per run (richEdit.ts): typing inside a word keeps its style, the bar styles the selection.
     renderEditable(t, runsOf(el), runStyleCss)
+    // Effects fall back to the plain layout while writing; render() on blur puts them back.
+    dropEffectLayout(elD, t)
     t.style.background = ''
     t.style.color = ''
     t.style.padding = ''
