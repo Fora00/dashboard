@@ -1,6 +1,5 @@
 import { db, type Site, type SiteNote, type SiteNoteKind, type SitePagesStatus, type SiteStatus } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 import { normalizeUrl } from './normalizeUrl'
 import { pagesStatusFrom, type SitesPayload } from '../projects/siti/sitesLink'
 import { planSitesImport, type SitesImportPlan } from '../projects/siti/sitesMerge'
@@ -282,14 +281,7 @@ export async function restoreSiteNote(note: SiteNote): Promise<void> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startSitiSync = engine.start

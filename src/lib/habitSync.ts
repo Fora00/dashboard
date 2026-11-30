@@ -8,7 +8,6 @@ import {
   type HabitVerdict,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 import { uuidV5 } from './uuidV5'
 import { dayKey } from './dates'
 import { isEngineKey } from '../projects/life/model/engines'
@@ -43,7 +42,7 @@ export {
 //   1. define the remote row type + a TableSync per table (mappers, columns),
 //   2. createCloudSync({ projectId, tables }),
 //   3. export mutation helpers the UI calls instead of raw Dexie writes,
-//   4. export startHabitSync = engine.start and wire it in App.tsx.
+//   4. export `sync` = engine and add one line for it to lib/engines.ts.
 
 interface HabitRow {
   id: string
@@ -455,14 +454,7 @@ export async function setDayCount(habitId: string, day: string, count: number): 
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startHabitSync = engine.start

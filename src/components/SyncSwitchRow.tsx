@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { confirm } from '../lib/confirm'
-import { enginesFor } from '../lib/syncHealth'
+import { enginesFor } from '../lib/engines'
 import { cloudDeleteAllowed, turnSyncOff, turnSyncOn, useSyncChoice } from '../lib/syncSwitch'
 import { useOwner } from '../lib/useOwner'
 import { Button } from './Button'

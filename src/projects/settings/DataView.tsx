@@ -5,7 +5,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { runSafe } from '../../lib/runSafe'
 import { useSyncStatus } from '../../lib/useSyncStatus'
-import { discardDeadConfirm, watchedEngines, type WatchedEngine } from '../../lib/syncHealth'
+import { engines } from '../../lib/engines'
+import { discardDeadConfirm, type WatchedEngine } from '../../lib/syncHealth'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { SystemStatus } from './SystemStatus'
@@ -118,7 +119,7 @@ function Body() {
             ))}
           </ul>
           <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
-            {watchedEngines.map((w, i) => (
+            {engines.map((w, i) => (
               <EngineRecovery key={`${w.label}-${i}`} engine={w} />
             ))}
           </ul>

@@ -1,6 +1,5 @@
 import { db, type TripCompanion, type TripIdea } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 
 // Local-first sync for the trips project (two tables: ideas + companions),
 // built on the generic engine in cloudSync.ts. See docs/NEW_PROJECT.md.
@@ -229,14 +228,7 @@ export async function deleteIdea(id: string): Promise<void> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startTripsSync = engine.start

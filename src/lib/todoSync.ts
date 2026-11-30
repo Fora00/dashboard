@@ -1,6 +1,5 @@
 import { db, type Todo } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 
 // Local-first sync for the todo project, built on the generic engine in
 // cloudSync.ts. This is the REFERENCE integration for wiring a project to
@@ -8,7 +7,7 @@ import { useSyncStatus } from './useSyncStatus'
 //   1. define the remote row type + a TableSync per table (mappers, columns),
 //   2. createCloudSync({ projectId, tables }),
 //   3. export mutation helpers the UI calls instead of raw Dexie writes,
-//   4. export start<Project>Sync = engine.start and wire it in App.tsx.
+//   4. export `sync` = engine and add one line for it to lib/engines.ts.
 
 // Cap — MUST match todos_text_max_length in
 // supabase/migrations/20260930160100_text_caps.sql and the input's maxLength.
@@ -87,14 +86,7 @@ export async function clearDoneTodos(): Promise<void> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startTodoSync = engine.start

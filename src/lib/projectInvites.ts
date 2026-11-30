@@ -1,12 +1,5 @@
-import { syncNow as syncBoardgameIdeas } from './boardgameIdeasSync'
-import { syncNow as syncBookIdeas } from './bookIdeasSync'
-import { syncNow as syncClimbing } from './climbSync'
-import { syncNow as syncHabits } from './habitSync'
+import { enginesFor } from './engines'
 import { refreshGrants } from './learningAccess'
-import { syncNow as syncLearning } from './learningSync'
-import { syncNow as syncLinks } from './linksSync'
-import { syncNow as syncTodo } from './todoSync'
-import { syncNow as syncTrips } from './tripsSync'
 import { enableSyncOnJoin } from './syncSwitch'
 
 // Per-project invite links (#/join/p/<token>). The token is the project's
@@ -26,30 +19,29 @@ export function projectUrl(path: string): string {
 
 export { shareOrCopy } from './share'
 
-// Engines to kick right after a guest joins a project, so the newly visible
-// rows arrive without waiting for the next reconnect/foreground. The engine's
-// cycle guard makes a call during an in-flight cycle a no-op, so callers
-// should also retry once shortly after (see syncProjectAfterJoin).
-const syncByProject: Record<string, () => Promise<void>> = {
-  todo: syncTodo,
-  climbing: syncClimbing,
-  habits: syncHabits,
-  'book-ideas': syncBookIdeas,
-  'boardgame-ideas': syncBoardgameIdeas,
-  links: syncLinks,
-  trips: syncTrips,
+// Right after a guest joins a project, kick its engines (lib/engines.ts) so
+// the newly visible rows arrive without waiting for the next
+// reconnect/foreground. The engine's cycle guard makes a call during an
+// in-flight cycle a no-op, so the kick runs twice (see syncProjectAfterJoin).
+// local-transfer has no engine: it lists remote files when its page mounts.
+const beforeJoinSync: Record<string, () => Promise<unknown>> = {
   // The link's courses: fetch the new grants first (the course filter reads them), then pull their rows.
-  learning: async () => {
-    await refreshGrants()
-    await syncLearning()
-  },
-  // local-transfer lists remote files when its page mounts; nothing to kick.
+  learning: refreshGrants,
+}
+
+function syncAfterJoin(projectId: string): (() => Promise<void>) | undefined {
+  const list = enginesFor(projectId)
+  if (list.length === 0) return undefined
+  return async () => {
+    await beforeJoinSync[projectId]?.()
+    await Promise.all(list.map((e) => e.syncNow()))
+  }
 }
 
 export function syncProjectAfterJoin(projectId: string): void {
   // Joining is asking for the shared data: sync on unless already chosen (SY1).
   void enableSyncOnJoin(projectId).catch(() => {})
-  const run = syncByProject[projectId]
+  const run = syncAfterJoin(projectId)
   if (!run) return
   void run().catch(() => {})
   // The sign-in itself starts every engine; if that first cycle raced the

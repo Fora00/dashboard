@@ -1,6 +1,5 @@
 import { db, type BoardgameIdea } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 
 // Local-first sync for the boardgame-ideas project, built on the generic
 // engine in cloudSync.ts. Copied from src/lib/bookIdeasSync.ts, which is
@@ -82,14 +81,7 @@ export async function deleteBoardgameIdea(id: string): Promise<void> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startBoardgameIdeasSync = engine.start

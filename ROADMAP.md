@@ -1786,9 +1786,14 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       `back` prop (6 learning pages), `useModalDialog` (Sheet + CommandPalette).
 - [x] C3 **`useConfirm()` dialog** [sonnet, M]: replaces 13 `window.confirm` + 3 two-tap buttons; **DONE 2026-11-18** (`289c667`, `confirm()` + ConfirmHost).
       duplicated confirm texts move to `privateData.ts` / `syncHealth.ts`.
-- [ ] C4 **One engine registry `lib/engines.ts`** [opus, M]: App.tsx start list, `syncHealth`
+- [x] C4 **One engine registry `lib/engines.ts`** [opus, M] **DONE 2026-11-30**: App.tsx start list, `syncHealth`
       watchedEngines, `privateData` local/remote lists derive from it; test vs registry `ownerOnly`;
       NEW_PROJECT gains the step. Trim the unused `flush`/`useStatus` exports of the 16 wrappers.
+      BUILT 2026-11-30: `engines.ts` (label, path, sync, privateScope owner/user, start) feeds App.tsx
+      `startAllSync`, syncHealth, DataView/SystemStatus, backup, privateData, SY1 `enginesFor`, invite-join kick;
+      `engines.test.ts` checks it against projects.ts, every `*Sync.ts` engine, delete_my_cloud_copy and
+      privateData. transferSync now starts after the engines. Follow-ups [sonnet, XS]: drop unused wrapper
+      `syncNow` exports; derive `PRIVATE_DATA_LABEL` from engines; new-project.mjs "1 manual edit left" text.
 - [x] C5 Text helpers [sonnet, XS]: accent fold (10 copies → `fuzzy.normalize`), FNV hash (3), **DONE 2026-11-18** (`4102c60`).
       `useLazyChunk`, image downscale (learning `photo.ts` = events `image.ts`), Things URL (2),
       `useLinkImport` for the 4 "?d= link → preview → Save" screens (caps differ).
@@ -2205,8 +2210,8 @@ Start AFTER L23 (Learning sharing): it touches the same engine and Learning is t
       falls back to the stored choice offline/after a failed pull, fails closed), `SyncSwitchRow` in SyncCard +
       /settings list, union resume only for learning + owner-only projects (shared ones resume with a normal
       pull, so others' deletes are never undone), `expectUnion()` before "Elimina dal cloud". Migration
-      `20261129150000_sync_switch` PUSHED, types regenerated. Minimal map = `watchedEngines` in syncHealth.ts
-      (+ siti, `enginesFor`); C4 still open (owner: discuss the map later). Owner decisions 2026-11-30:
+      `20261129150000_sync_switch` PUSHED, types regenerated. Project -> engines map: `engines.ts`
+      (C4, done 2026-11-30). Owner decisions 2026-11-30:
       existing guests NOT pre-seeded (they switch on themselves); joining by invite link turns sync on for
       that project unless already chosen. Check + build + e2e green.
       Follow-ups [sonnet]: "Solo su questo dispositivo" badge on home tiles; translate the rest of SyncCard;

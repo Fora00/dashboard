@@ -1,7 +1,6 @@
 import { db, type MealEntry, type MealKind } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 import { NO_NUTRITION, sanitizeNutrition, type Nutrition } from '../projects/meal-diary/nutrition'
-import { useSyncStatus } from './useSyncStatus'
 
 // Local-first sync for the Meal Diary (owner-only), built on the generic
 // engine in cloudSync.ts. Copied from src/lib/todoSync.ts — see
@@ -147,12 +146,7 @@ export async function restoreMeal(entry: MealEntry): Promise<void> {
 }
 
 // --- Sync engine ------------------------------------------------------------
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startMealDiarySync = engine.start

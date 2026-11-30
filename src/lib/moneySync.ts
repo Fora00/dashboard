@@ -8,7 +8,6 @@ import {
   type MoneyTotal,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 import { isMoneyKind, isMonthKey } from '../projects/money/moneyCsv'
 import type { MoneyPayload } from '../projects/money/moneyLink'
 import { planMoneyImport, type MoneyImportPlan } from '../projects/money/moneyDiff'
@@ -321,12 +320,7 @@ export async function clearMoneyGoal(year: number): Promise<void> {
 }
 
 // --- Sync engine ------------------------------------------------------------
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startMoneySync = engine.start

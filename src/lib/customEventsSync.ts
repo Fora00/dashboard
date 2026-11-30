@@ -1,6 +1,5 @@
 import { db, type CustomEvent } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 import { isExpiredCustomEvent, isSafeImageDataUrl } from '../projects/events/custom'
 import { removeEventMark, restoreEventMark } from './eventMarksSync'
 
@@ -128,14 +127,7 @@ export async function pruneCustomEvents(now = Date.now()): Promise<number> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startCustomEventsSync = engine.start

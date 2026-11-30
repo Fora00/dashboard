@@ -1,6 +1,5 @@
 import { db, type EventInterestProfile } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 import { featureKeyProblem } from '../projects/events/featureKeys'
 import type { InterestPin } from '../projects/events/types'
 
@@ -127,14 +126,9 @@ export function clearSeed(): Promise<void> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
 
 /** Bound React hook: this engine's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startEventInterestProfileSync = engine.start

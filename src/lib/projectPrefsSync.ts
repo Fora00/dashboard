@@ -1,6 +1,5 @@
 import { db, type ProjectPref } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 
 // Local-first sync for the home grid's per-project `starred` and `hidden`
 // choices (and Life's block `layout`, row 'life') (db.projectPrefs), on the generic engine in cloudSync.ts. Open
@@ -149,7 +148,3 @@ export const syncNow = engine.syncNow
 export const sync = engine
 
 /** Bound React hook: this engine's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startProjectPrefsSync = engine.start

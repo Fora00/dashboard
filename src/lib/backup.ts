@@ -1,7 +1,7 @@
 import type { Table } from 'dexie'
 import type { CloudSync, SyncedLocalTable } from './cloudSync'
 import { db, upgradeRowShape, type ProjectPref } from './db'
-import { watchedEngines } from './syncHealth'
+import { engines } from './engines'
 
 // Whole-device backup: every Dexie table as one JSON file. The sync outbox is
 // left out (a restored outbox would replay stale writes); everything else is
@@ -153,7 +153,7 @@ export async function restoreBackup(backup: Backup): Promise<RestoreResult> {
   // Synced tables, engine by engine in config order (parents before children,
   // so the queue pushes a parent before the rows that reference it).
   const synced: { engine: CloudSync; table: SyncedLocalTable }[] = []
-  for (const engine of new Set(watchedEngines.map((w) => w.sync))) {
+  for (const engine of new Set(engines.map((e) => e.sync))) {
     for (const table of engine.localTables()) synced.push({ engine, table })
   }
   const syncedNames = new Set(synced.map((s) => s.table.name))

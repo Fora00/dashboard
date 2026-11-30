@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatBytes, formatDateTime, relativeTime } from '../../lib/format'
-import { watchedEngines } from '../../lib/syncHealth'
+import { engines } from '../../lib/engines'
 import { useAuth } from '../../lib/useAuth'
 import { useOnline } from '../../lib/useOnline'
 
@@ -10,13 +10,13 @@ import { useOnline } from '../../lib/useOnline'
 /** Latest successful pull across every watched engine, re-read on any change. */
 function useLastPull(): number | null {
   const read = () =>
-    watchedEngines.reduce<number | null>((max, w) => {
+    engines.reduce<number | null>((max, w) => {
       const t = w.sync.getStatus().lastSyncedAt
       return t !== null && (max === null || t > max) ? t : max
     }, null)
   const [last, setLast] = useState(read)
   useEffect(() => {
-    const offs = watchedEngines.map((w) => w.sync.subscribe(() => setLast(read())))
+    const offs = engines.map((w) => w.sync.subscribe(() => setLast(read())))
     return () => offs.forEach((off) => off())
   }, [])
   return last

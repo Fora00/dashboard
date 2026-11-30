@@ -1,25 +1,7 @@
 import { lazy, useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
-import { startBoardgameIdeasSync } from './lib/boardgameIdeasSync'
-import { startBookIdeasSync } from './lib/bookIdeasSync'
-import { startClimbSync } from './lib/climbSync'
-import { startCustomEventsSync } from './lib/customEventsSync'
-import { startEventInterestSync } from './lib/eventInterestSync'
-import { startEventInterestProfileSync } from './lib/eventInterestProfileSync'
-import { startEventMarksSync } from './lib/eventMarksSync'
-import { startHabitSync } from './lib/habitSync'
-import { startLearningSync } from './lib/learningSync'
-import { startLifeSync } from './lib/lifeSync'
-import { startLinksSync } from './lib/linksSync'
-import { startMealDiarySync } from './lib/mealDiarySync'
-import { startMoneySync } from './lib/moneySync'
-import { startSitiSync } from './lib/sitiSync'
-import { startProjectPrefsSync } from './lib/projectPrefsSync'
-import { startShopSync } from './lib/shopSync'
-import { startTripsSync } from './lib/tripsSync'
-import { startTodoSync } from './lib/todoSync'
-import { startTransferSync } from './lib/transferSync'
+import { startAllSync } from './lib/engines'
 import { useAuth } from './lib/useAuth'
 import { Home } from './projects/home/Home'
 
@@ -72,30 +54,8 @@ export default function App() {
   // Run cloud sync app-wide whenever someone is signed in.
   useEffect(() => {
     if (!userId) return
-    const stops = [
-      startShopSync(),
-      startTodoSync(),
-      startClimbSync(),
-      startHabitSync(),
-      startTransferSync(),
-      startBookIdeasSync(),
-      startBoardgameIdeasSync(),
-      startLinksSync(),
-      startLifeSync(),
-      startLearningSync(),
-      startMealDiarySync(),
-      startMoneySync(),
-      startSitiSync(),
-      startTripsSync(),
-      startCustomEventsSync(),
-      startEventMarksSync(),
-      startEventInterestSync(),
-      startEventInterestProfileSync(),
-      startProjectPrefsSync(),
-    ]
-    return () => {
-      for (const stop of stops) stop()
-    }
+    // One list of engines (lib/engines.ts); returns the stop for all of them.
+    return startAllSync()
   }, [userId])
 
   return (

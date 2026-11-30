@@ -9,7 +9,6 @@ import {
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 import { claimLearningRows, startLearningAccess } from './learningAccess'
-import { useSyncStatus } from './useSyncStatus'
 import { itemKey } from '../projects/learning/engine/progress'
 import { MAX_STEP, reviewId, schedule, type Grade, type ReviewSource } from '../projects/learning/engine/review'
 import { encodeSelected } from '../projects/learning/engine/quizAnswer'
@@ -592,13 +591,10 @@ export function migrateVocabKeys(): Promise<void> {
 }
 
 // --- Sync engine ------------------------------------------------------------
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
 /** Start syncing (call when a session exists), plus the guest's course grants refresh: a change re-pulls, so a
  *  newly granted course's rows arrive and a revoked one's leave. Returns a stop function. */
 export function startLearningSync(): () => void {

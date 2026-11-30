@@ -1,13 +1,12 @@
 import { db, type Climb, type ClimbSession, type Discipline } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 
 // Local-first sync for the climbing project, built on the generic engine in
 // cloudSync.ts. Copies the todo reference integration (src/lib/todoSync.ts):
 //   1. define the remote row type + a TableSync per table (mappers, columns),
 //   2. createCloudSync({ projectId, tables }),
 //   3. export mutation helpers the UI calls instead of raw Dexie writes,
-//   4. export startClimbSync = engine.start and wire it in App.tsx.
+//   4. export `sync` = engine and add one line for it to lib/engines.ts.
 
 // Caps — MUST match the CHECK constraints in
 // supabase/migrations/20260930160100_text_caps.sql and the inputs' maxLength.
@@ -146,14 +145,7 @@ export async function restoreSession(session: ClimbSession, climbs: Climb[]): Pr
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startClimbSync = engine.start

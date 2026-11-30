@@ -79,28 +79,17 @@ project has no cloud data at all (like `settings`), add its id to
 
 ## 2. Route — `src/App.tsx`
 
-Add the page component import and a route inside the `<Layout />` route:
+Add the lazy page component and a route inside the `<Layout />` route:
 
 ```tsx
-import { <Name> } from './projects/<id>/<Name>'
+const <Name> = page(() => import('./projects/<id>/<Name>'), '<Name>')
 
 // …inside <Routes> / <Route element={<Layout />}> …
 <Route path="/<id>" element={<<Name> />} />
 ```
 
-If the project syncs, also start its engine in the app-wide sync effect (see the
-`stops` array in `App.tsx`), alongside the existing `startTodoSync()` etc.:
-
-```tsx
-import { start<Name>Sync } from './lib/<id>Sync'
-// …
-const stops = [
-  startShopSync(),
-  startTodoSync(),
-  start<Name>Sync(),   // add this
-  // …
-]
-```
+A synced project does NOT start its engine here: `App.tsx` starts every engine
+listed in `src/lib/engines.ts` (step 4b).
 
 ## 3. Dexie table — `src/lib/db.ts`
 
@@ -190,7 +179,6 @@ writes**. This is `todoSync.ts` verbatim — the canonical single-table example:
 ```ts
 import { db, type Todo } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 
 // The remote (Supabase) row shape — snake_case columns, booleans as booleans.
 interface TodoRow {
@@ -257,16 +245,35 @@ export async function clearDoneTodos(): Promise<void> {
 }
 
 // --- Sync engine ------------------------------------------------------------
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-/** Bound React hook: this project's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startTodoSync = engine.start
 ```
+
+### 4b. Register the engine — ONE line in `src/lib/engines.ts`
+
+`src/lib/engines.ts` is the one list of sync engines. Everything else derives
+from it: the app-wide start in `App.tsx`, the sync health strip and the
+Settings data view, the per-project sync switch (`enginesFor`), backup restore,
+the sync kick after an invite, and the private-data removal after sign-out.
+
+```ts
+import { sync as <idCamel> } from './<idCamel>Sync'
+// …in the `engines` array …
+{ label: '<Name>', path: '/<id>', sync: <idCamel> },
+```
+
+- `privateScope: 'owner'` for an owner-only project (`ownerOnly` in the
+  registry, tables gated by `is_owner()`): its tables are then removable from
+  a device after sign-out (`privateData.ts`). The owner-only projects must also
+  be listed in `delete_my_cloud_copy` (migration
+  `20261129150000_sync_switch.sql`, replaced by a new migration) and in
+  `OWNER_ONLY_SYNCED` in `syncSwitch.ts`. `'user'` = each user's own rows
+  (Learning). Omit it for shared projects.
+- `start` only when starting needs more than `sync.start` (see Learning).
+- `src/lib/engines.test.ts` fails if a `*Sync.ts` that calls `createCloudSync`
+  is missing here, or if a private scope disagrees with the RPC.
 
 **Optional engine options.** `TableSync.uniqueViolationIsDone: true` — when a
 push hits a unique violation (23505) another device already created the same
@@ -447,12 +454,12 @@ existing one, so the build stays green until the owner pushes and regenerates.
 ## Checklist
 
 - [ ] 1. Registry entry in `src/lib/projects.ts`
-- [ ] 2. Route (+ `start<Name>Sync()` if synced) in `src/App.tsx`
+- [ ] 2. Route in `src/App.tsx`
 - [ ] 3. Row interface, one `OutboxMap` line, table + bumped
        `db.version(N)` (with a backfill `.upgrade()` if adding a field) in
        `src/lib/db.ts`
 - [ ] 4. `src/lib/<id>Sync.ts` — `TableSync` config, engine, mutation helpers,
-       `sync` / `useStatus` / `start<Name>Sync` exports
+       `sync` export; 4b. one line for it in `src/lib/engines.ts`
 - [ ] 5. `supabase/migrations/<datestamp>_<id>.sql` — table, RLS via
        `is_member('<id>')` with `with check`, `ignore_stale_update` trigger
        (tables with `updated_at`), realtime publication, `shareable_projects`

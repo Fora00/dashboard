@@ -1,6 +1,5 @@
 import { db, type EventMark, type EventPrefs } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { useSyncStatus } from './useSyncStatus'
 import { isPastEvent, sanitizeFavourites, sanitizeSnapshot } from '../projects/events/marks'
 import type { EventItem } from '../projects/events/types'
 
@@ -202,14 +201,9 @@ export async function setFavouriteCategories(ids: string[]): Promise<void> {
 
 // --- Sync engine ------------------------------------------------------------
 
-export const flush = engine.flush
 export const syncNow = engine.syncNow
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
 
 /** Bound React hook: this engine's live SyncStatus. */
-export const useStatus = () => useSyncStatus(engine)
-
-/** Start syncing (call when a session exists). Returns a stop function. */
-export const startEventMarksSync = engine.start
