@@ -23,7 +23,7 @@ function supabaseUrl(): string | undefined {
 
 const url = supabaseUrl()
 
-async function signInAsGuest(page: Page, grants: 'serve' | 'offline') {
+async function signInAsGuest(page: Page, grants: 'serve' | 'offline', courses = ['disegno']) {
   const host = new URL(url!).hostname
   const storageKey = `sb-${host.split('.')[0]}-auth-token`
   const session = {
@@ -47,7 +47,7 @@ async function signInAsGuest(page: Page, grants: 'serve' | 'offline') {
     async (route) => {
       const path = new URL(route.request().url()).pathname
       if (grants === 'serve' && path.endsWith('/rest/v1/learning_course_grants'))
-        return route.fulfill({ json: [{ course_id: 'disegno' }] })
+        return route.fulfill({ json: courses.map((course_id) => ({ course_id })) })
       if (grants === 'serve' && path.endsWith('/rest/v1/rpc/is_owner')) return route.fulfill({ json: false })
       return route.abort('internetdisconnected')
     },
@@ -108,4 +108,18 @@ test('the grants are cached: offline after the first sign-in she still sees only
   await expect(offline.getByRole('link', { name: /Sviluppo/ })).toHaveCount(0)
   await offline.goto('#/learning/spagnolo')
   await expect(offline.getByText('Questo corso non è condiviso con te')).toBeVisible()
+})
+
+test('Vocabolario shows a guest only the languages of her courses (Tedesco only -> only German)', async ({ page }) => {
+  await signInAsGuest(page, 'serve', ['tedesco', 'vocabolario'])
+  // Another account on this device had chosen Spanish only: the guest still gets German.
+  await page.addInitScript(() => localStorage.setItem('learning.vocab.langs', '["es"]'))
+
+  await page.goto('#/learning/vocabolario')
+  await expect(page.getByRole('heading', { name: /Vocabolario/ })).toBeVisible()
+  // One language: no picker, and no other language anywhere on the page.
+  await expect(page.getByRole('group', { name: 'Lingue' })).toHaveCount(0)
+  await page.getByRole('link', { name: /Cibo/ }).first().click()
+  await expect(page.getByLabel('Tedesco').first()).toBeVisible()
+  for (const other of ['Spagnolo', 'Francese', 'Russo']) await expect(page.getByLabel(other)).toHaveCount(0)
 })

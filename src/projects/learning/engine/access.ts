@@ -6,6 +6,7 @@
 // that ticks all of its items.
 import { courseGroups, courseMetas, type CourseGroupId } from '../courses/registry'
 import { VOCAB_COURSE_ID } from '../vocab/progress'
+import { LANGS, type Lang } from '../vocab/types'
 
 export type CourseAccess = { all: true } | { all: false; courses: ReadonlySet<string> }
 
@@ -38,6 +39,21 @@ export function canSee(access: CourseAccess | undefined, courseId: string): bool
 /** The rows of the visible courses only (progress, Ripasso rows, positions…). */
 export function visibleRows<T extends { courseId: string }>(access: CourseAccess | undefined, rows: readonly T[]): T[] {
   return rows.filter((r) => canSee(access, r.courseId))
+}
+
+/** The language course behind each Vocabolario language. */
+export const LANG_COURSE: Record<Lang, string> = { es: 'spagnolo', fr: 'francese', de: 'tedesco', ru: 'russo' }
+
+/**
+ * The Vocabolario languages this viewer sees: all four signed out and for the owner; a guest only the languages
+ * whose course she was granted (Tedesco only -> only German). A guest granted Vocabolario without any language
+ * course sees all four (the grant alone means the whole Vocabolario). Empty while access is unknown.
+ */
+export function visibleLangs(access: CourseAccess | undefined): Lang[] {
+  if (!access) return []
+  if (access.all) return [...LANGS]
+  const granted = LANGS.filter((l) => access.courses.has(LANG_COURSE[l]))
+  return granted.length ? granted : [...LANGS]
 }
 
 // --- Grantable items, grouped like the Learning home (for /sharing) ---------------------------------------------

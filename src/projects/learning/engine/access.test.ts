@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { courseGroups, courseMetas } from '../courses/registry'
 import {
   canSee,
+  LANG_COURSE,
   grantableIds,
   grantGroups,
   grantLabel,
@@ -10,6 +11,7 @@ import {
   resolveAccess,
   toggleGrant,
   toggleGroup,
+  visibleLangs,
   visibleRows,
 } from './access'
 
@@ -100,5 +102,27 @@ describe('grantable items for /sharing', () => {
 
   it('grantLabel names the items', () => {
     expect(grantLabel(['disegno', 'vocabolario'])).toBe('Disegno da zero, Vocabolario')
+  })
+})
+
+describe('visibleLangs: Vocabolario languages per viewer', () => {
+  const guest = (...ids: string[]) => ({ all: false as const, courses: new Set(ids) })
+  it('everyone signed out and the owner see all four', () => {
+    expect(visibleLangs({ all: true })).toEqual(['es', 'fr', 'de', 'ru'])
+  })
+  it('a guest with only Tedesco sees only German', () => {
+    expect(visibleLangs(guest('tedesco', 'vocabolario'))).toEqual(['de'])
+  })
+  it('a guest with two language courses sees those two, in order', () => {
+    expect(visibleLangs(guest('russo', 'spagnolo', 'vocabolario'))).toEqual(['es', 'ru'])
+  })
+  it('Vocabolario alone means all four', () => {
+    expect(visibleLangs(guest('vocabolario', 'disegno'))).toEqual(['es', 'fr', 'de', 'ru'])
+  })
+  it('unknown access shows nothing', () => {
+    expect(visibleLangs(undefined)).toEqual([])
+  })
+  it('every language maps to a real course', () => {
+    for (const id of Object.values(LANG_COURSE)) expect(courseMetas.some((m) => m.id === id)).toBe(true)
   })
 })

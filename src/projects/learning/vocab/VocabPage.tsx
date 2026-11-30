@@ -16,6 +16,7 @@ import { ProgressBar } from '../ui/ProgressBar'
 import { percent } from '../engine/progress'
 import { loadAllThemes, loadedTheme, loadedThemes, loadTheme, themeMetaById, visibleThemes } from './index'
 import { wordLangs } from './merge'
+import { useAllowedLangs } from './useAllowedLangs'
 import { LEGEND, LEGEND_FULL } from './legend'
 import { POS_FILTERS, posMatches, searchThemes, type Hit, type PosFilter } from './search'
 import { knownIn, themeCount, vocabDeck, vocabItemId } from './progress'
@@ -38,9 +39,13 @@ import {
 
 const LANGS_KEY = 'learning.vocab.langs'
 
-/** Chosen languages: a per-device convenience (browser storage), all four by default. */
-function useLangs(): [Lang[], (l: Lang) => void] {
-  const [langs, setLangs] = useState<Lang[]>(() => {
+/**
+ * Chosen languages: a per-device convenience (browser storage), all the viewer may see by default. A guest only
+ * gets the languages of her granted courses (engine/access.ts visibleLangs), whatever the storage says.
+ */
+function useLangs(): [Lang[], (l: Lang) => void, Lang[]] {
+  const allowed = useAllowedLangs()
+  const [chosen, setChosen] = useState<Lang[]>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem(LANGS_KEY) ?? 'null') as unknown
       if (Array.isArray(raw)) {
@@ -52,24 +57,29 @@ function useLangs(): [Lang[], (l: Lang) => void] {
     }
     return [...LANGS]
   })
-  const toggle = (l: Lang) =>
-    setLangs((cur) => {
-      const next = cur.includes(l) ? cur.filter((x) => x !== l) : LANGS.filter((x) => x === l || cur.includes(x))
-      if (next.length === 0) return cur // at least one language
-      try {
-        localStorage.setItem(LANGS_KEY, JSON.stringify(next))
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  return [langs, toggle]
+  const inAllowed = chosen.filter((l) => allowed.includes(l))
+  const langs = inAllowed.length ? inAllowed : allowed
+  const toggle = (l: Lang) => {
+    if (!allowed.includes(l)) return
+    const next = langs.includes(l) ? langs.filter((x) => x !== l) : allowed.filter((x) => x === l || langs.includes(x))
+    if (next.length === 0) return // at least one language
+    // Keep the choices for languages this viewer cannot see (another account on the same device).
+    const stored = [...next, ...chosen.filter((x) => !allowed.includes(x))]
+    setChosen(LANGS.filter((x) => stored.includes(x)))
+    try {
+      localStorage.setItem(LANGS_KEY, JSON.stringify(LANGS.filter((x) => stored.includes(x))))
+    } catch {
+      /* ignore */
+    }
+  }
+  return [langs, toggle, allowed]
 }
 
-function LangPicker({ langs, toggle }: { langs: Lang[]; toggle: (l: Lang) => void }) {
+function LangPicker({ langs, toggle, allowed }: { langs: Lang[]; toggle: (l: Lang) => void; allowed: Lang[] }) {
+  if (allowed.length < 2) return null
   return (
     <div role="group" aria-label="Lingue" className="flex flex-wrap gap-2">
-      {LANGS.map((l) => (
+      {allowed.map((l) => (
         <Chip key={l} active={langs.includes(l)} onClick={() => toggle(l)}>
           {LANG_FLAG[l]} {LANG_LABEL[l]}
         </Chip>
@@ -79,7 +89,7 @@ function LangPicker({ langs, toggle }: { langs: Lang[]; toggle: (l: Lang) => voi
 }
 
 function ThemeList() {
-  const [langs, toggle] = useLangs()
+  const [langs, toggle, allowed] = useLangs()
   const cards = useVocabCards() ?? []
   const known = knownIn(cards)
   const [themes, setThemes] = useState<VocabTheme[] | undefined>(loadedThemes)
@@ -108,7 +118,7 @@ function ThemeList() {
           ripassare.
         </p>
       </div>
-      <LangPicker langs={langs} toggle={toggle} />
+      <LangPicker langs={langs} toggle={toggle} allowed={allowed} />
       <Link
         to="pronuncia"
         className="inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg bg-slate-100 px-3.5 text-sm font-medium text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -193,7 +203,7 @@ function SearchResults({
 }
 
 function PronunciationPage() {
-  const [langs, toggle] = useLangs()
+  const [langs, toggle, allowed] = useLangs()
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -205,7 +215,7 @@ function PronunciationPage() {
           Come leggere le trascrizioni [ ]: le stesse regole dei corsi, lingua per lingua.
         </p>
       </div>
-      <LangPicker langs={langs} toggle={toggle} />
+      <LangPicker langs={langs} toggle={toggle} allowed={allowed} />
       {langs.map((l) => (
         <section key={l} aria-labelledby={`pron-${l}`}>
           <Card className="flex flex-col gap-2 text-sm">
@@ -434,7 +444,7 @@ function Flashcards({ theme, langs, known }: { theme: VocabTheme; langs: Lang[];
 type TabId = 'dict' | 'cards'
 
 function ThemeView({ theme }: { theme: VocabTheme }) {
-  const [langs, toggle] = useLangs()
+  const [langs, toggle, allowed] = useLangs()
   const [tab, setTab] = useState<TabId>('dict')
   const [pos, setPos] = useState<PosFilter>('all')
   const cards = useVocabCards()
@@ -462,7 +472,7 @@ function ThemeView({ theme }: { theme: VocabTheme }) {
           </span>
         </div>
       </div>
-      <LangPicker langs={langs} toggle={toggle} />
+      <LangPicker langs={langs} toggle={toggle} allowed={allowed} />
       <Legend langs={langs} />
       <SegmentedTabs label="Sezioni del tema" options={tabs} value={tab} onChange={setTab} />
       <div role="tabpanel">

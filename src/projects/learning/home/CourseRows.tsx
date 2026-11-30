@@ -9,6 +9,7 @@ import { courseProgress } from '../engine/progress'
 import { useCourseState } from '../engine/store'
 import { loadAllThemes, loadedThemes, visibleThemes } from '../vocab/index'
 import { VOCAB_COURSE_ID } from '../vocab/progress'
+import { useAllowedLangs } from '../vocab/useAllowedLangs'
 import { useVisibleCourses } from './useVisibleCourses'
 
 /** "Spagnolo: da A1 a B2" -> name "Spagnolo", detail "da A1 a B2". */
@@ -57,6 +58,7 @@ export function VocabRow() {
     }
   }, [themes])
   const words = themes?.reduce((n, t) => n + t.words.length, 0)
+  const langs = useAllowedLangs()
   return (
     <Link to="/learning/vocabolario" className={rowCls}>
       <span className="w-7 text-center text-xl" aria-hidden>
@@ -65,7 +67,7 @@ export function VocabRow() {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">Vocabolario</span>
         <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
-          es · fr · de · ru · {visibleThemes(themes).length} temi{words === undefined ? '' : ` · ${words} parole`}
+          {langs.join(' · ')} · {visibleThemes(themes).length} temi{words === undefined ? '' : ` · ${words} parole`}
         </span>
       </span>
       <span aria-hidden className="text-slate-400">
