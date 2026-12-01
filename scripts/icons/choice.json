@@ -133,6 +133,11 @@
       "icon": "target",
       "color": "#f97316",
       "area": "sport"
+    },
+    "tarocchi": {
+      "icon": "sparkles",
+      "color": "#7c3aed",
+      "area": "svago"
     }
   },
   "extras": {

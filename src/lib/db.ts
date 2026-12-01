@@ -332,6 +332,22 @@ export interface Place {
   updatedAt: number
 }
 
+// Tarocchi (tarocchi, owner-only sync by tarocchiSync.ts): one reading of the
+// Major Arcana. cards[i] = card id 0..21 in position i of the spread,
+// reversed[i] = that card came out upside down (same length as cards).
+export type TarotSpreadId = 'one' | 'three' | 'yesno' | 'celtic'
+
+export interface TarotReading {
+  id: string
+  spread: TarotSpreadId
+  question: string
+  cards: number[]
+  reversed: boolean[]
+  notes: string
+  createdAt: number
+  updatedAt: number
+}
+
 // Vie da fare (climb-wishlist, owner-only sync by climbWishlistSync.ts): a
 // route or boulder to climb. tags = place/crag/gym and grade, closed =
 // "chiusa" (the ListPage done state).
@@ -950,6 +966,7 @@ export interface OutboxMap {
   gift_people: GiftPerson
   places: Place
   climb_wishlist: ClimbWish
+  tarot_readings: TarotReading
 }
 
 // Remote table names the engine can push to — also the discriminator on an
@@ -1097,6 +1114,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   giftPeople: EntityTable<GiftPerson, 'id'>
   places: EntityTable<Place, 'id'>
   climbWishlist: EntityTable<ClimbWish, 'id'>
+  tarotReadings: EntityTable<TarotReading, 'id'>
 }
 
 /** Pure, in-place row-shape upgrades keyed by Dexie table name: the backfills
@@ -1453,6 +1471,11 @@ db.version(35).stores({
 // v36: climbWishlist, Vie da fare (synced owner-only by climbWishlistSync.ts). Brand-new and empty.
 db.version(36).stores({
   climbWishlist: 'id, createdAt, *tags',
+})
+
+// v37: tarotReadings, Tarocchi (synced owner-only by tarocchiSync.ts). Brand-new and empty.
+db.version(37).stores({
+  tarotReadings: 'id, createdAt',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

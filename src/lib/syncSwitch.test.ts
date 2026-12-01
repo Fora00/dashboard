@@ -157,7 +157,7 @@ describe('union on resume and delete scope', () => {
   })
 
   it('cloudDeleteAllowed mirrors delete_my_cloud_copy', () => {
-    for (const id of ['climb-wishlist', 'events', 'gift-ideas', 'life', 'meal-diary', 'money', 'siti']) {
+    for (const id of ['climb-wishlist', 'events', 'gift-ideas', 'life', 'meal-diary', 'money', 'siti', 'tarocchi']) {
       expect(cloudDeleteAllowed(id, true)).toBe(true)
       expect(cloudDeleteAllowed(id, false)).toBe(false)
     }

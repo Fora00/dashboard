@@ -1457,6 +1457,40 @@ export type Database = {
         }
         Relationships: []
       }
+      tarot_readings: {
+        Row: {
+          cards: number[]
+          created_at: number
+          id: string
+          notes: string
+          question: string
+          reversed: boolean[]
+          spread: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          cards: number[]
+          created_at: number
+          id: string
+          notes?: string
+          question?: string
+          reversed: boolean[]
+          spread: string
+          updated_at: number
+        }
+        Update: {
+          cards?: number[]
+          created_at?: number
+          id?: string
+          notes?: string
+          question?: string
+          reversed?: boolean[]
+          spread?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       todos: {
         Row: {
           created_at: number

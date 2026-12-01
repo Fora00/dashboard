@@ -16,6 +16,7 @@ const BookIdeas = page(() => import('./projects/book-ideas/BookIdeas'), 'BookIde
 const GiftIdeas = page(() => import('./projects/gift-ideas/GiftIdeas'), 'GiftIdeas')
 const Places = page(() => import('./projects/places/Places'), 'Places')
 const ClimbWishlist = page(() => import('./projects/climb-wishlist/ClimbWishlist'), 'ClimbWishlist')
+const Tarocchi = page(() => import('./projects/tarocchi/Tarocchi'), 'Tarocchi')
 const Climbing = page(() => import('./projects/climbing/Climbing'), 'Climbing')
 const MealDiary = page(() => import('./projects/meal-diary/MealDiary'), 'MealDiary')
 const Habits = page(() => import('./projects/habits/Habits'), 'Habits')
@@ -84,6 +85,7 @@ export default function App() {
           <Route path="/gift-ideas" element={<GiftIdeas />} />
           <Route path="/places" element={<Places />} />
           <Route path="/climb-wishlist" element={<ClimbWishlist />} />
+          <Route path="/tarocchi" element={<Tarocchi />} />
           <Route path="/boardgame-ideas" element={<BoardgameIdeas />} />
           <Route path="/links" element={<Links />} />
           <Route path="/trips" element={<Trips />} />

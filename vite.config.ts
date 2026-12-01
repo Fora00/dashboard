@@ -150,7 +150,8 @@ export default defineConfig({
         })),
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // tarocchi/*.webp: the 22 card images (~1 MB), so a reading works offline from the first install.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}', 'tarocchi/*.webp'],
         globIgnores: ['**/assets/zine-heic-*.js'],
         // Course content is cached on demand, not on install (see learningContentPrecache).
         manifestTransforms: [learningContent.manifestTransform],
