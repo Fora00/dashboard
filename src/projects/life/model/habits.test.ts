@@ -235,3 +235,102 @@ describe('measured (app-limits) habits in the exports', () => {
     expect(habitsForJson([toLifeHabit(row())])[0]).not.toHaveProperty('measure')
   })
 })
+
+describe('measured (money) habits in the exports', () => {
+  // Placeholder categories and amounts (cents).
+  const cats = [
+    { category: 'Category A', limit: 60_000, from: 'budget' as const, spent: 40_000, allowed: 40_000, over: 0 },
+    { category: 'Category B', limit: 3_000, from: 'habit' as const, spent: 5_000, allowed: 2_000, over: 3_000 },
+  ]
+  const evidence = (verified: number, c = cats) => ({
+    kind: 'money' as const,
+    month: '2026-11',
+    asOf: '2026-11-20',
+    day: 20,
+    days: 30,
+    verified,
+    cats: c,
+    missing: [],
+  })
+  type Week = NonNullable<LifeHabit['measured']>['weeks'][number]
+  const week = (over: Partial<Week> = {}): Week => ({
+    week: '2026-11-16',
+    manual: 0,
+    evidence: evidence(1),
+    slips: 1,
+    hit: false,
+    ...over,
+  })
+  const moneyRow = (weeks: Week[], hit: boolean | null) =>
+    row(
+      {
+        done: 7,
+        floor: 0,
+        skip: 0,
+        fail: 0,
+        empty: 0,
+        expected: 7,
+        hit,
+        reasons: {},
+        measured: {
+          kind: 'money',
+          limits: [
+            { category: 'Category A', monthly: null },
+            { category: 'Category B', monthly: 3_000 },
+          ],
+          weeks,
+          manual: 0,
+          verified: weeks.reduce((n, w) => n + (w.evidence?.verified ?? 0), 0),
+          verifiedWeeks: weeks.filter((w) => w.evidence).length,
+          hitWeeks: weeks.filter((w) => w.evidence && w.hit).length,
+          unverifiedWeeks: weeks.filter((w) => !w.evidence).length,
+        },
+      },
+      { direction: 'avoid', grace: 0, measure: 'money' },
+    )
+
+  it('tags the habit as complex: spending limits', () => {
+    expect(habitTag(toLifeHabit(moneyRow([week()], false)))).toBe('[Mind · complex: spending limits]')
+  })
+
+  it('week line: the category over and by how much, as of the import', () => {
+    const line = weekHabitLine(toLifeHabit(moneyRow([week()], false)))
+    expect(line).toContain(': missed; measured: 0 slips ticked, 1 category over the pro-rated limit as of 20/11')
+    expect(line).toContain('Category A €400 vs €400 allowed (20/30 of €600 budget)')
+    expect(line).toContain('Category B €50 vs €20 allowed (20/30 of €30): +€30 over')
+    expect(weekHabitTotal(toLifeHabit(moneyRow([week()], false)), false)).toContain('(1 category over)')
+  })
+
+  it('week line: stale Soldi data = unverified, never missed', () => {
+    const h = toLifeHabit(moneyRow([week({ evidence: null, slips: null, hit: null })], null))
+    expect(weekHabitLine(h)).toContain(': unverified; measured: unverified (no Soldi import in the last 7 days)')
+    expect(weekHabitTotal(h, false)).toContain('unverified')
+  })
+
+  it('month line and JSON', () => {
+    const h = toLifeHabit(
+      moneyRow(
+        [
+          week({ week: '2026-11-02', evidence: evidence(0, [cats[0]!]), slips: 0, hit: true }),
+          week({ week: '2026-11-09' }),
+          week({ week: '2026-11-16', evidence: null, slips: null, hit: null }),
+        ],
+        false,
+      ),
+    )
+    const line = monthHabitLine(h)
+    expect(line).toContain('measured weeks: 1 hit of 2 verified, 1 unverified (no Soldi import in the last 7 days)')
+    expect(line).toContain('over the limit: 2026-W46 (09/11) as of 20/11 Category B €50 vs €20 allowed')
+    const [j] = habitsForJson([h])
+    expect(j).toMatchObject({
+      measure: {
+        kind: 'money',
+        weeks: [
+          { verified: true, hit: true, asOf: '2026-11-20' },
+          { verified: true, hit: false, categories: cats },
+          { verified: false, hit: null },
+        ],
+      },
+    })
+  })
+})

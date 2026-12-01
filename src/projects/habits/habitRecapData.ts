@@ -2,15 +2,15 @@
 // period expected, whether the target was reached, and the reasons given for
 // rest days and misses. Feeds the Week and Month views and, later, /settimana.
 
-import type { Habit, HabitAppLimit, HabitDayState } from '../../lib/db'
+import type { Habit, HabitAppLimit, HabitDayState, HabitMeasure, HabitMoneyLimit } from '../../lib/db'
 import {
-  isAppLimits,
+  evidenceFor,
+  isMeasured,
   measuredHit,
   weeklyAllowance,
-  weekEvidence,
   weekSlips,
   type AppsByWeek,
-  type WeekEvidence,
+  type Evidence,
 } from './habitMeasure'
 import { dayKey } from './habitStore'
 import { overshootOf } from './habitStates'
@@ -72,8 +72,8 @@ export interface MeasuredWeek {
   week: string
   /** Slips ticked by hand that week. */
   manual: number
-  /** null = no apps answer that week: unverified. */
-  evidence: WeekEvidence | null
+  /** null = no data that week (no apps answer / no fresh Soldi import): unverified. */
+  evidence: Evidence | null
   /** max(manual, verified); null when unverified. */
   slips: number | null
   /** The ticks alone, judged by the normal rule (null = nothing expected yet). */
@@ -82,8 +82,9 @@ export interface MeasuredWeek {
 }
 
 export interface MeasuredRecap {
-  kind: 'app-limits'
-  limits: HabitAppLimit[]
+  kind: HabitMeasure
+  /** app-limits: daily minutes per app; money: monthly limit per category (null = Soldi budget). */
+  limits: HabitAppLimit[] | HabitMoneyLimit[]
   /** Week: the one week. Month: the weeks starting in the month, up to today, while the habit ran. */
   weeks: MeasuredWeek[]
   /** Slips ticked over those weeks, and the minimum proven over the verified ones. */
@@ -91,7 +92,7 @@ export interface MeasuredRecap {
   verified: number
   verifiedWeeks: number
   hitWeeks: number
-  /** Weeks that expected something but have no apps answer. */
+  /** Weeks that expected something but have no data (apps answer / fresh Soldi import). */
   unverifiedWeeks: number
 }
 
@@ -103,7 +104,7 @@ export function buildRecap(
   today: string,
   counts?: ReadonlyMap<string, ReadonlyMap<string, number>>,
   slips?: ReadonlyMap<string, ReadonlyMap<string, number>>,
-  /** Sunday apps answers by week, for app-limits habits; missing = every week unverified. */
+  /** Sunday apps answers by week, for app-limits habits, and `.money` for money habits; missing = every week unverified. */
   apps?: AppsByWeek,
 ): RecapRow[] {
   return habits.map((habit): RecapRow => {
@@ -166,7 +167,7 @@ export function buildRecap(
       reasons,
       extra,
     }
-    if (!isAppLimits(habit)) return row
+    if (!isMeasured(habit)) return row
     const measured = measuredRecap(
       row,
       period,
@@ -192,7 +193,7 @@ function measuredRecap(
   apps: AppsByWeek | undefined,
 ): { hit: boolean | null; recap: MeasuredRecap } {
   const habit = row.habit
-  const limits = habit.measureLimits ?? []
+  const limits = habit.measure === 'money' ? (habit.measureMoney ?? []) : (habit.measureLimits ?? [])
   let weeks: MeasuredWeek[]
   if (period.kind === 'week') {
     let manual = 0
@@ -200,7 +201,7 @@ function measuredRecap(
       if (day > today || day < bounds.start || (bounds.end !== undefined && day > bounds.end)) continue
       manual += daySlips?.get(day) ?? (states?.get(day) === 'fail' ? 1 : 0)
     }
-    const evidence = weekEvidence(limits, apps?.get(period.from))
+    const evidence = evidenceFor(habit, apps, period.from, today)
     weeks = [
       {
         week: period.from,
@@ -219,7 +220,7 @@ function measuredRecap(
   }
   const verifiedWeeks = weeks.filter((w) => w.evidence !== null && w.manualHit !== null)
   const recap: MeasuredRecap = {
-    kind: 'app-limits',
+    kind: habit.measure ?? 'app-limits',
     limits,
     weeks,
     manual: weeks.reduce((n, w) => n + w.manual, 0),

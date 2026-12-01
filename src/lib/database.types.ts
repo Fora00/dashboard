@@ -447,6 +447,7 @@ export type Database = {
           kind: string | null
           measure: string | null
           measure_limits: Json | null
+          measure_money: Json | null
           name: string
           normal: string | null
           per_day: number | null
@@ -471,6 +472,7 @@ export type Database = {
           kind?: string | null
           measure?: string | null
           measure_limits?: Json | null
+          measure_money?: Json | null
           name: string
           normal?: string | null
           per_day?: number | null
@@ -495,6 +497,7 @@ export type Database = {
           kind?: string | null
           measure?: string | null
           measure_limits?: Json | null
+          measure_money?: Json | null
           name?: string
           normal?: string | null
           per_day?: number | null

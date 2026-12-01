@@ -113,8 +113,19 @@ export interface Habit {
   measure?: HabitMeasure | undefined
   // Daily limit per app, in minutes (only with measure 'app-limits').
   measureLimits?: HabitAppLimit[] | undefined
+  // M3: 'money' = the habit is checked against the Soldi monthly totals
+  // (moneyTotals): each category's spend so far in the month against the
+  // pro-rated share of its monthly limit. 1-3 categories (only with measure
+  // 'money'). Implies direction 'avoid'. See habits/habitMoney.ts.
+  measureMoney?: HabitMoneyLimit[] | undefined
 }
-export type HabitMeasure = 'app-limits'
+export type HabitMeasure = 'app-limits' | 'money'
+// One spending category of a money habit: its monthly limit in positive cents,
+// or null = the effective Soldi budget of that category and month.
+export interface HabitMoneyLimit {
+  category: string
+  monthly: number | null
+}
 export interface HabitAppLimit {
   app: string
   minutes: number

@@ -115,15 +115,15 @@ export function experimentLines({ habit, states, slips, apps, today }: SummaryIn
   return [head, sofar]
 }
 
-/** The closed row of the app-limits section: "4 app · ultima sett. ok ✓". `weeks` newest first. */
-export function limitsSummary(appCount: number, weeks: readonly MeasuredWeek[]): string {
+/** The closed row of the app-limits (or spending-limits) section: "4 app · ultima sett. ok ✓". `weeks` newest first. */
+export function limitsSummary(appCount: number, weeks: readonly MeasuredWeek[], unit = 'app'): string {
   const last = weeks.find((w) => w.hit !== null)
   const verdict = !last
     ? 'da verificare'
     : last.hit
       ? 'ultima sett. ok ✓'
       : `ultima sett. mancata ≥${last.slips ?? last.manual}`
-  return `${appCount} app · ${verdict}`
+  return `${appCount} ${unit} · ${verdict}`
 }
 
 /** "Ogni giorno", "3 volte a settimana", "Tolleranza: 1 a settimana". */

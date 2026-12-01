@@ -2,10 +2,11 @@ import { DATE, INPUT } from '../../components/field'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { HabitKind, HabitVerdict } from '../../lib/db'
 import { Button } from '../../components/Button'
-import { cleanLimits, MAX_EMOJI_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH } from '../../lib/habitSync'
+import { cleanLimits, cleanMoneyLimits, MAX_EMOJI_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH } from '../../lib/habitSync'
 import { ENGINES } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
 import { AppLimitsEditor } from './AppLimitsEditor'
+import { MoneyLimitsEditor } from './MoneyLimitsEditor'
 import { AVOID_IDEAS, AVOID_PRESETS, CYCLE_DAYS, IDEAS, PRESETS, type HabitFormValues } from './habitFormDefaults'
 
 const CHIP = 'min-h-10 rounded-lg border px-3 text-sm'
@@ -108,6 +109,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             [
               [undefined, '✋ a mano'],
               ['app-limits', '📱 limiti app'],
+              ['money', '💶 spese'],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -130,10 +132,15 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
         <span className="block text-xs text-slate-500 dark:text-slate-400">
           {v.measure === 'app-limits'
             ? 'Abitudine complessa: le spunte restano, ma la domenica le “App più usate” provano il minimo di estensioni (una ogni 15 min oltre 7 × il limite). Conta il più alto dei due; senza dati la settimana resta da verificare.'
-            : 'Conta solo quello che segni.'}
+            : v.measure === 'money'
+              ? 'Abitudine complessa: la domenica le spese di Soldi per categoria (speso finora nel mese) si confrontano con la quota del limite mensile (limite × giorni passati / giorni del mese). Tutte dentro = ok; una oltre = mancata. Le spunte restano come riserva; senza un import recente la settimana resta da verificare.'
+              : 'Conta solo quello che segni.'}
         </span>
         {v.measure === 'app-limits' && (
           <AppLimitsEditor value={v.measureLimits} onChange={(rows) => set('measureLimits', rows)} />
+        )}
+        {v.measure === 'money' && (
+          <MoneyLimitsEditor value={v.measureMoney} onChange={(rows) => set('measureMoney', rows)} />
         )}
       </div>
 
@@ -463,7 +470,10 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
           disabled={
             !v.name.trim() ||
             v.engine === undefined ||
-            (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0)
+            (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0) ||
+            (v.measure === 'money' &&
+              (cleanMoneyLimits(v.measureMoney).length === 0 ||
+                v.measureMoney.some((r) => r.category.trim() !== '' && r.monthly !== null && r.monthly < 1)))
           }
         >
           {submitLabel}

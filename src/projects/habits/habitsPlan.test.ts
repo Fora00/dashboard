@@ -275,3 +275,71 @@ describe('measure + measureLimits (M1)', () => {
     expect(off.details.measureLimits).toBeUndefined()
   })
 })
+
+describe('measure money + measureMoney (M3)', () => {
+  const money = [
+    { category: 'Category A', monthly: 25_000 },
+    { category: 'Category B', monthly: null },
+  ]
+
+  it('accepts spending limits on a new habit and makes it a habit to avoid', () => {
+    const [row] = planHabitsImport(
+      plan(withRow({ name: 'Habit test S', emoji: '💶', engine: 'money', measure: 'money', measureMoney: money })),
+      [],
+    )
+    expect(row).toMatchObject({
+      kind: 'create',
+      details: { measure: 'money', measureMoney: money, direction: 'avoid' },
+    })
+    if (row?.kind !== 'create') throw new Error('expected create')
+    expect(row.fields).toContainEqual({
+      field: 'measureMoney',
+      before: '—',
+      after: 'Category A €250, Category B budget',
+    })
+  })
+
+  it('rejects malformed categories, never clipping them', () => {
+    const errs = errorsOf(
+      withRow({
+        name: 'Habit test X',
+        emoji: '✅',
+        measure: 'money',
+        measureMoney: [
+          { category: 'Category A', monthly: 1.5 },
+          { category: 'category b', monthly: 100 },
+          { category: 'CATEGORY B', monthly: 0 },
+        ],
+      }),
+    )
+    expect(errs).toEqual([
+      expect.stringMatching(/\[0\]\.monthly must be integer cents/),
+      expect.stringMatching(/\[2\]\.category "CATEGORY B" is listed twice/),
+      expect.stringMatching(/\[2\]\.monthly must be integer cents/),
+    ])
+    expect(
+      errorsOf(
+        withRow({
+          name: 'Habit test X',
+          emoji: '✅',
+          measure: 'money',
+          measureMoney: [1, 2, 3, 4].map((i) => ({ category: `Category ${i}`, monthly: null })),
+        }),
+      ),
+    ).toEqual([expect.stringMatching(/has 4 categories \(max 3\)/)])
+  })
+
+  it('money needs categories; categories need measure money; switching kind drops the other list', () => {
+    const [a] = planHabitsImport(plan(withRow({ name: 'Habit test S', emoji: '💶', measure: 'money' })), [])
+    expect(a).toMatchObject({ kind: 'invalid', errors: [expect.stringMatching(/needs measureMoney/)] })
+    const [b] = planHabitsImport(plan(withRow({ name: 'Habit test S', emoji: '💶', measureMoney: money })), [])
+    expect(b).toMatchObject({ kind: 'invalid', errors: [expect.stringMatching(/needs measure "money"/)] })
+    const [c] = planHabitsImport(
+      plan(withRow({ name: 'Habit test existing', measure: 'money', measureMoney: money })),
+      [existing({ direction: 'avoid', measure: 'app-limits', measureLimits: [{ app: 'App A', minutes: 10 }] })],
+    )
+    if (c?.kind !== 'update') throw new Error('expected update')
+    expect(c.details.measureLimits).toBeUndefined()
+    expect(c.details.measureMoney).toEqual(money)
+  })
+})

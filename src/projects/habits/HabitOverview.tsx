@@ -4,7 +4,7 @@ import { Stat } from '../../components/Stat'
 import { habitStats } from './habitStats'
 import { HabitCalendar } from './HabitCalendar'
 import { chipText, weekChip } from './habitCalendarData'
-import { isAppLimits, type AppsByWeek } from './habitMeasure'
+import { isMeasured, type AppsByWeek } from './habitMeasure'
 import { measuredOverview, type SummaryInput } from './habitSummary'
 
 interface Props {
@@ -26,7 +26,7 @@ export function HabitOverview(props: Props) {
   const { habit, states, storedDays, slips, apps, today } = props
   return (
     <div className="space-y-6">
-      {isAppLimits(habit) ? (
+      {isMeasured(habit) ? (
         <MeasuredNumbers habit={habit} states={states} slips={slips} apps={apps} today={today} />
       ) : (
         <PlainNumbers {...props} />
@@ -87,6 +87,7 @@ function MeasuredNumbers(input: SummaryInput) {
   const o = measuredOverview(input)
   const cycle = habitStats(input.habit, input.states, input.today).cycle
   const chip = weekChip(o.current)
+  const money = input.habit.measure === 'money'
   return (
     <>
       <section aria-label="Numeri" className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
@@ -95,9 +96,17 @@ function MeasuredNumbers(input: SummaryInput) {
           value={`${o.hitWeeks}/${o.verifiedWeeks}`}
           sub={`delle verificate, ultime ${o.weeks.length}`}
         />
-        <Stat label="da verificare" value={String(o.unverifiedWeeks)} sub="senza “App più usate”" />
+        <Stat
+          label="da verificare"
+          value={String(o.unverifiedWeeks)}
+          sub={money ? 'senza import recente in Soldi' : 'senza “App più usate”'}
+        />
         <Stat label="questa settimana" value={chip ? chipText(chip) : '—'} sub="verifica domenica" />
-        <Stat label="estensioni dimostrate" value={`≥${o.verified}`} sub={`spuntate ${o.manual}`} />
+        {money ? (
+          <Stat label="sforamenti" value={String(o.verified)} sub={`categorie oltre la quota · spuntate ${o.manual}`} />
+        ) : (
+          <Stat label="estensioni dimostrate" value={`≥${o.verified}`} sub={`spuntate ${o.manual}`} />
+        )}
         {cycle && <Stat label="giorno del ciclo" value={`${cycle.day}/${cycle.length}`} />}
       </section>
 

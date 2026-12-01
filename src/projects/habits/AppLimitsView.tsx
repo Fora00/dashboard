@@ -94,7 +94,7 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                 spuntate {w.manual} · verificate ≥{w.evidence ? w.evidence.verified : '?'} · contate{' '}
                 {w.slips ?? `${w.manual} (solo spunte)`}
               </p>
-              {w.evidence ? (
+              {w.evidence && w.evidence.kind !== 'money' ? (
                 <ul className="mt-2 space-y-0.5 text-xs">
                   {w.evidence.apps.map((a) => (
                     <li key={a.app} className="flex min-h-6 items-center justify-between gap-2">

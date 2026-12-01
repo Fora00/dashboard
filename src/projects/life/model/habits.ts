@@ -1,6 +1,7 @@
 import type { Habit, HabitVerdict, LifeEngineKey } from '../../../lib/db'
 import { addDays } from './dates.ts'
 import { engineLabel, isEngineKey } from './engines.ts'
+import { moneyCatsText } from '../../habits/moneyText.ts'
 
 // --- Habits-page habits in the exports (week and month) --------------------------
 // One shape for a live habit over a period (a week or a month), filled by the
@@ -27,19 +28,53 @@ export interface MeasuredAppLike {
   extensions: number
 }
 
+/** One category in one week of a money habit (habits/habitMoney.ts MoneyCatWeek). Cents. */
+export interface MeasuredCatLike {
+  category: string
+  /** Monthly limit; null = none (no Soldi budget that month). */
+  limit: number | null
+  from: 'habit' | 'budget' | null
+  /** Spend so far in the month; null = not in Soldi (no evidence). */
+  spent: number | null
+  allowed: number
+  over: number
+}
+
+/** What the apps answer proved for one week (habits/habitMeasure.ts WeekEvidence). */
+export interface AppsEvidenceLike {
+  kind?: 'apps'
+  verified: number
+  apps: readonly MeasuredAppLike[]
+  missing: readonly string[]
+}
+
+/** What the Soldi totals proved for one week (habits/habitMoney.ts MoneyEvidence). */
+export interface MoneyEvidenceLike {
+  kind: 'money'
+  month: string
+  asOf: string
+  day: number
+  days: number
+  /** Categories over their pro-rated share. */
+  verified: number
+  cats: readonly MeasuredCatLike[]
+  missing: readonly string[]
+}
+
 /** One week of a measured habit (habits/habitRecapData.ts MeasuredWeek). */
 export interface MeasuredWeekLike {
   week: string
   manual: number
-  evidence: { verified: number; apps: readonly MeasuredAppLike[]; missing: readonly string[] } | null
+  evidence: AppsEvidenceLike | MoneyEvidenceLike | null
   slips: number | null
   hit: boolean | null
 }
 
 /** A measured habit over the period (habits/habitRecapData.ts MeasuredRecap). */
 export interface MeasuredLike {
-  kind: 'app-limits'
-  limits: readonly { app: string; minutes: number }[]
+  kind: 'app-limits' | 'money'
+  /** app-limits: daily minutes per app; money: monthly cents per category (null = the Soldi budget). */
+  limits: readonly { app: string; minutes: number }[] | readonly { category: string; monthly: number | null }[]
   weeks: readonly MeasuredWeekLike[]
   manual: number
   verified: number
@@ -156,7 +191,7 @@ export function toLifeHabit(r: HabitRecapLike, label: (reason: string) => string
 /** The tag shown next to a habit's name: its engine, "complex" when measured, and the experiment month if any. */
 export function habitTag(h: Pick<LifeHabit, 'engine' | 'experiment' | 'measured'>): string {
   const parts = [h.engine ? engineLabel(h.engine) : 'no engine']
-  if (h.measured) parts.push('complex: app limits')
+  if (h.measured) parts.push(h.measured.kind === 'money' ? 'complex: spending limits' : 'complex: app limits')
   if (h.experiment) {
     const e = h.experiment
     parts.push(`experiment${e.month ? ` for ${e.month}` : ''}${e.verdict ? `, verdict ${e.verdict}` : ''}`)
@@ -169,8 +204,13 @@ export function habitName(h: LifeHabit): string {
   return `${h.emoji} ${h.name}${h.avoid ? " (don't)" : ''} ${habitTag(h)}`
 }
 
+/** Why a measured week has no evidence. */
+function unverifiedWhy(m: Pick<MeasuredLike, 'kind'>): string {
+  return m.kind === 'money' ? 'no Soldi import in the last 7 days' : 'no top apps entered'
+}
+
 export function habitVerdict(h: Pick<LifeHabit, 'hit' | 'measured'>): string {
-  if (h.hit === null) return h.measured ? 'unverified (no top apps entered)' : 'not started'
+  if (h.hit === null) return h.measured ? `unverified (${unverifiedWhy(h.measured)})` : 'not started'
   return h.hit ? 'target hit' : 'target missed'
 }
 
@@ -186,9 +226,16 @@ function appsText(apps: readonly MeasuredAppLike[], onlyOver = false): string {
     .join('; ')
 }
 
+/** "as of 12/12": the day a money week's spend is pro-rated to. */
+const asOfText = (e: MoneyEvidenceLike) => `as of ${e.asOf.slice(8, 10)}/${e.asOf.slice(5, 7)}`
+
 /** The measured part of a week line: ticked vs proven vs counted, or why it is unverified. */
-function measuredWeekText(m: MeasuredWeekLike): string {
-  if (!m.evidence) return `measured: unverified (no top apps entered); ${m.manual} slips ticked`
+function measuredWeekText(m: MeasuredWeekLike, kind: MeasuredLike['kind']): string {
+  if (!m.evidence) return `measured: unverified (${unverifiedWhy({ kind })}); ${m.manual} slips ticked`
+  if (m.evidence.kind === 'money') {
+    const e = m.evidence
+    return `measured: ${m.manual} slips ticked, ${e.verified ? `${e.verified} categor${e.verified === 1 ? 'y' : 'ies'} over the pro-rated limit` : 'all categories within the pro-rated limit'} ${asOfText(e)} (${moneyCatsText(e)})`
+  }
   return `measured: ${m.manual} slips ticked, verified at least ${m.evidence.verified} extensions, counted ${m.slips ?? m.manual} (${appsText(m.evidence.apps)})`
 }
 
@@ -215,7 +262,7 @@ export function weekHabitLine(h: LifeHabit): string {
   if (h.future) parts.push(`${h.future} to come`)
   const reasons = reasonsText(h)
   const m = h.measured?.weeks[0]
-  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.hit ? 'hit' : 'missed'}${m ? `; ${measuredWeekText(m)}` : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}`
+  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind)}` : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}`
 }
 
 /** One habit over a month, for the month export's `## Habits` section. */
@@ -226,9 +273,17 @@ export function monthHabitLine(h: LifeHabit): string {
 
 /** The measured part of a month line: weeks hit / verified, unverified apart, and the weeks over a limit. */
 function measuredMonthText(m: MeasuredLike): string {
+  if (m.kind === 'money') {
+    const over = m.weeks.flatMap((w) =>
+      w.evidence?.kind === 'money' && w.evidence.verified > 0
+        ? [`${isoWeekLabel(w.week)} ${asOfText(w.evidence)} ${moneyCatsText(w.evidence, true)}`]
+        : [],
+    )
+    return `measured weeks: ${m.hitWeeks} hit of ${m.verifiedWeeks} verified${m.unverifiedWeeks ? `, ${m.unverifiedWeeks} unverified (${unverifiedWhy(m)})` : ''}; ${m.manual} slips ticked${over.length ? `; over the limit: ${over.join(' | ')}` : ''}`
+  }
   const over = m.weeks
     .filter((w) => w.evidence && w.evidence.verified > 0)
-    .map((w) => `${isoWeekLabel(w.week)} ${appsText(w.evidence!.apps, true)}`)
+    .map((w) => `${isoWeekLabel(w.week)} ${w.evidence?.kind === 'money' ? '' : appsText(w.evidence!.apps, true)}`)
   return `measured weeks: ${m.hitWeeks} hit of ${m.verifiedWeeks} verified${m.unverifiedWeeks ? `, ${m.unverifiedWeeks} unverified (no top apps entered)` : ''}; ${m.manual} slips ticked, verified at least ${m.verified} extensions${over.length ? `; over the limit: ${over.join(' | ')}` : ''}`
 }
 
@@ -236,8 +291,13 @@ function measuredMonthText(m: MeasuredLike): string {
 export function weekHabitTotal(h: LifeHabit, partial: boolean): string {
   const m = h.measured?.weeks[0]
   const slips = m ? (m.slips ?? m.manual) : h.fail
+  const proven = !m?.evidence
+    ? ''
+    : m.evidence.kind === 'money'
+      ? ` (${m.evidence.verified} categor${m.evidence.verified === 1 ? 'y' : 'ies'} over)`
+      : ` (at least ${m.evidence.verified} verified)`
   const count = h.avoid
-    ? `${slips} slip${slips === 1 ? '' : 's'}${m?.evidence ? ` (at least ${m.evidence.verified} verified)` : ''}/limit ${h.grace ?? 0}`
+    ? `${slips} slip${slips === 1 ? '' : 's'}${proven}/limit ${h.grace ?? 0}`
     : `${h.done}/${h.target ?? 7}`
   const verdict =
     m && !m.evidence ? 'unverified' : partial ? 'so far' : h.hit === null ? 'not started' : h.hit ? 'hit' : 'missed'
@@ -283,7 +343,9 @@ export function habitsForJson(habits: readonly LifeHabit[]) {
               verifiedMin: w.evidence?.verified ?? null,
               counted: w.slips,
               hit: w.hit,
-              apps: w.evidence?.apps ?? [],
+              ...(w.evidence?.kind === 'money'
+                ? { asOf: w.evidence.asOf, categories: w.evidence.cats }
+                : { apps: w.evidence?.apps ?? [] }),
             })),
           },
         }

@@ -5,6 +5,7 @@ import type {
   HabitGraceScope,
   HabitKind,
   HabitMeasure,
+  HabitMoneyLimit,
   HabitSocial,
   HabitVerdict,
 } from '../../lib/db'
@@ -31,10 +32,13 @@ export interface HabitFormValues {
   verdict: HabitVerdict | undefined
   /** The Life Engine this habit feeds; undefined = untagged. */
   engine: EngineKey | undefined
-  /** How the habit is checked: undefined = by hand; 'app-limits' = against the Sunday apps answer. */
+  /** How the habit is checked: undefined = by hand; 'app-limits' = against the Sunday apps answer;
+   *  'money' = against the Soldi monthly totals. */
   measure: HabitMeasure | undefined
   /** Daily minutes per app (measure 'app-limits'); blank rows are dropped on save. */
   measureLimits: HabitAppLimit[]
+  /** Spending categories and monthly limits in cents (measure 'money'; null = the Soldi budget); blank rows dropped. */
+  measureMoney: HabitMoneyLimit[]
 }
 
 export const CYCLE_DAYS = 28
@@ -60,6 +64,7 @@ export function toForm(habit: Habit): HabitFormValues {
     engine: habit.engine,
     measure: habit.measure,
     measureLimits: habit.measureLimits ?? [],
+    measureMoney: habit.measureMoney ?? [],
   }
 }
 
@@ -85,6 +90,7 @@ export function newForm(today: string, kind: HabitKind): HabitFormValues {
     engine: undefined,
     measure: undefined,
     measureLimits: [],
+    measureMoney: [],
   }
 }
 

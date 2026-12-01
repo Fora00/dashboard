@@ -56,3 +56,44 @@ export function cleanLimits(raw: unknown): AppLimitLike[] {
   }
   return out
 }
+
+// Spending categories of a money habit (Habit.measureMoney, M3). MUST match
+// habits_measure_money_check in supabase/migrations/20261201120000_habit_measure_money.sql.
+export const MAX_MONEY_LIMITS = 3
+export const MAX_MONEY_CATEGORY_LENGTH = 100 // same as a Soldi category (moneyCsv MAX_CATEGORY_LENGTH)
+export const MAX_MONEY_MONTHLY_CENTS = 100_000_000_000 // same as moneyCsv MAX_ABS_CENTS
+
+/** One category and its monthly limit in cents (null = the Soldi budget). Mirrors HabitMoneyLimit in db.ts. */
+export interface MoneyLimitLike {
+  category: string
+  monthly: number | null
+}
+
+/**
+ * Clean a stored or typed money-limits list: names trimmed and clipped,
+ * monthly rounded to whole cents and capped (null kept = use the Soldi
+ * budget; 0, negative or malformed amounts become null too), blank or
+ * malformed rows dropped, the same category (case-insensitive) kept once, at
+ * most MAX_MONEY_LIMITS rows. Anything that isn't an array gives []. Pure.
+ */
+export function cleanMoneyLimits(raw: unknown): MoneyLimitLike[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: MoneyLimitLike[] = []
+  for (const r of raw) {
+    if (!r || typeof r !== 'object') continue
+    const { category, monthly } = r as { category?: unknown; monthly?: unknown }
+    if (typeof category !== 'string') continue
+    const name = category.trim().slice(0, MAX_MONEY_CATEGORY_LENGTH).trim()
+    const key = name.toLowerCase()
+    if (!name || seen.has(key)) continue
+    const cents =
+      typeof monthly === 'number' && Number.isFinite(monthly) && Math.round(monthly) >= 1
+        ? Math.min(MAX_MONEY_MONTHLY_CENTS, Math.round(monthly))
+        : null
+    seen.add(key)
+    out.push({ category: name, monthly: cents })
+    if (out.length === MAX_MONEY_LIMITS) break
+  }
+  return out
+}

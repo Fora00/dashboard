@@ -11,6 +11,7 @@ import { suggest } from './habitSuggestions'
 import { toForm } from './habitFormDefaults'
 import { engineLabel } from '../life/model/engines'
 import { AppLimitsView } from './AppLimitsView'
+import { MoneyLimitsView } from './MoneyLimitsView'
 import { MeasureBadge } from './MeasureBadge'
 import { HabitOverview } from './HabitOverview'
 import type { AppsByWeek } from './habitMeasure'
@@ -77,6 +78,9 @@ export function HabitDetail({ habit, states, notes, storedDays, openCount, wins,
 
       {habit.measure === 'app-limits' && (
         <AppLimitsView habit={habit} states={states} slips={slips ?? noSlips} apps={apps ?? noApps} today={today} />
+      )}
+      {habit.measure === 'money' && (
+        <MoneyLimitsView habit={habit} states={states} slips={slips ?? noSlips} apps={apps ?? noApps} today={today} />
       )}
 
       <HabitOverview

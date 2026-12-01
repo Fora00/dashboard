@@ -328,3 +328,48 @@ describe('app-limits measure (M1)', () => {
     expect((await db.habits.get('m2'))?.measure).toBeUndefined()
   })
 })
+
+describe('money measure (M3)', () => {
+  const remoteMoney = (id: string) =>
+    ((fake.remote.habits ?? []) as unknown as { id: string; measure: string | null; measure_money: unknown }[]).find(
+      (r) => r.id === id,
+    )
+
+  it('round-trips measure + categories through the server, cleaned, as a "don\'t" habit', async () => {
+    const h = await addHabit('Test habit Q', '💶', {
+      measure: 'money',
+      measureLimits: [{ app: 'App A', minutes: 10 }], // the other kind's list: dropped
+      measureMoney: [
+        { category: ' Category A ', monthly: 12_345.6 },
+        { category: 'category a', monthly: 1 }, // same category: dropped
+        { category: 'Category B', monthly: null },
+        { category: '', monthly: 5 }, // blank: dropped
+      ],
+    })
+    await settle()
+    expect(remoteMoney(h.id)).toMatchObject({
+      measure: 'money',
+      measure_money: [
+        { category: 'Category A', monthly: 12_346 },
+        { category: 'Category B', monthly: null },
+      ],
+    })
+    expect(remoteMeasure(h.id)).toMatchObject({ measure_limits: null, direction: 'avoid' })
+    await db.habits.clear()
+    await sync.syncNow()
+    await settle()
+    expect(await db.habits.get(h.id)).toMatchObject({
+      measure: 'money',
+      measureMoney: [
+        { category: 'Category A', monthly: 12_346 },
+        { category: 'Category B', monthly: null },
+      ],
+      direction: 'avoid',
+    })
+  })
+
+  it('a money measure without a valid category is dropped', async () => {
+    const h = await addHabit('Test habit R', '💶', { measure: 'money', measureMoney: [{ category: ' ', monthly: 1 }] })
+    expect((await db.habits.get(h.id))?.measure).toBeUndefined()
+  })
+})

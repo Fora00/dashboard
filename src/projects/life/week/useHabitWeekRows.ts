@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../lib/db'
 import { useToday } from '../../../lib/useToday'
 import { habitWeekRows, type HabitWeekRow } from './liveHabitRatios'
-import { appsByWeek } from '../../habits/habitMeasure'
+import { appsByWeek, withMoney } from '../../habits/habitMeasure'
+import { readMoneySnapshot } from '../../habits/useHabitDays'
 
 /** Habits-page rows per week (Monday key), live; undefined while loading. */
 export function useHabitWeekRows(weeks: readonly string[]): Map<string, HabitWeekRow[]> | undefined {
@@ -11,9 +12,12 @@ export function useHabitWeekRows(weeks: readonly string[]): Map<string, HabitWee
   return useLiveQuery(async () => {
     const [habits, checks] = await Promise.all([db.habits.toArray(), db.habitChecks.toArray()])
     const apps = habits.some((h) => h.measure !== undefined)
-      ? appsByWeek(
-          await db.lifeWeeks.toArray(),
-          await db.lifeEntries.filter((e) => e.kind === 'sunday' && e.ref === 'screen-apps').toArray(),
+      ? withMoney(
+          appsByWeek(
+            await db.lifeWeeks.toArray(),
+            await db.lifeEntries.filter((e) => e.kind === 'sunday' && e.ref === 'screen-apps').toArray(),
+          ),
+          habits.some((h) => h.measure === 'money') ? await readMoneySnapshot() : undefined,
         )
       : undefined
     return habitWeekRows(habits, checks, key ? key.split(',') : [], today, apps)

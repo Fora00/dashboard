@@ -7,7 +7,7 @@ import { runSafe } from '../../lib/runSafe'
 import { CHIP_BASE, CHIP_TONE, STATE_CELL, UNVERIFIED_CELL } from './habitStates'
 import { HabitLegend } from './HabitLegend'
 import { calendarMonth, chipLabel, chipText, chipTone, type CalendarLook } from './habitCalendarData'
-import { isAppLimits, type AppsByWeek } from './habitMeasure'
+import { isMeasured, type AppsByWeek } from './habitMeasure'
 
 const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 /** The states a day can be set to from the calendar, never a partial one. A
@@ -47,7 +47,7 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
   const [month, setMonth] = useState(today.slice(0, 7))
   // The brush: one click on a day applies it (the same state again clears the day).
   const [brush, setBrush] = useState<HabitDayState | null>(habit.direction === 'avoid' ? 'fail' : 'done')
-  const measured = isAppLimits(habit)
+  const measured = isMeasured(habit)
   const weeks = calendarMonth({ habit, states, storedDays, slips, apps, month, today })
 
   return (
@@ -128,8 +128,8 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
             <span
               key={`${w.week}:chip`}
               role="img"
-              aria-label={`Settimana del ${w.week}: ${chipLabel(w.chip)}`}
-              title={chipLabel(w.chip)}
+              aria-label={`Settimana del ${w.week}: ${chipLabel(w.chip, habit.measure === 'money')}`}
+              title={chipLabel(w.chip, habit.measure === 'money')}
               data-testid="week-chip"
               className={`${CHIP_BASE} ${CHIP_TONE[chipTone(w.chip)]}`}
             >
@@ -154,7 +154,14 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
           (verde rispettata, rosso mancata, ambra in corso). Mesi precedenti con ‹.
         </p>
       )}
-      {measured && (
+      {measured && habit.measure === 'money' && (
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <span className={`mr-1 inline-block size-3 rounded-full align-middle ${UNVERIFIED_CELL}`} /> Giorni non
+          spuntati: da verificare finché Soldi non ha un import recente. A fine riga: ✓ spese entro la quota, ✕
+          categoria oltre la quota (settimana mancata), ? da verificare.
+        </p>
+      )}
+      {measured && habit.measure !== 'money' && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           <span className={`mr-1 inline-block size-3 rounded-full align-middle ${UNVERIFIED_CELL}`} /> Giorni non
           spuntati: da verificare finché la settimana non ha le “App più usate” della domenica. A fine riga: ✓ ok, ≥N ✕

@@ -12,7 +12,7 @@
 
 import type { Habit, HabitDayState } from '../../lib/db'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
-import { isAppLimits, weeklyAllowance, type AppsByWeek } from './habitMeasure'
+import { isMeasured, weeklyAllowance, type AppsByWeek } from './habitMeasure'
 import { buildRecap, recapPeriod, type MeasuredWeek, type RecapRow } from './habitRecapData'
 import { habitTarget, monthGrid, shiftDayKey, weekStart } from './habitStats'
 
@@ -152,7 +152,7 @@ function hideDerivedKept(w: MeasuredWeek | null): boolean {
 /** The month as week rows, each with its result chip. Only a measured habit's cells differ (see top). */
 export function calendarMonth({ habit, states, storedDays, slips, apps, month, today }: CalendarInput): CalendarWeek[] {
   const bounds = habitBounds(habit, states)
-  const measured = isAppLimits(habit)
+  const measured = isMeasured(habit)
   return monthGrid(month, today).map((row) => {
     const first = row.find((c) => c !== null)!
     const week = weekStart(first.day)
@@ -181,13 +181,21 @@ export function chipText(chip: WeekChip): string {
   return '?'
 }
 
-/** Spoken / hover text of a chip, Italian like M1's views. */
-export function chipLabel(chip: WeekChip): string {
+/** Spoken / hover text of a chip, Italian like M1's views. `money`: a money habit (M3), worded on Soldi. */
+export function chipLabel(chip: WeekChip, money = false): string {
   if (chip.kind === 'count' || chip.kind === 'slips') {
     const what =
       chip.kind === 'count' ? `fatte ${chip.done} su ${chip.of}` : `sgarri ${chip.slips}, tollerati ${chip.limit}`
     const verdict = chip.status === 'hit' ? 'rispettata' : chip.status === 'miss' ? 'mancata' : 'in corso'
     return `Settimana ${verdict}: ${what}`
+  }
+  if (money) {
+    if (chip.kind === 'unverified')
+      return `Settimana da verificare: nessun import recente in Soldi (spuntate ${chip.manual})`
+    if (chip.kind === 'hit') return 'Settimana ok: spese entro la quota del limite'
+    return chip.verified
+      ? `Settimana mancata: ${chip.verified} categori${chip.verified === 1 ? 'a' : 'e'} oltre la quota`
+      : `Settimana mancata: ${chip.slips} sgarr${chip.slips === 1 ? 'o' : 'i'} spuntat${chip.slips === 1 ? 'o' : 'i'}`
   }
   if (chip.kind === 'unverified')
     return `Settimana da verificare: nessuna “App più usate” inserita (spuntate ${chip.manual})`

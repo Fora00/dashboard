@@ -5,6 +5,7 @@ import {
   type HabitCheck,
   type HabitDayState,
   type HabitKind,
+  type HabitMoneyLimit,
   type HabitVerdict,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
@@ -21,6 +22,7 @@ import {
   MAX_TEXT_LENGTH,
   MAX_NOTE_LENGTH,
   cleanLimits,
+  cleanMoneyLimits,
   clipEmoji,
 } from './habitCaps'
 export {
@@ -33,7 +35,9 @@ export {
   MAX_MEASURE_LIMITS,
   MAX_LIMIT_APP_LENGTH,
   MAX_LIMIT_MINUTES,
+  MAX_MONEY_LIMITS,
   cleanLimits,
+  cleanMoneyLimits,
   clipEmoji,
 } from './habitCaps'
 
@@ -67,6 +71,7 @@ interface HabitRow {
   engine: string | null
   measure: string | null
   measure_limits: HabitAppLimit[] | null
+  measure_money: HabitMoneyLimit[] | null
 }
 
 interface HabitCheckRow {
@@ -83,7 +88,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
   remote: 'habits',
   table: () => db.habits,
   columns:
-    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits',
+    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money',
   realtime: true,
   toRow: (h) => ({
     id: h.id,
@@ -108,6 +113,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     engine: h.engine ?? null,
     measure: h.measure ?? null,
     measure_limits: h.measureLimits ?? null,
+    measure_money: h.measureMoney ?? null,
   }),
   fromRow: (r) => ({
     id: r.id,
@@ -130,7 +136,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     cycleEnd: r.cycle_end ?? undefined,
     verdict: (r.verdict as HabitVerdict | null) ?? undefined,
     engine: isEngineKey(r.engine) ? r.engine : undefined,
-    ...measureOf(r.measure, r.measure_limits),
+    ...measureOf(r.measure, r.measure_limits, r.measure_money),
   }),
 }
 
@@ -249,19 +255,31 @@ export type HabitDetails = Partial<
     | 'engine'
     | 'measure'
     | 'measureLimits'
+    | 'measureMoney'
   >
 >
 
-/** A habit's measure fields, cleaned: 'app-limits' only with at least one valid limit, else neither. */
-function measureOf(measure: unknown, limits: unknown): Pick<Habit, 'measure' | 'measureLimits'> {
-  const clean = cleanLimits(limits)
-  return measure === 'app-limits' && clean.length > 0
-    ? { measure: 'app-limits', measureLimits: clean }
-    : { measure: undefined, measureLimits: undefined }
+/** A habit's measure fields, cleaned: 'app-limits' only with at least one valid app limit, 'money' only with
+ *  at least one valid category, else none. Only the list of the chosen kind is kept. */
+function measureOf(
+  measure: unknown,
+  limits: unknown,
+  money?: unknown,
+): Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney'> {
+  const none = { measure: undefined, measureLimits: undefined, measureMoney: undefined }
+  if (measure === 'app-limits') {
+    const clean = cleanLimits(limits)
+    return clean.length > 0 ? { ...none, measure: 'app-limits', measureLimits: clean } : none
+  }
+  if (measure === 'money') {
+    const clean = cleanMoneyLimits(money)
+    return clean.length > 0 ? { ...none, measure: 'money', measureMoney: clean } : none
+  }
+  return none
 }
 
 function cleanDetails(d: HabitDetails): HabitDetails {
-  const measured = measureOf(d.measure, d.measureLimits)
+  const measured = measureOf(d.measure, d.measureLimits, d.measureMoney)
   const text = (v: string | undefined) => v?.trim().slice(0, MAX_TEXT_LENGTH) || undefined
   return {
     anchor: text(d.anchor),

@@ -9,6 +9,9 @@ import {
   MAX_TEXT_LENGTH,
   MAX_LIMIT_APP_LENGTH,
   MAX_LIMIT_MINUTES,
+  MAX_MONEY_CATEGORY_LENGTH,
+  MAX_MONEY_LIMITS,
+  MAX_MONEY_MONTHLY_CENTS,
   MAX_MEASURE_LIMITS,
   clipEmoji,
 } from '../../lib/habitCaps.ts'
@@ -48,6 +51,7 @@ export const DETAIL_KEYS = [
   'verdict',
   'measure',
   'measureLimits',
+  'measureMoney',
 ] as const satisfies readonly (keyof Habit)[]
 
 export type DetailKey = (typeof DETAIL_KEYS)[number]
@@ -72,7 +76,7 @@ const ENUMS = {
   graceScope: ['day', 'week'],
   social: ['person', 'alone'],
   verdict: ['up', 'stay', 'down', 'closed'],
-  measure: ['app-limits'],
+  measure: ['app-limits', 'money'],
 } as const
 const INTS = { target: [1, MAX_TARGET], perDay: [1, MAX_PER_DAY], grace: [0, MAX_GRACE] } as const
 
@@ -147,8 +151,12 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     const limits = validateLimits(raw.measureLimits, `${n}.measureLimits`, err)
     if (limits !== undefined) item.measureLimits = limits
   }
-  if (item.measure === 'app-limits' && item.direction === 'do')
-    err(`${n}: measure "app-limits" counts slips, so direction must be avoid (or left out)`)
+  if (raw.measureMoney !== undefined) {
+    const money = validateMoney(raw.measureMoney, `${n}.measureMoney`, err)
+    if (money !== undefined) item.measureMoney = money
+  }
+  if (item.measure && item.direction === 'do')
+    err(`${n}: measure "${item.measure}" counts slips, so direction must be avoid (or left out)`)
   return item
 }
 
@@ -191,6 +199,55 @@ function validateLimits(
     }
     seen.add(app.toLowerCase())
     out.push({ app, minutes: m as number })
+  })
+  return ok ? out : undefined
+}
+
+/** measureMoney: null (clear) or 1-MAX_MONEY_LIMITS rows of { category, monthly } (monthly: integer cents >= 1,
+ *  or null = the Soldi budget), categories distinct. */
+function validateMoney(
+  v: unknown,
+  p: string,
+  err: (m: string) => void,
+): { category: string; monthly: number | null }[] | null | undefined {
+  if (v === null) return null
+  if (!Array.isArray(v) || v.length === 0) {
+    err(`${p} must be a non-empty array of { category, monthly } (or null to clear)`)
+    return undefined
+  }
+  if (v.length > MAX_MONEY_LIMITS) {
+    err(`${p} has ${v.length} categories (max ${MAX_MONEY_LIMITS})`)
+    return undefined
+  }
+  const out: { category: string; monthly: number | null }[] = []
+  const seen = new Set<string>()
+  let ok = true
+  v.forEach((r, i) => {
+    const q = `${p}[${i}]`
+    if (!isObj(r)) {
+      err(`${q} must be an object { category, monthly }`)
+      ok = false
+      return
+    }
+    for (const k of Object.keys(r)) if (k !== 'category' && k !== 'monthly') err(`${q}.${k} is not a money field`)
+    const category = typeof r.category === 'string' ? r.category.trim() : ''
+    const nameOk = !!category && category.length <= MAX_MONEY_CATEGORY_LENGTH && !seen.has(category.toLowerCase())
+    if (!category) err(`${q}.category is required`)
+    else if (category.length > MAX_MONEY_CATEGORY_LENGTH)
+      err(`${q}.category is too long (max ${MAX_MONEY_CATEGORY_LENGTH})`)
+    else if (seen.has(category.toLowerCase())) err(`${q}.category "${category}" is listed twice`)
+    const m = r.monthly
+    const monthlyOk =
+      m === null ||
+      m === undefined ||
+      (Number.isInteger(m) && (m as number) >= 1 && (m as number) <= MAX_MONEY_MONTHLY_CENTS)
+    if (!monthlyOk) err(`${q}.monthly must be integer cents 1–${MAX_MONEY_MONTHLY_CENTS}, or null for the Soldi budget`)
+    if (!nameOk || !monthlyOk) {
+      ok = false
+      return
+    }
+    seen.add(category.toLowerCase())
+    out.push({ category, monthly: m === undefined || m === null ? null : (m as number) })
   })
   return ok ? out : undefined
 }
@@ -285,6 +342,7 @@ export const FIELD_LABELS: Record<FieldChange['field'], string> = {
   verdict: 'Verdict',
   measure: 'Verification',
   measureLimits: 'App limits (min/day)',
+  measureMoney: 'Spending limits (€/month)',
 }
 
 /** How a field value reads in the preview ("—" when unset). */
@@ -292,6 +350,12 @@ export function showValue(field: FieldChange['field'], v: unknown): string {
   if (v === undefined || v === null || v === '') return '—'
   if (field === 'measureLimits' && Array.isArray(v))
     return (v as { app: string; minutes: number }[]).map((l) => `${l.app} ${l.minutes}`).join(', ') || '—'
+  if (field === 'measureMoney' && Array.isArray(v))
+    return (
+      (v as { category: string; monthly: number | null }[])
+        .map((l) => `${l.category} ${l.monthly === null ? 'budget' : `€${l.monthly / 100}`}`)
+        .join(', ') || '—'
+    )
   if (field === 'engine' && isEngineKey(v)) return engineLabel(v)
   return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v)
 }
@@ -318,16 +382,26 @@ function sameValue(a: unknown, b: unknown): boolean {
   return a === b || (Array.isArray(a) && Array.isArray(b) && JSON.stringify(a) === JSON.stringify(b))
 }
 
-/** The measure fields as merged must make sense: app-limits needs limits and a habit to avoid. Mutates
- *  `d` to set direction avoid when measured (the writer forces it too; the preview then shows it). */
+/** The measure fields as merged must make sense: app-limits needs limits, money needs categories, both a
+ *  habit to avoid. Mutates `d` to set direction avoid when measured (the writer forces it too; the preview
+ *  then shows it) and to drop the other kind's list (a habit has one measure). */
 function measureErrors(d: Details): string[] {
   if (d.measure === 'app-limits') {
     if (!d.measureLimits?.length) return ['measure "app-limits" needs measureLimits (at least one app)']
     if (d.direction === 'do') return ['measure "app-limits" counts slips, so direction must be avoid']
     d.direction = 'avoid'
+    delete d.measureMoney
+    return []
+  }
+  if (d.measure === 'money') {
+    if (!d.measureMoney?.length) return ['measure "money" needs measureMoney (at least one category)']
+    if (d.direction === 'do') return ['measure "money" counts slips, so direction must be avoid']
+    d.direction = 'avoid'
+    delete d.measureLimits
     return []
   }
   if (d.measureLimits?.length) return ['measureLimits needs measure "app-limits"']
+  if (d.measureMoney?.length) return ['measureMoney needs measure "money"']
   return []
 }
 
@@ -377,7 +451,10 @@ export function planHabitsImport(plan: HabitsPlan, habits: readonly Habit[]): Im
         errors: [`Cycle end (${details.cycleEnd}) would be before cycle start (${details.cycleStart})`],
       }
     // Clearing the measure clears its limits too (a habit checked by hand has none).
-    if (item.measure === null) delete details.measureLimits
+    if (item.measure === null) {
+      delete details.measureLimits
+      delete details.measureMoney
+    }
     // Turning a habit into an app-limits one makes it a habit to avoid, unless the plan says otherwise.
     if (item.measure && item.direction === undefined) details.direction = 'avoid'
     const bad = measureErrors(details)
