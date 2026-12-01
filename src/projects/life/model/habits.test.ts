@@ -128,7 +128,7 @@ describe('month export: Weeks', () => {
     const h = toLifeHabit(row({ done: 5, hit: true }))
     expect(weekHabitTotal(h, false)).toBe('📖 Habit A 5/5 hit')
     expect(weekHabitTotal(h, true)).toBe('📖 Habit A 5/5 so far')
-    const report = buildMonthReport('2026-11', [], [], '2026-11-20')
+    const report = buildMonthReport('2026-11', '2026-11-20')
     const md = buildMonthMarkdown(
       report,
       [],
@@ -145,7 +145,7 @@ describe('month export: Weeks', () => {
   })
 
   it('leaves Weeks out when none are given', () => {
-    expect(buildMonthMarkdown(buildMonthReport('2026-11', [], [], '2026-11-20'), [])).not.toContain('## Weeks')
+    expect(buildMonthMarkdown(buildMonthReport('2026-11', '2026-11-20'), [])).not.toContain('## Weeks')
   })
 })
 

@@ -17,6 +17,33 @@ shipped 2026-09-28 (see ROADMAP).
 
 ---
 
+## Trackers retired (2026-12-01)
+
+The owner decided on 2026-12-01 that the Habits page replaces the weekly
+trackers. What that means for `~/life` and `/settimana`:
+
+- **Week export:** no `## Trackers` section, no `why not:` / `ideas:` lines,
+  no "(from tracker)" mark on Sunday answers. The JSON block's `plan` has
+  `"trackers": []` and no question `tracker` links; its `entries` leave out
+  the `tracker`, `why` and `idea` rows. Habits come only from
+  `## Habits (live, from the Habits page)` and the JSON `habits` array.
+- **Month export:** no `## Trackers` section; the `Habits` progress line is
+  the live Habits page only (plan trackers no longer count).
+- **Plan JSON:** write no `trackers`. An old plan (or plan link) that still
+  carries them imports fine: the trackers, and any Sunday question's
+  `tracker` link, are ignored, and the import preview says so in amber
+  ("N trackers ignored: trackers are no longer used").
+- **Screens:** past weeks that had trackers show a read-only "🗃 Trackers
+  (archivio)" block (totals, target, the "why not?" reason); no Trackers
+  section in the plan editor, no "why not?" (Spock) form or habit history sheet, no
+  Trackers card in Life → Month.
+- **Data:** nothing deleted. `life_weeks.plan.trackers` and the `tracker`,
+  `why` and `idea` rows in `life_entries` stay stored and synced; an older
+  week's Sunday question linked to a tracker keeps its computed answer.
+
+The sections below that describe trackers, the Spock test and the habit
+history sheet are kept as history of how it worked.
+
 ## What Life is
 
 A weekly bridge between the owner's private notes (kept outside this repo,
@@ -52,7 +79,8 @@ projects on `/sharing`.
    day-key logic as Habits (`YYYY-MM-DD`).
 5. **Things bridge** — see 2.3. Behaviour verified against the real app on
    2026-09-28.
-6. **Trackers stay separate from Habits** (default; no mapping).
+6. **Trackers stay separate from Habits** (default; no mapping). Superseded
+   2026-12-01: trackers are retired, see the top.
 
 ## Food (Meal Diary) in the week
 
@@ -108,14 +136,9 @@ the installed PWA. The phone gets the week through sync.
       "deadline": null, "area": "Area A", "project": "Project A",
       "tags": ["tag-a"], "notes": "" }
   ],
-  "trackers": [                        // weekly counts
-    { "id": "tr1", "emoji": "⭐", "label": "Tracker A", "target": 3 },
-    { "id": "tr2", "emoji": "🔹", "label": "Tracker B", "max": 2, "energy": true }
-  ],
   "sundayCheck": [                     // the Sunday form
     { "id": "q1", "label": "Question A", "type": "number" },
     { "id": "q2", "label": "Question B", "type": "boolean" },
-    { "id": "q5", "label": "Tracker A 3 times?", "type": "boolean", "tracker": "tr1" },
     { "id": "q3", "label": "Question C", "type": "text" },
     { "id": "q4", "label": "Question D", "type": "scale5" }
   ],
@@ -133,14 +156,14 @@ the Mac by `scripts/life-things-lists.ts`. "Send to Things" passes it as
 `list-id`, which survives renames in Things; without it, `project ?? area`
 is matched by exact name (a miss lands in the Inbox).
 
-`tracker` on a Sunday question (optional, `number`/`boolean` only) links
-it to a tracker of the same plan: the answer is computed from the week's
+Retired 2026-12-01 (accepted and ignored now, see the top): `trackers`
+and `tracker` on a Sunday question, which linked it to a tracker of the same plan: the answer is computed from the week's
 log — `number` = count, `boolean` = target reached (or done at least once
 without a target) — and never typed. Use it for every question a habit
 already answers.
 
 Validation: ids unique within each array; `week` must be a Monday; dates
-`YYYY-MM-DD`; `target`/`max` positive integers; text lengths capped (mirror
+`YYYY-MM-DD`; text lengths capped (mirror
 the caps in SQL, per the `links` pattern).
 
 ### Learning block (read-only, like Food)
@@ -156,7 +179,7 @@ movable like every block and collapses per device. The export gets a
 a card's row is written when it is marked known, so a card re-marked later
 counts in the later week.
 
-### Spock test: why not + habit ideas
+### Spock test: why not + habit ideas (retired 2026-12-01 with the trackers)
 
 Added 2026-10-26. In the **Sunday check** (`week/SpockWhy.tsx`) every habit
 with a target that is under it this week asks "why not?" (one line, max 500).
@@ -276,7 +299,7 @@ decision lives in Notion and Things.
 1. **Focus:** the items, big. Tap marks done for the week.
 1b. **Playbook of the week** (only when the plan has one): section, practice,
    plan, uses so far and "Used it today" with an optional note.
-2. **Trackers:** one row each, today's "+1", a Mon–Sun dot row.
+2. **Trackers** (retired 2026-12-01; the Habits block shows the Habits page): one row each, today's "+1", a Mon–Sun dot row.
    `target` shows `n / target`; `max` is a ceiling — soft warning when
    reached, never blocks; `energy: true` asks energy before/after (1–5) on
    log. Undo a mistaken +1 (reuse `useUndoSnackbar`).
@@ -334,7 +357,7 @@ Engine has experiments, each one a Habits-page habit).
 - **Week export header:** `# Life week 2026-W47 (16/11) · Week of 2026-11-16`
   (ISO week, ISO year near New Year, Monday as dd/mm), so `/settimana` saves it
   as `2026-W47_16-11_export.md` without computing anything.
-- **Week export `## Habits (live, from the Habits page)`**, after Trackers,
+- **Week export `## Habits (live, from the Habits page)`**, after Playbook,
   only when there are live habits: one line per active habit over the Mon-Sun
   week, e.g. `- 📖 Habit A [Mind]: 3 done (1 floor), 1 rest, 0 missed, 1
   unmarked, 2 to come of 7 days; target 5/week (3 expected): hit; reasons:
@@ -347,7 +370,7 @@ Engine has experiments, each one a Habits-page habit).
   `[Environment]`, `[no engine]` when untagged; an experiment habit (kind
   `experiment`) adds `· experiment for YYYY-MM` (month of its cycle start) and
   its verdict once judged. The free-text criterion is not stored yet.
-- **Month export `## Weeks`** (after Trackers): one line per week starting in
+- **Month export `## Weeks`** (after Habits): one line per week starting in
   the month, up to today, Habits-page totals only, e.g. `- 2026-W46 (09/11):
   📖 Habit A 5/5 hit · 🚭 Habit B 1 slip/limit 1 hit`; the current week says
   `(week not over)` and `so far`.

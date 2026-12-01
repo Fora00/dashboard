@@ -5,6 +5,7 @@ import { db } from '../../lib/db'
 import { projects, type ProjectMeta } from '../../lib/projects'
 import { usePersistedState, type Codec } from '../../lib/safeStorage'
 import { eventWhen, habitProgress, lifeToday, nextEvents } from '../../lib/homeToday'
+import { readHabitsWithChecks } from '../habits/readHabitChecks'
 import { useAuth } from '../../lib/useAuth'
 import { useOwner } from '../../lib/useOwner'
 import { parseDayKey, weekKey } from '../life/model'
@@ -99,7 +100,7 @@ export function TodayPanel({ visibleIds }: { visibleIds: ReadonlySet<string> }) 
   const session = useAuth()
 
   const habits = useLiveQuery(async () => {
-    const [list, checks] = await Promise.all([db.habits.toArray(), db.habitChecks.toArray()])
+    const { habits: list, checks } = await readHabitsWithChecks(today)
     return habitProgress(list, checks, today)
   }, [today])
   const openTodos = useLiveQuery(() => db.todos.where('done').equals(0).count())

@@ -1,15 +1,9 @@
-import type { LifeAnswer, LifeEntry, LifeQuestion, LifeTrackerEntry } from '../../lib/db'
-import { dayKey, parseDayKey, type TrackerSummary } from './model'
+import type { LifeAnswer, LifeEntry, LifeQuestion } from '../../lib/db'
+import { dayKey, parseDayKey } from './model'
 
 // Pure display helpers for the Life screens (no React, no Dexie).
 
-// --- Trackers summary / Things "Last sent" ---------------------------------
-
-export function trackersSummary(trackers: TrackerSummary[]): string {
-  if (trackers.length === 0) return '0/0'
-  const onTrack = trackers.filter((t) => (t.tracker.target !== null ? t.reachedTarget : t.total > 0)).length
-  return `${onTrack}/${trackers.length}`
-}
+// --- Things "Last sent" ------------------------------------------------------
 
 export interface LastSentInfo {
   at: number
@@ -54,12 +48,6 @@ export function relativeCheckinDate(daysLeft: number): string {
 
 export function weekdayShort(day: string): string {
   return parseDayKey(day).toLocaleDateString(undefined, { weekday: 'short' })
-}
-
-export function describeEnergy(e: LifeTrackerEntry): string {
-  const { energyBefore: b, energyAfter: a } = e.value
-  if (b === undefined && a === undefined) return 'energy not set · tap to add'
-  return `energy ${b ?? '–'} → ${a ?? '–'}`
 }
 
 import { parseApps } from './model/apps'

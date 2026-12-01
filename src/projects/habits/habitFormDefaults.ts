@@ -33,12 +33,14 @@ export interface HabitFormValues {
   /** The Life Engine this habit feeds; undefined = untagged. */
   engine: EngineKey | undefined
   /** How the habit is checked: undefined = by hand; 'app-limits' = against the Sunday apps answer;
-   *  'money' = against the Soldi monthly totals. */
+   *  'money' = against the Soldi monthly totals; 'meal-diary' = ticked by the meal diary (a habit to do). */
   measure: HabitMeasure | undefined
   /** Daily minutes per app (measure 'app-limits'); blank rows are dropped on save. */
   measureLimits: HabitAppLimit[]
   /** Spending categories and monthly limits in cents (measure 'money'; null = the Soldi budget); blank rows dropped. */
   measureMoney: HabitMoneyLimit[]
+  /** Entries a day needs in the meal diary (measure 'meal-diary'), 1-10. */
+  measureMealMin: number
 }
 
 export const CYCLE_DAYS = 28
@@ -65,6 +67,7 @@ export function toForm(habit: Habit): HabitFormValues {
     measure: habit.measure,
     measureLimits: habit.measureLimits ?? [],
     measureMoney: habit.measureMoney ?? [],
+    measureMealMin: habit.measureMealMin ?? 1,
   }
 }
 
@@ -91,6 +94,7 @@ export function newForm(today: string, kind: HabitKind): HabitFormValues {
     measure: undefined,
     measureLimits: [],
     measureMoney: [],
+    measureMealMin: 1,
   }
 }
 

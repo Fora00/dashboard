@@ -118,8 +118,14 @@ export interface Habit {
   // pro-rated share of its monthly limit. 1-3 categories (only with measure
   // 'money'). Implies direction 'avoid'. See habits/habitMoney.ts.
   measureMoney?: HabitMoneyLimit[] | undefined
+  // 'meal-diary' (2026-12-01): a habit to DO, ticked by itself on every day
+  // the meal diary (meals) has at least measureMealMin entries (default 1).
+  // Only counts are read, never meal text. Days without entries stay
+  // unmarked; a stored check (rest, missed, done) always wins. The automatic
+  // ticks are never stored: see habits/habitMealDiary.ts.
+  measureMealMin?: number | undefined
 }
-export type HabitMeasure = 'app-limits' | 'money'
+export type HabitMeasure = 'app-limits' | 'money' | 'meal-diary'
 // One spending category of a money habit: its monthly limit in positive cents,
 // or null = the effective Soldi budget of that category and month.
 export interface HabitMoneyLimit {
@@ -152,6 +158,9 @@ export interface HabitCheck {
   note?: string | undefined
   // Taps so far on a multi-tap day (habit.perDay > 1).
   count?: number | undefined
+  // In memory only, never stored or synced: a 'meal-diary' habit's automatic
+  // tick on a day the meal diary has entries (habitMealDiary.ts).
+  auto?: 'meal-diary' | undefined
 }
 
 // One line of the meal diary. Cloud-syncable via the generic engine, owner-only

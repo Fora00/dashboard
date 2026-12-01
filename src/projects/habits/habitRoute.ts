@@ -26,7 +26,8 @@ export function habitForRoute(habits: readonly Habit[] | undefined, id: string |
 /** Days with a stored check for one habit (anything else in its states is derived). */
 export function storedDaysOf(checks: readonly HabitCheck[], habitId: string): Set<string> {
   const out = new Set<string>()
-  for (const c of checks) if (c.habitId === habitId) out.add(c.day)
+  // The meal diary's automatic ticks are derived, not stored (habitMealDiary.ts).
+  for (const c of checks) if (c.habitId === habitId && !c.auto) out.add(c.day)
   return out
 }
 

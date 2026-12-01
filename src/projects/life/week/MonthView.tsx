@@ -16,7 +16,7 @@ import {
   weekKey,
   parseDayKey,
 } from '../model'
-import { addDays, mondaysOf, type MonthHabit, type MonthHabitWeek, type MonthTracker, type Reading } from '../model'
+import { addDays, mondaysOf, type MonthHabit, type MonthHabitWeek } from '../model'
 import { lifeHabitsFor } from './lifeHabits'
 import { buildChartPoints } from './chartPoints'
 import { liveHabitRatiosByWeek } from './liveHabitRatios'
@@ -54,12 +54,6 @@ function shortDay(day: string): string {
   return `${Number(day.slice(8, 10))} ${(MONTHS[Number(day.slice(5, 7)) - 1] ?? '').slice(0, 3)}`
 }
 
-const READING: Record<Reading, string> = {
-  kept: 'Kept',
-  half: 'Half',
-  few: 'Few',
-}
-
 const LINES = [
   { key: 'focus', label: 'Focus' },
   { key: 'habits', label: 'Habits' },
@@ -75,70 +69,6 @@ function lineMean(
 ): number | null {
   const vals = points.filter((p) => monthOf(p.week) === month).flatMap((p) => (p[key] === null ? [] : [p[key]!]))
   return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null
-}
-
-function Bars({ bars }: { bars: { key: string; label: string; value: number; shown: string }[] }) {
-  return (
-    <div className="flex items-end gap-1.5">
-      {bars.map((b) => (
-        <div key={b.key} className="flex w-9 flex-col items-center text-[10px] text-slate-600 dark:text-slate-300">
-          <div className="flex h-8 w-6 items-end overflow-hidden rounded bg-slate-200 dark:bg-slate-700">
-            <div className="w-full bg-sky-500 dark:bg-sky-400" style={{ height: `${Math.max(b.value * 100, 4)}%` }} />
-          </div>
-          <span className="mt-0.5 font-medium">{b.shown}</span>
-          <span className="text-slate-500 dark:text-slate-400">{b.label}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function HabitRow({
-  name,
-  reading,
-  figure,
-  bars,
-  note,
-}: {
-  name: string
-  reading: Reading | null
-  figure: string
-  bars: { key: string; label: string; value: number; shown: string }[]
-  note?: string
-}) {
-  return (
-    <div>
-      <p className="mb-1.5 flex items-baseline justify-between gap-2 text-sm text-slate-700 dark:text-slate-200">
-        <span className="min-w-0 truncate font-medium">{name}</span>
-        <span className="shrink-0 text-xs text-slate-600 dark:text-slate-300">
-          {reading && <span className="mr-1.5 font-medium">{READING[reading]}</span>}
-          {figure}
-        </span>
-      </p>
-      <Bars bars={bars} />
-      {note && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{note}</p>}
-    </div>
-  )
-}
-
-const weekLabel = (w: string) => shortDay(w)
-
-function TrackerRow({ t }: { t: MonthTracker }) {
-  return (
-    <HabitRow
-      name={`${t.emoji} ${t.label}`}
-      reading={t.reading}
-      figure={
-        t.withTarget > 0 ? `target hit ${t.hit} of ${t.withTarget} weeks · ${t.total} in all` : `${t.total} in all`
-      }
-      bars={t.weeks.map((w) => ({
-        key: w.week,
-        label: weekLabel(w.week),
-        value: w.target ? Math.min(w.total / w.target, 1) : w.total > 0 ? 1 : 0,
-        shown: w.target ? `${w.total}/${w.target}` : String(w.total),
-      }))}
-    />
-  )
 }
 
 /** The live Habits project for the picked month, read-only: the same month
@@ -166,7 +96,7 @@ function HabitsMonthCard({ month, today, data }: { month: string; today: string;
   )
 }
 
-/** Month check: what the month said per habit (trackers), the
+/** Month check: what the month said per habit (the Habits page), the
  * progress lines against last month, the Life Engines audit and the monthly
  * question. Read-only except the Engines (scores, lead, iceberg: lifeEngines);
  * the go up / stay / go down decision is not stored here (it lives in ~/life
@@ -197,14 +127,7 @@ export function MonthView({
   const month = picked && months.includes(picked) ? picked : thisMonth
   const at = months.indexOf(month)
 
-  const report = loading
-    ? null
-    : buildMonthReport(
-        month,
-        weeks.map((w) => w.plan),
-        entries,
-        today,
-      )
+  const report = loading ? null : buildMonthReport(month, today)
   const points = loading
     ? []
     : buildChartPoints(
@@ -224,7 +147,6 @@ export function MonthView({
   const prev = addMonths(month, -1)
   const recap = loading ? undefined : recapMonths(weeks).find((m) => m.month === month)
   const criteria = (recap?.items ?? []).filter((i) => i.criterion && !i.closed)
-  const hasHabits = !!report && report.trackers.length > 0
   const hasLines = LINES.some((l) => lineMean(points, month, l.key) !== null)
 
   async function exportMonth() {
@@ -276,7 +198,7 @@ export function MonthView({
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {report.partial ? `1–${shortDay(report.upTo)}, month not over yet.` : `All of ${monthName(month)}.`} Habits
-            are live from the Habits page; trackers count the weeks that start in the month.
+            are live from the Habits page.
           </p>
 
           {hasLines && (
@@ -309,22 +231,8 @@ export function MonthView({
 
           <HabitsMonthCard month={month} today={today} data={habitData} />
 
-          {hasHabits ? (
-            <Card className="space-y-4">
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                <span className="font-medium text-slate-800 dark:text-slate-100">Trackers</span> · {report.counts.kept}{' '}
-                kept · {report.counts.half} half · {report.counts.few} few
-              </p>
-              {report.trackers.map((t) => (
-                <TrackerRow key={`${t.emoji}${t.label}`} t={t} />
-              ))}
-            </Card>
-          ) : liveHabits ? null : (
-            <EmptyState
-              emoji="🔎"
-              title="No habit data this month"
-              hint="Habits (the Habits page) and the week's trackers fill this in."
-            />
+          {liveHabits ? null : (
+            <EmptyState emoji="🔎" title="No habit data this month" hint="Habits (the Habits page) fill this in." />
           )}
 
           <EnginesSection month={month} prevMonth={prev} prevLabel={shortDay(`${prev}-01`).slice(-3)} />

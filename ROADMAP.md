@@ -1911,6 +1911,29 @@ Start AFTER L23 (Learning sharing): it touches the same engine and Learning is t
       Follow-ups DONE 2026-11-30 (home badge, SyncCard in Italian, shared friendlyError). [owner] real-device test: Life off
       with "Elimina dal cloud" on one device, other device keeps local rows, back on -> rows return to cloud.
 
+## Habits and Life, 1 December (owner, 2026-12-01)
+
+- [x] **Money habits (M3)** DONE 2026-12-01 (`03ef2cb`): a measured "don't" habit checked against the
+      Soldi monthly totals; migration `20261201120000_habit_measure_money.sql` applied, types regenerated.
+- [x] **Weekly trackers retired from the UI** DONE 2026-12-01 (owner decided: the Habits page replaced
+      them): no trackers in the plan editor, import preview, week page, Sunday "why not?", Month card,
+      week/month exports (`## Trackers`, "(from tracker)", JSON tracker/why/idea rows). An old plan or
+      link with `trackers` still imports: ignored, amber warning in the preview. No data dropped, no
+      migration. Past weeks that had trackers show a read-only "🗃 Trackers (archivio)" block. The
+      Habits progress line counts only the Habits page now. Handoff: `docs/HANDOFF-life.md` top section;
+      `/settimana` and `/month` command docs updated.
+- [x] **Habit detail "Zona pericolosa"** DONE 2026-12-01: archive/restore (one tap) and delete at the
+      bottom of `/habits/:id`; delete arms only once the habit's name is typed. Closed habits show
+      "Chiusa: archiviala a fine settimana" with the Sunday of the week their cycle ends.
+- [x] **Meal-diary habit** DONE 2026-12-01 (code): `measure: 'meal-diary'` (+ `measureMealMin`, 1-10,
+      default 1) on a habit to do with any weekly target. Days with enough meal-diary entries get an
+      in-memory "done" tick (never stored; only counts read, never meal text); a stored mark always
+      wins; no entries = unmarked. Plan link accepts it. `src/projects/habits/habitMealDiary.ts`.
+- [ ] **Apply the meal-diary migration, then deploy** [orchestrator, XS]: `npx supabase db push --dry-run`
+      must list only `20261201140000_habit_measure_meal_diary.sql`; push, `npm run db:types` (check the
+      `measure_meal_min` column is kept), then push `main`. Until then habit sync selects a column the
+      server lacks, so do NOT push `main` first.
+
 ## Ideas / later
 
 - [ ] **🤝 Sharing review: what can be shared, and better ways to do it** [opus]

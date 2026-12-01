@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LifeEntry, LifePlan, LifeTracker, LifeWeek } from '../../../lib/db'
 import { buildChartPoints } from '../week/chartPoints'
 import { msUntilNextMidnight, todayInfo } from '../../../lib/useToday'
-import {
-  buildExportMarkdown,
-  diffPlans,
-  extractJsonFence,
-  fenceFor,
-  hiddenTrackerEntries,
-  parseWeekJson,
-} from './index'
+import { buildExportMarkdown, extractJsonFence, fenceFor, parseWeekJson } from './index'
 
 const WEEK = '2026-09-28'
 
@@ -45,20 +38,6 @@ const tEntry = (ref: string, week = WEEK, id = `${ref}-${Math.random()}`): LifeE
   value: {},
 })
 
-describe('hiddenTrackerEntries (LF3)', () => {
-  it('counts logged entries per removed tracker, this week only', () => {
-    const prev = plan({ trackers: [tracker('a'), tracker('b'), tracker('c')] })
-    const next = plan({ trackers: [tracker('c')] })
-    const d = diffPlans(prev, next)
-    const entries = [tEntry('a'), tEntry('a'), tEntry('b', '2026-09-21'), tEntry('c')]
-    const hidden = hiddenTrackerEntries(d.trackers.removed, entries, WEEK)
-    expect(hidden.map((h) => [h.tracker.id, h.count])).toEqual([['a', 2]])
-  })
-  it('is empty when nothing removed', () => {
-    expect(hiddenTrackerEntries([], [tEntry('a')], WEEK)).toEqual([])
-  })
-})
-
 describe('buildChartPoints (LF4)', () => {
   const wk = (week: string, p: Partial<LifePlan> = {}): LifeWeek => ({
     id: week,
@@ -78,26 +57,13 @@ describe('buildChartPoints (LF4)', () => {
     const weeks = [wk('2026-10-05'), wk('2026-09-28'), wk('2026-09-21')]
     expect(buildChartPoints(weeks, [], '2026-10-05', 2).map((p) => p.week)).toEqual(['2026-09-28', '2026-10-05'])
   })
-  it('scores habits as capped progress towards each target, ignoring caps and goal-less ones', () => {
-    const p = plan({
-      trackers: [
-        { ...tracker('walk'), target: 4 },
-        { ...tracker('climb'), target: 2 },
-        { ...tracker('gym'), target: 2 },
-        { ...tracker('social'), max: 2 },
-        tracker('free'),
-      ],
-    })
-    const entries = [
-      tEntry('walk', WEEK, 'w1'),
-      tEntry('walk', WEEK, 'w2'),
-      tEntry('climb', WEEK, 'c1'),
-      tEntry('climb', WEEK, 'c2'),
-      tEntry('climb', WEEK, 'c3'),
-      ...[1, 2, 3, 4].map((i) => tEntry('social', WEEK, `s${i}`)),
-    ]
-    // walk 2/4 = .5, climb capped at 1, gym 0 -> mean 0.5
-    expect(buildChartPoints([{ ...wk(WEEK), plan: p }], entries, WEEK, 12)[0]!.habits).toBe(50)
+  it('scores habits from the live Habits page only: the old trackers no longer count', () => {
+    const p = plan({ trackers: [{ ...tracker('walk'), target: 4 }] })
+    const entries = [tEntry('walk', WEEK, 'w1'), tEntry('walk', WEEK, 'w2')]
+    const weeks = [{ ...wk(WEEK), plan: p }]
+    expect(buildChartPoints(weeks, entries, WEEK, 12)[0]!.habits).toBeNull()
+    const live = new Map([[WEEK, [1, 0.5]]])
+    expect(buildChartPoints(weeks, entries, WEEK, 12, [], live)[0]!.habits).toBe(75)
   })
   it('handles empty input, a lone point and all-null series', () => {
     expect(buildChartPoints([], [], WEEK, 12)).toEqual([])
@@ -164,7 +130,6 @@ describe('validation hardening (LF6)', () => {
       expect(r.ok).toBe(false)
     }
     expect(parseWeekJson(JSON.stringify({ ...base, rules: ['a\nb'] })).ok).toBe(false)
-    expect(parseWeekJson(JSON.stringify({ ...base, trackers: [{ id: 't', label: 'x\ty' }] })).ok).toBe(false)
   })
   it('still allows newlines in task notes', () => {
     const task = { id: 't', title: 'x', notes: 'line1\nline2' }

@@ -8,16 +8,16 @@ import type {
   LifePlaybook,
   LifeRecapItem,
   LifeTask,
-  LifeTracker,
 } from '../../../lib/db'
 import { assignCheckinIds } from './checkinIds.ts'
-import { AUTO_QUESTION_TYPES, LIFE_CAPS, QUESTION_TYPES, THINGS_WHEN_KEYWORDS } from './constants.ts'
+import { LIFE_CAPS, QUESTION_TYPES, THINGS_WHEN_KEYWORDS } from './constants.ts'
 import { isDateKey, isMondayKey } from './dates.ts'
 import { choreRef } from './chores.ts'
 
 // --- Validation --------------------------------------------------------------
 
-export type ParseResult = { ok: true; plan: LifePlan } | { ok: false; errors: string[] }
+/** `warnings`: what was accepted but ignored (e.g. retired `trackers`), for the preview. */
+export type ParseResult = { ok: true; plan: LifePlan; warnings: string[] } | { ok: false; errors: string[] }
 
 /** Raw pasted text beyond this is rejected before JSON.parse. */
 const MAX_INPUT_CHARS = 200_000
@@ -67,7 +67,7 @@ export function validatePlan(value: unknown): ParseResult {
     'focus',
     'rules',
     'tasks',
-    'trackers',
+    'trackers', // retired (2026-12-01, the Habits page replaced them): accepted and ignored
     'sundayCheck',
     'checkins',
     'recap',
@@ -150,21 +150,15 @@ export function validatePlan(value: unknown): ParseResult {
   })
   uniqueIds(tasks, 'tasks', err)
 
-  const trackers = arrayField(value, 'trackers', LIFE_CAPS.trackers, err).map((raw, i): LifeTracker => {
-    const p = `trackers[${i}]`
-    const o = itemObj(raw, p, ['id', 'emoji', 'label', 'target', 'max', 'energy'], err)
-    const energy = o.energy ?? false
-    if (typeof energy !== 'boolean') err(`${p}.energy must be true or false`)
-    return {
-      id: idField(o, p, err),
-      emoji: textField(o, 'emoji', p, LIFE_CAPS.emoji, false, err),
-      label: textField(o, 'label', p, LIFE_CAPS.trackerLabel, true, err),
-      target: countField(o, 'target', p, err),
-      max: countField(o, 'max', p, err),
-      energy: energy === true,
-    }
-  })
-  uniqueIds(trackers, 'trackers', err)
+  // Trackers are retired (2026-12-01): an old plan link may still carry them.
+  // Accepted and ignored, whatever their shape; the preview says so.
+  const warnings: string[] = []
+  const ignoredTrackers = Array.isArray(value.trackers) ? value.trackers.length : 0
+  if (ignoredTrackers > 0)
+    warnings.push(
+      `${ignoredTrackers} tracker${ignoredTrackers === 1 ? '' : 's'} ignored: trackers are no longer used (the Habits page replaced them)`,
+    )
+  let ignoredLinks = 0
 
   const sundayCheck = arrayField(value, 'sundayCheck', LIFE_CAPS.questions, err).map((raw, i): LifeQuestion => {
     const p = `sundayCheck[${i}]`
@@ -178,16 +172,9 @@ export function validatePlan(value: unknown): ParseResult {
       label: textField(o, 'label', p, LIFE_CAPS.questionLabel, true, err),
       type: (QUESTION_TYPES as readonly unknown[]).includes(type) ? (type as LifeQuestionType) : 'text',
     }
+    // A link to a (retired) tracker is ignored: the question is answered by hand.
     const link = o.tracker
-    if (link !== undefined && link !== null && link !== '') {
-      if (typeof link !== 'string' || !trackers.some((t) => t.id === link)) {
-        err(`${p}.tracker must be the id of one of this week's trackers`)
-      } else if (!(AUTO_QUESTION_TYPES as readonly string[]).includes(q.type)) {
-        err(`${p}.tracker only works with a number or boolean question`)
-      } else {
-        q.tracker = link
-      }
-    }
+    if (link !== undefined && link !== null && link !== '') ignoredLinks++
     return q
   })
   uniqueIds(sundayCheck, 'sundayCheck', err)
@@ -226,6 +213,10 @@ export function validatePlan(value: unknown): ParseResult {
   }
 
   if (errors.length > 0) return { ok: false, errors }
+  if (ignoredLinks > 0)
+    warnings.push(
+      `${ignoredLinks} Sunday question${ignoredLinks === 1 ? ' was' : 's were'} linked to a tracker: answered by hand now`,
+    )
 
   const plan: LifePlan = {
     version: 1,
@@ -233,7 +224,7 @@ export function validatePlan(value: unknown): ParseResult {
     focus,
     rules,
     tasks,
-    trackers,
+    trackers: [],
     sundayCheck,
     checkins,
     // Only present when given: most plans have no recap.
@@ -247,7 +238,7 @@ export function validatePlan(value: unknown): ParseResult {
       errors: [`The week is too large (${bytes} bytes, max ${LIFE_CAPS.planBytes})`],
     }
   }
-  return { ok: true, plan }
+  return { ok: true, plan, warnings }
 }
 
 /** A bare chores snapshot (inside the /oggi link): a JSON array of chores. */
@@ -471,16 +462,6 @@ function textField(
 function nullableText(o: Obj, key: string, path: string, cap: number, err: (m: string) => void): string | null {
   const t = textField(o, key, path, cap, false, err)
   return t === '' ? null : t
-}
-
-function countField(o: Obj, key: string, path: string, err: (m: string) => void): number | null {
-  const v = o[key]
-  if (v === undefined || v === null) return null
-  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > LIFE_CAPS.countMax) {
-    err(`${path}.${key} must be a positive integer (1–${LIFE_CAPS.countMax})`)
-    return null
-  }
-  return v
 }
 
 function uniqueIds(items: { id: string }[], path: string, err: (m: string) => void): void {

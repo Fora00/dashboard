@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type LifePlan } from '../../lib/db'
-import { diffPlans, hiddenTrackerEntries } from './model'
+import type { LifePlan } from '../../lib/db'
+import { diffPlans } from './model'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 
@@ -19,6 +18,8 @@ interface PlanPreviewProps {
   confirmLabel?: string
   /** Extra buttons next to the confirm button, e.g. "Back to edit". */
   extraActions?: ReactNode
+  /** What the JSON carried but the app ignores (validatePlan's warnings, e.g. retired trackers). */
+  warnings?: readonly string[]
 }
 
 export function PlanPreview({
@@ -29,11 +30,9 @@ export function PlanPreview({
   onConfirm,
   confirmLabel = 'Save',
   extraActions,
+  warnings = [],
 }: PlanPreviewProps) {
   const diff = diffPlans(existingPlan, plan)
-  // Entries already logged this week: removing their tracker hides them.
-  const entries = useLiveQuery(() => db.lifeEntries.where('week').equals(plan.week).toArray(), [plan.week])
-  const hidden = hiddenTrackerEntries(diff.trackers.removed, entries ?? [], plan.week)
   return (
     <Card className="mb-4 space-y-3 text-sm">
       <p className="font-medium text-slate-800 dark:text-slate-100">Week of {plan.week}</p>
@@ -43,9 +42,6 @@ export function PlanPreview({
         </li>
         <li>
           {plan.tasks.length} task{plan.tasks.length === 1 ? '' : 's'}
-        </li>
-        <li>
-          {plan.trackers.length} tracker{plan.trackers.length === 1 ? '' : 's'}
         </li>
         <li>
           {plan.sundayCheck.length} Sunday question
@@ -83,12 +79,10 @@ export function PlanPreview({
         )}
       </div>
 
-      {hidden.length > 0 && (
+      {warnings.length > 0 && (
         <ul className="list-disc space-y-0.5 pl-5 text-amber-700 dark:text-amber-400">
-          {hidden.map(({ tracker, count }) => (
-            <li key={tracker.id}>
-              {count} logged {count === 1 ? 'entry' : 'entries'} will be hidden ({tracker.label})
-            </li>
+          {warnings.map((w, i) => (
+            <li key={i}>{w}</li>
           ))}
         </ul>
       )}

@@ -4,6 +4,8 @@ import { db } from '../../lib/db'
 import { deriveHabitDays, type HabitDaysData } from './habitDaysData'
 import { appsByWeek, withMoney, type AppsByWeek } from './habitMeasure'
 import { moneySnapshot, type MoneySnapshot } from './habitMoney'
+import { readHabitChecks } from './readHabitChecks'
+import { isSlipMeasure } from './habitMealDiary'
 
 /** The Soldi snapshot money habits are checked against (Dexie only; empty signed out or for a guest). */
 export async function readMoneySnapshot(): Promise<MoneySnapshot> {
@@ -33,8 +35,9 @@ export function useAppsByWeek(needed: boolean): AppsByWeek | undefined {
  *  undefined while loading. One hook for the Habits page and Life. */
 export function useHabitDays(today: string): HabitDaysData | undefined {
   const habits = useLiveQuery(() => db.habits.orderBy('createdAt').toArray(), [])
-  const checks = useLiveQuery(() => db.habitChecks.toArray(), [])
-  const apps = useAppsByWeek(!!habits?.some((h) => h.measure !== undefined))
+  // Stored checks plus the meal diary's automatic ticks (readHabitChecks.ts).
+  const checks = useLiveQuery(async () => readHabitChecks(await db.habits.toArray(), today), [today])
+  const apps = useAppsByWeek(!!habits?.some(isSlipMeasure))
   return useMemo(
     () => (habits && checks && apps ? deriveHabitDays(habits, checks, today, apps) : undefined),
     [habits, checks, apps, today],

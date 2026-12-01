@@ -221,10 +221,7 @@ export async function seedDemoData(): Promise<void> {
         notes: '',
       },
     ],
-    trackers: [
-      { id: 'tr1', emoji: '🧗', label: 'Climbing', target: 2, max: null, energy: true },
-      { id: 'tr2', emoji: '📖', label: 'Reading', target: 5, max: null, energy: false },
-    ],
+    trackers: [],
     sundayCheck: [
       { id: 'q1', label: 'Did the week feel good?', type: 'boolean' },
       { id: 'q2', label: 'Energy', type: 'scale5' },

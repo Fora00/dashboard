@@ -47,13 +47,10 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
   instructions say (e.g. record the fixes in the playbook section's "Tried"
   line), and in step 2.1 suggest the next 1-2 quick items for the weekly slot.
   It is a list that lives across weeks, not tasks: never send it to Things.
-  Under each habit in `## Trackers` it may carry `why not:` (the reason the
-  owner gave for missing the weekly target: the Spock test) and `ideas:` (the
-  fixes they are collecting, each with its status: open, trying, done). Use
-  them in the Sunday analysis and when proposing the next week: keep a habit
-  whose fix is working, suggest the next idea to try, say so when the same
-  reason repeats, and keep the same tracker `id` for a habit that continues so
-  its history and ideas stay attached.
+  There is no `## Trackers` section any more (trackers retired 2026-12-01,
+  the Habits page replaced them): habits come only from
+  `## Habits (live, from the Habits page)`. Exports saved before then may
+  still have one; read it as history only.
 2. Check what happened in Things to the week's tasks (read-only, Mac only):
    `pbpaste | npx -y tsx ~/Dev/personal/dashboard/scripts/life-things-status.ts`.
    It matches by each send's timestamp, so renamed to-dos are still found.
@@ -70,11 +67,12 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
 1. With the owner, decide the coming week from `~/life`. Write the plan as
    JSON per the schema in the dashboard's `docs/HANDOFF-life.md` (section
    2.1): `week` is the coming Monday. **Keep ids stable** across weeks for
-   anything that continues (trackers, recurring questions): logged entries
-   link by id, so a renamed label with the same id keeps its history.
-   A Sunday question a habit already answers ("gym 3 times?", "how many
-   runs?") gets `"tracker": "<tracker id>"` and type `boolean`/`number`:
-   the dashboard fills it in by itself, the owner never types it.
+   anything that continues (recurring questions): logged entries link by
+   id, so a renamed label with the same id keeps its history.
+   **No `trackers`** (retired 2026-12-01): habits live on the dashboard's
+   Habits page, never in the plan. The dashboard still accepts an old plan
+   that carries them, but ignores them (and any question's `"tracker"`
+   link) and says so in the import preview.
    Read the export's `## Saved events next week` section too and propose
    where those events fit in the coming plan (day, time, what they displace),
    and which favourite categories are worth a slot. They are the owner's

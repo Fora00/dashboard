@@ -5,6 +5,8 @@ import { Card } from '../../../components/Card'
 import { buildChartPoints } from './chartPoints'
 import { liveHabitRatiosByWeek } from './liveHabitRatios'
 import { useAppsByWeek } from '../../habits/useHabitDays'
+import { readHabitChecks } from '../../habits/readHabitChecks'
+import { isSlipMeasure } from '../../habits/habitMealDiary'
 import { useToday } from '../../../lib/useToday'
 
 const W = 320
@@ -33,8 +35,8 @@ export function ProgressChart({
   const dayFocus = useLiveQuery(() => db.lifeDayFocus.toArray(), [])
   const today = useToday()
   const habitRows = useLiveQuery(() => db.habits.toArray(), [])
-  const habitChecks = useLiveQuery(() => db.habitChecks.toArray(), [])
-  const apps = useAppsByWeek(!!habitRows?.some((h) => h.measure !== undefined))
+  const habitChecks = useLiveQuery(async () => readHabitChecks(await db.habits.toArray(), today), [today])
+  const apps = useAppsByWeek(!!habitRows?.some(isSlipMeasure))
   const points = buildChartPoints(
     weeks,
     entries,

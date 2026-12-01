@@ -97,3 +97,14 @@ export function cleanMoneyLimits(raw: unknown): MoneyLimitLike[] {
   }
   return out
 }
+
+// Meal-diary habits (Habit.measureMealMin): entries a day needs to count as
+// done. MUST match habits_measure_meal_min_check in
+// supabase/migrations/20261201140000_habit_measure_meal_diary.sql.
+export const MAX_MEAL_MIN = 10
+
+/** A stored or typed minimum of meal entries per day: an integer 1..MAX_MEAL_MIN; anything else gives 1. Pure. */
+export function cleanMealMin(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return 1
+  return Math.min(MAX_MEAL_MIN, Math.max(1, Math.round(raw)))
+}

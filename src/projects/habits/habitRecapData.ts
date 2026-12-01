@@ -82,7 +82,7 @@ export interface MeasuredWeek {
 }
 
 export interface MeasuredRecap {
-  kind: HabitMeasure
+  kind: Exclude<HabitMeasure, 'meal-diary'>
   /** app-limits: daily minutes per app; money: monthly limit per category (null = Soldi budget). */
   limits: HabitAppLimit[] | HabitMoneyLimit[]
   /** Week: the one week. Month: the weeks starting in the month, up to today, while the habit ran. */
@@ -220,7 +220,7 @@ function measuredRecap(
   }
   const verifiedWeeks = weeks.filter((w) => w.evidence !== null && w.manualHit !== null)
   const recap: MeasuredRecap = {
-    kind: habit.measure ?? 'app-limits',
+    kind: habit.measure === 'money' ? 'money' : 'app-limits',
     limits,
     weeks,
     manual: weeks.reduce((n, w) => n + w.manual, 0),

@@ -269,7 +269,7 @@ export const projects: ProjectMeta[] = [
     area: 'organizzazione',
     icon: 'compass',
     color: '#a855f7',
-    description: 'This week: focus, trackers, Sunday check. Owner only.',
+    description: 'This week: focus, habits, Sunday check. Owner only.',
     path: '/life',
     status: 'live',
     layout: 'full',

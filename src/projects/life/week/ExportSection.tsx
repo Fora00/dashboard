@@ -97,9 +97,9 @@ export function ExportSection({
   return (
     <CollapsibleSection title="Export" open={open} onToggle={onToggle} readOnly={readOnly}>
       <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
-        Copies a summary of this week — focus, trackers with energy, habits, Sunday answers, check-ins, tasks, food,
-        saved events of next week — to paste into /settimana on your Mac. Exporting on or after Sunday also closes this
-        week's late answers on this device.
+        Copies a summary of this week — focus, habits, Sunday answers, check-ins, tasks, food, saved events of next week
+        — to paste into /settimana on your Mac. Exporting on or after Sunday also closes this week's late answers on
+        this device.
       </p>
       <Card className="space-y-3 text-sm">
         <div className="flex flex-wrap gap-2">

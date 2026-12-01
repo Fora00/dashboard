@@ -76,7 +76,7 @@ describe('parseWeekJson', () => {
 
   it('accepts the minimal week and fills every array', () => {
     const r = parseWeekJson(JSON.stringify({ version: 1, week: WEEK }))
-    expect(r).toEqual({ ok: true, plan: basePlan() })
+    expect(r).toEqual({ ok: true, plan: basePlan(), warnings: [] })
   })
 
   it('requires version 1', () => {
@@ -180,31 +180,21 @@ describe('parseWeekJson', () => {
     })
   })
 
-  describe('trackers', () => {
-    const tr = (over: Record<string, unknown>) => ({
-      version: 1,
-      week: WEEK,
-      trackers: [{ id: 'gym', label: 'Gym', ...over }],
-    })
-
-    it('defaults: no emoji, no target/max, energy off', () => {
-      expect(ok(tr({})).trackers[0]).toEqual({
-        id: 'gym',
-        emoji: '',
-        label: 'Gym',
-        target: null,
-        max: null,
-        energy: false,
+  describe('trackers (retired 2026-12-01)', () => {
+    it('are accepted and ignored, whatever their shape, with a warning', () => {
+      const r = validatePlan({
+        version: 1,
+        week: WEEK,
+        trackers: [{ id: 'tr1', label: 'Tracker A', target: 3 }, { nonsense: true }],
       })
+      expect(r.ok).toBe(true)
+      if (!r.ok) return
+      expect(r.plan.trackers).toEqual([])
+      expect(r.warnings).toEqual(['2 trackers ignored: trackers are no longer used (the Habits page replaced them)'])
     })
-    it('target and max are integers in 1..1000', () => {
-      expect(ok(tr({ target: 3, max: 5 })).trackers[0]).toMatchObject({ target: 3, max: 5 })
-      for (const bad of [0, -1, 1.5, 1001, '3'])
-        expect(errors(tr({ target: bad }))[0]).toMatch(/target must be a positive integer/)
-    })
-    it('energy must be boolean', () => {
-      expect(ok(tr({ energy: true })).trackers[0]?.energy).toBe(true)
-      expect(errors(tr({ energy: 'yes' }))[0]).toMatch(/energy must be true or false/)
+    it('an empty list gives no warning', () => {
+      const r = validatePlan({ version: 1, week: WEEK, trackers: [] })
+      expect(r.ok && r.warnings).toEqual([])
     })
   })
 
@@ -219,11 +209,12 @@ describe('parseWeekJson', () => {
       expect(ok(q({ type: 'scale5' })).sundayCheck[0]?.type).toBe('scale5')
       expect(errors(q({ type: 'date' }))[0]).toMatch(/type must be one of/)
     })
-    it('a linked tracker must exist and the question must be number/boolean', () => {
-      const trackers = [{ id: 'gym', label: 'Gym' }]
-      expect(ok(q({ type: 'number', tracker: 'gym' }, trackers)).sundayCheck[0]?.tracker).toBe('gym')
-      expect(errors(q({ type: 'number', tracker: 'nope' }, trackers))[0]).toMatch(/id of one of this week's trackers/)
-      expect(errors(q({ type: 'text', tracker: 'gym' }, trackers))[0]).toMatch(/only works with a number or boolean/)
+    it('a link to a tracker is dropped: the question is answered by hand', () => {
+      const r = validatePlan(q({ type: 'number', tracker: 'tr1' }, [{ id: 'tr1', label: 'Tracker A' }]))
+      expect(r.ok).toBe(true)
+      if (!r.ok) return
+      expect(r.plan.sundayCheck[0]).toEqual({ id: 'q1', label: 'How?', type: 'number' })
+      expect(r.warnings).toContain('1 Sunday question was linked to a tracker: answered by hand now')
     })
   })
 
@@ -333,12 +324,12 @@ describe('import link', () => {
     const decoded = decodeImportParam(d)
     expect(decoded.ok).toBe(true)
     if (!decoded.ok) return
-    expect(parseWeekJson(decoded.text)).toEqual({ ok: true, plan })
+    expect(parseWeekJson(decoded.text)).toEqual({ ok: true, plan, warnings: [] })
   })
 
   it('an old week JSON that still carries streaks parses, the field dropped', () => {
     const streaks = [{ name: 'Leggere', emoji: '📚', days: 'd'.repeat(28), streak: 3, asOf: '2026-10-24' }]
-    expect(parseWeekJson(JSON.stringify({ ...plan, streaks }))).toEqual({ ok: true, plan })
+    expect(parseWeekJson(JSON.stringify({ ...plan, streaks }))).toEqual({ ok: true, plan, warnings: [] })
   })
 
   it('the payload is URL-safe base64 (no + / = or padding)', () => {
@@ -484,9 +475,7 @@ describe('summarizeWeek', () => {
     expect(s.focusDone.size).toBe(0)
     expect(s.sentTaskIds.size).toBe(0)
     expect(s.removed).toEqual([])
-    expect(s.trackers.map((t) => t.total)).toEqual([0, 0])
-    expect(s.trackers[0]).toMatchObject({ reachedTarget: false, atMax: false })
-    expect(s.trackers[1]).toMatchObject({ reachedTarget: null, atMax: false })
+    expect(s).not.toHaveProperty('trackers')
   })
 
   it('folds focus, sent and answers; ignores other weeks', () => {
@@ -507,32 +496,29 @@ describe('summarizeWeek', () => {
     expect(s.removed).toEqual([])
   })
 
-  it('counts tracker entries per day (Mon..Sun), target and max', () => {
-    const at = (day: string) => entry({ kind: 'tracker', ref: 'gym', day, value: {} })
+  it('tracker +1s, whys and ideas stay stored but never show, not even as removed', () => {
     const s = summarizeWeek(
       plan,
-      [at('2026-09-28'), at('2026-09-28'), at('2026-10-04'), at('2026-09-30')],
+      [
+        entry({ kind: 'tracker', ref: 'gym', day: '2026-09-28', value: {} }),
+        entry({ kind: 'tracker', ref: 'gone', day: '2026-09-28', value: {} }),
+        entry({ kind: 'why', ref: 'gym', value: { reason: 'Reason A' } }),
+      ],
       '2026-10-04',
     )
-    const gym = s.trackers[0]!
-    expect(gym.total).toBe(4)
-    expect(gym.perDay).toEqual([2, 0, 1, 0, 0, 0, 1])
-    expect(gym.reachedTarget).toBe(true)
-    expect(gym.atMax).toBe(true)
+    expect(s.removed).toEqual([])
   })
 
   it('keeps two weeks apart when all entries are passed in (History recap and chart)', () => {
     const NEXT = '2026-10-05'
     const nextPlan = { ...plan, week: NEXT }
     const entries = [
-      // last week: one focus done, a task sent, gym x3, a check-in done
+      // last week: one focus done, a task sent, a check-in done
       entry({ kind: 'focus', ref: 'f1', value: { done: true } }),
       entry({ kind: 'sent', ref: 't1', value: { sent: true } }),
       entry({ kind: 'checkin', ref: 'c1', value: { done: true } }),
-      ...[0, 1, 2].map(() => entry({ kind: 'tracker', ref: 'gym', day: '2026-09-30', value: {} })),
-      // this week: only a focus done on the other item, one gym session
+      // this week: only a focus done on the other item
       entry({ kind: 'focus', ref: 'f2', week: NEXT, day: NEXT, value: { done: true } }),
-      entry({ kind: 'tracker', ref: 'gym', week: NEXT, day: NEXT, value: {} }),
     ]
     const last = summarizeWeek(plan, entries, '2026-10-04')
     const cur = summarizeWeek(nextPlan, entries, '2026-10-06')
@@ -542,13 +528,9 @@ describe('summarizeWeek', () => {
     expect(cur.sentTaskIds.size).toBe(0)
     expect(last.checkins.filter((c) => c.done)).toHaveLength(1)
     expect(cur.checkins.filter((c) => c.done)).toHaveLength(0)
-    expect(last.trackers[0]!.total).toBe(3)
-    expect(last.trackers[0]!.reachedTarget).toBe(true)
-    expect(cur.trackers[0]!.total).toBe(1)
-    expect(cur.trackers[0]!.reachedTarget).toBe(false)
   })
 
-  it('questions linked to a tracker are answered from the log and override stored answers', () => {
+  it("an older week's questions linked to a tracker are still answered from the log", () => {
     const at = (ref: string) => entry({ kind: 'tracker', ref, day: '2026-09-29', value: {} })
     const s = summarizeWeek(
       plan,
@@ -598,7 +580,7 @@ describe('summarizeWeek', () => {
       ],
       '2026-09-30',
     )
-    expect(s.removed.map((e) => e.ref).sort()).toEqual(['gone', 'gone3', 'gone5', 'gone7'])
+    expect(s.removed.map((e) => e.ref).sort()).toEqual(['gone', 'gone5', 'gone7'])
   })
 
   it('nextCheckin: nearest on or after today, else null', () => {
@@ -633,6 +615,17 @@ describe('diffPlans', () => {
     expect(d.tasks.changed.map(([o, n]) => [o.title, n.title])).toEqual([['A', 'A2']])
     expect(d.rules).toEqual({ added: ['z'], removed: ['x'] })
     expect(d.summary).toEqual(['1 task added', '1 task removed', '1 task changed', '1 rule added', '1 rule removed'])
+  })
+
+  it("a stored plan's trackers and links never read as removed (retired 2026-12-01)", () => {
+    const stored = basePlan({
+      trackers: [{ id: 'tr1', emoji: '', label: 'Tracker A', target: 2, max: null, energy: false }],
+      sundayCheck: [{ id: 'q1', label: 'Question A', type: 'number', tracker: 'tr1' }],
+    })
+    const next = ok({ ...stored })
+    const d = diffPlans(stored, next)
+    expect(d.unchanged).toBe(true)
+    expect(d.summary).toEqual([])
   })
 
   it('a pure reorder is reported as "order changed"', () => {

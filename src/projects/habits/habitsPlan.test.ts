@@ -343,3 +343,32 @@ describe('measure money + measureMoney (M3)', () => {
     expect(c.details.measureMoney).toEqual(money)
   })
 })
+
+describe('measure meal-diary + measureMealMin', () => {
+  it('accepts a meal-diary habit to do with any weekly target', () => {
+    const [row] = planHabitsImport(
+      plan(withRow({ name: 'Habit test D', emoji: '🍽', measure: 'meal-diary', target: 4, measureMealMin: 2 })),
+      [],
+    )
+    expect(row).toMatchObject({
+      kind: 'create',
+      details: { measure: 'meal-diary', measureMealMin: 2, target: 4, direction: 'do' },
+    })
+  })
+
+  it('refuses it on a habit to avoid, a minimum out of 1-10, or a minimum without the measure', () => {
+    const parseErrors = (extra: Record<string, unknown>) => {
+      const r = parseHabitsPlanJson(JSON.stringify(withRow({ name: 'Habit test D', emoji: '🍽', ...extra })))
+      return r.ok ? [] : r.errors
+    }
+    expect(parseErrors({ measure: 'meal-diary', direction: 'avoid' })[0]).toMatch(/direction must be do/)
+    expect(parseErrors({ measure: 'meal-diary', measureMealMin: 11 })[0]).toMatch(/measureMealMin/)
+    expect(parseErrors({ measure: 'meal-diary', measureMealMin: 0 })[0]).toMatch(/measureMealMin/)
+    const bad = (extra: Record<string, unknown>) =>
+      planHabitsImport(plan(withRow({ name: 'Habit test D', emoji: '🍽', ...extra })), [])[0]
+    expect(bad({ measureMealMin: 2 })).toMatchObject({
+      kind: 'invalid',
+      errors: [expect.stringMatching(/measureMealMin needs measure "meal-diary"/)],
+    })
+  })
+})

@@ -4,6 +4,7 @@ import { SectionTitle } from '../../components/SectionTitle'
 import { engineLabel } from '../life/model/engines'
 import { EXPIRING_WINDOW, expiringHabits, expiringLabel } from './habitExpiry'
 import { habitStats } from './habitStats'
+import { isSlipMeasure } from './habitMealDiary'
 import { cycleWeeks } from './habitCategoryGroups'
 
 interface Props {
@@ -34,7 +35,7 @@ export function HabitExpiring({ habits, states, today, onOpen }: Props) {
       <ul className="space-y-2">
         {items.map(({ habit, left }) => {
           const stats = habitStats(habit, states.get(habit.id) ?? new Map(), today)
-          const weeks = habit.measure ? null : cycleWeeks(habit, states.get(habit.id) ?? new Map(), today)
+          const weeks = isSlipMeasure(habit) ? null : cycleWeeks(habit, states.get(habit.id) ?? new Map(), today)
           const overdue = left < 0
           return (
             <li key={habit.id}>

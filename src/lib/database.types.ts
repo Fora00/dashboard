@@ -462,6 +462,7 @@ export type Database = {
           measure: string | null
           measure_limits: Json | null
           measure_money: Json | null
+          measure_meal_min: number | null
           name: string
           normal: string | null
           per_day: number | null
@@ -488,6 +489,7 @@ export type Database = {
           measure?: string | null
           measure_limits?: Json | null
           measure_money?: Json | null
+          measure_meal_min?: number | null
           name: string
           normal?: string | null
           per_day?: number | null
@@ -513,6 +515,7 @@ export type Database = {
           measure?: string | null
           measure_limits?: Json | null
           measure_money?: Json | null
+          measure_meal_min?: number | null
           name?: string
           normal?: string | null
           per_day?: number | null

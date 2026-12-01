@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type LifePlan } from '../../lib/db'
 import { importWeek } from '../../lib/lifeSync'
 import { useAuth } from '../../lib/useAuth'
-import { AUTO_QUESTION_TYPES, addDays, dayKey, isMondayKey, validatePlan, weekKey, withCheckinIds } from './model'
+import { addDays, dayKey, isMondayKey, validatePlan, weekKey, withCheckinIds } from './model'
 import { PlanPreview } from './PlanPreview'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -17,17 +17,14 @@ import {
   newKey,
   questionToRow,
   taskToRow,
-  trackerToRow,
   type CheckinRow,
   type FocusRow,
   type QuestionRow,
   type RuleRow,
   type TaskRow,
-  type TrackerRow,
 } from './editor/rows'
 import { SundaySection } from './editor/SundaySection'
 import { TasksSection } from './editor/TasksSection'
-import { TrackersSection } from './editor/TrackersSection'
 
 // Form-based plan editor (spec: docs/HANDOFF-life.md, ROADMAP "Plan editor,
 // 'By hand'"). Builds the same LifePlan shape LifeImport parses from pasted
@@ -36,7 +33,7 @@ import { TrackersSection } from './editor/TrackersSection'
 // re-checks on save the same way importWeek() does, so this can never write
 // an invalid plan.
 //
-// Ids: every focus/task/tracker/question keeps its existing id on edit
+// Ids: every focus/task/question keeps its existing id on edit
 // (never regenerated) and gets a short random one on add — never shown.
 // Rules and check-ins have no id in the schema; a local-only key is used
 // for React list rendering and is never sent to the plan.
@@ -65,7 +62,6 @@ export function LifeEditor() {
   const [focus, setFocus] = useState<FocusRow[]>([])
   const [rules, setRules] = useState<RuleRow[]>([])
   const [tasks, setTasks] = useState<TaskRow[]>([])
-  const [trackers, setTrackers] = useState<TrackerRow[]>([])
   const [sundayCheck, setSundayCheck] = useState<QuestionRow[]>([])
   const [checkins, setCheckins] = useState<CheckinRow[]>([])
 
@@ -87,7 +83,6 @@ export function LifeEditor() {
       setFocus(plan.focus.map((f) => ({ id: f.id, title: f.title })))
       setRules(plan.rules.map((r) => ({ key: newKey(), text: r })))
       setTasks(plan.tasks.map(taskToRow))
-      setTrackers(plan.trackers.map(trackerToRow))
       setSundayCheck(plan.sundayCheck.map(questionToRow))
       setCheckins(
         withCheckinIds(plan).checkins.map((c) => ({
@@ -108,7 +103,6 @@ export function LifeEditor() {
   function copyLastWeek() {
     if (!previous) return
     const plan = previous.plan
-    setTrackers(plan.trackers.map(trackerToRow))
     setRules(plan.rules.map((r) => ({ key: newKey(), text: r })))
     setSundayCheck(plan.sundayCheck.map(questionToRow))
     const today = dayKey(new Date())
@@ -139,24 +133,7 @@ export function LifeEditor() {
           .filter(Boolean),
         notes: t.notes,
       })),
-      trackers: trackers.map((tr) => {
-        const n = tr.capValue.trim() === '' ? null : Number(tr.capValue)
-        return {
-          id: tr.id,
-          emoji: tr.emoji,
-          label: tr.label,
-          target: tr.capMode === 'target' ? n : null,
-          max: tr.capMode === 'max' ? n : null,
-          energy: tr.energy,
-        }
-      }),
-      // A link survives only while its tracker is still in the plan and the
-      // type can be computed; otherwise the question goes back to typed.
-      sundayCheck: sundayCheck.map((q) =>
-        q.tracker && AUTO_QUESTION_TYPES.includes(q.type) && trackers.some((t) => t.id === q.tracker)
-          ? { id: q.id, label: q.label, type: q.type, tracker: q.tracker }
-          : { id: q.id, label: q.label, type: q.type },
-      ),
+      sundayCheck: sundayCheck.map((q) => ({ id: q.id, label: q.label, type: q.type })),
       checkins: checkins.map((c) => ({
         id: c.id,
         date: c.date,
@@ -243,7 +220,7 @@ export function LifeEditor() {
           {!existing && previous && (
             <Card className="mb-4 space-y-2 text-sm">
               <p className="text-slate-600 dark:text-slate-300">
-                Last week's plan has trackers, rules and Sunday questions you can start from.
+                Last week's plan has rules and Sunday questions you can start from.
               </p>
               <Button variant="ghost" onClick={copyLastWeek}>
                 Copy last week
@@ -263,9 +240,8 @@ export function LifeEditor() {
           )}
 
           <FocusSection focus={focus} setFocus={setFocus} />
-          <TrackersSection trackers={trackers} setTrackers={setTrackers} />
           <RulesSection rules={rules} setRules={setRules} />
-          <SundaySection sundayCheck={sundayCheck} setSundayCheck={setSundayCheck} trackers={trackers} />
+          <SundaySection sundayCheck={sundayCheck} setSundayCheck={setSundayCheck} />
           <CheckinsSection checkins={checkins} setCheckins={setCheckins} />
           <TasksSection tasks={tasks} setTasks={setTasks} />
 

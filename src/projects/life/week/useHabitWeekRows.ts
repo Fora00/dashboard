@@ -4,14 +4,16 @@ import { useToday } from '../../../lib/useToday'
 import { habitWeekRows, type HabitWeekRow } from './liveHabitRatios'
 import { appsByWeek, withMoney } from '../../habits/habitMeasure'
 import { readMoneySnapshot } from '../../habits/useHabitDays'
+import { readHabitsWithChecks } from '../../habits/readHabitChecks'
+import { isSlipMeasure } from '../../habits/habitMealDiary'
 
 /** Habits-page rows per week (Monday key), live; undefined while loading. */
 export function useHabitWeekRows(weeks: readonly string[]): Map<string, HabitWeekRow[]> | undefined {
   const today = useToday()
   const key = weeks.join(',')
   return useLiveQuery(async () => {
-    const [habits, checks] = await Promise.all([db.habits.toArray(), db.habitChecks.toArray()])
-    const apps = habits.some((h) => h.measure !== undefined)
+    const { habits, checks } = await readHabitsWithChecks(today)
+    const apps = habits.some(isSlipMeasure)
       ? withMoney(
           appsByWeek(
             await db.lifeWeeks.toArray(),

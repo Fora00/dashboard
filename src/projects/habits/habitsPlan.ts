@@ -13,6 +13,7 @@ import {
   MAX_MONEY_LIMITS,
   MAX_MONEY_MONTHLY_CENTS,
   MAX_MEASURE_LIMITS,
+  MAX_MEAL_MIN,
   clipEmoji,
 } from '../../lib/habitCaps.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
@@ -52,6 +53,7 @@ export const DETAIL_KEYS = [
   'measure',
   'measureLimits',
   'measureMoney',
+  'measureMealMin',
 ] as const satisfies readonly (keyof Habit)[]
 
 export type DetailKey = (typeof DETAIL_KEYS)[number]
@@ -76,9 +78,14 @@ const ENUMS = {
   graceScope: ['day', 'week'],
   social: ['person', 'alone'],
   verdict: ['up', 'stay', 'down', 'closed'],
-  measure: ['app-limits', 'money'],
+  measure: ['app-limits', 'money', 'meal-diary'],
 } as const
-const INTS = { target: [1, MAX_TARGET], perDay: [1, MAX_PER_DAY], grace: [0, MAX_GRACE] } as const
+const INTS = {
+  target: [1, MAX_TARGET],
+  perDay: [1, MAX_PER_DAY],
+  grace: [0, MAX_GRACE],
+  measureMealMin: [1, MAX_MEAL_MIN],
+} as const
 
 /** The match key of a habit name: trimmed, case-insensitive. */
 export function nameKey(name: string): string {
@@ -155,7 +162,10 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     const money = validateMoney(raw.measureMoney, `${n}.measureMoney`, err)
     if (money !== undefined) item.measureMoney = money
   }
-  if (item.measure && item.direction === 'do')
+  if (item.measure === 'meal-diary') {
+    if (item.direction === 'avoid')
+      err(`${n}: measure "meal-diary" ticks a habit to do, so direction must be do (or left out)`)
+  } else if (item.measure && item.direction === 'do')
     err(`${n}: measure "${item.measure}" counts slips, so direction must be avoid (or left out)`)
   return item
 }
@@ -343,6 +353,7 @@ export const FIELD_LABELS: Record<FieldChange['field'], string> = {
   measure: 'Verification',
   measureLimits: 'App limits (min/day)',
   measureMoney: 'Spending limits (€/month)',
+  measureMealMin: 'Meal entries a day (min)',
 }
 
 /** How a field value reads in the preview ("—" when unset). */
@@ -373,7 +384,8 @@ function planDetails(item: HabitPlanItem): Details {
     const v = item[k]
     if (v !== undefined && v !== null && v !== '') (d as Record<string, unknown>)[k] = v
   }
-  if (d.measure) d.direction = 'avoid'
+  if (d.measure === 'meal-diary') d.direction = 'do'
+  else if (d.measure) d.direction = 'avoid'
   return d
 }
 
@@ -383,7 +395,7 @@ function sameValue(a: unknown, b: unknown): boolean {
 }
 
 /** The measure fields as merged must make sense: app-limits needs limits, money needs categories, both a
- *  habit to avoid. Mutates `d` to set direction avoid when measured (the writer forces it too; the preview
+ *  habit to avoid; meal-diary is a habit to do (measureMealMin optional, only with it). Mutates `d` to set direction avoid when measured (the writer forces it too; the preview
  *  then shows it) and to drop the other kind's list (a habit has one measure). */
 function measureErrors(d: Details): string[] {
   if (d.measure === 'app-limits') {
@@ -391,6 +403,7 @@ function measureErrors(d: Details): string[] {
     if (d.direction === 'do') return ['measure "app-limits" counts slips, so direction must be avoid']
     d.direction = 'avoid'
     delete d.measureMoney
+    delete d.measureMealMin
     return []
   }
   if (d.measure === 'money') {
@@ -398,10 +411,20 @@ function measureErrors(d: Details): string[] {
     if (d.direction === 'do') return ['measure "money" counts slips, so direction must be avoid']
     d.direction = 'avoid'
     delete d.measureLimits
+    delete d.measureMealMin
+    return []
+  }
+  if (d.measure === 'meal-diary') {
+    // A habit to do, ticked by the meal diary; any weekly target. measureMealMin unset = 1.
+    if (d.direction === 'avoid') return ['measure "meal-diary" ticks a habit to do, so direction must be do']
+    d.direction = 'do'
+    delete d.measureLimits
+    delete d.measureMoney
     return []
   }
   if (d.measureLimits?.length) return ['measureLimits needs measure "app-limits"']
   if (d.measureMoney?.length) return ['measureMoney needs measure "money"']
+  if (d.measureMealMin !== undefined) return ['measureMealMin needs measure "meal-diary"']
   return []
 }
 

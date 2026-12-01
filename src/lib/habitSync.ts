@@ -22,6 +22,7 @@ import {
   MAX_TEXT_LENGTH,
   MAX_NOTE_LENGTH,
   cleanLimits,
+  cleanMealMin,
   cleanMoneyLimits,
   clipEmoji,
 } from './habitCaps'
@@ -72,6 +73,7 @@ interface HabitRow {
   measure: string | null
   measure_limits: HabitAppLimit[] | null
   measure_money: HabitMoneyLimit[] | null
+  measure_meal_min: number | null
 }
 
 interface HabitCheckRow {
@@ -88,7 +90,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
   remote: 'habits',
   table: () => db.habits,
   columns:
-    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money',
+    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money, measure_meal_min',
   realtime: true,
   toRow: (h) => ({
     id: h.id,
@@ -114,6 +116,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     measure: h.measure ?? null,
     measure_limits: h.measureLimits ?? null,
     measure_money: h.measureMoney ?? null,
+    measure_meal_min: h.measureMealMin ?? null,
   }),
   fromRow: (r) => ({
     id: r.id,
@@ -136,7 +139,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     cycleEnd: r.cycle_end ?? undefined,
     verdict: (r.verdict as HabitVerdict | null) ?? undefined,
     engine: isEngineKey(r.engine) ? r.engine : undefined,
-    ...measureOf(r.measure, r.measure_limits, r.measure_money),
+    ...measureOf(r.measure, r.measure_limits, r.measure_money, r.measure_meal_min),
   }),
 }
 
@@ -256,17 +259,21 @@ export type HabitDetails = Partial<
     | 'measure'
     | 'measureLimits'
     | 'measureMoney'
+    | 'measureMealMin'
   >
 >
 
 /** A habit's measure fields, cleaned: 'app-limits' only with at least one valid app limit, 'money' only with
- *  at least one valid category, else none. Only the list of the chosen kind is kept. */
+ *  at least one valid category, 'meal-diary' with its daily minimum (1..10), else none. Only the fields of the
+ *  chosen kind are kept. */
 function measureOf(
   measure: unknown,
   limits: unknown,
   money?: unknown,
-): Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney'> {
-  const none = { measure: undefined, measureLimits: undefined, measureMoney: undefined }
+  mealMin?: unknown,
+): Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney' | 'measureMealMin'> {
+  const none = { measure: undefined, measureLimits: undefined, measureMoney: undefined, measureMealMin: undefined }
+  if (measure === 'meal-diary') return { ...none, measure: 'meal-diary', measureMealMin: cleanMealMin(mealMin) }
   if (measure === 'app-limits') {
     const clean = cleanLimits(limits)
     return clean.length > 0 ? { ...none, measure: 'app-limits', measureLimits: clean } : none
@@ -279,7 +286,7 @@ function measureOf(
 }
 
 function cleanDetails(d: HabitDetails): HabitDetails {
-  const measured = measureOf(d.measure, d.measureLimits, d.measureMoney)
+  const measured = measureOf(d.measure, d.measureLimits, d.measureMoney, d.measureMealMin)
   const text = (v: string | undefined) => v?.trim().slice(0, MAX_TEXT_LENGTH) || undefined
   return {
     anchor: text(d.anchor),
@@ -300,8 +307,13 @@ function cleanDetails(d: HabitDetails): HabitDetails {
     // habits_engine_check CHECK would reject it on the server).
     engine: isEngineKey(d.engine) ? d.engine : undefined,
     ...measured,
-    // A measured habit counts extensions: always a "don't" habit.
-    ...(measured.measure ? { direction: 'avoid' as const, target: 7, perDay: 1 } : {}),
+    // A habit measured by slips (app limits, money) is always a "don't" habit;
+    // a meal-diary one is always a habit to do (any weekly target).
+    ...(measured.measure === 'meal-diary'
+      ? { direction: 'do' as const }
+      : measured.measure
+        ? { direction: 'avoid' as const, target: 7, perDay: 1 }
+        : {}),
   }
 }
 

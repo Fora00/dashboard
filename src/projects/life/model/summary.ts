@@ -1,22 +1,9 @@
-import type { LifeAnswer, LifeCheckin, LifeEntry, LifePlan, LifePlaybookEntry, LifeTracker } from '../../../lib/db'
+import type { LifeAnswer, LifeCheckin, LifeEntry, LifePlan, LifePlaybookEntry } from '../../../lib/db'
 import { withCheckinIds } from './checkinIds.ts'
 import { SCREEN_IDS } from './screenTime.ts'
-import { dayKey, daysBetween, weekDays } from './dates.ts'
+import { dayKey, daysBetween } from './dates.ts'
 
 // --- Week summary (shared by the Week screen and the export) -----------------
-
-export interface TrackerSummary {
-  tracker: LifeTracker
-  total: number
-  /** Count per day, Mon..Sun (index 0 = Monday). */
-  perDay: number[]
-  /** This week's entries for the tracker, oldest first. */
-  entries: Extract<LifeEntry, { kind: 'tracker' }>[]
-  /** target reached (null when there's no target). */
-  reachedTarget: boolean | null
-  /** max reached or exceeded — a soft warning, never a block. */
-  atMax: boolean
-}
 
 export interface CheckinStatus {
   checkin: LifeCheckin
@@ -47,15 +34,13 @@ export interface WeekSummary {
   focusTotal: number
   /** Every check-in of the plan with its status, by date (then plan order). */
   checkins: CheckinStatus[]
-  trackers: TrackerSummary[]
   answers: Map<string, LifeAnswer>
   /** Screen-time answers by reserved id (SCREEN_QUESTIONS); kept apart from `answers`. */
   screen: Map<string, LifeAnswer>
-  /** Question ids whose answer was computed from a linked tracker. */
+  /** Question ids whose answer was computed from a linked tracker (retired 2026-12-01: only
+   *  stored plans of older weeks still carry the links; their answers stay readable). */
   autoAnswered: Set<string>
   sentTaskIds: Set<string>
-  /** Spock test: tracker id -> why it missed its target this week (non-empty only). */
-  whys: Map<string, string>
   /** Meaningful entries whose ref is no longer in the plan (kept, hidden). */
   removed: LifeEntry[]
 }
@@ -70,19 +55,16 @@ export function summarizeWeek(
   today: string = dayKey(new Date()),
 ): WeekSummary {
   const plan = withCheckinIds(planIn)
-  const days = weekDays(plan.week)
   const mine = entries
     .filter((e) => e.week === plan.week)
     .slice()
     .sort((a, b) => a.createdAt - b.createdAt)
   const ids = {
     focus: new Set(plan.focus.map((f) => f.id)),
-    tracker: new Set(plan.trackers.map((t) => t.id)),
     sunday: new Set(plan.sundayCheck.map((q) => q.id)),
     sent: new Set(plan.tasks.map((t) => t.id)),
     checkin: new Set(plan.checkins.map((c) => c.id)),
     playbook: new Set(plan.playbook ? ['playbook'] : []),
-    why: new Set(plan.trackers.map((t) => t.id)),
   }
 
   const focusDone = new Set<string>()
@@ -91,12 +73,12 @@ export function summarizeWeek(
   const screen = new Map<string, LifeAnswer>()
   const sentTaskIds = new Set<string>()
   const checkinValues = new Map<string, { done: boolean; note?: string }>()
-  const whys = new Map<string, string>()
   const removed: LifeEntry[] = []
 
   for (const e of mine) {
-    // Ideas belong to the habit across weeks, not to a week (see habitHistory.ts).
-    if (e.kind === 'idea' || e.kind === 'upgrade' || e.kind === 'streak' || e.kind === 'chore') continue
+    // Trackers and their Spock whys and ideas are retired (2026-12-01): stored, never shown.
+    if (e.kind === 'tracker' || e.kind === 'why' || e.kind === 'idea') continue
+    if (e.kind === 'upgrade' || e.kind === 'streak' || e.kind === 'chore') continue
     if (e.kind === 'sunday' && SCREEN_IDS.has(e.ref)) {
       if (e.value.answer !== null) screen.set(e.ref, e.value.answer)
       continue
@@ -111,7 +93,6 @@ export function summarizeWeek(
     else if (e.kind === 'sunday' && e.value.answer !== null) answers.set(e.ref, e.value.answer)
     else if (e.kind === 'sent' && e.value.sent) sentTaskIds.add(e.ref)
     else if (e.kind === 'checkin') checkinValues.set(e.ref, e.value)
-    else if (e.kind === 'why' && e.value.reason.trim()) whys.set(e.ref, e.value.reason.trim())
   }
 
   const playbookEntries = mine.filter((e): e is LifePlaybookEntry => e.kind === 'playbook' && e.ref === 'playbook')
@@ -138,29 +119,16 @@ export function summarizeWeek(
       }
     })
 
-  const trackers = plan.trackers.map((tracker): TrackerSummary => {
-    const list = mine.filter(
-      (e): e is Extract<LifeEntry, { kind: 'tracker' }> => e.kind === 'tracker' && e.ref === tracker.id,
-    )
-    const perDay = days.map((d) => list.filter((e) => e.day === d).length)
-    const total = list.length
-    return {
-      tracker,
-      total,
-      perDay,
-      entries: list,
-      reachedTarget: tracker.target === null ? null : total >= tracker.target,
-      atMax: tracker.max !== null && total >= tracker.max,
-    }
-  })
-
-  // Questions linked to a tracker are answered from the log, overriding any
-  // stored answer (so the Week screen, history and export all agree).
+  // Older weeks' stored plans may link a question to a (retired) tracker: its
+  // answer was computed from the log, overriding any stored answer, so the
+  // week's history and export keep reading as they did. New plans carry none.
   const autoAnswered = new Set<string>()
   for (const q of plan.sundayCheck) {
-    const t = q.tracker ? trackers.find((x) => x.tracker.id === q.tracker) : undefined
-    if (!t) continue
-    answers.set(q.id, q.type === 'number' ? t.total : (t.reachedTarget ?? t.total > 0))
+    const tracker = q.tracker ? plan.trackers.find((t) => t.id === q.tracker) : undefined
+    if (!tracker) continue
+    const total = mine.filter((e) => e.kind === 'tracker' && e.ref === tracker.id).length
+    const reached = tracker.target === null ? total > 0 : total >= tracker.target
+    answers.set(q.id, q.type === 'number' ? total : reached)
     autoAnswered.add(q.id)
   }
 
@@ -170,12 +138,10 @@ export function summarizeWeek(
     focusCancelled,
     focusTotal: plan.focus.filter((f) => !focusCancelled.has(f.id)).length,
     checkins,
-    trackers,
     answers,
     screen,
     autoAnswered,
     sentTaskIds,
-    whys,
     removed,
   }
 }

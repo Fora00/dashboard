@@ -21,6 +21,7 @@ import { tapHabit } from './habitTap'
 import { HabitTile } from './HabitTile'
 import { Lifeboard } from './Lifeboard'
 import { evidenceLine, latestEvidence } from './habitMeasure'
+import { isMealDiary, isSlipMeasure, mealDiaryLine } from './habitMealDiary'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { HabitExpiring } from './HabitExpiring'
 import { HabitCategories } from './HabitCategories'
@@ -156,16 +157,18 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
                   const stats = habitStats(habit, states, today)
                   const bounds = habitBounds(habit, states)
                   const monday = weekStart(today)
-                  const measured = habit.measure
+                  const measured = isSlipMeasure(habit)
                     ? latestEvidence(habit, data.appsByWeek, monday, shiftDayKey(monday, -7), today)
                     : null
-                  const measureLine = !habit.measure
-                    ? undefined
-                    : measured
-                      ? `${measured.week === monday ? '' : 'sett. scorsa: '}${evidenceLine(measured.evidence)}`
-                      : habit.measure === 'money'
-                        ? 'da verificare: nessun import recente in Soldi'
-                        : 'da verificare domenica'
+                  const measureLine = isMealDiary(habit)
+                    ? mealDiaryLine(habit)
+                    : !habit.measure
+                      ? undefined
+                      : measured
+                        ? `${measured.week === monday ? '' : 'sett. scorsa: '}${evidenceLine(measured.evidence)}`
+                        : habit.measure === 'money'
+                          ? 'da verificare: nessun import recente in Soldi'
+                          : 'da verificare domenica'
                   return (
                     <HabitTile
                       key={habit.id}

@@ -1,30 +1,4 @@
-import { setTrackerEnergy } from '../../../lib/lifeSync'
-import type { LifeTrackerEntry } from '../../../lib/db'
-import { Button } from '../../../components/Button'
-
 const SCALE5 = [1, 2, 3, 4, 5]
-
-export function EnergyPicker({ entry, onDone }: { entry: LifeTrackerEntry; onDone: () => void }) {
-  return (
-    <div className="space-y-2 border-t border-slate-200 pt-2 dark:border-slate-800">
-      <EnergyScale
-        label="Energy before"
-        value={entry.value.energyBefore}
-        onPick={(n) => void setTrackerEnergy(entry, { energyBefore: n })}
-      />
-      <EnergyScale
-        label="Energy after"
-        value={entry.value.energyAfter}
-        onPick={(n) => void setTrackerEnergy(entry, { energyAfter: n })}
-      />
-      <div className="flex justify-end">
-        <Button variant="ghost" onClick={onDone}>
-          Done
-        </Button>
-      </div>
-    </div>
-  )
-}
 
 export function EnergyScale({
   label,

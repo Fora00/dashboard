@@ -2,33 +2,20 @@ import { useState } from 'react'
 import type { LifeAnswer, LifeQuestion } from '../../../lib/db'
 import { setSundayAnswer } from '../../../lib/lifeSync'
 import { describeAnswer } from '../format'
-import { MAX_APPS, parseApps, serializeApps, validateAnswer, type AppUsage, type TrackerSummary } from '../model'
+import { MAX_APPS, parseApps, serializeApps, validateAnswer, type AppUsage } from '../model'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../lib/db'
 import { Button } from '../../../components/Button'
 import { EnergyScale } from './EnergyScale'
 
 /** A Sunday question answered from its linked habit: shown, never typed. */
-export function AutoAnswer({
-  question,
-  value,
-  trackers,
-}: {
-  question: LifeQuestion
-  value: LifeAnswer
-  trackers: TrackerSummary[]
-}) {
-  const t = trackers.find((x) => x.tracker.id === question.tracker)?.tracker
+export function AutoAnswer({ question, value }: { question: LifeQuestion; value: LifeAnswer }) {
+  // Only older weeks' plans link a question to a (retired) tracker.
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
         <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{question.label}</p>
-        {t && (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Auto, from {t.emoji ? `${t.emoji} ` : ''}
-            {t.label}
-          </p>
-        )}
+        <p className="text-xs text-slate-500 dark:text-slate-400">Auto, from the week's log</p>
       </div>
       <span className="shrink-0 text-sm font-medium text-slate-800 dark:text-slate-100">
         {describeAnswer(question, value)}

@@ -17,21 +17,13 @@ export interface ChartPoint {
 const pct = (done: number, total: number) => (total > 0 ? Math.round((done / total) * 100) : null)
 
 /**
- * Mean progress over the week's habits, each weighing the same: the trackers with a target
- * (min(count / target, 1)) and the habits (share of expected days done, 0-1: the live
- * Habits page when the week has them); null when none.
+ * Mean progress over the week's live habits (share of expected days done, 0-1,
+ * from the Habits page), each weighing the same; null when none. The weekly
+ * trackers are retired (2026-12-01) and no longer count.
  */
-function habitsPct(
-  trackers: readonly { tracker: { target: number | null }; total: number }[],
-  habitRatios: readonly number[],
-): number | null {
-  const targeted = trackers.filter((t) => t.tracker.target !== null && t.tracker.target > 0)
-  const count = targeted.length + habitRatios.length
-  if (count === 0) return null
-  const sum =
-    targeted.reduce((acc, t) => acc + Math.min(t.total / t.tracker.target!, 1), 0) +
-    habitRatios.reduce((acc, r) => acc + r, 0)
-  return Math.round((sum / count) * 100)
+function habitsPct(habitRatios: readonly number[]): number | null {
+  if (habitRatios.length === 0) return null
+  return Math.round((habitRatios.reduce((acc, r) => acc + r, 0) / habitRatios.length) * 100)
 }
 
 /**
@@ -70,8 +62,7 @@ export function buildChartPoints(
       current: w.week === currentWeek,
       at: span > 0 ? daysBetween(first, w.week) / span : 0,
       focus: pct(s.focusDone.size, s.focusTotal),
-      // habits = average progress of the dashboard trackers (towards target, capped at 100%)
-      habits: habitsPct(s.trackers, liveHabits.get(w.week) ?? []),
+      habits: habitsPct(liveHabits.get(w.week) ?? []),
       oggi: pct(lines.filter((f) => f.done).length, lines.length),
       casa: casa.get(w.week) ?? null,
     }

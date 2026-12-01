@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { cleanLimits, cleanMoneyLimits, MAX_EMOJI_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH } from '../../lib/habitSync'
 import { ENGINES } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
+import { MAX_MEAL_MIN, cleanMealMin } from '../../lib/habitCaps'
 import { AppLimitsEditor } from './AppLimitsEditor'
 import { MoneyLimitsEditor } from './MoneyLimitsEditor'
 import { AVOID_IDEAS, AVOID_PRESETS, CYCLE_DAYS, IDEAS, PRESETS, type HabitFormValues } from './habitFormDefaults'
@@ -85,8 +86,15 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                   target: value === 'avoid' ? 7 : prev.target,
                   perDay: value === 'avoid' ? 1 : prev.perDay,
                   grace: value === 'avoid' ? prev.grace : 0,
-                  // A measured habit counts slips: only a habit to avoid can be one.
-                  measure: value === 'avoid' ? prev.measure : undefined,
+                  // A habit measured by slips is a habit to avoid; a meal-diary one is a habit to do.
+                  measure:
+                    value === 'avoid'
+                      ? prev.measure === 'meal-diary'
+                        ? undefined
+                        : prev.measure
+                      : prev.measure === 'meal-diary'
+                        ? 'meal-diary'
+                        : undefined,
                 }))
               }
               className={`${CHIP} flex-1 ${v.direction === value ? CHIP_ON : CHIP_OFF}`}
@@ -104,10 +112,11 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
 
       <div role="group" aria-label="Verifica" className="space-y-1">
         <span className="text-sm font-medium">Verifica</span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(
             [
               [undefined, '✋ a mano'],
+              ['meal-diary', '🍽 diario pasti'],
               ['app-limits', '📱 limiti app'],
               ['money', '💶 spese'],
             ] as const
@@ -120,7 +129,12 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                 setV((prev) => ({
                   ...prev,
                   measure: value,
-                  ...(value ? { direction: 'avoid' as const, target: 7, perDay: 1 } : {}),
+                  // Meal diary: a habit to do, any weekly target. App limits and money count slips.
+                  ...(value === 'meal-diary'
+                    ? { direction: 'do' as const, grace: 0 }
+                    : value
+                      ? { direction: 'avoid' as const, target: 7, perDay: 1 }
+                      : {}),
                 }))
               }
               className={`${CHIP} flex-1 ${v.measure === value ? CHIP_ON : CHIP_OFF}`}
@@ -134,8 +148,24 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             ? 'Abitudine complessa: le spunte restano, ma la domenica le “App più usate” provano il minimo di estensioni (una ogni 15 min oltre 7 × il limite). Conta il più alto dei due; senza dati la settimana resta da verificare.'
             : v.measure === 'money'
               ? 'Abitudine complessa: la domenica le spese di Soldi per categoria (speso finora nel mese) si confrontano con la quota del limite mensile (limite × giorni passati / giorni del mese). Tutte dentro = ok; una oltre = mancata. Le spunte restano come riserva; senza un import recente la settimana resta da verificare.'
-              : 'Conta solo quello che segni.'}
+              : v.measure === 'meal-diary'
+                ? 'Si spunta da sola nei giorni in cui il diario pasti ha abbastanza voci (conta solo quante, mai cosa). Senza voci il giorno resta vuoto, mai mancato; riposo o mancata li segni a mano, e una spunta a mano vale sempre.'
+                : 'Conta solo quello che segni.'}
         </span>
+        {v.measure === 'meal-diary' && (
+          <label className="flex items-center gap-2 text-sm">
+            Voci al giorno, almeno
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_MEAL_MIN}
+              value={v.measureMealMin}
+              onChange={(e) => set('measureMealMin', cleanMealMin(Number(e.target.value)))}
+              className={`${INPUT} w-20`}
+            />
+          </label>
+        )}
         {v.measure === 'app-limits' && (
           <AppLimitsEditor value={v.measureLimits} onChange={(rows) => set('measureLimits', rows)} />
         )}

@@ -2,6 +2,7 @@ import type { Habit, HabitDayState, HabitVerdict } from '../../lib/db'
 import { parseDayKey } from '../../lib/dates'
 import { cycleWeeks, groupByCategory, type HabitPhase } from './habitCategoryGroups'
 import { habitStats, daysBetween } from './habitStats'
+import { isSlipMeasure } from './habitMealDiary'
 import { dayKey } from './habitStore'
 
 interface Props {
@@ -28,7 +29,7 @@ function detail(habit: Habit, phase: HabitPhase, states: ReadonlyMap<string, Hab
   const start = habit.cycleStart ?? dayKey(new Date(habit.createdAt))
   const end = habit.cycleEnd ?? archived
   const dates = end ? `${short(start)} → ${short(end)}` : `dal ${short(start)}`
-  const weeks = habit.measure ? null : cycleWeeks(habit, states, today)
+  const weeks = isSlipMeasure(habit) ? null : cycleWeeks(habit, states, today)
   const weeksText = weeks && `${weeks.hit}/${weeks.total} settimane ok`
 
   if (phase === 'future') {

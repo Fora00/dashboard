@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import type { AreaId } from '../../lib/areas'
 import { habitProgress } from '../../lib/homeToday'
+import { readHabitsWithChecks } from '../habits/readHabitChecks'
 import { useToday } from '../../lib/useToday'
 import type { ProjectMeta } from '../../lib/projects'
 import { usePersistedState, type Codec } from '../../lib/safeStorage'
@@ -181,7 +182,7 @@ export function Home() {
   })
   const today = useToday()
   const habitStats = useLiveQuery(async () => {
-    const [habits, checks] = await Promise.all([db.habits.toArray(), db.habitChecks.toArray()])
+    const { habits, checks } = await readHabitsWithChecks(today)
     return habitProgress(habits, checks, today)
   }, [today])
   const linksStats = useLiveQuery(async () => {

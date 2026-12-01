@@ -6,7 +6,6 @@ import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { AutoAnswer, SundayQuestion } from './SundayQuestion'
-import { SpockWhy } from './SpockWhy'
 import { useHabitWeekRows } from './useHabitWeekRows'
 import { WeekRecap } from './WeekRecap'
 
@@ -38,14 +37,10 @@ export function SundaySection({
   const manualQuestions = plan.sundayCheck.filter((q) => !summary.autoAnswered.has(q.id)).length
   const manualAnswered = [...summary.answers.keys()].filter((id) => !summary.autoAnswered.has(id)).length
 
-  const missedIds = [...summary.trackers.filter((t) => t.reachedTarget === false).map((t) => t.tracker.id)]
-  const missed = { length: missedIds.length }
-  const explained = missedIds.filter((id) => summary.whys.has(id)).length
-
   return (
     <CollapsibleSection
       title="🗓️ Sunday check"
-      summary={`${summary.answers.size}/${plan.sundayCheck.length} answered${missed.length ? ` · why ${explained}/${missed.length}` : ''}`}
+      summary={`${summary.answers.size}/${plan.sundayCheck.length} answered`}
       open={open}
       onToggle={onToggle}
       readOnly={readOnly}
@@ -56,7 +51,6 @@ export function SundaySection({
         checkins={[summary.checkins.filter((c) => c.done).length, summary.checkins.length]}
         tasks={[tasksSent, plan.tasks.length]}
       />
-      <SpockWhy week={week} trackers={summary.trackers} whys={summary.whys} editable={editable} />
       {!editable ? (
         <Card className="space-y-2 text-sm">
           {plan.sundayCheck.map((q) => (
@@ -74,7 +68,7 @@ export function SundaySection({
             {plan.sundayCheck.map((q) => (
               <div key={q.id} className="py-3 first:pt-0">
                 {summary.autoAnswered.has(q.id) ? (
-                  <AutoAnswer question={q} value={summary.answers.get(q.id) ?? null} trackers={summary.trackers} />
+                  <AutoAnswer question={q} value={summary.answers.get(q.id) ?? null} />
                 ) : (
                   <SundayQuestion week={week} question={q} value={summary.answers.get(q.id) ?? null} />
                 )}

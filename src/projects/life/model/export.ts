@@ -33,13 +33,7 @@ function formatAnswer(q: LifeQuestion | undefined, a: LifeAnswer): string {
   return String(a)
 }
 
-function energyPair(e: Extract<LifeEntry, { kind: 'tracker' }>): string | null {
-  const { energyBefore: b, energyAfter: a } = e.value
-  if (b === undefined && a === undefined) return null
-  return `${b ?? '?'}→${a ?? '?'}`
-}
-
-/** Markdown for the week: focus, trackers per day + energy, the live Habits-page habits (when given), Sunday, check-ins,
+/** Markdown for the week: focus, the live Habits-page habits (when given), Sunday, check-ins,
  *  tasks, food (the meal diary's entries of the week, when given), entries removed from the plan, and the raw JSON in a <details>
  *  block. `today` (a day key) only marks overdue check-ins. */
 export function buildExportMarkdown(
@@ -62,12 +56,6 @@ export function buildExportMarkdown(
   const mine = entries.filter((e) => e.week === plan.week)
   // ISO week + Monday first, so /settimana can name the saved file without computing it.
   const out: string[] = [`# Life week ${isoWeekLabel(plan.week)} · Week of ${plan.week}`, '']
-  // Ideas travel across weeks (the caller passes them along with the week's entries).
-  const ideasByHabit = new Map<string, Extract<LifeEntry, { kind: 'idea' }>[]>()
-  for (const e of entries) {
-    if (e.kind !== 'idea' || e.value.status === 'dropped') continue
-    ideasByHabit.set(e.ref, [...(ideasByHabit.get(e.ref) ?? []), e])
-  }
   // When it was done: the local day the keyed entry was last written on.
   const doneOn = (kind: LifeEntry['kind'], ref: string): string => {
     const e = mine.find((x) => x.kind === kind && x.ref === ref)
@@ -104,29 +92,6 @@ export function buildExportMarkdown(
     out.push('')
   }
 
-  if (s.trackers.length) {
-    out.push('## Trackers', '')
-    for (const t of s.trackers) {
-      const { tracker } = t
-      const goal = tracker.target !== null ? ` / ${tracker.target}` : ''
-      const cap = tracker.max !== null ? ` (max ${tracker.max}${t.atMax ? ', reached' : ''})` : ''
-      out.push(`- ${tracker.emoji ? `${tracker.emoji} ` : ''}${tracker.label}: ${t.total}${goal}${cap}`)
-      const days = t.perDay
-        .map((n, i) => (n ? `${DAY_NAMES[i]} ${n}` : null))
-        .filter(Boolean)
-        .join(' · ')
-      if (days) out.push(`  - ${days}`)
-      const why = s.whys.get(tracker.id)
-      if (why) out.push(`  - why not: ${oneLine(why)}`)
-      const ideas = ideasByHabit.get(tracker.id)
-      if (ideas?.length)
-        out.push(`  - ideas: ${ideas.map((i) => `${oneLine(i.value.text)} [${i.value.status}]`).join('; ')}`)
-      const pairs = t.entries.map(energyPair).filter(Boolean)
-      if (pairs.length) out.push(`  - energy: ${pairs.join(', ')}`)
-    }
-    out.push('')
-  }
-
   if (habits.length) {
     out.push('## Habits (live, from the Habits page)', '')
     for (const h of habits) out.push(weekHabitLine(h))
@@ -135,10 +100,7 @@ export function buildExportMarkdown(
 
   if (plan.sundayCheck.length) {
     out.push('## Sunday check', '')
-    for (const q of plan.sundayCheck) {
-      const auto = s.autoAnswered.has(q.id) ? ' (from tracker)' : ''
-      out.push(`- ${q.label}: ${formatAnswer(q, s.answers.get(q.id) ?? null)}${auto}`)
-    }
+    for (const q of plan.sundayCheck) out.push(`- ${q.label}: ${formatAnswer(q, s.answers.get(q.id) ?? null)}`)
     out.push('')
   }
 
@@ -254,10 +216,14 @@ export function buildExportMarkdown(
     out.push('')
   }
 
+  // Trackers are retired (2026-12-01): the plan goes out without them, and
+  // their +1s, Spock whys and ideas stay stored but are never exported
+  // (upgrades, streaks and chores have their own sections or none).
+  const NOT_IN_JSON: readonly LifeEntry['kind'][] = ['tracker', 'why', 'idea', 'upgrade', 'streak', 'chore']
   const json = {
-    plan,
+    plan: { ...plan, trackers: [], sundayCheck: plan.sundayCheck.map(({ tracker: _tracker, ...q }) => q) },
     entries: mine
-      .filter((e) => e.kind !== 'upgrade' && e.kind !== 'streak' && e.kind !== 'chore')
+      .filter((e) => !NOT_IN_JSON.includes(e.kind))
       .slice()
       .sort((a, b) => a.createdAt - b.createdAt)
       // `at` is the moment it was first logged (ISO, UTC), `day` the local day.
@@ -338,10 +304,8 @@ function oneLine(s: string): string {
 
 function describeRemoved(e: LifeEntry): string {
   switch (e.kind) {
-    case 'tracker': {
-      const pair = energyPair(e)
-      return `tracker ${e.ref}: +1 on ${e.day}${pair ? `, energy ${pair}` : ''}`
-    }
+    case 'tracker':
+      return `tracker ${e.ref}: +1 on ${e.day}`
     case 'focus':
       return `focus ${e.ref}: done`
     case 'sunday':

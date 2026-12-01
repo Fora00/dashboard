@@ -1,11 +1,10 @@
-import type { LifeQuestion, LifeQuestionType, LifeTask, LifeTracker } from '../../../lib/db'
+import type { LifeQuestion, LifeQuestionType, LifeTask } from '../../../lib/db'
 import { THINGS_WHEN_KEYWORDS } from '../model'
 
 // Form row shapes of the plan editor, converters from the stored plan, and
 // the shared input styles.
 
 export type WhenMode = 'none' | 'date' | 'keyword'
-export type CapMode = 'target' | 'max'
 
 export interface FocusRow {
   id: string
@@ -29,20 +28,10 @@ export interface TaskRow {
   tags: string
   notes: string
 }
-export interface TrackerRow {
-  id: string
-  emoji: string
-  label: string
-  capMode: CapMode
-  capValue: string
-  energy: boolean
-}
 export interface QuestionRow {
   id: string
   label: string
   type: LifeQuestionType
-  /** Linked tracker id ('' = answered by hand). */
-  tracker: string
 }
 export interface CheckinRow {
   // The check-in's stable id (entries link to it); also the React key.
@@ -75,14 +64,8 @@ export function taskToRow(t: LifeTask): TaskRow {
   }
 }
 
-export function trackerToRow(t: LifeTracker): TrackerRow {
-  const capMode: CapMode = t.max !== null ? 'max' : 'target'
-  const capValue = t.max !== null ? String(t.max) : t.target !== null ? String(t.target) : ''
-  return { id: t.id, emoji: t.emoji, label: t.label, capMode, capValue, energy: t.energy }
-}
-
 export function questionToRow(q: LifeQuestion): QuestionRow {
-  return { id: q.id, label: q.label, type: q.type, tracker: q.tracker ?? '' }
+  return { id: q.id, label: q.label, type: q.type }
 }
 
 export function updateAt<T>(list: T[], i: number, patch: Partial<T>): T[] {

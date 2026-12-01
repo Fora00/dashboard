@@ -7,19 +7,16 @@
 // './model' / '../life/model'). Relative imports inside carry `.ts` so
 // scripts/life-link.ts runs under native Node without a resolver hook.
 
-export { LIFE_CAPS, THINGS_WHEN_KEYWORDS, AUTO_QUESTION_TYPES } from './constants.ts'
+export { LIFE_CAPS, THINGS_WHEN_KEYWORDS } from './constants.ts'
 export {
   buildMonthReport,
   buildMonthMarkdown,
   addMonths,
   monthOf,
   monthRange,
-  readShare,
   type MonthReport,
   type MonthHabit,
   type MonthHabitWeek,
-  type MonthTracker,
-  type Reading,
 } from './month.ts'
 export {
   toLifeHabit,
@@ -36,15 +33,9 @@ export { SCREEN_IDS, SCREEN_QUESTIONS } from './screenTime.ts'
 export { MAX_APPS, MAX_APP_ROWS, missingApps, parseApps, serializeApps, type AppUsage } from './apps.ts'
 export { derivedCheckinId, withCheckinIds } from './checkinIds.ts'
 export { entryId, isEnergy, validateAnswer } from './entries.ts'
-export {
-  summarizeWeek,
-  nextCheckin,
-  type TrackerSummary,
-  type PlaybookSummary,
-  type CheckinStatus,
-  type WeekSummary,
-} from './summary.ts'
-export { diffPlans, hiddenTrackerEntries, type ListDiff, type PlanDiff } from './diff.ts'
+export { summarizeWeek, nextCheckin, type PlaybookSummary, type CheckinStatus, type WeekSummary } from './summary.ts'
+export { diffPlans, type ListDiff, type PlanDiff } from './diff.ts'
+export { pastTrackers, type PastTracker } from './pastTrackers.ts'
 export {
   thingsItems,
   buildThingsUrl,

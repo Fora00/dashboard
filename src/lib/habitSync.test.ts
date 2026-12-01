@@ -373,3 +373,29 @@ describe('money measure (M3)', () => {
     expect((await db.habits.get(h.id))?.measure).toBeUndefined()
   })
 })
+
+describe('meal-diary measure', () => {
+  it('round-trips measure + minimum through the server as a habit to do, target kept', async () => {
+    const h = await addHabit('Test habit T', '🍽', {
+      measure: 'meal-diary',
+      measureMealMin: 2.4,
+      target: 4,
+      direction: 'avoid', // forced back to "do"
+      measureMoney: [{ category: 'Category A', monthly: 1 }], // another kind's list: dropped
+    })
+    await settle()
+    expect(remoteMeasure(h.id)).toMatchObject({ measure: 'meal-diary', direction: 'do', measure_money: null })
+    expect(
+      ((fake.remote.habits ?? []) as unknown as { id: string; measure_meal_min: unknown }[]).find((r) => r.id === h.id),
+    ).toMatchObject({ measure_meal_min: 2 })
+    await db.habits.clear()
+    await sync.syncNow()
+    await settle()
+    expect(await db.habits.get(h.id)).toMatchObject({
+      measure: 'meal-diary',
+      measureMealMin: 2,
+      target: 4,
+      direction: 'do',
+    })
+  })
+})

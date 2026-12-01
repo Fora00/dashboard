@@ -1,10 +1,10 @@
 import { SectionTitle } from '../../../components/SectionTitle'
 import { INPUT } from '../../../components/field'
 import type { LifeQuestionType } from '../../../lib/db'
-import { AUTO_QUESTION_TYPES, LIFE_CAPS } from '../model'
+import { LIFE_CAPS } from '../model'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
-import { newId, removeAt, removeBtnClass, updateAt, type QuestionRow, type TrackerRow } from './rows'
+import { newId, removeAt, removeBtnClass, updateAt, type QuestionRow } from './rows'
 
 const QUESTION_TYPE_OPTIONS: { value: LifeQuestionType; label: string }[] = [
   { value: 'number', label: 'Number' },
@@ -18,11 +18,9 @@ const QUESTION_TYPE_OPTIONS: { value: LifeQuestionType; label: string }[] = [
 export function SundaySection({
   sundayCheck,
   setSundayCheck,
-  trackers,
 }: {
   sundayCheck: QuestionRow[]
   setSundayCheck: (v: QuestionRow[]) => void
-  trackers: TrackerRow[]
 }) {
   return (
     <section className="mb-6">
@@ -66,29 +64,12 @@ export function SundaySection({
                 ✕
               </button>
             </div>
-            {AUTO_QUESTION_TYPES.includes(q.type) && trackers.length > 0 && (
-              <select
-                value={trackers.some((t) => t.id === q.tracker) ? q.tracker : ''}
-                onChange={(e) => setSundayCheck(updateAt(sundayCheck, i, { tracker: e.target.value }))}
-                aria-label="Answer source"
-                className={INPUT}
-              >
-                <option value="">Answered by hand</option>
-                {trackers.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {`Auto from ${t.emoji ? `${t.emoji} ` : ''}${t.label || 'unnamed habit'} ${
-                      q.type === 'number' ? '(count)' : '(goal reached)'
-                    }`}
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
         ))}
         {sundayCheck.length < LIFE_CAPS.questions && (
           <Button
             variant="ghost"
-            onClick={() => setSundayCheck([...sundayCheck, { id: newId(), label: '', type: 'text', tracker: '' }])}
+            onClick={() => setSundayCheck([...sundayCheck, { id: newId(), label: '', type: 'text' }])}
           >
             + Add question
           </Button>

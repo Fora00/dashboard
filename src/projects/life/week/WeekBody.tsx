@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifePlan } from '../../../lib/db'
-import { summarizeLearningWeek, summarizeMealsWeek, summarizeWeek } from '../model'
+import { pastTrackers, summarizeLearningWeek, summarizeMealsWeek, summarizeWeek } from '../model'
 import { courseMetas, loadedCourse } from '../../learning/courses/registry'
 import { useLoadCourses } from '../../learning/home/useLoadCourses'
 import type { Course } from '../../learning/engine/types'
@@ -24,11 +24,11 @@ import { ScreenTimeSection } from './ScreenTimeSection'
 import { SundaySection } from './SundaySection'
 import { ThingsSection } from './ThingsSection'
 import { UpgradeList } from './UpgradeList'
-import { TrackersSection } from './TrackersSection'
 import { RecapSection } from './RecapSection'
 import { ProgressAside } from './ProgressAside'
 import { useSections } from './useSections'
 import { HabitsLiveSection } from './HabitsLiveSection'
+import { PastTrackersSection } from './PastTrackersSection'
 
 // Week body (shared by the current week and read-only History). Sections are
 // collapsible (per-device preference, see useSections.ts).
@@ -180,25 +180,20 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
         readOnly={readOnly}
       />
     )
-  if (readOnly) {
-    // History pages keep the week's own trackers as they were.
-    if (plan.trackers.length > 0)
-      blocks.trackers = (
-        <TrackersSection
-          week={week}
-          trackers={summary.trackers}
-          open={sections.trackers}
-          onToggle={() => toggleSection('trackers')}
-          readOnly
-          trigger={trigger}
-        />
-      )
-  } else {
-    // The live week: the Habits project, live (the old trackers and Streaks are retired).
+  // The live week: the Habits project, live (the weekly trackers and Streaks are
+  // retired). A past week that had trackers shows them read-only, as they were.
+  if (!readOnly)
     blocks.trackers = (
       <HabitsLiveSection open={sections.trackers} onToggle={() => toggleSection('trackers')} readOnly={false} />
     )
-  }
+  else if (plan.trackers.length > 0)
+    blocks.trackers = (
+      <PastTrackersSection
+        trackers={pastTrackers(plan, entries)}
+        open={sections.trackers}
+        onToggle={() => toggleSection('trackers')}
+      />
+    )
   if (plan.recap && plan.recap.length > 0)
     blocks.recap = (
       <RecapSection
