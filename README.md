@@ -147,3 +147,4 @@ Owner workflows live in `.claude/commands/` (run them in Claude Code on the Mac)
 | `npm run sites:link` | Print the Siti import link |
 | `npm run learning:bias` | Check quiz answer bias in the Learning courses (right answer never the longest) |
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` from the hosted Supabase schema (owner, after a push) |
+| `npm run backup:cloud` | Read-only snapshot of every hosted `public` table to `~/Backups/dashboard-cloud/YYYY-MM-DD/` (JSON per table, keeps 12); runs weekly via launchd on the owner's Mac |

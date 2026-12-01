@@ -20,6 +20,7 @@ import { SyncCard } from '../../components/SyncCard'
 import { SyncSwitchRow } from '../../components/SyncSwitchRow'
 import { switchableProjectIds } from '../../lib/engines'
 import { downloadBlob } from '../../lib/downloadBlob'
+import { shareFile } from '../../lib/share'
 import { clearKeysExcept } from '../../lib/safeStorage'
 import { runSafe } from '../../lib/runSafe'
 import { buildBackup, parseBackup, restoreBackup, type RestoreResult } from '../../lib/backup'
@@ -149,6 +150,10 @@ export function Settings() {
   const [estimate, setEstimate] = useState<StorageEstimate | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [imported, setImported] = useState<RestoreResult | null>(null)
+  const canShareFiles =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [new File(['{}'], 'x.json', { type: 'application/json' })] })
 
   useEffect(() => {
     void navigator.storage?.estimate?.().then(setEstimate)
@@ -159,9 +164,21 @@ export function Settings() {
     setPersisted(await requestPersistentStorage())
   }
 
+  async function backupFile(): Promise<File> {
+    const name = `dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`
+    return new File([JSON.stringify(await buildBackup())], name, { type: 'application/json' })
+  }
+
   async function exportData() {
-    const blob = new Blob([JSON.stringify(await buildBackup())], { type: 'application/json' })
-    downloadBlob(blob, `dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`)
+    const file = await backupFile()
+    downloadBlob(file, file.name)
+  }
+
+  // Share sheet (AirDrop to the Mac, Save to Files, Mail…): no server involved.
+  // Where files can't be shared (most desktop browsers) it downloads instead.
+  async function sendData() {
+    const file = await backupFile()
+    if ((await shareFile(file, file.name)) === 'unsupported') downloadBlob(file, file.name)
   }
 
   async function importData(file: File) {
@@ -247,8 +264,9 @@ export function Settings() {
           <SectionTitle>Backup</SectionTitle>
           <Card className="space-y-3 text-sm">
             <p className="text-slate-500 dark:text-slate-400">
-              Save everything on this device to one file, or merge a saved file back in. Importing never deletes current
-              data, and where this device has a newer copy of a row, the newer one stays.
+              Save everything on this device to one file (Send backup… opens the share sheet: AirDrop it to the Mac,
+              save it to Files), or merge a saved file back in. Importing never deletes current data, and where this
+              device has a newer copy of a row, the newer one stays.
             </p>
             {syncEnabled && (
               <p className="text-slate-500 dark:text-slate-400">
@@ -261,6 +279,11 @@ export function Settings() {
               <Button variant="ghost" onClick={() => void runSafe(exportData, 'Could not export data')()}>
                 Export backup
               </Button>
+              {canShareFiles && (
+                <Button variant="ghost" onClick={() => void runSafe(sendData, 'Could not send the backup')()}>
+                  Send backup…
+                </Button>
+              )}
               <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
                 Import backup
                 <input
