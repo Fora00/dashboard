@@ -1929,7 +1929,7 @@ Start AFTER L23 (Learning sharing): it touches the same engine and Learning is t
       default 1) on a habit to do with any weekly target. Days with enough meal-diary entries get an
       in-memory "done" tick (never stored; only counts read, never meal text); a stored mark always
       wins; no entries = unmarked. Plan link accepts it. `src/projects/habits/habitMealDiary.ts`.
-- [ ] **Apply the meal-diary migration, then deploy** [orchestrator, XS]: `npx supabase db push --dry-run`
+- [x] **Apply the meal-diary migration, then deploy** [orchestrator, XS] DONE 2026-12-01 (migration applied, types regenerated, `main` pushed): `npx supabase db push --dry-run`
       must list only `20261201140000_habit_measure_meal_diary.sql`; push, `npm run db:types` (check the
       `measure_meal_min` column is kept), then push `main`. Until then habit sync selects a column the
       server lacks, so do NOT push `main` first.
