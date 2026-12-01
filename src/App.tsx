@@ -1,5 +1,6 @@
 import { lazy, useEffect } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { rememberRoute } from './lib/lastRoute'
 import { Layout } from './components/Layout'
 import { startAllSync } from './lib/engines'
 import { useAuth } from './lib/useAuth'
@@ -64,6 +65,7 @@ export default function App() {
 
   return (
     <HashRouter>
+      <RememberRoute />
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
@@ -110,4 +112,11 @@ export default function App() {
       </Routes>
     </HashRouter>
   )
+}
+
+/** Keeps the current route for the next launch (lib/lastRoute.ts). */
+function RememberRoute() {
+  const { pathname, search } = useLocation()
+  useEffect(() => rememberRoute(pathname + search), [pathname, search])
+  return null
 }
