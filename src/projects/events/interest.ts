@@ -129,3 +129,22 @@ export function isOwnHide(
 ): boolean {
   return signal?.value === -1 && mark?.state === 'hidden' && mark.updatedAt === signal.updatedAt
 }
+
+/** Timings of the card's 👍 / 👎 feedback (EV3), in ms. */
+export const INTEREST_FEEDBACK = {
+  /** 👎: the card fades out this long before the hide is written. */
+  leaveMs: 250,
+  /** How long the "Ranking aggiornato" note and the ring stay on the card. */
+  flashMs: 2500,
+  /** After a 👍 / 👎 the page re-ranks once this has passed (the card moves while still marked). */
+  rerankMs: 1200,
+} as const
+
+/**
+ * What a tap on 👍 (1) or 👎 (-1) does given the current signal (0 = none):
+ * the same button again clears it, otherwise it sets 'up' or 'down'.
+ */
+export function interestEffect(current: InterestValue | 0, value: InterestValue): 'up' | 'down' | 'cleared' {
+  if (current === value) return 'cleared'
+  return value === 1 ? 'up' : 'down'
+}

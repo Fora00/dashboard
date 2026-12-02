@@ -3,6 +3,7 @@ import type { EventItem } from './types'
 import { cleanFormats, formatLabel, matchesFormat } from './format'
 import {
   EMPTY_FILTERS,
+  activeChip,
   chipRange,
   loadFilters,
   effectiveSubs,
@@ -307,5 +308,21 @@ describe('subcategory filter', () => {
     expect(loadFilters().subs).toBeNull()
     stubStorage({ 'dashboard:events-filters': JSON.stringify({ subs: ['danza', 'bogus', 3] }) })
     expect(loadFilters().subs).toEqual(['danza'])
+  })
+})
+
+describe('activeChip (EV2: a picked "Oggi" never outlives its day)', () => {
+  // 23:30 and 00:30 in Rome (UTC+1 in December).
+  const late = Date.parse('2026-12-05T22:30:00Z')
+  const nextMorning = Date.parse('2026-12-05T23:30:00Z')
+  it('the chip holds on the day it was picked', () => {
+    expect(activeChip({ chip: 'today', day: '2026-12-05' }, late)).toBe('today')
+  })
+  it('the next Rome day drops it, even an hour later', () => {
+    expect(activeChip({ chip: 'today', day: '2026-12-05' }, nextMorning)).toBeNull()
+    expect(activeChip({ chip: 'weekend', day: '2026-12-05' }, nextMorning)).toBeNull()
+  })
+  it('nothing picked = no chip', () => {
+    expect(activeChip(null, late)).toBeNull()
   })
 })

@@ -1,14 +1,19 @@
 import { memo, useState, type ReactNode } from 'react'
+import { useFlash } from '../../lib/useFlash'
 import type { EventItem } from './types'
 import { FOCUS_RING, FOCUS_RING_INSET } from '../../components/focus'
 import { CategoryThumb } from './CategoryThumb'
 import { travelLabel } from './travel'
 import { EventActions } from './EventActions'
-import type { InterestState } from './InterestButtons'
-import type { InterestValue } from './interest'
+import { InterestButtons, type InterestState } from './InterestButtons'
+import { INTEREST_FEEDBACK, interestEffect, type InterestValue } from './interest'
 import { EventBadges } from './EventBadges'
 import { eventImage, eventPlace } from './display'
 import { categoryOf, formatRange, isSparseSeries, listingDay, safeHttpUrl, shortDay } from './model'
+
+function reducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+}
 
 interface Props {
   event: EventItem
@@ -69,6 +74,23 @@ export const EventCard = memo(function EventCard({
 }: Props) {
   const [open, setOpen] = useState(false)
   const [imgOk, setImgOk] = useState(true)
+  // 👍 / 👎 feedback (EV3): a short ring and "Ranking aggiornato" on the card;
+  // a new 👎 first fades the card out, then writes the signal (which hides it).
+  const [flash, triggerFlash] = useFlash<'up' | 'down'>(INTEREST_FEEDBACK.flashMs)
+  const [leaving, setLeaving] = useState(false)
+  const tapInterest = onInterest
+    ? (ev: EventItem, value: InterestValue) => {
+        const effect = interestEffect(interest, value)
+        if (effect === 'cleared') return onInterest(ev, value)
+        triggerFlash(effect)
+        if (effect === 'up' || reducedMotion()) return onInterest(ev, value)
+        setLeaving(true)
+        setTimeout(() => {
+          onInterest(ev, value)
+          setLeaving(false)
+        }, INTEREST_FEEDBACK.leaveMs)
+      }
+    : undefined
   const drive = travelLabel(e)
   const place = eventPlace(e)
   const url = safeHttpUrl(e.url)
@@ -85,76 +107,97 @@ export const EventCard = memo(function EventCard({
         highlighted
           ? 'border-(color:--accent-border) bg-white ring-1 ring-(color:--accent-border) dark:bg-slate-800/50'
           : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-800/50'
-      } ${hidden ? 'opacity-60' : ''} ${selected ? 'ring-2 ring-(color:--accent-ring)' : ''}`}
+      } ${hidden && !leaving ? 'opacity-60' : ''} ${selected ? 'ring-2 ring-(color:--accent-ring)' : ''} ${
+        flash === 'up' && !selected ? 'ring-2 ring-emerald-400 dark:ring-emerald-500' : ''
+      } ${leaving ? 'translate-x-6 opacity-0' : ''} motion-safe:transition-[opacity,transform] motion-safe:duration-200`}
     >
-      <button
-        type="button"
-        data-event-id={e.id}
-        onMouseDown={(ev) => {
-          // Shift-click range select must not also select text.
-          if (selecting && ev.shiftKey) ev.preventDefault()
-        }}
-        onClick={(ev) => (selecting ? onSelect?.(e, ev.shiftKey) : master ? onActivate?.(e) : setOpen((v) => !v))}
-        {...(selecting
-          ? { 'aria-pressed': selected }
-          : master
-            ? { 'aria-current': highlighted ? ('true' as const) : undefined }
-            : { 'aria-expanded': open })}
-        className={`block min-h-10 w-full text-left transition-colors active:bg-slate-100 dark:active:bg-slate-800 ${FOCUS_RING_INSET}`}
-      >
-        <div className="flex items-start gap-3 px-3 py-3">
-          {selecting && (
-            <span
-              aria-hidden
-              className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm ${
-                selected
-                  ? 'border-(color:--accent-border) bg-(color:--accent-selected) text-(color:--accent-fg)'
-                  : 'border-slate-300 dark:border-slate-600'
-              }`}
-            >
-              {selected ? '✓' : ''}
-            </span>
-          )}
-          {showImage ? (
-            <img
-              src={image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              width={80}
-              height={80}
-              onError={() => setImgOk(false)}
-              className="size-20 shrink-0 rounded-lg bg-slate-100 object-cover dark:bg-slate-700"
-            />
-          ) : (
-            <CategoryThumb category={categoryOf(e)} className="size-20 rounded-lg" />
-          )}
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-start justify-between gap-2">
-              <span className="min-w-0 font-semibold leading-snug">{e.title}</span>
-              {going ? <span aria-label="Going">✅</span> : saved && <span aria-label="Saved">★</span>}
+      <div className="flex items-start">
+        <button
+          type="button"
+          data-event-id={e.id}
+          onMouseDown={(ev) => {
+            // Shift-click range select must not also select text.
+            if (selecting && ev.shiftKey) ev.preventDefault()
+          }}
+          onClick={(ev) => (selecting ? onSelect?.(e, ev.shiftKey) : master ? onActivate?.(e) : setOpen((v) => !v))}
+          {...(selecting
+            ? { 'aria-pressed': selected }
+            : master
+              ? { 'aria-current': highlighted ? ('true' as const) : undefined }
+              : { 'aria-expanded': open })}
+          className={`block min-h-10 w-full min-w-0 flex-1 text-left transition-colors active:bg-slate-100 dark:active:bg-slate-800 ${FOCUS_RING_INSET}`}
+        >
+          <div className="flex items-start gap-3 px-3 py-3">
+            {selecting && (
+              <span
+                aria-hidden
+                className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-sm ${
+                  selected
+                    ? 'border-(color:--accent-border) bg-(color:--accent-selected) text-(color:--accent-fg)'
+                    : 'border-slate-300 dark:border-slate-600'
+                }`}
+              >
+                {selected ? '✓' : ''}
+              </span>
+            )}
+            {showImage ? (
+              <img
+                src={image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                width={80}
+                height={80}
+                onError={() => setImgOk(false)}
+                className="size-20 shrink-0 rounded-lg bg-slate-100 object-cover dark:bg-slate-700"
+              />
+            ) : (
+              <CategoryThumb category={categoryOf(e)} className="size-20 rounded-lg" />
+            )}
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 font-semibold leading-snug">{e.title}</span>
+                {going ? <span aria-label="Going">✅</span> : saved && <span aria-label="Saved">★</span>}
+              </div>
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{formatRange(e)}</p>
+              {place && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {place}
+                  {drive && <span className="whitespace-nowrap"> · 🚗 {drive}</span>}
+                </p>
+              )}
+              {extra}
+              <EventBadges event={e} hidden={hidden} now={now} since={since} />
+              {e.occurrences > 1 && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {e.occurrences} dates
+                  {series ? ` · next ≈ ${shortDay(listingDay(e, now))}` : ''}
+                </p>
+              )}
+              {e.summary && !(open && !master) && (
+                <p className="line-clamp-2 pt-1 text-sm text-slate-600 dark:text-slate-400">{e.summary}</p>
+              )}
             </div>
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{formatRange(e)}</p>
-            {place && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {place}
-                {drive && <span className="whitespace-nowrap"> · 🚗 {drive}</span>}
-              </p>
-            )}
-            {extra}
-            <EventBadges event={e} hidden={hidden} now={now} since={since} />
-            {e.occurrences > 1 && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {e.occurrences} dates
-                {series ? ` · next ≈ ${shortDay(listingDay(e, now))}` : ''}
-              </p>
-            )}
-            {e.summary && !(open && !master) && (
-              <p className="line-clamp-2 pt-1 text-sm text-slate-600 dark:text-slate-400">{e.summary}</p>
-            )}
           </div>
-        </div>
-      </button>
+        </button>
+        {!selecting && tapInterest && (
+          <div className="shrink-0 py-2 pr-1.5">
+            <InterestButtons event={e} interest={interest} onInterest={tapInterest} variant="inline" />
+          </div>
+        )}
+      </div>
+      {flash && (
+        <p
+          role="status"
+          className={`mx-3 mb-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+            flash === 'up'
+              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'
+              : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200'
+          }`}
+        >
+          {flash === 'up' ? '👍' : '👎'} Ranking aggiornato
+        </p>
+      )}
       {selecting ? null : (
         <EventActions
           event={e}
@@ -164,8 +207,6 @@ export const EventCard = memo(function EventCard({
           onToggleSave={onToggleSave}
           onToggleGoing={onToggleGoing}
           onToggleHide={onToggleHide}
-          interest={interest}
-          onInterest={onInterest}
           onEdit={onEdit}
           className="border-t border-slate-100 px-2 py-1 dark:border-slate-700/50"
         />

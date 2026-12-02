@@ -19,6 +19,7 @@ import {
   featureKeysOf,
   featureLabel,
   hourBucket,
+  isLowScore,
   makeScorer,
   scoreEvent,
   scoreKeys,
@@ -356,5 +357,21 @@ describe('ordering', () => {
     expect(collapsed[0]?.events.map((e) => e.id)).toEqual(['liked', 'r1', 'home1'])
     expect(repeats.get('r1')?.map((e) => e.id)).toEqual(['r1', 'r2', 'r3'])
     expect(explain(score(liked).reasons)).toBe('perché: Theatre, Prosa')
+  })
+})
+
+describe('isLowScore (EV1 fold)', () => {
+  it('folds only clearly negative scores', () => {
+    expect(INTEREST_WEIGHTS.foldBelow).toBe(-0.1)
+    expect(isLowScore(-0.5)).toBe(true)
+    expect(isLowScore(-0.1)).toBe(false)
+    expect(isLowScore(0)).toBe(false)
+    expect(isLowScore(0.4)).toBe(false)
+  })
+  it('one 👎 on a lone weekday does not fold, a disliked category does', () => {
+    const wd = buildInterestModel([evd(['wd:5'], -1)], [], NOW)
+    expect(isLowScore(scoreKeys(['wd:5'], wd).score)).toBe(false)
+    const cat = buildInterestModel(many(3, ['cat:sport'], -1), [], NOW)
+    expect(isLowScore(scoreKeys(['cat:sport'], cat).score)).toBe(true)
   })
 })

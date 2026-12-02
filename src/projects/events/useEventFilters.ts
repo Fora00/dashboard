@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { EventMark, EventPrefs } from '../../lib/db'
 import { setFavouriteCategories } from '../../lib/eventMarksSync'
 import {
+  activeChip,
   effectiveSubs,
   lacksSubcategory,
   loadFilters,
@@ -11,6 +12,7 @@ import {
   normalizeText,
   saveFilters,
   type DateChip,
+  type DatePick,
 } from './filters'
 import { cleanFormats, matchesFormat, FORMAT_CHIPS } from './format'
 import type { EventItem } from './types'
@@ -29,6 +31,7 @@ import {
   isOngoingNow,
   isOver,
   isSpot,
+  romeDate,
   savedGroups,
   seriesGroups,
   type DayGroup,
@@ -97,7 +100,10 @@ export function useEventFilters(
   const [initial] = useState(loadFilters)
   // null = "not touched": the favourites (if any) are the default filter.
   const [rawCats, setSelectedCats] = useState<string[] | null>(initial.cats)
-  const [dateChip, setDateChip] = useState<DateChip | null>(null)
+  // The chip with the day it was picked: on another day (the page's `now`
+  // moved on, see useEventsFile) it is simply no longer in effect.
+  const [datePick, setDatePick] = useState<DatePick | null>(null)
+  const dateChip = activeChip(datePick, now)
   const [rawFormats, setSelectedFormats] = useState<string[]>(initial.formats)
   const [showHidden, setShowHiddenState] = useState(initial.showHidden)
   const [maxMin, setMaxMin] = useState<number | null>(initial.maxMin)
@@ -373,10 +379,10 @@ export function useEventFilters(
 
   const toggleDateChip = useCallback(
     (id: DateChip) => {
-      setDateChip((cur) => (cur === id ? null : id))
+      setDatePick(dateChip === id ? null : { chip: id, day: romeDate(now) })
       resetLimit()
     },
-    [resetLimit],
+    [dateChip, now, resetLimit],
   )
 
   const toggleCat = useCallback(

@@ -11,36 +11,33 @@ interface Props {
   event: EventItem
   interest: InterestState
   onInterest: (e: EventItem, value: InterestValue) => void
-  /** `compact`: two cells for the card footer; `row`: a labelled row for the detail panel. */
-  variant: 'compact' | 'row'
-  /** The card footer's cell class (EventActions' ICON), so the cells match. */
-  cellClass?: string
+  /** `inline`: two stacked 40px icons beside the collapsed card's text (EV3); `row`: a labelled row for the detail panel. */
+  variant: 'inline' | 'row'
 }
 
 const DOWN_LABEL = 'Not interested (hides it)'
 
 /**
  * 👍 / 👎 (the interest signal, src/lib/eventInterestSync.ts). Not shown on
- * hand-added events: the owner added those, so they are already a pick, and
- * their footer has no room left on a 375px phone.
+ * hand-added events: the owner added those, so they are already a pick.
  */
-export function InterestButtons({ event: e, interest, onInterest, variant, cellClass = '' }: Props) {
+export function InterestButtons({ event: e, interest, onInterest, variant }: Props) {
   if (isManual(e)) return null
   const up = interest === 1
   const down = interest === -1
-  if (variant === 'compact') {
+  if (variant === 'inline') {
+    const cell = `flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-slate-100 active:bg-slate-200 dark:hover:bg-slate-700 dark:active:bg-slate-600 ${FOCUS_RING}`
     return (
-      <>
+      <div role="group" aria-label="Your interest" className="flex flex-col items-center gap-1">
         <button
           type="button"
           onClick={() => onInterest(e, 1)}
           aria-pressed={up}
           aria-label="Interested"
           title={up ? 'Interested (tap to undo)' : 'Interested'}
-          className={`${cellClass} ${up ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
+          className={`${cell} ${up ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`}
         >
           <ThumbsUpIcon filled={up} />
-          Like
         </button>
         <button
           type="button"
@@ -48,12 +45,11 @@ export function InterestButtons({ event: e, interest, onInterest, variant, cellC
           aria-pressed={down}
           aria-label={DOWN_LABEL}
           title={down ? 'Not interested (tap to undo)' : DOWN_LABEL}
-          className={`${cellClass} ${down ? 'text-rose-600 dark:text-rose-400' : ''}`}
+          className={`${cell} ${down ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}
         >
           <ThumbsDownIcon filled={down} />
-          Nope
         </button>
-      </>
+      </div>
     )
   }
   const pill = `inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm transition-colors ${FOCUS_RING}`

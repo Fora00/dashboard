@@ -51,8 +51,24 @@ export const INTEREST_WEIGHTS = {
     FeatureKind,
     number
   >,
-  /** "Ordina per te" can only be switched on from this many signals (explicit + implicit). */
+  /**
+   * "Ordina per te" (and the fold below) works from this many signals
+   * (explicit + implicit), and is then the default order (forYou.ts). Why 30
+   * (checked 2026-12-02, EV1): with smoothing K = 3, 30 signals spread over
+   * the ~10 categories the owner uses give each one about 3 decayed pieces of
+   * evidence, so what was learned already weighs as much as the smoothing,
+   * and the seed is down to half strength (seedFadeSignals 60). Fewer, and
+   * the order is mostly the seed; waiting for 60 would keep the plain order
+   * for weeks of normal use.
+   */
   minSignalsForOrdering: 30,
+  /**
+   * With "Ordina per te" on, an event scoring below this is folded under its
+   * day's "Altri N" instead of mixed into the list (EV1). Below 0 = the model
+   * leans against it; the margin keeps float noise and a single weak feature
+   * (one 👎 on a weekday alone gives 0.2 · -0.25 = -0.05) from folding.
+   */
+  foldBelow: -0.1,
   /** A feature explains an event only above this |contribution|. */
   explainMin: 0.05,
   /** At most this many features in an explanation. */
@@ -318,6 +334,11 @@ export function makeScorer(model: InterestModel): (e: EventItem) => ScoredEvent 
 /** Has the owner given enough signals for "Ordina per te"? */
 export function canOrderForYou(nSignals: number): boolean {
   return nSignals >= INTEREST_WEIGHTS.minSignalsForOrdering
+}
+
+/** Folded under "Altri N" when "Ordina per te" is on (INTEREST_WEIGHTS.foldBelow). */
+export function isLowScore(score: number): boolean {
+  return score < INTEREST_WEIGHTS.foldBelow
 }
 
 /**
