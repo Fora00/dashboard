@@ -1,5 +1,14 @@
 #!/bin/sh
-# Fast gate before every commit: lint + typecheck + tests (~10 s). The full
-# `npm run build` stays the owner's/CI's job. Skip once with: git commit --no-verify
+# Fast gate before every commit: lint + format + typecheck + only the unit tests
+# related to the staged files (`vitest related`). `npm run check` still runs the
+# FULL suite, for manual use. The full `npm run build` stays the owner's/CI's job.
+# Skip once with: git commit --no-verify
 set -e
-npm run --silent check
+npm run --silent lint
+npm run --silent format:check
+npx --no-install tsc -b
+staged=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(ts|tsx|mts|js|mjs)$' || true)
+if [ -n "$staged" ]; then
+  # shellcheck disable=SC2086
+  npx --no-install vitest related --run --passWithNoTests $staged
+fi
