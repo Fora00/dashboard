@@ -66,6 +66,8 @@ interface Props {
   onOpen: () => void
   /** Measured habits: what the latest data says ("verificate ≥3 estensioni (…)" / "da verificare domenica"). */
   measureLine?: string | undefined
+  /** Smaller tile for Life → Oggi: same behaviour, less chrome. */
+  compact?: boolean | undefined
 }
 
 /** A big tappable tile: tap = done today, long-press = rest day (skip), the
@@ -87,6 +89,7 @@ export function HabitTile({
   weekCells,
   todayIndex = -1,
   measureLine,
+  compact = false,
 }: Props) {
   const { week } = stats
   // Two-day rule: after an empty or missed day the tile quietly offers the floor.
@@ -127,9 +130,9 @@ export function HabitTile({
         }}
         aria-pressed={isDoneState(state)}
         aria-label={`${habit.name}: ${STATE_LABEL[state]}. Hold for Minimo, Over, rest or missed.`}
-        className={`flex min-h-40 w-full touch-manipulation flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-colors select-none active:scale-[0.98] ${tone}`}
+        className={`flex ${compact ? 'min-h-28 gap-1 p-2' : 'min-h-40 gap-2 p-3'} w-full touch-manipulation flex-col items-center justify-center rounded-2xl border text-center transition-colors select-none active:scale-[0.98] ${tone}`}
       >
-        <span className="relative flex size-16 items-center justify-center">
+        <span className={`relative flex items-center justify-center ${compact ? 'size-12' : 'size-16'}`}>
           <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden>
             {weekCells ? (
               weekCells.map((cell, i) => (
@@ -169,7 +172,7 @@ export function HabitTile({
               </>
             )}
           </svg>
-          <span className="text-2xl" data-testid="tile-icon">
+          <span className={compact ? 'text-xl' : 'text-2xl'} data-testid="tile-icon">
             {/* A "don't" habit kept clean is Pieno ✅ too (HB1c: clean ✅, within the limit 🌱, past it ❌). */}
             {state !== 'open' && levelOfState(state)
               ? LEVEL_ICON[levelOfState(state)!]
@@ -182,7 +185,7 @@ export function HabitTile({
             {LEVEL_ICON.over} {formatQty(amount, overUnit(habit))}
           </span>
         )}
-        {habit.engine && (
+        {habit.engine && !compact && (
           <span
             data-testid="tile-engine"
             className="text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400"
@@ -259,7 +262,7 @@ export function HabitTile({
                 ))}
               </span>
             )}
-            {habit.why && (
+            {habit.why && !compact && (
               <span className="line-clamp-1 w-full text-[11px] text-slate-500 italic dark:text-slate-400">
                 {habit.why}
               </span>

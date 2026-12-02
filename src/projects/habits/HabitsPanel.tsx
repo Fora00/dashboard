@@ -5,24 +5,20 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { Habit } from '../../lib/db'
 import { Button } from '../../components/Button'
 import { SkeletonList } from '../../components/Skeleton'
-import { deleteHabit, setArchived, setDayCount, setDayLevel, setDayState, setSlipCount } from '../../lib/habitSync'
+import { deleteHabit, setArchived, setDayCount, setDayLevel, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { usePersistedState } from '../../lib/safeStorage'
-import { displayCell, habitBounds } from './habitDayStates'
 import type { HabitDaysData } from './habitDaysData'
 import { HabitLegend } from './HabitLegend'
 import { HabitRecap } from './HabitRecap'
 import { HabitSheets } from './HabitSheets'
 import { habitPath } from './habitRoute'
 import { useHabitSheets } from './useHabitSheets'
-import { daysBetween, habitStats, shiftDayKey, weekStart } from './habitStats'
 import { MAX_OPEN } from './habitStates'
 import { tapHabit } from './habitTap'
-import { HabitTile } from './HabitTile'
+import { HabitTodayTiles } from './HabitTodayTiles'
 import { dayLevelOfState } from './habitLevelOptions'
 import { Lifeboard } from './Lifeboard'
-import { evidenceLine, latestEvidence } from './habitMeasure'
-import { isMealDiary, isSlipMeasure, mealDiaryLine } from './habitMealDiary'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { HabitExpiring } from './HabitExpiring'
 import { HabitCategories } from './HabitCategories'
@@ -180,55 +176,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
               <SectionTitle>
                 Today · {data.doneToday}/{active.length} done
               </SectionTitle>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {active.map((habit) => {
-                  const states = data.states.get(habit.id) ?? new Map()
-                  const st = states.get(today)
-                  const stats = habitStats(habit, states, today)
-                  const bounds = habitBounds(habit, states)
-                  const monday = weekStart(today)
-                  const measured = isSlipMeasure(habit)
-                    ? latestEvidence(habit, data.appsByWeek, monday, shiftDayKey(monday, -7), today)
-                    : null
-                  const measureLine = isMealDiary(habit)
-                    ? mealDiaryLine(habit)
-                    : !habit.measure
-                      ? undefined
-                      : measured
-                        ? `${measured.week === monday ? '' : 'sett. scorsa: '}${evidenceLine(measured.evidence)}`
-                        : habit.measure === 'money'
-                          ? 'da verificare: nessun import recente in Soldi'
-                          : 'da verificare domenica'
-                  return (
-                    <HabitTile
-                      key={habit.id}
-                      habit={habit}
-                      stats={stats}
-                      state={st ?? 'open'}
-                      today={today}
-                      weekCells={
-                        stats.target === 7
-                          ? Array.from({ length: 7 }, (_, i) => {
-                              const day = shiftDayKey(monday, i)
-                              return displayCell(habit, day, states.get(day), today, bounds)
-                            })
-                          : undefined
-                      }
-                      todayIndex={daysBetween(monday, today)}
-                      measureLine={measureLine}
-                      count={data.counts.get(habit.id)?.get(today) ?? 0}
-                      slips={data.slips.get(habit.id)?.get(today) ?? 0}
-                      amount={data.amounts.get(habit.id)?.get(today)}
-                      onToggle={() => tap(habit)}
-                      onMore={() => dispatch({ kind: 'pick', id: habit.id, reasonFor: null })}
-                      onFloor={() => void runSafe(setDayState, 'Could not save')(habit.id, today, 'floor')}
-                      onReset={() => dispatch({ kind: 'reset', id: habit.id })}
-                      onRest={() => dispatch({ kind: 'pick', id: habit.id, reasonFor: 'skip' })}
-                      onOpen={() => dispatch({ kind: 'detail', id: habit.id })}
-                    />
-                  )
-                })}
-              </ul>
+              <HabitTodayTiles data={data} today={today} habits={active} dispatch={dispatch} />
               <p className="mt-2 text-xs text-slate-500">
                 Tap = Pieno. Hold = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
                 {active.length > MAX_OPEN && ` ${active.length} open: past ${MAX_OPEN} none gets finished. Close one?`}

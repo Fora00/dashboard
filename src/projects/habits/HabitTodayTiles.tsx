@@ -1,0 +1,90 @@
+import type { Dispatch } from 'react'
+import type { Habit } from '../../lib/db'
+import { runSafe } from '../../lib/runSafe'
+import { setDayState } from '../../lib/habitSync'
+import { displayCell, habitBounds } from './habitDayStates'
+import type { HabitDaysData } from './habitDaysData'
+import { daysBetween, habitStats, shiftDayKey, weekStart } from './habitStats'
+import { tapHabit } from './habitTap'
+import { HabitTile } from './HabitTile'
+import { evidenceLine, latestEvidence } from './habitMeasure'
+import { isMealDiary, isSlipMeasure, mealDiaryLine } from './habitMealDiary'
+import type { HabitSheetAction } from './useHabitSheets'
+
+interface Props {
+  data: HabitDaysData
+  today: string
+  habits: readonly Habit[]
+  dispatch: Dispatch<HabitSheetAction>
+  /** Smaller tiles (Life → Oggi); same behaviour. */
+  compact?: boolean
+}
+
+/** Today's tiles with the tap / hold behaviour shared by the Habits page and
+ *  Life → Oggi. The sheets (HabitSheets) are rendered by the caller, which
+ *  owns the `useHabitSheets` state passed as `dispatch`. */
+export function HabitTodayTiles({ data, today, habits, dispatch, compact }: Props) {
+  const tap = (habit: Habit) =>
+    void runSafe(async () => {
+      const next = await tapHabit(habit, {
+        state: data.states.get(habit.id)?.get(today) ?? 'open',
+        count: data.counts.get(habit.id)?.get(today) ?? 0,
+        slips: data.slips.get(habit.id)?.get(today) ?? 0,
+        today,
+      })
+      if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
+    }, 'Could not save')()
+
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {habits.map((habit) => {
+        const states = data.states.get(habit.id) ?? new Map()
+        const st = states.get(today)
+        const stats = habitStats(habit, states, today)
+        const bounds = habitBounds(habit, states)
+        const monday = weekStart(today)
+        const measured = isSlipMeasure(habit)
+          ? latestEvidence(habit, data.appsByWeek, monday, shiftDayKey(monday, -7), today)
+          : null
+        const measureLine = isMealDiary(habit)
+          ? mealDiaryLine(habit)
+          : !habit.measure
+            ? undefined
+            : measured
+              ? `${measured.week === monday ? '' : 'sett. scorsa: '}${evidenceLine(measured.evidence)}`
+              : habit.measure === 'money'
+                ? 'da verificare: nessun import recente in Soldi'
+                : 'da verificare domenica'
+        return (
+          <HabitTile
+            key={habit.id}
+            habit={habit}
+            stats={stats}
+            state={st ?? 'open'}
+            today={today}
+            compact={compact}
+            weekCells={
+              stats.target === 7
+                ? Array.from({ length: 7 }, (_, i) => {
+                    const day = shiftDayKey(monday, i)
+                    return displayCell(habit, day, states.get(day), today, bounds)
+                  })
+                : undefined
+            }
+            todayIndex={daysBetween(monday, today)}
+            measureLine={measureLine}
+            count={data.counts.get(habit.id)?.get(today) ?? 0}
+            slips={data.slips.get(habit.id)?.get(today) ?? 0}
+            amount={data.amounts.get(habit.id)?.get(today)}
+            onToggle={() => tap(habit)}
+            onMore={() => dispatch({ kind: 'pick', id: habit.id, reasonFor: null })}
+            onFloor={() => void runSafe(setDayState, 'Could not save')(habit.id, today, 'floor')}
+            onReset={() => dispatch({ kind: 'reset', id: habit.id })}
+            onRest={() => dispatch({ kind: 'pick', id: habit.id, reasonFor: 'skip' })}
+            onOpen={() => dispatch({ kind: 'detail', id: habit.id })}
+          />
+        )
+      })}
+    </ul>
+  )
+}

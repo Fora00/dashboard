@@ -2016,7 +2016,8 @@ first (the export and the board depend on it), then Life, then Events.
   Negative: Pieno = clean ✅, Minimo = within the limit 🌱, past ❌; limit in slips/day, slips/week or a
   quantity, aligned with `grace`. Complex: app limits ≤ N extensions/week 🌱, money ≤ +X% of the budget 🌱,
   meal diary fewer entries than Pieno 🌱 and more ⚡. Emoji 🌱 ✅ ⚡ 😴 ❌, extra taps = ⚡ Over (98864b0).
-- [ ] HB3 Habits in Oggi [sonnet, S; reference: HabitsPanel tiles]: today's habits under the focus
+- [x] HB3 Habits in Oggi DONE 2026-12-02 (in the Oggi block `DayFocusSection` on /life, today only;
+  `HabitTodayTiles` shared with the Habits page, `TodayHabitsGrid`; /life/oggi is only the import screen) [sonnet, S; reference: HabitsPanel tiles]: today's habits under the focus
   lines in Life → Oggi, same tap/hold and levels. Offline/Dexie only.
 - [ ] HB4 Clearer progress [sonnet, S]: calendar cells and legend still show ✓ for Pieno, and the ⋯ sheet
   (`HabitQuickSheet`) still has the old ✓/floor choices: move both to ◐ ● ★; calendar and overview show them distinctly; per habit
