@@ -73,9 +73,56 @@ describe('levelsProblem per kind of habit (HB1c)', () => {
     expect(levelsProblem({ ...blank, target: 1 })).toBeNull()
   })
 
-  it('a multi-tap weekly habit counts taps (the day level wins)', () => {
-    expect(levelsProblem({ ...blank, perDay: 2, target: 3, minimoTaps: 1 })).toBeNull()
-    expect(levelsProblem({ ...blank, perDay: 2, target: 3, minimoDays: 1 })).toMatch(/tocchi/)
+  it('a multi-tap weekly habit needs both Minimi (HB1d): taps a day and days a week', () => {
+    const gym = { ...blank, perDay: 3, target: 4 }
+    expect(levelsProblem(gym)).toMatch(/tocchi al giorno.*da 1 a 2/)
+    expect(levelsProblem({ ...gym, minimoDays: 2 })).toMatch(/tocchi/)
+    expect(levelsProblem({ ...gym, minimoTaps: 1 })).toMatch(/giorni a settimana.*da 1 a 3/)
+    expect(levelsProblem({ ...gym, minimoTaps: 1, minimoDays: 2 })).toBeNull()
+    // Target 1: no days Minimo below it, the taps one is enough.
+    expect(levelsProblem({ ...gym, target: 1, minimoTaps: 1 })).toBeNull()
+  })
+
+  it('a multi-tap weekly habit re-checks when perDay or target change', () => {
+    const gym = { ...blank, perDay: 3, target: 4, minimoTaps: 2, minimoDays: 3 }
+    expect(levelsProblem(gym)).toBeNull()
+    expect(levelsProblem({ ...gym, perDay: 2 })).toMatch(/sotto i 2 tocchi/)
+    expect(levelsProblem({ ...gym, target: 3 })).toMatch(/sotto i 3 giorni/)
+    // Every day now: the week is not judged, only the taps Minimo counts.
+    expect(levelsProblem({ ...gym, target: 7 })).toBeNull()
+    // One tap a day: a weekly habit, the days Minimo alone.
+    expect(levelsProblem({ ...gym, perDay: 1 })).toBeNull()
+  })
+
+  it('a multi-tap weekly habit stores both in one minimo and reads them back', () => {
+    const f = {
+      ...newForm('2026-12-02', 'forever'),
+      name: 'Palestra',
+      perDay: 3,
+      target: 4,
+      minimoTaps: 1,
+      minimoDays: 2,
+    }
+    const saved = withLevels(f)
+    expect(saved.minimo).toEqual({ value: 1, unit: 'tocchi', scope: 'taps', weekDays: 2 })
+    expect(saved.pieno).toBeUndefined()
+    expect(withLevels({ ...f, target: 1 }).minimo).toEqual({ value: 1, unit: 'tocchi', scope: 'taps' })
+    const habit: Habit = {
+      id: 'h',
+      name: 'Palestra',
+      emoji: '🏋️',
+      createdAt: 0,
+      perDay: 3,
+      target: 4,
+      minimo: saved.minimo,
+    }
+    const back = toForm(habit)
+    expect(back).toMatchObject({ minimoTaps: 1, minimoDays: 2 })
+    expect(levelsProblem(back)).toBeNull()
+    // An old HB1c row (taps only) is listed as missing its days Minimo.
+    expect(levelsProblem(toForm({ ...habit, minimo: { value: 1, unit: 'tocchi', scope: 'taps' } }))).toMatch(
+      /giorni a settimana/,
+    )
   })
 
   it('re-validates when the kind changes in the form', () => {

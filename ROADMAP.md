@@ -2010,7 +2010,8 @@ first (the export and the board depend on it), then Life, then Events.
   form edits Minimo and Pieno as number + unit + optional text; bigger targets. Tile shows the
   level icon.
 - [x] HB1c Minimo by habit type [opus] DONE 2026-12-02 (no migration: scoped `minimo` {value, unit, scope
-  taps|week|pct}, slip limits stay in grace/graceScope; `habitLevelKind`; open: perDay>1 AND target<7 judges taps only) (owner 2026-12-02): multi-tap → Minimo in taps/day (🌱 auto from taps);
+  taps|week|pct}, slip limits stay in grace/graceScope; `habitLevelKind`; HB1d 2026-12-02: perDay>1 AND target<7 = kind 'taps-week', day on taps + week on days,
+  days Minimo in `minimo.weekDays`) (owner 2026-12-02): multi-tap → Minimo in taps/day (🌱 auto from taps);
   fewer days a week → Minimo in days/week (the week is judged ✅/🌱/missed); daily single → quantity + unit.
   Negative: Pieno = clean ✅, Minimo = within the limit 🌱, past ❌; limit in slips/day, slips/week or a
   quantity, aligned with `grace`. Complex: app limits ≤ N extensions/week 🌱, money ≤ +X% of the budget 🌱,

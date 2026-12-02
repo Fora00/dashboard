@@ -24,6 +24,15 @@
 //   expected = hit, done >= the Minimo = held at the minimum (habitStats.ts
 //   weekStat, habitRecapData.ts), below = missed. With target 1 there is no
 //   Minimo below it: nothing to set.
+// - multi-tap AND weekly (perDay > 1, target < 7; HB1d, owner 2026-12-02):
+//   kind 'taps-week', both Minimi. The DAY as multi-tap (taps >= the taps
+//   Minimo 🌱, = perDay ✅, past it ⚡); the WEEK as weekly, on days that
+//   reached at least 🌱 (Minimo, Pieno or Over all count as done): >= target
+//   ✅, >= the days Minimo 🌱 "tenuta al minimo", fewer missed. Stored in one
+//   jsonb: minimo { value: taps, unit: 'tocchi', scope: 'taps', weekDays: days }
+//   (weekDays 1..target-1, none with target 1). A minimo { scope: 'week' } left
+//   from before perDay grew still reads as the days Minimo (the taps one is
+//   then missing and the Habits page asks for it).
 // - daily single (target 7, perDay 1): Minimo and Pieno as quantity + unit
 //   (no scope), as in HB1.
 // - "don't" habits (extension, owner 2026-12-02): Pieno = clean (0 slips) ✅,
@@ -70,7 +79,22 @@ type KindFields = Partial<
 type LevelFields = Pick<Habit, 'minimo' | 'pieno' | 'floor' | 'normal'> & KindFields
 
 /** What a habit's Minimo is measured in (see the top of this file). */
-export type HabitLevelKind = 'slips-day' | 'slips-week' | 'amount' | 'apps' | 'money' | 'meal' | 'taps' | 'week' | 'qty'
+export type HabitLevelKind =
+  | 'slips-day'
+  | 'slips-week'
+  | 'amount'
+  | 'apps'
+  | 'money'
+  | 'meal'
+  | 'taps'
+  | 'taps-week'
+  | 'week'
+  | 'qty'
+
+/** Kinds whose DAY has a Minimo in taps (multi-tap habits). */
+export const isTapsKind = (k: HabitLevelKind): k is 'taps' | 'taps-week' => k === 'taps' || k === 'taps-week'
+/** Kinds whose WEEK is judged on a Minimo in done days (weekly habits). */
+export const isWeekDaysKind = (k: HabitLevelKind): k is 'week' | 'taps-week' => k === 'week' || k === 'taps-week'
 
 /** The kinds of a "don't" habit marked by hand (measured ones are 'apps' / 'money'). */
 export const AVOID_KINDS: readonly HabitLevelKind[] = ['slips-day', 'slips-week', 'amount']
@@ -84,7 +108,7 @@ export function habitLevelKind(h: KindFields): HabitLevelKind {
     if ((h.grace ?? 0) > 0) return 'slips-week'
     return h.minimo && !h.minimo.scope ? 'amount' : 'slips-week'
   }
-  if ((h.perDay ?? 1) > 1) return 'taps'
+  if ((h.perDay ?? 1) > 1) return (h.target ?? 7) < 7 ? 'taps-week' : 'taps'
   if ((h.target ?? 7) < 7) return 'week'
   return 'qty'
 }
@@ -92,15 +116,18 @@ export function habitLevelKind(h: KindFields): HabitLevelKind {
 /** A multi-tap habit's Minimo in taps (1..perDay-1), or null (another kind, or not set / out of range). */
 export function minimoTaps(h: KindFields): number | null {
   const m = h.minimo
-  if (habitLevelKind(h) !== 'taps' || m?.scope !== 'taps') return null
+  if (!isTapsKind(habitLevelKind(h)) || m?.scope !== 'taps') return null
   return m.value >= 1 && m.value < (h.perDay ?? 1) ? m.value : null
 }
 
-/** A weekly habit's Minimo in done days a week (1..target-1), or null (another kind, or not set / out of range). */
+/** A weekly habit's Minimo in done days a week (1..target-1), or null (another kind, or not set / out of range).
+ *  A multi-tap weekly habit (HB1d, 'taps-week') keeps it in minimo.weekDays next to its taps. */
 export function minimoDays(h: KindFields): number | null {
   const m = h.minimo
-  if (habitLevelKind(h) !== 'week' || m?.scope !== 'week') return null
-  return m.value >= 1 && m.value < (h.target ?? 7) ? m.value : null
+  const kind = habitLevelKind(h)
+  if (!m || !isWeekDaysKind(kind)) return null
+  const days = m.scope === 'week' ? m.value : kind === 'taps-week' && m.scope === 'taps' ? (m.weekDays ?? null) : null
+  return days !== null && days >= 1 && days < (h.target ?? 7) ? days : null
 }
 
 /** Entries a day a meal-diary habit needs for Pieno (measureMealMin, 1 when unset; caps in habitCaps). */
@@ -131,12 +158,12 @@ export function minimoSlips(h: KindFields): number | null {
   return g > 0 ? g : null
 }
 
-/** A WEEK judged against a Minimo (HB1c): a weekly habit (≥ days), a "don't" habit counted per week or an
+/** A WEEK judged against a Minimo (HB1c): a weekly habit, multi-tap or not (≥ days), a "don't" habit counted per week or an
  *  app-limits one (≤ slips / extensions), a money one (≤ %). The text the exports print: "≥1", "≤2", "≤10%";
  *  `days` = the period's Minimo in days (weekly habits; pro-rated over a month). Null for other kinds. */
 export function weekMinimoText(h: KindFields, days?: number): string | null {
   const kind = habitLevelKind(h)
-  if (kind === 'week') return days !== undefined ? `≥${days}` : null
+  if (isWeekDaysKind(kind)) return days !== undefined ? `≥${days}` : null
   if (kind === 'slips-week' || kind === 'apps') {
     const n = minimoSlips(h)
     return n === null ? null : `≤${n}`
@@ -171,7 +198,8 @@ function countLevel(value: number, unit: string, text: string | undefined): Habi
  *  derived from perDay / target, never stored. */
 export function habitLevels(h: LevelFields): HabitLevels {
   const kind = habitLevelKind(h)
-  if (kind === 'taps') {
+  // A multi-tap weekly habit (HB1d) reads its day levels in taps too; its days Minimo is the week's (minimoDays).
+  if (isTapsKind(kind)) {
     const n = minimoTaps(h)
     const perDay = h.perDay ?? 1
     return {

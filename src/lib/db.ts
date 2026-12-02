@@ -154,11 +154,17 @@ export interface HabitAppLimit {
 // is implicit (perDay / target / measureMealMin / clean): habits/habitLevels.ts
 // derives it, nothing is stored. "Don't" habits counted in slips keep their
 // limit in grace / graceScope (one source), not here.
+// HB1d (2026-12-02): a multi-tap habit with a weekly target below 7 has BOTH
+// Minimi: the taps a day in value (scope 'taps') and the done days a week in
+// `weekDays` (1..target-1), an extra key of the same jsonb (no migration: the
+// server check ignores extra keys). Old rows without it are unchanged.
 export type HabitLevelScope = 'taps' | 'week' | 'pct'
 export interface HabitLevelTarget {
   value: number
   unit: string
   scope?: HabitLevelScope | undefined
+  /** HB1d: with scope 'taps' on a habit with target < 7, its Minimo in done days a week. */
+  weekDays?: number | undefined
 }
 // Levels of a day (HB1): 'floor' = Minimo (◐), 'done' = Pieno (●), 'over' =
 // Over (★, past Pieno: counts as done, a bonus in stats). 'skip' = rest,

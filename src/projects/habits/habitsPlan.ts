@@ -46,6 +46,9 @@ import { isDateKey } from '../life/model/dates.ts'
 // or 'pct' (% over budget, money habits) with a whole-number value; see
 // habitLevels.ts. Whether it fits the habit's perDay / target is not checked
 // here: a Minimo that does not fit is ignored and the Habits page asks for it.
+// HB1d: with scope 'taps', `weekDays` (a whole number 1-6) is the days-a-week
+// Minimo of a multi-tap habit with a weekly target below 7 (both Minimi).
+// Example: { value: 2, unit: "tocchi", scope: "taps", weekDays: 2 }.
 
 /** The HabitDetails keys a plan row may carry, in display order. */
 export const DETAIL_KEYS = [
@@ -182,7 +185,12 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     }
     const level = validateLevel(v, `${n}.${k}`, err, k === 'minimo')
     if (!level) continue
-    item[k] = { value: level.value, unit: level.unit, ...(level.scope ? { scope: level.scope } : {}) }
+    item[k] = {
+      value: level.value,
+      unit: level.unit,
+      ...(level.scope ? { scope: level.scope } : {}),
+      ...(level.weekDays !== undefined ? { weekDays: level.weekDays } : {}),
+    }
     if (level.text !== undefined) {
       const other = item[textKey]
       if (other !== undefined && other !== null && other !== level.text)
@@ -213,14 +221,14 @@ function validateLevel(
   p: string,
   err: (m: string) => void,
   allowScope = false,
-): { value: number; unit: string; scope?: 'taps' | 'week' | 'pct'; text?: string } | undefined {
+): { value: number; unit: string; scope?: 'taps' | 'week' | 'pct'; weekDays?: number; text?: string } | undefined {
   if (!isObj(v)) {
     err(`${p} must be an object { value, unit, text? } (or null to clear)`)
     return undefined
   }
   let ok = true
   for (const k of Object.keys(v))
-    if (k !== 'value' && k !== 'unit' && k !== 'text' && !(allowScope && k === 'scope')) {
+    if (k !== 'value' && k !== 'unit' && k !== 'text' && !(allowScope && (k === 'scope' || k === 'weekDays'))) {
       err(`${p}.${k} is not a level field`)
       ok = false
     }
@@ -261,11 +269,22 @@ function validateLevel(
     err(`${p}.value must be a whole number with scope "${scope}"`)
     ok = false
   }
+  const weekDays = v.weekDays
+  if (weekDays !== undefined && weekDays !== null) {
+    if (scope !== 'taps') {
+      err(`${p}.weekDays needs scope "taps" (a multi-tap habit with a weekly target)`)
+      ok = false
+    } else if (typeof weekDays !== 'number' || !Number.isInteger(weekDays) || weekDays < 1 || weekDays > 6) {
+      err(`${p}.weekDays must be a whole number from 1 to 6`)
+      ok = false
+    }
+  }
   if (!ok) return undefined
   return {
     value: value as number,
     unit: unit ?? '',
     ...(scope === 'taps' || scope === 'week' || scope === 'pct' ? { scope } : {}),
+    ...(typeof weekDays === 'number' ? { weekDays } : {}),
     ...(text !== undefined ? { text } : {}),
   }
 }
@@ -470,8 +489,9 @@ export function showValue(field: FieldChange['field'], v: unknown): string {
         .join(', ') || '—'
     )
   if ((field === 'minimo' || field === 'pieno') && typeof v === 'object' && 'value' in v) {
-    const l = v as { value: number; unit?: string; scope?: string }
-    if (l.scope === 'taps') return `${tapsText(l.value)} al giorno`
+    const l = v as { value: number; unit?: string; scope?: string; weekDays?: number }
+    if (l.scope === 'taps')
+      return `${tapsText(l.value)} al giorno${l.weekDays ? `, ${daysText(l.weekDays)} a settimana` : ''}`
     if (l.scope === 'week') return `${daysText(l.value)} a settimana`
     if (l.scope === 'pct') return `fino a +${l.value}% sul budget`
     return formatQty(l.value, l.unit)

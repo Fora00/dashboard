@@ -62,7 +62,7 @@ describe('habitLevelKind', () => {
     // Old rows: a weekly grace wins over a quantity limit typed in HB1.
     expect(habitLevelKind({ direction: 'avoid', grace: 1, minimo: { value: 1, unit: 'caffè' } })).toBe('slips-week')
     expect(habitLevelKind({ perDay: 3 })).toBe('taps')
-    expect(habitLevelKind({ perDay: 2, target: 3 })).toBe('taps')
+    expect(habitLevelKind({ perDay: 2, target: 3 })).toBe('taps-week')
     expect(habitLevelKind({ target: 3 })).toBe('week')
     expect(habitLevelKind({})).toBe('qty')
   })
@@ -225,6 +225,141 @@ describe('storage', () => {
     expect(pienoScope.ok).toBe(false)
     expect(showValue('minimo', { value: 1, unit: 'tocchi', scope: 'taps' })).toBe('1 tocco al giorno')
     expect(showValue('minimo', { value: 2, unit: 'giorni', scope: 'week' })).toBe('2 giorni a settimana')
+  })
+})
+
+// HB1d (owner 2026-12-02): a multi-tap habit with a weekly target has both Minimi: the day in taps, the week
+// in days that reached at least 🌱.
+describe('multi-tap weekly: the day in taps, the week in days', () => {
+  const gym = habit({
+    name: 'Palestra',
+    perDay: 3,
+    target: 4,
+    minimo: { value: 1, unit: 'tocchi', scope: 'taps', weekDays: 2 },
+  })
+  const taps = (counts: Record<string, number>) =>
+    habitDayStates(
+      gym,
+      Object.entries(counts).map(([day, count]) => check(day, { count })),
+      new Set(),
+      '2026-12-02',
+    )
+
+  it('reads both Minimi', () => {
+    expect(habitLevelKind(gym)).toBe('taps-week')
+    expect(minimoTaps(gym)).toBe(1)
+    expect(minimoDays(gym)).toBe(2)
+    expect(weekMinimoText(gym, 2)).toBe('≥2')
+    // Out of range or missing: ignored (the Habits page asks for it).
+    expect(minimoDays({ ...gym, target: 2 })).toBeNull()
+    expect(minimoDays({ ...gym, minimo: { value: 1, unit: 'tocchi', scope: 'taps' } })).toBeNull()
+    // A days Minimo left from before perDay grew still reads as the week's; the taps one is then missing.
+    const old = { ...gym, minimo: { value: 2, unit: 'giorni', scope: 'week' as const } }
+    expect(minimoDays(old)).toBe(2)
+    expect(minimoTaps(old)).toBeNull()
+  })
+
+  it('the day: taps >= Minimo 🌱, = perDay ✅, > perDay ⚡', () => {
+    const d = taps({ '2026-11-23': 1, '2026-11-24': 3, '2026-11-25': 4 }).states
+    expect(d.get('2026-11-23')).toBe('floor')
+    expect(d.get('2026-11-24')).toBe('done')
+    expect(d.get('2026-11-25')).toBe('over')
+    expect(levelText(gym, 'floor')).toBe('Minimo (1 tocco)')
+    expect(levelOptions(gym, []).map((x) => x.detail)).toEqual(['1 tocco', '3 tocchi', '> 3 tocchi'])
+  })
+
+  const recap = (counts: Record<string, number>) =>
+    buildRecap(
+      [gym],
+      new Map([['h', taps(counts).states]]),
+      new Map(),
+      recapPeriod('week', '2026-11-23'),
+      '2026-12-02',
+    )[0]!
+
+  it('the week: days at least 🌱 >= target ✅, >= days Minimo 🌱, fewer missed', () => {
+    const full = recap({ '2026-11-23': 1, '2026-11-24': 3, '2026-11-25': 1, '2026-11-26': 4 })
+    expect(full).toMatchObject({ done: 4, expected: 4, minimo: 2, atMinimo: false, hit: true })
+    // Two Minimo days: the week is held at its minimum.
+    const min = recap({ '2026-11-23': 1, '2026-11-25': 1 })
+    expect(min).toMatchObject({ done: 2, minimo: 2, atMinimo: true, hit: true })
+    // One day, and a day below the taps Minimo does not count.
+    const two = habit({ ...gym, minimo: { value: 2, unit: 'tocchi', scope: 'taps', weekDays: 2 } })
+    const short = buildRecap(
+      [two],
+      new Map([
+        [
+          'h',
+          habitDayStates(
+            two,
+            [check('2026-11-23', { count: 3 }), check('2026-11-24', { count: 1 })],
+            new Set(),
+            '2026-12-02',
+          ).states,
+        ],
+      ]),
+      new Map(),
+      recapPeriod('week', '2026-11-23'),
+      '2026-12-02',
+    )[0]!
+    expect(short).toMatchObject({ done: 1, atMinimo: false, hit: false })
+    const stat = weekStat(
+      '2026-11-23',
+      new Set(['2026-11-23', '2026-11-25']),
+      new Set(),
+      4,
+      '2026-12-02',
+      minimoDays(gym),
+    )
+    expect(stat).toMatchObject({ hit: true, atMinimo: true })
+    const s = habitStats(gym, taps({ '2026-11-23': 1, '2026-11-25': 2 }).states, '2026-12-02')
+    expect(s.lastWeeks.find((w) => w.start === '2026-11-23')).toMatchObject({ done: 2, atMinimo: true, hit: true })
+  })
+
+  it('chip, hold sheet and exports show the days Minimo', () => {
+    const row = recap({ '2026-11-23': 1, '2026-11-25': 1 })
+    const chip = plainWeekChip(gym, row, undefined, '2026-12-02')!
+    expect(chip).toMatchObject({ kind: 'count', done: 2, of: 4, status: 'minimo', minimo: 2 })
+    expect(chipText(chip)).toBe('2/4 🌱')
+    expect(weekProgress(gym, 1)).toBe('Questa settimana 1/4 (minimo 2)')
+    const h = toLifeHabit(row)
+    expect(h).toMatchObject({ weekMinimo: 2, atMinimo: true, hit: true })
+    expect(weekHabitTotal(h, false)).toBe('🧗 Palestra 2/4 al minimo (≥2)')
+    expect(weekHabitLine(h)).toContain('Minimo (1 tocco) x2')
+  })
+
+  it('storage: weekDays survives the round trip, old rows unchanged', () => {
+    expect(cleanLevelTarget({ value: 1, unit: 'tocchi', scope: 'taps', weekDays: 2 })).toEqual({
+      value: 1,
+      unit: 'tocchi',
+      scope: 'taps',
+      weekDays: 2,
+    })
+    expect(cleanLevelTarget({ value: 1, unit: 'tocchi', scope: 'taps', weekDays: 9 })).toEqual({
+      value: 1,
+      unit: 'tocchi',
+      scope: 'taps',
+    })
+    // Only with scope taps.
+    expect(cleanLevelTarget({ value: 2, unit: 'giorni', scope: 'week', weekDays: 2 })).toEqual({
+      value: 2,
+      unit: 'giorni',
+      scope: 'week',
+    })
+    expect(cleanLevelTarget({ value: 10, unit: 'min', weekDays: 2 })).toEqual({ value: 10, unit: 'min' })
+  })
+
+  it('the habits import takes weekDays with scope taps only, and shows both', () => {
+    const plan = (minimo: unknown) =>
+      parseHabitsPlanJson(JSON.stringify({ habits: [{ name: 'Palestra', perDay: 3, target: 4, minimo }] }))
+    const ok = plan({ value: 1, unit: 'tocchi', scope: 'taps', weekDays: 2 })
+    expect(ok.ok && ok.plan.habits[0]!.minimo).toEqual({ value: 1, unit: 'tocchi', scope: 'taps', weekDays: 2 })
+    expect(plan({ value: 2, unit: 'giorni', scope: 'week', weekDays: 2 }).ok).toBe(false)
+    expect(plan({ value: 1, unit: 'tocchi', scope: 'taps', weekDays: 1.5 }).ok).toBe(false)
+    expect(plan({ value: 1, unit: 'tocchi', scope: 'taps', weekDays: 7 }).ok).toBe(false)
+    expect(showValue('minimo', { value: 1, unit: 'tocchi', scope: 'taps', weekDays: 2 })).toBe(
+      '1 tocco al giorno, 2 giorni a settimana',
+    )
   })
 })
 

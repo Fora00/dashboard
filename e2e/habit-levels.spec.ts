@@ -136,6 +136,36 @@ test('weekly habit: Minimo in days under "Quanto spesso"; the sheet shows the we
   await expect(tile.getByTestId('tile-icon')).toHaveText('✅')
 })
 
+test('multi-tap weekly habit (HB1d): both Minimi; one tap → 🌱, the week line shows the minimo', async ({ page }) => {
+  await page.goto('#/habits')
+  await page.getByRole('button', { name: /New habit/ }).click()
+  const form = page.getByRole('dialog', { name: 'New habit' })
+  await form.getByLabel('Nome').fill('Levels test gym')
+  await form.getByRole('group', { name: 'Volte a settimana' }).getByRole('button', { name: '4×' }).click()
+  await form.getByRole('group', { name: 'Tocchi al giorno' }).getByRole('button', { name: '3×' }).click()
+  // Both selectors: taps a day and days a week; both are required.
+  const perDay = form.getByRole('group', { name: 'Minimo al giorno' })
+  const perWeek = form.getByRole('group', { name: 'Minimo a settimana' })
+  await expect(perDay.getByRole('button')).toHaveText(['1×', '2×'])
+  await expect(perWeek.getByRole('button')).toHaveText(['1×', '2×', '3×'])
+  await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
+  await perDay.getByRole('button', { name: '1×' }).click()
+  await expect(form.getByTestId('levels-problem')).toContainText('giorni a settimana')
+  await expect(form.getByRole('button', { name: 'Create habit' })).toBeDisabled()
+  await perWeek.getByRole('button', { name: '2×' }).click()
+  await expect(form.getByTestId('levels-problem')).toHaveCount(0)
+  await form.getByRole('button', { name: 'Create habit' }).click()
+  await expect(form).toBeHidden()
+
+  const tile = page.getByRole('button', { name: /^Levels test gym: / })
+  await tile.click()
+  await expect(tile.getByTestId('tile-icon')).toHaveText('🌱')
+  await hold(page, tile)
+  const sheet = page.getByRole('dialog', { name: /Levels test gym/ })
+  await expect(sheet.getByTestId('week-progress')).toHaveText('Questa settimana 1/4 (minimo 2)')
+  await expect(sheet.getByRole('button', { name: /Minimo.*1 tocco/ })).toBeVisible()
+})
+
 test('"don\'t" habit counted per day: taps within the limit 🌱, past it ❌, clean ✅', async ({ page }) => {
   await page.goto('#/habits')
   await page.getByRole('button', { name: /New habit/ }).click()

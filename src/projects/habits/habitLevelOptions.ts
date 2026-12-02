@@ -10,6 +10,7 @@ import {
   LEVEL_ICON,
   habitLevelKind,
   habitLevels,
+  isWeekDaysKind,
   levelDetail,
   formatQty,
   minimoDays,
@@ -77,12 +78,13 @@ export function levelOptions(
   ]
 }
 
-/** "Questa settimana 1/3 (minimo 1)": a weekly habit's week so far, for the hold sheet; null for other kinds. */
+/** "Questa settimana 1/3 (minimo 1)": a weekly habit's week so far (multi-tap too, HB1d: days at least 🌱),
+ *  for the hold sheet; null for other kinds. */
 export function weekProgress(
   habit: Pick<Habit, 'direction' | 'perDay' | 'minimo' | 'target' | 'measure'>,
   doneThisWeek: number,
 ): string | null {
-  if (habitLevelKind(habit) !== 'week') return null
+  if (!isWeekDaysKind(habitLevelKind(habit))) return null
   const min = minimoDays(habit)
   return `Questa settimana ${doneThisWeek}/${habit.target ?? 7}${min !== null ? ` (minimo ${min})` : ''}`
 }

@@ -123,6 +123,8 @@ export interface LevelTargetLike {
   value: number
   unit: string
   scope?: 'taps' | 'week' | 'pct'
+  /** HB1d: with scope 'taps', the days-a-week Minimo of a multi-tap habit with a weekly target. */
+  weekDays?: number
 }
 
 /** A positive quantity rounded to 2 decimals and capped at MAX_LEVEL_VALUE; anything else (0, negative,
@@ -136,14 +138,31 @@ export function cleanLevelValue(raw: unknown): number | undefined {
 /** A stored or typed level { value, unit, scope? }: value cleaned as cleanLevelValue (none = no level), unit
  *  trimmed and clipped to MAX_LEVEL_UNIT_LENGTH (may be empty: a bare count). A count scope ('taps' / 'week')
  *  (or 'pct') is kept with its value rounded to a whole number (at least 1); any other scope is dropped (a quantity).
- *  Anything else gives undefined. Pure. */
+ *  With scope 'taps', `weekDays` (HB1d: the days-a-week Minimo of a multi-tap weekly habit) is kept when it is
+ *  a whole number 1..6 (rounded), dropped otherwise. Anything else gives undefined. Pure. */
 export function cleanLevelTarget(raw: unknown): LevelTargetLike | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
-  const { value, unit, scope } = raw as { value?: unknown; unit?: unknown; scope?: unknown }
+  const { value, unit, scope, weekDays } = raw as {
+    value?: unknown
+    unit?: unknown
+    scope?: unknown
+    weekDays?: unknown
+  }
   const v = cleanLevelValue(value)
   if (v === undefined) return undefined
   const u = typeof unit === 'string' ? unit.trim().slice(0, MAX_LEVEL_UNIT_LENGTH).trim() : ''
-  if (scope === 'taps' || scope === 'week' || scope === 'pct')
-    return { value: Math.max(1, Math.round(v)), unit: u, scope }
+  if (scope === 'taps') {
+    const d = cleanWeekDays(weekDays)
+    return { value: Math.max(1, Math.round(v)), unit: u, scope, ...(d !== undefined ? { weekDays: d } : {}) }
+  }
+  if (scope === 'week' || scope === 'pct') return { value: Math.max(1, Math.round(v)), unit: u, scope }
   return { value: v, unit: u }
+}
+
+/** A days-a-week Minimo (HB1d `weekDays`): a whole number 1..6 (a target below 7 leaves at most 6 below it),
+ *  rounded; anything else undefined. Pure. */
+export function cleanWeekDays(raw: unknown): number | undefined {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined
+  const d = Math.round(raw)
+  return d >= 1 && d <= 6 ? d : undefined
 }

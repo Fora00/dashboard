@@ -481,7 +481,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                 : `${v.target} volte a settimana: l’anello conta la settimana, in qualsiasi giorno.`}
             </span>
           </div>
-          {kind === 'week' &&
+          {(kind === 'week' || kind === 'taps-week') &&
             (v.target > 1 ? (
               <MinimoChips
                 label="Minimo a settimana"
@@ -518,7 +518,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                 : `Tocca ${v.perDay} volte al giorno (bicchieri d’acqua, pasti…): il giorno è fatto a ${v.perDay}.`}
             </span>
           </div>
-          {kind === 'taps' && (
+          {(kind === 'taps' || kind === 'taps-week') && (
             <MinimoChips
               label="Minimo al giorno"
               max={v.perDay - 1}
@@ -527,7 +527,8 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
               onPick={(n) => set('minimoTaps', n)}
             />
           )}
-          {kind === 'taps' && problemNote}
+          {/* A multi-tap weekly habit (HB1d) has both selectors: its one note sits under the last. */}
+          {(kind === 'taps' || kind === 'taps-week') && problemNote}
         </>
       )}
 

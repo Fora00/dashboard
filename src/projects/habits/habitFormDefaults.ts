@@ -34,7 +34,8 @@ export interface HabitFormValues {
   pienoValue: string
   pienoUnit: string
   /** HB1c: the Minimo of a multi-tap habit in taps a day (1..perDay-1) and of a weekly habit in done days a
-   *  week (1..target-1); 0 = not set. Only the one that fits the habit's kind is saved (withLevels). */
+   *  week (1..target-1); 0 = not set. Only the one(s) that fit the habit's kind are saved (withLevels): a
+   *  multi-tap weekly habit (HB1d, 'taps-week') saves both. */
   minimoTaps: number
   minimoDays: number
   /** How a "don't" habit's limit is counted (extension 2026-12-02): slips a day or a week (the limit is
@@ -110,6 +111,22 @@ export function withLevels(v: HabitFormValues): HabitFormValues {
         ...none,
         ...(v.minimoTaps >= 1 ? { minimo: { value: v.minimoTaps, unit: TAPS_UNIT, scope: 'taps' } } : {}),
       }
+    case 'taps-week':
+      // HB1d: both Minimi in one jsonb, the days a week as an extra key (none with target 1).
+      return {
+        ...v,
+        ...none,
+        ...(v.minimoTaps >= 1
+          ? {
+              minimo: {
+                value: v.minimoTaps,
+                unit: TAPS_UNIT,
+                scope: 'taps',
+                ...(v.target > 1 && v.minimoDays >= 1 ? { weekDays: v.minimoDays } : {}),
+              },
+            }
+          : {}),
+      }
     case 'week':
       return {
         ...v,
@@ -143,7 +160,8 @@ export function withLevels(v: HabitFormValues): HabitFormValues {
 
 /** Why the form's levels can't be saved yet (owner 2026-12-02: precise levels are required), or null.
  *  Per kind (HB1c, formLevelKind): a multi-tap habit needs its Minimo in taps (1..perDay-1); a weekly habit
- *  its Minimo in days (1..target-1; none with target 1, nothing fits below it); a daily single habit Pieno
+ *  its Minimo in days (1..target-1; none with target 1, nothing fits below it); a multi-tap weekly habit
+ *  (HB1d) both, taps first; a daily single habit Pieno
  *  and Minimo as number + unit, Minimo below Pieno when the unit is the same. "Don't" habits: counted in
  *  slips, the limit is the grace chips (0 = none, always valid); an amount limit needs its quantity.
  *  Measured habits: app limits need the extensions still held (1..), money the % over budget, the meal
@@ -177,12 +195,13 @@ export function levelsProblem(
     if (v.minimoMeal >= pieno) return `Il Minimo deve essere sotto le ${pieno} voci del Pieno.`
     return null
   }
-  if (kind === 'taps') {
+  if (kind === 'taps' || kind === 'taps-week') {
     if (v.minimoTaps < 1) return `Serve il Minimo: quanti tocchi al giorno bastano (da 1 a ${v.perDay - 1}).`
     if (v.minimoTaps >= v.perDay) return `Il Minimo deve essere sotto i ${v.perDay} tocchi del Pieno.`
-    return null
+    if (kind === 'taps') return null
   }
-  if (kind === 'week') {
+  // A weekly habit, multi-tap or not (HB1d: both Minimi are required).
+  if (kind === 'week' || kind === 'taps-week') {
     if (v.target <= 1) return null
     if (v.minimoDays < 1) return `Serve il Minimo: quanti giorni a settimana bastano (da 1 a ${v.target - 1}).`
     if (v.minimoDays >= v.target) return `Il Minimo deve essere sotto i ${v.target} giorni del Pieno.`
@@ -225,7 +244,13 @@ export function toForm(habit: Habit): HabitFormValues {
     pienoValue: habit.pieno ? String(habit.pieno.value) : '',
     pienoUnit: habit.pieno?.unit ?? '',
     minimoTaps: habit.minimo?.scope === 'taps' ? habit.minimo.value : 0,
-    minimoDays: habit.minimo?.scope === 'week' ? habit.minimo.value : 0,
+    // HB1d: a multi-tap weekly habit keeps its days Minimo next to the taps one (weekDays).
+    minimoDays:
+      habit.minimo?.scope === 'week'
+        ? habit.minimo.value
+        : habit.minimo?.scope === 'taps'
+          ? (habit.minimo.weekDays ?? 0)
+          : 0,
     avoidLimit: avoidLimitOf(habit),
     minimoMeal: habit.measure === 'meal-diary' && habit.minimo?.scope === 'taps' ? habit.minimo.value : 0,
     minimoPct: habit.minimo?.scope === 'pct' ? habit.minimo.value : 0,
