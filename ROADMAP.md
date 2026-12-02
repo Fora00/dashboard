@@ -2047,12 +2047,16 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
     Don't-habits are not flagged.
   - [ ] HB5c Patterns & insights [sonnet, S-M]: a small card per habit: weak weekdays, habits that tend to
     go together, common Saltato reasons. Pure, from local checks; thresholds so it stays quiet on thin data.
+    Owner 2026-12-02: all four (habits that go together, best/worst weekday bars, 8-week trend + level mix,
+    reasons breakdown 60 days) in a folded "Pattern" card on the habit page, shown only with enough data.
   - [ ] HB5d Auto-check from data [opus, M]: more habits tick themselves from data already in the dashboard
     (like money / app limits / meal diary): which sources first is asked when reached (Life health numbers
     depend on EA1b).
 
 **Life**
-- [ ] LF1 Timeline page [opus, M]: one page (from Life) with months as sections (lead engine) and
+- [x] LF1 Timeline page DONE 2026-12-02 (`/life/timeline`, `life/timeline/`, Timeline button on Life; e2e
+  life-timeline; follow-ups [sonnet, XS]: EA1b rows as fallback for weeks without a plan, route in
+  e2e/offline.spec, open week in the URL, Italian titles on reused week sections; History/Month kept for now) [opus, M]: one page (from Life) with months as sections (lead engine) and
   their weeks inside, each week one compact row (engines bar, focus done/planned, lens); tap to
   expand the week (plan, notes, playbook). Replaces jumping between Settimana, Mese and history.
   Reuses `attentionView.ts`; weeks without data show "—". Offline/Dexie only.
