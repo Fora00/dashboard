@@ -22,21 +22,21 @@ export function CheckinsSection({
               type="date"
               value={c.date}
               onChange={(e) => setCheckins(updateAt(checkins, i, { date: e.target.value }))}
-              aria-label="Check-in date"
+              aria-label="Data del check-in"
               className={`${INPUT} w-40`}
             />
             <input
               value={c.label}
               onChange={(e) => setCheckins(updateAt(checkins, i, { label: e.target.value }))}
               maxLength={LIFE_CAPS.checkinLabel}
-              placeholder="Label…"
-              aria-label="Check-in label"
+              placeholder="Etichetta…"
+              aria-label="Etichetta del check-in"
               className={`${INPUT} flex-1`}
             />
             <button
               type="button"
               onClick={() => setCheckins(removeAt(checkins, i))}
-              aria-label="Remove check-in"
+              aria-label="Rimuovi check-in"
               className={removeBtnClass}
             >
               ✕
@@ -45,7 +45,7 @@ export function CheckinsSection({
         ))}
         {checkins.length < LIFE_CAPS.checkins && (
           <Button variant="ghost" onClick={() => setCheckins([...checkins, { id: newId(), date: '', label: '' }])}>
-            + Add check-in
+            + Aggiungi check-in
           </Button>
         )}
       </Card>

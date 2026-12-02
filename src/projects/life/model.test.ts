@@ -595,7 +595,7 @@ describe('diffPlans', () => {
     const d = diffPlans(null, basePlan({ focus: [{ id: 'f', title: 'x' }], rules: ['r'] }))
     expect(d.firstImport).toBe(true)
     expect(d.unchanged).toBe(false)
-    expect(d.summary).toEqual(['1 focus item added', '1 rule added'])
+    expect(d.summary).toEqual(['Aggiunti: 1 focus', 'Aggiunti: 1 regola'])
   })
 
   it('re-importing the same plan is unchanged, even for legacy check-ins without ids', () => {
@@ -614,7 +614,13 @@ describe('diffPlans', () => {
     expect(d.tasks.removed.map((t) => t.id)).toEqual(['b'])
     expect(d.tasks.changed.map(([o, n]) => [o.title, n.title])).toEqual([['A', 'A2']])
     expect(d.rules).toEqual({ added: ['z'], removed: ['x'] })
-    expect(d.summary).toEqual(['1 task added', '1 task removed', '1 task changed', '1 rule added', '1 rule removed'])
+    expect(d.summary).toEqual([
+      'Aggiunti: 1 task',
+      'Rimossi: 1 task',
+      'Cambiati: 1 task',
+      'Aggiunti: 1 regola',
+      'Rimossi: 1 regola',
+    ])
   })
 
   it("a stored plan's trackers and links never read as removed (retired 2026-12-01)", () => {
@@ -633,6 +639,6 @@ describe('diffPlans', () => {
     const b = task({ id: 'b' })
     const d = diffPlans(basePlan({ tasks: [a, b] }), basePlan({ tasks: [b, a] }))
     expect(d.unchanged).toBe(false)
-    expect(d.summary).toEqual(['order changed'])
+    expect(d.summary).toEqual(['Ordine cambiato'])
   })
 })

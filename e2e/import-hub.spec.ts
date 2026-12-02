@@ -145,8 +145,8 @@ test('life week: previewed, imported, then up to date', async ({ page }) => {
   }
   const week = plain(plan)
   await page.goto(`#/import?week=${week}`)
-  await expect(page.getByTestId('week-import-title')).toHaveText(`Week of ${plan.week}`)
-  await expect(page.getByTestId('week-import-diff')).toHaveText('First import for this week.')
+  await expect(page.getByTestId('week-import-title')).toHaveText(`Settimana del ${plan.week}`)
+  await expect(page.getByTestId('week-import-diff')).toHaveText('Prima importazione di questa settimana.')
   await page.getByRole('button', { name: 'Importa', exact: true }).click()
   await expect(page.getByTestId('import-result-week')).toContainText('✓ Settimana: importato')
 
@@ -154,7 +154,7 @@ test('life week: previewed, imported, then up to date', async ({ page }) => {
   await expect(page.getByText('Focus settimana test')).toBeVisible()
 
   await page.goto(`#/import?week=${week}`)
-  await expect(page.getByTestId('week-import-diff')).toHaveText('Identical to the saved plan — nothing will change.')
+  await expect(page.getByTestId('week-import-diff')).toHaveText('Identica al piano salvato: non cambia nulla.')
   await expect(page.getByTestId('import-nothing')).toBeVisible()
 })
 

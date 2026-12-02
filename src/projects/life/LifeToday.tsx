@@ -26,7 +26,7 @@ export function LifeToday() {
   const { text, linkErrors } = useLinkImport({
     maxChars: DAY_FOCUS_LINK_MAX_PARAM,
     decode: decodeDayFocusParam,
-    tooLarge: 'Link too large',
+    tooLarge: 'Link troppo grande',
   })
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)

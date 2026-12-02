@@ -24,7 +24,7 @@ export function PastTrackersSection({
       <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
         Retired on 1 Dec 2026 (the Habits page replaced them). Kept here as they were, read-only.
       </p>
-      <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800" aria-label="Trackers of this week">
+      <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800" aria-label="Tracker di questa settimana">
         {trackers.map((t) => (
           <li key={t.id} className="py-2">
             <div className="flex items-baseline justify-between gap-3">

@@ -16,14 +16,14 @@ export function FocusSection({ focus, setFocus }: { focus: FocusRow[]; setFocus:
               value={f.title}
               onChange={(e) => setFocus(updateAt(focus, i, { title: e.target.value }))}
               maxLength={LIFE_CAPS.focusTitle}
-              placeholder="Focus title…"
+              placeholder="Titolo del focus…"
               aria-label={`Focus ${i + 1}`}
               className={INPUT}
             />
             <button
               type="button"
               onClick={() => setFocus(removeAt(focus, i))}
-              aria-label="Remove focus item"
+              aria-label="Rimuovi focus"
               className={removeBtnClass}
             >
               ✕
@@ -32,7 +32,7 @@ export function FocusSection({ focus, setFocus }: { focus: FocusRow[]; setFocus:
         ))}
         {focus.length < LIFE_CAPS.focus && (
           <Button variant="ghost" onClick={() => setFocus([...focus, { id: newId(), title: '' }])}>
-            + Add focus
+            + Aggiungi focus
           </Button>
         )}
       </Card>

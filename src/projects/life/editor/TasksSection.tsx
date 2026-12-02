@@ -8,7 +8,7 @@ import { newId, removeAt, removeBtnClass, updateAt, type TaskRow, type WhenMode 
 export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: (v: TaskRow[]) => void }) {
   return (
     <section className="mb-6">
-      <SectionTitle>Tasks</SectionTitle>
+      <SectionTitle>Task</SectionTitle>
       <div className="space-y-2">
         {tasks.map((t, i) => (
           <Card key={t.id} className="space-y-2">
@@ -17,14 +17,14 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
                 value={t.title}
                 onChange={(e) => setTasks(updateAt(tasks, i, { title: e.target.value }))}
                 maxLength={LIFE_CAPS.taskTitle}
-                placeholder="Task title…"
-                aria-label="Task title"
+                placeholder="Titolo del task…"
+                aria-label="Titolo del task"
                 className={`${INPUT} flex-1`}
               />
               <button
                 type="button"
                 onClick={() => setTasks(removeAt(tasks, i))}
-                aria-label={`Remove task ${t.title || i + 1}`}
+                aria-label={`Rimuovi task ${t.title || i + 1}`}
                 className={removeBtnClass}
               >
                 ✕
@@ -35,19 +35,19 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
               <select
                 value={t.whenMode}
                 onChange={(e) => setTasks(updateAt(tasks, i, { whenMode: e.target.value as WhenMode }))}
-                aria-label="When"
+                aria-label="Quando"
                 className={`${INPUT} w-32`}
               >
-                <option value="none">No date</option>
-                <option value="date">Date</option>
-                <option value="keyword">Keyword</option>
+                <option value="none">Nessuna data</option>
+                <option value="date">Data</option>
+                <option value="keyword">Parola chiave</option>
               </select>
               {t.whenMode === 'date' && (
                 <input
                   type="date"
                   value={t.whenDate}
                   onChange={(e) => setTasks(updateAt(tasks, i, { whenDate: e.target.value }))}
-                  aria-label="When date"
+                  aria-label="Data di quando"
                   className={`${INPUT} w-40`}
                 />
               )}
@@ -55,7 +55,7 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
                 <select
                   value={t.whenKeyword}
                   onChange={(e) => setTasks(updateAt(tasks, i, { whenKeyword: e.target.value }))}
-                  aria-label="When keyword"
+                  aria-label="Parola chiave di quando"
                   className={`${INPUT} w-32`}
                 >
                   {THINGS_WHEN_KEYWORDS.map((k) => (
@@ -68,12 +68,12 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="w-20 shrink-0 text-xs text-slate-500 dark:text-slate-400">Deadline</span>
+              <span className="w-20 shrink-0 text-xs text-slate-500 dark:text-slate-400">Scadenza</span>
               <input
                 type="date"
                 value={t.deadline}
                 onChange={(e) => setTasks(updateAt(tasks, i, { deadline: e.target.value }))}
-                aria-label="Deadline"
+                aria-label="Scadenza"
                 className={`${INPUT} w-40`}
               />
             </div>
@@ -91,23 +91,23 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
                 value={t.project}
                 onChange={(e) => setTasks(updateAt(tasks, i, { project: e.target.value, listId: '' }))}
                 maxLength={LIFE_CAPS.areaProject}
-                placeholder="Project…"
-                aria-label="Project"
+                placeholder="Progetto…"
+                aria-label="Progetto"
                 className={INPUT}
               />
             </div>
 
             {t.listId && (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                🔗 Linked to Things: stays in the right list even if you rename it there.
+                🔗 Collegato a Things: resta nella lista giusta anche se la rinomini lì.
               </p>
             )}
 
             <input
               value={t.tags}
               onChange={(e) => setTasks(updateAt(tasks, i, { tags: e.target.value }))}
-              placeholder="tags, comma, separated…"
-              aria-label="Tags"
+              placeholder="tag, separati, da virgola…"
+              aria-label="Tag"
               className={INPUT}
             />
 
@@ -115,9 +115,9 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
               value={t.notes}
               onChange={(e) => setTasks(updateAt(tasks, i, { notes: e.target.value }))}
               maxLength={LIFE_CAPS.taskNotes}
-              placeholder="Notes…"
+              placeholder="Note…"
               rows={2}
-              aria-label="Notes"
+              aria-label="Note"
               className={TEXTAREA}
             />
           </Card>
@@ -146,7 +146,7 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
               ])
             }
           >
-            + Add task
+            + Aggiungi task
           </Button>
         </div>
       )}

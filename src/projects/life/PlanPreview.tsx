@@ -18,7 +18,7 @@ interface PlanPreviewProps {
   saveError: string | null
   onConfirm: () => void
   confirmLabel?: string
-  /** Extra buttons next to the confirm button, e.g. "Back to edit". */
+  /** Extra buttons next to the confirm button, e.g. "Torna alla modifica". */
   extraActions?: ReactNode
   /** What the JSON carried but the app ignores (validatePlan's warnings, e.g. retired trackers). */
   warnings?: readonly string[]
@@ -30,7 +30,7 @@ export function PlanPreview({
   saving,
   saveError,
   onConfirm,
-  confirmLabel = 'Save',
+  confirmLabel = 'Salva',
   extraActions,
   warnings = [],
 }: PlanPreviewProps) {
@@ -42,7 +42,7 @@ export function PlanPreview({
 
       <div className="flex flex-wrap gap-2">
         <Button onClick={onConfirm} disabled={saving}>
-          {saving ? 'Saving…' : confirmLabel}
+          {saving ? 'Salvo…' : confirmLabel}
         </Button>
         {extraActions}
       </div>

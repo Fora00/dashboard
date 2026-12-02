@@ -33,8 +33,8 @@ test('the timeline opens offline and a week expands', async ({ page, context }) 
     },
   }
   await page.goto('#/life/import')
-  await page.getByLabel('Week JSON').fill(JSON.stringify(plan))
-  await page.getByRole('button', { name: /^Save/ }).click()
+  await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
+  await page.getByRole('button', { name: /^Salva/ }).click()
   await expect(page.getByText('Timeline focus A')).toBeVisible()
 
   // Every chunk precached by the service worker, the page controlled by it
