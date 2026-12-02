@@ -152,9 +152,7 @@ const LIST_CLASS = {
 
 const NOTES_CLASS = `w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm placeholder:text-slate-500 focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_FIELD}`
 const SUBLINE_CHIP =
-  'max-w-18 shrink-0 truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-700/60 dark:text-slate-300'
-// Tags/people shown inline on a collapsed row before they collapse into "+N".
-const ROW_CHIP_LIMIT = 3
+  'max-w-40 truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-700/60 dark:text-slate-300'
 
 const NO_PEOPLE: ListPerson[] = []
 
@@ -313,16 +311,18 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
         .map(personLabel),
     ]
     if (!preview && chips.length === 0) return null
-    const shown = chips.slice(0, ROW_CHIP_LIMIT)
     return (
-      <span className="flex w-full min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-        <span className="min-w-0 flex-1 truncate">{preview}</span>
-        {shown.map((c) => (
-          <span key={c} className={SUBLINE_CHIP}>
-            {c}
+      <span className="flex w-full min-w-0 flex-col gap-0.5 text-xs text-slate-500 dark:text-slate-400">
+        {preview && <span className="min-w-0 truncate">{preview}</span>}
+        {chips.length > 0 && (
+          <span className="flex flex-wrap gap-1">
+            {chips.map((c) => (
+              <span key={c} className={SUBLINE_CHIP}>
+                {c}
+              </span>
+            ))}
           </span>
-        ))}
-        {chips.length > shown.length && <span className="shrink-0 text-[10px]">+{chips.length - shown.length}</span>}
+        )}
       </span>
     )
   }
