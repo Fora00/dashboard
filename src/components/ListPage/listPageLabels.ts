@@ -30,6 +30,13 @@ export interface ListPageLabels {
   addTagPlaceholder: string
   addTagAria: (text: string) => string
   tagsMax: (max: number) => string
+  /** Rename-tag sheet (config `tags.manage`). */
+  manageTags: string
+  noTags: string
+  tagUses: (count: number) => string
+  renameTagAria: (tag: string) => string
+  save: string
+  mergeNote: (target: string) => string
   // People
   peopleFor: (text: string) => string
   addPerson: string
@@ -64,6 +71,12 @@ export const DEFAULT_LABELS: ListPageLabels = {
   addTagPlaceholder: 'Add tag…',
   addTagAria: (text) => `Add a tag to ${text}`,
   tagsMax: (max) => `${max} tags max`,
+  manageTags: 'Manage tags',
+  noTags: 'No tags yet.',
+  tagUses: (count) => (count === 1 ? '1 item' : `${count} items`),
+  renameTagAria: (tag) => `New name for ${tag}`,
+  save: 'Save',
+  mergeNote: (target) => `“${target}” already exists: will merge`,
   peopleFor: (text) => `People for ${text}`,
   addPerson: '+ Person',
   newPersonAria: "New person's name",

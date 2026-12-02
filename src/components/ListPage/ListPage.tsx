@@ -16,6 +16,7 @@ import { SkeletonList } from '../Skeleton'
 import { Snackbar } from '../Snackbar'
 import { SwipeableRow } from '../SwipeableRow'
 import { SyncCard } from '../SyncCard'
+import { ListTagSheet } from './ListTagSheet'
 import { ListEmptyState } from './ListEmptyState'
 import { FlagToggle } from './ListPageFlag'
 import { resolveLabels, type ListPageLabels } from './listPageLabels'
@@ -28,7 +29,15 @@ import {
   type FilterChip,
   type ListPerson,
 } from './ListPageParts'
-import { countValues, filterRows, labelFromPlaceholder, personLabel, pickRandom, splitRows } from './listPageLogic'
+import {
+  countValues,
+  filterRows,
+  labelFromPlaceholder,
+  personLabel,
+  pickRandom,
+  renameTagPlan,
+  splitRows,
+} from './listPageLogic'
 
 // A whole "simple list" project page from one config object: header, sync
 // card, add field, the list (optionally split into open/done and grouped),
@@ -112,6 +121,8 @@ export interface ListPageConfig<T extends ListPageItem> {
     normalize: (raw: string) => string | null
     max: number
     maxLength: number
+    /** A "Manage tags" button after the filter chips: rename a tag (or merge into another) across every item. */
+    manage?: boolean
   }
   /** People picked from a separate table (Trips pattern): editor in the expanded row, AND filter chips. */
   people?: {
@@ -169,6 +180,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   const [selectedPeople, setSelectedPeople] = useState<string[]>([])
   const [flagFilter, setFlagFilter] = useState<boolean | null>(null)
   const [managerOpen, setManagerOpen] = useState(false)
+  const [tagSheetOpen, setTagSheetOpen] = useState(false)
   const rows = useLiveQuery(config.query, [config])
   const peopleRows = useLiveQuery(() => (people ? people.query() : Promise.resolve(NO_PEOPLE)), [people]) ?? NO_PEOPLE
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
@@ -179,7 +191,8 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   useListHotkeys({ onSearch: focusAdd, onNew: focusAdd })
 
   const peopleById = new Map(peopleRows.map((p) => [p.id, p]))
-  const allTags = tags && rows ? countValues(rows, tags.get).map(([tag]) => tag) : []
+  const tagCounts = tags && rows ? countValues(rows, tags.get) : []
+  const allTags = tagCounts.map(([tag]) => tag)
   const filtering = selectedTags.length > 0 || selectedPeople.length > 0 || flagFilter !== null
   const visible = rows
     ? filterRows(rows, {
@@ -246,6 +259,16 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
     if (current.length >= tags.max) return false
     if (!current.includes(tag)) await tags.add(row, tag)
     return true
+  }
+
+  async function renameTag(from: string, to: string) {
+    if (!tags || !rows) return
+    // Add the new name before removing the old one, so a row never loses the tag midway.
+    for (const { row, alreadyHasTarget } of renameTagPlan(rows, tags.get, from, to)) {
+      if (!alreadyHasTarget) await tags.add(row, to)
+      await tags.remove(row, from)
+    }
+    setSelectedTags((cur) => (cur.includes(from) ? [...new Set(cur.map((t) => (t === from ? to : t)))] : cur))
   }
 
   function pick() {
@@ -512,16 +535,39 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
           onClear={clearFilters}
           labels={config.labels}
           trailing={
-            people?.manager && (
-              <button
-                type="button"
-                onClick={() => setManagerOpen(true)}
-                className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
-              >
-                {people.manager.label}
-              </button>
-            )
+            <>
+              {tags?.manage && allTags.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTagSheetOpen(true)}
+                  className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
+                >
+                  {l.manageTags}
+                </button>
+              )}
+              {people?.manager && (
+                <button
+                  type="button"
+                  onClick={() => setManagerOpen(true)}
+                  className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
+                >
+                  {people.manager.label}
+                </button>
+              )}
+            </>
           }
+        />
+      )}
+      {tags?.manage && (
+        <ListTagSheet
+          open={tagSheetOpen}
+          onClose={() => setTagSheetOpen(false)}
+          tags={tagCounts}
+          optionsId={tagOptionsId}
+          maxLength={tags.maxLength}
+          normalize={tags.normalize}
+          onRename={renameTag}
+          labels={config.labels}
         />
       )}
       {people?.manager?.render({

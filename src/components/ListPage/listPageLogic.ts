@@ -125,3 +125,17 @@ export function labelFromPlaceholder(placeholder: string): string {
 /** A person's chip label: emoji (when set) and name. */
 export const personLabel = (p: { name: string; emoji?: string | undefined }) =>
   p.emoji ? `${p.emoji} ${p.name}` : p.name
+
+/** Rows that carry `from`, with whether they already carry `to` (then renaming is a merge). */
+export function renameTagPlan<T>(
+  rows: readonly T[],
+  tagsOf: (row: T) => readonly string[],
+  from: string,
+  to: string,
+): { row: T; alreadyHasTarget: boolean }[] {
+  if (from === to) return []
+  return rows.flatMap((row) => {
+    const has = tagsOf(row)
+    return has.includes(from) ? [{ row, alreadyHasTarget: has.includes(to) }] : []
+  })
+}
