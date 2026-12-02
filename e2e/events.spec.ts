@@ -108,16 +108,42 @@ test('lists the file, search narrows it, a failed source is explained', async ({
   await expect(page.getByText('Serata giochi da tavolo')).toBeVisible()
 })
 
-test('phone: the chip row toggles the distance filter', async ({ page }, info) => {
-  test.skip(info.project.name !== 'iphone', 'the chip row is the phone layout')
+test('phone: dates and distance presets sit on top, no sheet', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'the quick bar is the phone layout')
   await open(page)
-  await page.getByRole('button', { name: /Vicino · 50 min/ }).click()
-  await expect(page.getByRole('button', { name: /Entro 50 min/ })).toBeVisible()
+  const when = page.getByRole('group', { name: 'Quando' })
+  const distance = page.getByRole('group', { name: 'Distanza da Rovereto' })
+  await expect(when.getByRole('button', { name: 'Weekend' })).toBeVisible()
+  await expect(distance.getByRole('button')).toHaveCount(4)
+
+  await when.getByRole('button', { name: 'Domani' }).click()
+  await expect(page.getByText('Serata giochi da tavolo')).toBeVisible()
+  await expect(page.getByText('Laboratorio di ceramica')).toHaveCount(0)
+  await when.getByRole('button', { name: /Domani/ }).click()
+  await expect(page.getByText('Laboratorio di ceramica')).toBeVisible()
+
+  const near = distance.getByRole('button', { name: 'Entro 30 min' })
+  await near.click()
+  await expect(near).toHaveAttribute('aria-pressed', 'true')
   // Rovereto is 0 min away, Trento 25: all three stay.
   await expect(page.getByText('Laboratorio di ceramica')).toBeVisible()
   await expect(page.getByText('Torneo di carte')).toBeVisible()
-  await page.getByRole('button', { name: /Entro 50 min/ }).click()
-  await expect(page.getByRole('button', { name: /Vicino · 50 min/ })).toBeVisible()
+  await distance.getByRole('button', { name: 'Entro 1 h 15' }).click()
+  await expect(near).toHaveAttribute('aria-pressed', 'false')
+  await distance.getByRole('button', { name: 'Entro 1 h 15' }).click()
+  await expect(distance.getByRole('button', { pressed: true })).toHaveCount(0)
+})
+
+test('a picked "Oggi" does not survive into the next day of an app left open', async ({ page }) => {
+  await page.clock.install({ time: Date.now() })
+  await open(page)
+  const today = page.getByRole('button', { name: /Oggi/ })
+  await today.click()
+  await expect(today).toHaveAttribute('aria-pressed', 'true')
+  // The PWA comes back to the foreground the next morning.
+  await page.clock.setSystemTime(Date.now() + DAY)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(today).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('lg+: a click opens the detail panel, the arrows move it', async ({ page }, info) => {

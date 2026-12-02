@@ -274,6 +274,7 @@ export function Events() {
       newCount={newCount}
       newOnly={newOnly}
       onToggleNew={() => setOnlyNew((v) => !v)}
+      phone={!wide}
     />
   )
 

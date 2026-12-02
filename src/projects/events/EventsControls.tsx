@@ -5,7 +5,7 @@ import { Chip } from '../../components/Chip'
 import { FOCUS_RING_INSET } from '../../components/focus'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { DATE_CHIPS } from './filters'
-import { NEAR_MINUTES, minutesLabel } from './distance'
+import { DISTANCE_STEPS, minutesLabel } from './distance'
 import { formatLabel } from './format'
 import { isPastEvent } from './marks'
 import { categoryLabel } from './model'
@@ -16,9 +16,60 @@ import type { useEventFilters, View } from './useEventFilters'
 type Filters = ReturnType<typeof useEventFilters>['filters']
 type Toggles = ReturnType<typeof useEventFilters>['toggles']
 
-/** View tabs, search, date chips: on top of the list in both layouts. */
+/**
+ * The phone's quick bar (EV2), first thing on the page, never in the sheet:
+ * Oggi / Domani / Weekend / In scadenza, and the distance presets (driving
+ * minutes from Rovereto; the same step again clears it).
+ */
+function QuickBar({
+  dateChip,
+  maxMin,
+  toggles,
+}: {
+  dateChip: Filters['dateChip']
+  maxMin: number | null
+  toggles: Toggles
+}) {
+  return (
+    <div className="mb-3 space-y-2">
+      <div role="group" aria-label="Quando" className="grid grid-cols-[1fr_1fr_1fr_1.4fr] gap-2">
+        {DATE_CHIPS.map(({ id, label }) => (
+          <Chip key={id} active={dateChip === id} onClick={() => toggles.toggleDateChip(id)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+      <div
+        role="group"
+        aria-label="Distanza da Rovereto"
+        className="grid grid-cols-[auto_1fr_1fr_1fr_1fr] items-center gap-2"
+      >
+        <span aria-hidden="true" className="text-base">
+          🚗
+        </span>
+        {DISTANCE_STEPS.map((m) => (
+          <Chip
+            key={m}
+            active={maxMin === m}
+            onClick={() => toggles.toggleMaxMin(m)}
+            aria-label={`Entro ${minutesLabel(m)}`}
+            className="px-1"
+          >
+            {minutesLabel(m)}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * View tabs, search, date chips: on top of the list in both layouts. On the
+ * phone the date chips and the distance presets come first (QuickBar); on wide
+ * screens the dates sit under the search and the distance is in the rail.
+ */
 export function EventsControls({
-  filters: { view, query, dateChip },
+  filters: { view, query, dateChip, maxMin },
   toggles,
   marksRaw,
   now,
@@ -26,6 +77,7 @@ export function EventsControls({
   newCount,
   newOnly,
   onToggleNew,
+  phone = false,
 }: {
   filters: Filters
   toggles: Toggles
@@ -35,6 +87,8 @@ export function EventsControls({
   newCount: number
   newOnly: boolean
   onToggleNew: () => void
+  /** The phone layout (< lg): the QuickBar on top. */
+  phone?: boolean
 }) {
   const savedCount = marksRaw.filter((m) => m.state !== 'hidden').length
   const wentCount = marksRaw.filter((m) => m.state === 'going' && isPastEvent(m.event, now)).length
@@ -47,6 +101,7 @@ export function EventsControls({
   ]
   return (
     <>
+      {phone && <QuickBar dateChip={dateChip} maxMin={maxMin} toggles={toggles} />}
       <SegmentedTabs
         kind="choice"
         variant="chips"
@@ -86,11 +141,12 @@ export function EventsControls({
       </div>
 
       <div className="mb-2 grid grid-cols-[1fr_1fr_1fr_1.4fr] gap-2">
-        {DATE_CHIPS.map(({ id, label }) => (
-          <Chip key={id} active={dateChip === id} onClick={() => toggles.toggleDateChip(id)}>
-            {label}
-          </Chip>
-        ))}
+        {!phone &&
+          DATE_CHIPS.map(({ id, label }) => (
+            <Chip key={id} active={dateChip === id} onClick={() => toggles.toggleDateChip(id)}>
+              {label}
+            </Chip>
+          ))}
         {newCount > 0 && (
           <Chip active={newOnly} count={newCount} onClick={onToggleNew} className="col-span-4">
             New since last visit
@@ -101,12 +157,11 @@ export function EventsControls({
   )
 }
 
-/** The phone layout's scrolling chip row: zones, distance, Filters, and every active filter with its ✕. */
+/** The phone layout's scrolling chip row: Per te, zones, Filters, and every active filter with its ✕ (distance is in the QuickBar). */
 export function ActiveFilterChips({
   filters: {
     activeZones,
     zonesTouched,
-    maxMin,
     filterCount,
     activeCats,
     selectedSubs,
@@ -139,9 +194,6 @@ export function ActiveFilterChips({
             : activeZones.length > 2
               ? `${activeZones.length} zone`
               : activeZones.map(zoneLabel).join(' + ')}
-        </Chip>
-        <Chip active={maxMin !== null} onClick={() => toggles.toggleMaxMin(maxMin ?? NEAR_MINUTES)}>
-          {maxMin === null ? `Vicino · ${NEAR_MINUTES} min` : `Entro ${minutesLabel(maxMin)} ✕`}
         </Chip>
         <Chip toggle={false} active={filterCount > 0} onClick={onOpenSheet}>
           Filters{filterCount ? ` · ${filterCount}` : ''}

@@ -47,6 +47,22 @@ export const DATE_CHIPS: { id: DateChip; label: string }[] = [
   { id: 'ending', label: 'In scadenza' },
 ]
 
+/**
+ * A date chip together with the Rome day it was picked on. "Oggi" means the
+ * day it was tapped: the chip is never stored, and an app left open (an iPhone
+ * PWA resumed the next morning) drops it once the page's clock reaches
+ * another day, instead of showing yesterday's "Oggi" (EV2).
+ */
+export interface DatePick {
+  chip: DateChip
+  day: string
+}
+
+/** The chip still in effect at `now`, or null when none was picked or it was picked on another day. */
+export function activeChip(pick: DatePick | null, now: number): DateChip | null {
+  return pick !== null && pick.day === romeDate(now) ? pick.chip : null
+}
+
 /** Inclusive local-day range [from, to] of a chip. Weekend = Sat+Sun, or what is left of it. */
 export function chipRange(chip: DateChip, now: number): [string, string] {
   const today = romeDate(now)
