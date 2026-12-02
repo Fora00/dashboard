@@ -66,3 +66,53 @@ test('the timeline opens offline and a week expands', async ({ page, context }) 
   await page.reload()
   await expect(page.getByTestId(`timeline-week-${week}`)).toContainText('⭐ 0/2')
 })
+
+// The open week and the open month review are in the URL: Back returns to the
+// timeline and a link opens straight there.
+test('timeline: the open week and month review are in the URL, Back returns', async ({ page }) => {
+  const week = thisMonday()
+  const plan = {
+    version: 1,
+    week,
+    focus: [{ id: 'f1', title: 'Timeline url focus' }],
+    rules: [],
+    tasks: [],
+    trackers: [],
+    sundayCheck: [],
+    checkins: [],
+  }
+  await page.goto('#/life/import')
+  await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
+  await page.getByRole('button', { name: /^Salva/ }).click()
+  await expect(page.getByText('Timeline url focus')).toBeVisible()
+
+  await page.goto('#/life/timeline')
+  await page.getByTestId(`timeline-week-${week}`).click()
+  await page.getByRole('button', { name: 'Apri la settimana intera' }).click()
+  await expect(page).toHaveURL(new RegExp(`#/life/timeline\\?week=${week}$`))
+  await expect(page.getByText('Timeline url focus')).toBeVisible()
+
+  // Browser Back returns to the timeline.
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/life\/timeline$/)
+  await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeVisible()
+
+  // The in-page back button too.
+  await page.goForward()
+  await page.getByRole('button', { name: '← Timeline' }).click()
+  await expect(page).toHaveURL(/#\/life\/timeline$/)
+
+  // Month review: the URL carries the month, Back returns.
+  await page.getByRole('button', { name: 'Rivedi il mese' }).click()
+  await expect(page).toHaveURL(/#\/life\/timeline\?month=\d{4}-\d{2}$/)
+  await expect(page.getByRole('heading', { name: 'Mese', level: 1 })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/life\/timeline$/)
+
+  // Deep link, then the in-page back clears the param.
+  await page.goto(`#/life/timeline?week=${week}`)
+  await expect(page.getByText('Timeline url focus')).toBeVisible()
+  await page.getByRole('button', { name: '← Timeline' }).click()
+  await expect(page).toHaveURL(/#\/life\/timeline$/)
+  await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeVisible()
+})
