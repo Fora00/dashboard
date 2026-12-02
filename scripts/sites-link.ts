@@ -1,7 +1,7 @@
 // Prints the Siti import link (#/siti/import?d=…) listing every repo the owner
 // publishes with GitHub Pages (SI1):
 //
-//   npm run sites:link -- [--open]
+//   npm run sites:link -- [--open | --queue]
 //
 // Reads GitHub with the gh CLI (already signed in on the Mac): the owned repos
 // (no forks) with Pages, each one's Pages url and latest Pages build (a 404,
@@ -11,18 +11,23 @@
 // page. One link carries the whole list (a repo missing from it is marked
 // "sparito da GitHub" on import), so it is never split. Prints only the link
 // and counts, never repo names. --open opens the link in Chrome; the owner
-// checks the preview and taps Importa.
+// checks the preview and taps Importa. --queue (IM1) puts the link's `d` in
+// the import queue instead (scripts/importQueue.ts): `npm run import:open`
+// then opens one page with everything queued.
 import { execFileSync } from 'node:child_process'
 import {
   encodeSitesLink,
+  encodeSitesParam,
   MAX_DESCRIPTION_LENGTH,
   pagesStatusFrom,
   pagesStatusFromDeployment,
   type SiteFromGithub,
 } from '../src/projects/siti/sitesLink.ts'
 import type { SitePagesStatus } from '../src/lib/db.ts'
+import { queuePart } from './importQueue.ts'
 
 const open = process.argv.slice(2).includes('--open')
+const queue = process.argv.slice(2).includes('--queue')
 
 /** `gh api <args>` → stdout, or null on an HTTP 404. Any other failure exits. */
 function gh(args: string[]): string | null {
@@ -127,7 +132,11 @@ try {
   console.error(err instanceof Error ? err.message : String(err))
   process.exit(1)
 }
-if (open) {
+if (queue) {
+  // encodeSitesLink above already refused a list too large for one link.
+  queuePart('sites', await encodeSitesParam({ fetchedAt, sites }))
+  console.log('Siti: in coda (npm run import:open).')
+} else if (open) {
   execFileSync('open', ['-a', 'Google Chrome', url])
   console.log('aperto in Chrome.')
 } else console.log(url)

@@ -1934,6 +1934,23 @@ Start AFTER L23 (Learning sharing): it touches the same engine and Learning is t
       `measure_meal_min` column is kept), then push `main`. Until then habit sync selects a column the
       server lacks, so do NOT push `main` first.
 
+## Import hub: one check page for every import (owner, 2026-12-02)
+
+The owner asked for one page instead of one Chrome tab per import link: one
+preview with a section per kind, one checkbox each, one Importa. Mac scripts
+queue their parts (`--queue`), `npm run import:open` opens a single
+`#/import?…` link. Old single-kind pages and links keep working. One kind at a
+time after IM1.
+
+- [x] IM1 `/import` hub with Siti, Soldi, Patrimonio + Mac queue (`scripts/importQueue.ts`,
+  `--queue` on sites-link / life-money-link / life-money-balances-link, `npm run import:open`) [opus, M].
+  DONE 2026-12-02: `src/projects/import/` (kinds in `hubLink.ts` + `importKinds.ts`; a new kind = one id
+  + one entry), shared previews, queue in `~/Library/Caches/dashboard-import-queue/`. Test run: the Siti import.
+- [ ] IM2 GreenBooks: `~/life/_sync/greenbooks-sync.sh` queues (`--changed --queue`) instead of
+  opening two tabs; `/oggi` step 0c then `npm run import:open` [orchestrator, XS].
+- [ ] IM3 Oggi into the hub (`life:oggi-link --queue`; `/oggi` opens one page for focus + Soldi) [opus, S].
+- [ ] IM4 Habits, IM5 Life week (`/settimana`), one at a time [opus, S each].
+
 ## Ideas / later
 
 - [ ] **🤝 Sharing review: what can be shared, and better ways to do it** [opus]
