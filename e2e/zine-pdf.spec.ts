@@ -65,3 +65,13 @@ test('zine PDF: single pages = A5 portrait, one per zine page', async ({ page })
     expect(h).toBeCloseTo(595.28, 0)
   }
 })
+
+for (const dpi of [200, 300]) {
+  test(`zine PDF: Qualità ${dpi} dpi sets the JPEG resolution`, async ({ page }) => {
+    const pdf = await downloadPdf(page, { mode: 'single', quality: String(dpi) })
+    const widths = imageWidths(pdf)
+    expect(widths).toHaveLength(8)
+    // A5 is 148 mm wide.
+    for (const w of widths) expect(Math.abs(w - (148 / 25.4) * dpi)).toBeLessThan(10)
+  })
+}

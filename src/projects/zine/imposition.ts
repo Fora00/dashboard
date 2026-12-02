@@ -9,6 +9,8 @@ export interface PrintOptions {
   creep: number
   marks: boolean
   paper: boolean
+  // PDF rasterization resolution (200 / 250 / 300); absent in docs saved before the option existed.
+  dpi?: number
 }
 
 export interface SheetSide {

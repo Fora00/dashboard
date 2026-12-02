@@ -156,7 +156,7 @@ const IMG_MODES: Record<string, string> = {
   dither: 'Dither',
   threshold: 'Soglia 1-bit',
 }
-// Rasterization resolution for "Scarica PDF" (A4 sheet = 2923 x 2067 px, well under iOS canvas limits).
+// Default rasterization resolution for "Scarica PDF" ("Qualità PDF" in the dialog; A4 sheet = 2923 x 2067 px, well under iOS canvas limits).
 const PDF_DPI = 250
 
 /* ---------- types ---------- */
@@ -767,6 +767,13 @@ export function mountZine(root: HTMLElement): () => void {
           </label>
           <label class="check"><input type="checkbox" name="marks" class="${ui.check}" checked> segni di piega</label>
         </div>
+        <label class="field"><span class="${ui.label}">Qualità PDF</span>
+          <select name="dpi" class="${ui.select}">
+            <option value="200">Leggero (200 dpi)</option>
+            <option value="250">Normale (250 dpi)</option>
+            <option value="300">Alta (300 dpi, file più pesante)</option>
+          </select>
+        </label>
         <label class="check"><input type="checkbox" name="paper" class="${ui.check}"> stampa il colore carta (lascia spento se usi carta colorata)</label>
         <p class="z-info ${ui.info}"></p>
         <div class="dlg-actions">
@@ -2486,6 +2493,7 @@ export function mountZine(root: HTMLElement): () => void {
       creep: +val('creep') || 0,
       marks: chk('marks'),
       paper: chk('paper'),
+      dpi: [200, 250, 300].includes(+val('dpi')) ? +val('dpi') : PDF_DPI,
     }
   }
   function openPrint() {
@@ -2497,6 +2505,7 @@ export function mountZine(root: HTMLElement): () => void {
     ;(f.namedItem('creep') as HTMLInputElement).value = String(p.creep)
     ;(f.namedItem('marks') as HTMLInputElement).checked = p.marks
     ;(f.namedItem('paper') as HTMLInputElement).checked = p.paper
+    ;(f.namedItem('dpi') as HTMLSelectElement).value = String(p.dpi ?? PDF_DPI)
     printForm.oninput = printInfo
     printInfo()
     printDlg.returnValue = ''
@@ -2566,7 +2575,7 @@ export function mountZine(root: HTMLElement): () => void {
       const blob = await renderSheetsToPdf(sheets, {
         widthMm: size.w,
         heightMm: size.h,
-        dpi: PDF_DPI,
+        dpi: opt.dpi ?? PDF_DPI,
         title: zine.title,
         onProgress: (done, total) =>
           progress(`Foglio ${Math.min(done + 1, total)} di ${total}…`, done / total, [cancel]),
