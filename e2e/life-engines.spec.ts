@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillLevels } from './habitLevels'
 
 // Life Engines: local-first, signed out. Score an engine, make it the lead,
 // fill its iceberg, see it survive a reload, and check the month export
@@ -60,6 +61,7 @@ test('a habit tagged with an engine shows in that engine and counts in the expor
   await page.getByRole('button', { name: /New habit/ }).click()
   const form = page.getByRole('dialog', { name: 'New habit' })
   await form.getByLabel('Nome').fill('Engine test habit')
+  await fillLevels(form)
   const engine = form.getByRole('group', { name: 'Engine' })
   await expect(form.getByRole('button', { name: 'Create habit' })).toBeDisabled()
   await engine.getByRole('button', { name: 'Mind' }).click()

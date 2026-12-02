@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillLevels } from './habitLevels'
 
 // Scadenze tab (owner, 2026-11-25): local-first, signed out. An experiment
 // whose cycle ends within 14 days shows there with a count on the tab; one
@@ -13,6 +14,7 @@ async function addExperiment(page: import('@playwright/test').Page, name: string
   await page.getByRole('button', { name: /New habit/ }).click()
   const form = page.getByRole('dialog', { name: 'New habit' })
   await form.getByLabel('Nome').fill(name)
+  await fillLevels(form)
   await form
     .getByRole('group', { name: 'Tipo' })
     .getByRole('button', { name: /Esperimento/ })

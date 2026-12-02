@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillLevels } from './habitLevels'
 
 // Board tab (EN3): local-first, signed out. A forever habit tagged with an
 // engine and an untagged experiment land on two boards, each legend grouped
@@ -10,6 +11,7 @@ test('the board shows forever wins and experiments, grouped by engine', async ({
   await page.getByRole('button', { name: /New habit/ }).click()
   let form = page.getByRole('dialog', { name: 'New habit' })
   await form.getByLabel('Nome').fill('Board test forever')
+  await fillLevels(form)
   await form.getByLabel('Pieno: quantità').fill('30')
   await form.getByLabel('Pieno: unità').fill('min')
   await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
@@ -23,6 +25,7 @@ test('the board shows forever wins and experiments, grouped by engine', async ({
   await page.getByRole('button', { name: /New habit/ }).click()
   form = page.getByRole('dialog', { name: 'New habit' })
   await form.getByLabel('Nome').fill('Board test experiment')
+  await fillLevels(form)
   await form
     .getByRole('group', { name: 'Tipo' })
     .getByRole('button', { name: /Esperimento/ })

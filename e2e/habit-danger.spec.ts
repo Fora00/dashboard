@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fillLevels } from './habitLevels'
 
 // Habit detail "Zona pericolosa" (2026-12-01): local-first, signed out and
 // offline. Archive / restore in one tap; delete only arms once the habit's
@@ -12,6 +13,7 @@ async function createAndOpen(page: Page) {
   await page.getByRole('button', { name: /New habit/ }).click()
   const form = page.getByRole('dialog', { name: 'New habit' })
   await form.getByLabel('Nome').fill(NAME)
+  await fillLevels(form)
   await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
   await form.getByRole('button', { name: 'Create habit' }).click()
   await expect(form).toBeHidden()

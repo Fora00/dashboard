@@ -151,7 +151,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
 
       <Sheet open={pickHabit !== null} onClose={close} title={pickHabit ? `${pickHabit.emoji} ${pickHabit.name}` : ''}>
         {pickHabit && (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {pickHabit.direction === 'avoid' &&
               slipsToday(pickHabit.id) >= (pickHabit.graceScope === 'day' ? slipLimit(pickHabit) : 1) && (
                 <Button
@@ -184,21 +184,40 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                   dayChecks={data.checks.filter((c) => c.habitId === pickHabit.id && c.day === today)}
                   onDone={close}
                 />
-                {(
-                  [
-                    ['skip', '·', 'Riposo'],
-                    ['fail', '✕', pickHabit.direction === 'avoid' ? 'Scivolone' : 'Saltato'],
-                  ] as const
-                ).map(([state, icon, label]) => (
-                  <Button
-                    key={state}
-                    variant="ghost"
-                    className="w-full justify-start"
-                    onClick={() => dispatch({ kind: 'reason', reasonFor: state })}
-                  >
-                    {icon} {label}
-                  </Button>
-                ))}
+                <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+                  {(
+                    [
+                      ['skip', '·', 'Riposo'],
+                      ['fail', '✕', pickHabit.direction === 'avoid' ? 'Scivolone' : 'Saltato'],
+                    ] as const
+                  ).map(([state, icon, label]) => (
+                    <Button
+                      key={state}
+                      variant="ghost"
+                      className="flex-1 aria-pressed:ring-2 aria-pressed:ring-slate-400"
+                      aria-pressed={statesOf(pickHabit.id).get(today) === state}
+                      onClick={() => dispatch({ kind: 'reason', reasonFor: state })}
+                    >
+                      {icon} {label}
+                    </Button>
+                  ))}
+                  {pickHabit.direction !== 'avoid' &&
+                    (() => {
+                      const n = data.counts.get(pickHabit.id)?.get(today) ?? 0
+                      const per = pickHabit.perDay ?? 1
+                      if (per <= 1 || n < per) return null
+                      return (
+                        <Button
+                          variant="ghost"
+                          className="flex-1"
+                          aria-label={`Un tocco in più (${n}/${per})`}
+                          onClick={() => void runSafe(setDayCount, 'Could not save')(pickHabit.id, today, n + 1)}
+                        >
+                          {OVERSHOOT_ICON} +1{n > per ? ` · ${n}/${per}` : ''}
+                        </Button>
+                      )
+                    })()}
+                </div>
               </>
             ) : (
               <>
@@ -259,32 +278,20 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                 </Button>
               </>
             )}
-            {pickHabit.direction !== 'avoid' &&
-              reasonFor === null &&
-              (() => {
-                const n = data.counts.get(pickHabit.id)?.get(today) ?? 0
-                if (n < (pickHabit.perDay ?? 1)) return null
-                return (
-                  <Button
-                    variant="ghost"
-                    className="w-full"
-                    onClick={() => void runSafe(setDayCount, 'Could not save')(pickHabit.id, today, n + 1)}
-                  >
-                    {OVERSHOOT_ICON}
-                    {n > (pickHabit.perDay ?? 1) ? ` ${n}/${pickHabit.perDay ?? 1}` : ''}
-                  </Button>
-                )
-              })()}
-            <Button
-              variant="danger"
-              className="w-full"
-              onClick={() => {
-                void save(pickHabit.id, today, null)
-                close()
-              }}
-            >
-              Cancella oggi
-            </Button>
+            {reasonFor === null && statesOf(pickHabit.id).get(today) !== undefined && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  className="min-h-10 px-3 text-sm text-rose-600 underline-offset-2 hover:underline dark:text-rose-400"
+                  onClick={() => {
+                    void save(pickHabit.id, today, null)
+                    close()
+                  }}
+                >
+                  Cancella oggi
+                </button>
+              </div>
+            )}
           </div>
         )}
       </Sheet>

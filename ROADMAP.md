@@ -2002,7 +2002,10 @@ first (the export and the board depend on it), then Life, then Events.
   the Life week export and the habit boards carry level + value ("Corsa = Over (45 min)"),
   never just ◐. Unit tests for the state rules and the export.
 - [x] HB2 Check-in on the Habits page DONE 2026-12-02 (hold sheet = `HabitLevelChoices`, calendar brushes and
-  recap use `setDayLevel`, tile ◐ ● ★ + amount) [sonnet, S; reference: HabitQuickSheet]: tap = Pieno; hold
+  recap use `setDayLevel`, tile ◐ ● ★ + amount)
+  + 2026-12-02 (owner: "enforced"): levels REQUIRED to save (`levelsProblem`: to-do = Pieno and Minimo
+  number + unit, Minimo < Pieno in the same unit; to-avoid = the limit; measured habits exempt); Habits
+  page notice lists habits still without them; hold sheet redesigned (three level cards, Over asks the amount). [sonnet, S; reference: HabitQuickSheet]: tap = Pieno; hold
   opens Minimo / Pieno / Over (amount field) / Riposo / Saltato, each with its exact value; the
   form edits Minimo and Pieno as number + unit + optional text; bigger targets. Tile shows the
   level icon.

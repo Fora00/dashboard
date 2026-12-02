@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillLevels } from './habitLevels'
 
 // Habits import link (EN4): local-first, signed out. A link with one new
 // habit and one edit to an existing habit previews "+ new" and "~ change",
@@ -19,6 +20,7 @@ test('the import link previews, applies on tap, and is idempotent', async ({ pag
   await page.getByRole('button', { name: /New habit/ }).click()
   const form = page.getByRole('dialog', { name: 'New habit' })
   await form.getByLabel('Nome').fill('Habit test existing')
+  await fillLevels(form)
   await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
   await form.getByRole('button', { name: 'Create habit' }).click()
   await expect(form).toBeHidden()

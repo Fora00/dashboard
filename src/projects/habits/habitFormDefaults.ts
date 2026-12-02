@@ -71,6 +71,25 @@ export function withLevels(v: HabitFormValues): HabitFormValues {
   }
 }
 
+/** Why the form's levels can't be saved yet (owner 2026-12-02: precise levels are required), or null.
+ *  A habit to do needs Pieno and Minimo as number + unit, Minimo below Pieno when the unit is the same; a
+ *  habit to avoid needs its limit (Minimo). Habits checked automatically (measure) are exempt. Pure. */
+export function levelsProblem(
+  v: Pick<HabitFormValues, 'direction' | 'measure' | 'minimoValue' | 'minimoUnit' | 'pienoValue' | 'pienoUnit'>,
+): string | null {
+  if (v.measure) return null
+  const minimo = parseLevelInput(v.minimoValue, v.minimoUnit)
+  if (v.direction === 'avoid') return minimo ? null : 'Serve il limite con un numero (es. 1 caffè).'
+  const pieno = parseLevelInput(v.pienoValue, v.pienoUnit)
+  if (!pieno) return 'Serve il Pieno con numero e unità (es. 30 min).'
+  if (!pieno.unit.trim()) return 'Serve l’unità del Pieno (min, pagine, km…).'
+  if (!minimo) return 'Serve il Minimo con numero e unità (es. 10 min).'
+  if (!minimo.unit.trim()) return 'Serve l’unità del Minimo.'
+  if (minimo.unit.trim().toLowerCase() === pieno.unit.trim().toLowerCase() && minimo.value >= pieno.value)
+    return 'Il Minimo deve essere più piccolo del Pieno.'
+  return null
+}
+
 export function toForm(habit: Habit): HabitFormValues {
   return {
     name: habit.name,

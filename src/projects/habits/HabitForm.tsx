@@ -15,6 +15,7 @@ import {
   IDEAS,
   PRESETS,
   withLevels,
+  levelsProblem,
   type HabitFormValues,
 } from './habitFormDefaults'
 
@@ -104,7 +105,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!v.name.trim()) return
+    if (!v.name.trim() || levelsProblem(v)) return
     await onSubmit(withLevels(v))
   }
 
@@ -365,11 +366,9 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
           onValue={(x) => set('minimoValue', x)}
           onUnit={(x) => set('minimoUnit', x)}
         />
-        {!v.floor.trim() && !v.minimoValue.trim() && (
-          <p className="-mt-2 text-xs text-amber-700 dark:text-amber-300">
-            {avoid
-              ? 'Ancora nessun limite: ogni giorno storto conterà come scivolone pieno.'
-              : 'Ancora nessun minimo: in un giorno storto non hai niente su cui ripiegare.'}
+        {levelsProblem(v) && (
+          <p className="-mt-2 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="levels-problem">
+            {levelsProblem(v)}
           </p>
         )}
       </>
@@ -558,6 +557,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
           disabled={
             !v.name.trim() ||
             v.engine === undefined ||
+            levelsProblem(v) !== null ||
             (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0) ||
             (v.measure === 'money' &&
               (cleanMoneyLimits(v.measureMoney).length === 0 ||

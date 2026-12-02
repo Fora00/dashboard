@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { fillLevels } from './habitLevels'
 
 // HB2: Life → Habits is the same panel as the Habits page. Local-first, signed
 // out: on #/habits and inside #/life the same flow works in place (tap a tile,
@@ -77,6 +78,7 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
   await page.getByRole('button', { name: /New habit/ }).click()
   const form = page.getByRole('dialog', { name: 'New habit' })
   await form.getByLabel('Nome').fill(NAME)
+  await fillLevels(form)
   await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
   await form.getByRole('button', { name: 'Create habit' }).click()
   await expect(form).toBeHidden()

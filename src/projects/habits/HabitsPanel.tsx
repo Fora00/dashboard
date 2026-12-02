@@ -27,6 +27,7 @@ import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { HabitExpiring } from './HabitExpiring'
 import { HabitCategories } from './HabitCategories'
 import { expiringHabits } from './habitExpiry'
+import { levelsProblem, toForm } from './habitFormDefaults'
 
 const HABIT_VIEWS = ['today', 'week', 'month', 'board', 'expiring', 'categories'] as const
 const VIEW_LABEL: Record<HabitView, string> = {
@@ -114,6 +115,34 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
         onChange={setView}
         className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
       />
+
+      {view === 'today' &&
+        (() => {
+          const missing = active.filter((h) => levelsProblem(toForm(h)) !== null)
+          if (missing.length === 0) return null
+          return (
+            <div
+              className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-900/20"
+              data-testid="levels-missing"
+            >
+              <p className="font-medium text-amber-900 dark:text-amber-200">
+                {missing.length === 1 ? '1 abitudine' : `${missing.length} abitudini`} senza Minimo e Pieno precisi
+              </p>
+              <div className="mt-1 flex flex-wrap gap-x-3">
+                {missing.map((h) => (
+                  <Link
+                    key={h.id}
+                    to={habitPath(h.id)}
+                    state={{ from: `${location.pathname}${location.search}` }}
+                    className="inline-flex min-h-10 items-center text-amber-800 underline decoration-dotted dark:text-amber-300"
+                  >
+                    {h.emoji} {h.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )
+        })()}
 
       {data === undefined ? (
         <SkeletonList rows={3} rowClassName="h-16" />
