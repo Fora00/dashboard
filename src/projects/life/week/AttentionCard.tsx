@@ -1,4 +1,5 @@
-import type { LifeWeek } from '../../../lib/db'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type LifeWeek } from '../../../lib/db'
 import { useMonthLead } from './useMonthLead'
 import { Card } from '../../../components/Card'
 import { ATTENTION_COLOR, ATTENTION_KEYS, ATTENTION_SHORT, attentionBars, attentionLabel, weekEngines } from '../model'
@@ -11,7 +12,9 @@ function weekLabel(week: string): string {
 /**
  * "Attenzione": the last 8 weeks, one stacked bar per week (a share per
  * engine, Me and System), the month's lead outlined, and this week's lens.
- * Dexie only; numbers come from the week plans' `engines`.
+ * Dexie only; numbers come from the week plans' `engines`, and for weeks
+ * without them (past weeks have no plan) from the engine history's `work`
+ * (lifeEngineWeeks, EA1b): see the precedence in model/attentionView.ts.
  */
 export function AttentionCard({
   weeks,
@@ -23,7 +26,12 @@ export function AttentionCard({
   currentWeek: string
 }) {
   const lead = useMonthLead(month)
-  const bars = attentionBars(weeks.filter((w) => w.week <= currentWeek))
+  const history = useLiveQuery(() => db.lifeEngineWeeks.where('id').belowOrEqual(currentWeek).toArray(), [currentWeek])
+  const bars = attentionBars(
+    weeks.filter((w) => w.week <= currentWeek),
+    8,
+    history ?? [],
+  )
   if (bars.length === 0) return null
   const lensWeek = weeks.find((w) => w.week === currentWeek)
   const engines = weekEngines(lensWeek)
@@ -40,7 +48,12 @@ export function AttentionCard({
       </div>
       <ul className="space-y-1.5">
         {bars.map((b) => (
-          <li key={b.week} className="flex items-center gap-2" data-testid={`attention-${b.week}`}>
+          <li
+            key={b.week}
+            className="flex items-center gap-2"
+            data-testid={`attention-${b.week}`}
+            data-source={b.source ?? 'none'}
+          >
             <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
               {weekLabel(b.week)}
             </span>

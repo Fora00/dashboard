@@ -5,6 +5,7 @@ import {
   type LifeDayFocus,
   type LifeEngine,
   type LifeEngineKey,
+  type LifeEngineWeek,
   type LifeEntry,
   type LifeFocusEntry,
   type LifeIdeaEntry,
@@ -35,7 +36,10 @@ import {
   isEngineKey,
   isEngineScore,
   isMonthKey,
+  normalizeEngineWeek,
   normalizeIceberg,
+  planEngineHistoryImport,
+  type EngineHistory,
   planLead,
   type IcebergInput,
   isEnergy,
@@ -59,6 +63,8 @@ import {
 //                 in place, deleted for real. Not part of the week plan/export.
 //   life_engines  Life Engines (Life → Month): one row per month and engine, id
 //                 `${YYYY-MM}:${engine}`, edited in place, never deleted.
+//   life_engine_weeks  engine history (EA1b): one row per week, id = the week's
+//                 Monday, counts only, upserted by the import hub, never deleted.
 //   life_entries  one row per logged thing. Tracker and playbook +1s are append-only rows
 //                 with random ids; focus-done / Sunday answer / task-sent /
 //                 check-in done+note use
@@ -246,9 +252,48 @@ const enginesTable: TableSync<LifeEngine, LifeEngineRow> = {
   },
 }
 
+interface LifeEngineWeekRow {
+  id: string
+  work: LifeEngineWeek['work']
+  talk: LifeEngineWeek['talk']
+  habits_done: LifeEngineWeek['habitsDone']
+  health: LifeEngineWeek['health']
+  updated_at: number
+}
+
+/** Exported for its tests (row mapping). */
+export const engineWeeksTable: TableSync<LifeEngineWeek, LifeEngineWeekRow> = {
+  remote: 'life_engine_weeks',
+  table: () => db.lifeEngineWeeks,
+  columns: 'id, work, talk, habits_done, health, updated_at',
+  realtime: true,
+  updatedAt: (w) => w.updatedAt,
+  toRow: (w) => ({
+    id: w.id,
+    work: w.work,
+    talk: w.talk,
+    habits_done: w.habitsDone,
+    health: w.health,
+    updated_at: w.updatedAt,
+  }),
+  // Re-validated with the import's rules: a malformed remote row is refused.
+  fromRow: (r) => {
+    const row = normalizeEngineWeek({
+      id: r.id,
+      work: r.work,
+      talk: r.talk,
+      habitsDone: r.habits_done,
+      health: r.health,
+      updatedAt: Number(r.updated_at),
+    })
+    if (!row) throw new Error('life_engine_weeks: bad row')
+    return row
+  },
+}
+
 const engine = createCloudSync({
   projectId: 'life',
-  tables: [weeksTable, entriesTable, dayFocusTable, enginesTable],
+  tables: [weeksTable, entriesTable, dayFocusTable, enginesTable, engineWeeksTable],
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
@@ -871,6 +916,17 @@ export async function saveEngineIceberg(month: string, key: LifeEngineKey, input
     next.whys.every((w, i) => w === row.whys[i])
   if (same) return
   await engine.upsert('life_engines', { ...row, ...next, updatedAt: now })
+}
+
+/**
+ * Import the engine history (EA1b): upsert by week, only the new and changed
+ * weeks are written, weeks absent from the history are kept. Returns how many
+ * rows were written (0 = already up to date).
+ */
+export async function applyEngineHistoryImport(history: EngineHistory): Promise<number> {
+  const plan = planEngineHistoryImport(history, await db.lifeEngineWeeks.toArray(), Date.now())
+  if (plan.upserts.length > 0) await engine.upsertMany('life_engine_weeks', plan.upserts)
+  return plan.upserts.length
 }
 
 // --- Sync engine ------------------------------------------------------------

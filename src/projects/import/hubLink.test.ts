@@ -29,10 +29,11 @@ describe('parseHubParams', () => {
     expect(out[1]).toEqual({ id: 'money', parts: ['m1'], errors: [] })
   })
 
-  it('orders the Life kinds first: Oggi, week, habits, then sites, money, balances', () => {
-    expect(parseHubParams(q('money=m1&habits=h1&sites=s1&week=w1&oggi=o1')).map((s) => s.id)).toEqual([
+  it('orders the Life kinds first: Oggi, week, engines, habits, then sites, money, balances', () => {
+    expect(parseHubParams(q('money=m1&habits=h1&sites=s1&engines=e1&week=w1&oggi=o1')).map((s) => s.id)).toEqual([
       'oggi',
       'week',
+      'engines',
       'habits',
       'sites',
       'money',
@@ -41,7 +42,7 @@ describe('parseHubParams', () => {
   })
 
   it('refuses a repeated oggi, week or habits section only', () => {
-    for (const id of ['oggi', 'week', 'habits']) {
+    for (const id of ['oggi', 'week', 'engines', 'habits']) {
       const out = parseHubParams(q(`${id}=a&${id}=b&money=m1`))
       expect(out[0]!.id).toBe(id)
       expect(out[0]!.errors).toEqual(['2 link di questo tipo: ne serve uno solo'])

@@ -43,9 +43,28 @@ export {
   attentionLine,
   attentionSegments,
   engineExportLines,
+  weekAttention,
   type AttentionBar,
   type AttentionSegment,
+  type AttentionSource,
 } from './attentionView.ts'
+export {
+  engineHistoryByWeek,
+  engineHistoryWire,
+  healthWeeks,
+  historyEngines,
+  isoWeekMonday,
+  mondayIsoWeek,
+  normalizeEngineWeek,
+  parseEngineHistoryJson,
+  planEngineHistoryImport,
+  talkWeeks,
+  validateEngineHistory,
+  type EngineHistory,
+  type EngineHistoryPlan,
+  type EngineHistoryResult,
+  type EngineHistoryWeek,
+} from './engineHistory.ts'
 export { diffPlans, type ListDiff, type PlanDiff } from './diff.ts'
 export { pastTrackers, type PastTracker } from './pastTrackers.ts'
 export {

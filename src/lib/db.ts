@@ -634,6 +634,42 @@ export interface LifeWeekEngines {
   lensNote: string
 }
 
+/** A share per attention key: integer % (0-100), only the keys given. */
+export type LifeAttentionShares = Partial<Record<LifeAttentionKey, number>>
+
+/** Physical Health counts of one week (EA1b, the lens trend and HB5d). */
+export interface LifeEngineWeekHealth {
+  climbs: number
+  /** Planned climbs in the past never ticked: maybe done, maybe skipped. */
+  climbsUnticked: number
+  climbMin: number
+  /** Mean vote of the week's climbs (one decimal), null when none was voted. */
+  climbVote: number | null
+  runs: number
+  runKm: number
+  /** Days with a meal logged, null when the Mac could not read the diary. */
+  mealDays: number | null
+}
+
+// Engine history of one week (EA1b): counts computed on the Mac
+// (~/life/_sync/engines-history.py), imported through the hub (#/import?engines=)
+// and synced owner-only (lifeSync.ts, remote life_engine_weeks). Independent of
+// the week plans: past weeks have no plan. `id` IS the week's Monday
+// ('YYYY-MM-DD', like LifeWeek.week); re-importing a week replaces its row.
+// Pure helpers and caps: src/projects/life/model/engineHistory.ts.
+export interface LifeEngineWeek {
+  id: string
+  week: string
+  /** What was done in ~/life: changelog lines and their share per engine. */
+  work: { lines: number; share: LifeAttentionShares }
+  /** What he talked about (messages to Claude Code in ~/life, from W45). */
+  talk: { messages: number; share: LifeAttentionShares }
+  /** Habit checks done per engine. */
+  habitsDone: Partial<Record<LifeEngineKey, number>>
+  health: LifeEngineWeekHealth
+  updatedAt: number
+}
+
 export interface LifePlaybook {
   section: string // the playbook section it comes from
   practice: string // the line chosen
@@ -991,6 +1027,7 @@ export interface OutboxMap {
   life_entries: LifeEntry
   life_day_focus: LifeDayFocus
   life_engines: LifeEngine
+  life_engine_weeks: LifeEngineWeek
   learning_quiz: LearningQuizAnswer
   learning_cards: LearningCard
   learning_practice: LearningPractice
@@ -1136,6 +1173,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   lifeEntries: EntityTable<LifeEntry, 'id'>
   lifeDayFocus: EntityTable<LifeDayFocus, 'id'>
   lifeEngines: EntityTable<LifeEngine, 'id'>
+  lifeEngineWeeks: EntityTable<LifeEngineWeek, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1527,6 +1565,12 @@ db.version(36).stores({
 // v37: tarotReadings, Tarocchi (synced owner-only by tarocchiSync.ts). Brand-new and empty.
 db.version(37).stores({
   tarotReadings: 'id, createdAt',
+})
+
+// v38: lifeEngineWeeks, the Life engine history per week (EA1b, synced owner-only by lifeSync.ts). Brand-new
+// and empty: rows arrive only through the import hub.
+db.version(38).stores({
+  lifeEngineWeeks: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

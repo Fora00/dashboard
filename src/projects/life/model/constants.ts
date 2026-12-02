@@ -59,6 +59,17 @@ export const LIFE_CAPS = {
   engineShare: 100,
   engineShareSum: 102,
   engineLensNote: 300,
+  /** Engine history (EA1b, model/engineHistory.ts; SQL: life_engine_weeks, which caps
+   *  each jsonb's size only): weeks per import, any count (lines, messages,
+   *  habits done, climbs, runs), the share sum (9 rounded keys can overshoot 100
+   *  by up to 4.5), the week's climbing minutes (a week has 10 080), run km and
+   *  the climb vote (one decimal, 0..10). */
+  engineHistoryWeeks: 260,
+  engineHistoryCount: 100_000,
+  engineHistoryShareSum: 105,
+  engineHistoryMinutes: 10_080,
+  engineHistoryKm: 1000,
+  engineHistoryVote: 10,
   /** Spock test: why a habit missed (SQL: life_entries_why_idea_value) and an idea's text. */
   whyReason: 500,
   ideaText: 300,

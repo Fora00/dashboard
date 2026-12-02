@@ -805,6 +805,34 @@ export type Database = {
         }
         Relationships: []
       }
+      life_engine_weeks: {
+        Row: {
+          habits_done: Json
+          health: Json
+          id: string
+          talk: Json
+          updated_at: number
+          work: Json
+        }
+        ComputedFields: never
+        Insert: {
+          habits_done?: Json
+          health: Json
+          id: string
+          talk: Json
+          updated_at: number
+          work: Json
+        }
+        Update: {
+          habits_done?: Json
+          health?: Json
+          id?: string
+          talk?: Json
+          updated_at?: number
+          work?: Json
+        }
+        Relationships: []
+      }
       life_engines: {
         Row: {
           belief: string
