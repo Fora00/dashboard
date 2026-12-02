@@ -250,3 +250,14 @@ No API/JSON-LD for events: detail pages carry only `GovernmentOrganization` JSON
 | Veneto | dati.veneto.it (Drupal catalog) | other | `User-agent: *` `Crawl-delay: 10`, `Disallow: /search/`, `Disallow: /?q=search/` | catalog facet "Eventi" = **3** JSON datasets in the whole region; no live calendar feed; CKAN API `/api/3/action/package_search` → 404 | — | **SKIP** — no fresh event dataset | — |
 | Veneto | www.veneto.eu/it/eventi (regional tourism portal, fed by the regional DMS = Feratel Deskline) | other (SPA) | `/robots.txt` returns the SPA HTML (no rules) | events rendered client-side; no JSON-LD in HTML | 125 KB | **SKIP** — no public feed; DMS is proprietary | — |
 | Lombardia | www.dati.lombardia.it (Socrata) `/api/catalog/v1?q=eventi` | other (Socrata SODA) | `Crawl-delay: 1`; `Disallow: /api/odata/`, `/api/collocate*`, `/browse?*&q=` (catalog API itself not disallowed) | 29 "eventi" datasets, all small comuni (Bianzano, Cenate Sotto, Torre de' Roveri…) or stale (2018–2023); **none for Brescia or Mantova** (`q=brescia eventi`, `q=mantova eventi` → 0) | — | **SKIP** — nothing for the target towns | — |
+
+---
+
+# Small creative venues (Trento) — checked 2026-12-02
+
+| venue | URL | type | robots | feed | verdict |
+|---|---|---|---|---|---|
+| Spazio PierA (Cristo Re, via Lavisotto 9) | spaziopiera.com (the old spaziopiera.wordpress.com redirects there) | WordPress.com, static pages only | allows everything except `/wp-admin/` | `/feed/` is valid RSS but has **0 items**; `wp/v2/posts` returns `[]`; no events plugin namespace in `/wp-json/` (no Tribe/Events Manager); announcements go out through Facebook and a newsletter (spaziopiera.eo.page) | **SKIP** — no structured feed. Its workshops already surface through Trentino Cultura (`cultura.trentino.it/Appuntamenti/Spazio-Piera`, source `cultura-trentino`) and trentogiovani; add one-off dates by hand in `spot.json` (add-spot-event) when the owner spots one. |
+| Hortus Artieri (vicolo dei Birri 7) | hortusartieri.com (hortusartieri.it is dead) | Wix | `Allow: /` | no RSS/ICS; the `/mostre` page is a static gallery listing past shows (latest May–June 2025, then Club 365 in February 2026); `blog-feed.xml` 404 | **SKIP** — Wix site with no calendar or feed, and few events a year. Hand-add in `spot.json` if an exhibition opening is worth it. |
+
+Re-check only if either site moves to a calendar plugin or publishes a feed.
