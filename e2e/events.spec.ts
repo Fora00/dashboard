@@ -196,3 +196,25 @@ test('phone: the Per te chip turns the fold off in one tap', async ({ page }, in
   await expect(chip).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByText('Laboratorio di ceramica')).toBeVisible()
 })
+
+test('one tap on the collapsed card: like marks it, nope fades and hides it, Undo restores', async ({ page }, info) => {
+  await open(page)
+  const card = (id: string) => page.locator('li').filter({ has: page.locator(`[data-event-id="${id}"]`) })
+  const like = card('e1').getByRole('button', { name: 'Interested', exact: true })
+  await like.click()
+  await expect(like).toHaveAttribute('aria-pressed', 'true')
+  await expect(card('e1').getByRole('status')).toHaveText(/Ranking aggiornato/)
+  // The tap did not open the card (phone; lg+ has no inline expansion).
+  if (info.project.name === 'iphone')
+    await expect(card('e1').locator('[data-event-id="e1"]')).toHaveAttribute('aria-expanded', 'false')
+
+  await card('e2').getByRole('button', { name: 'Not interested (hides it)' }).click()
+  await expect(page.getByText('Nascosto · ranking aggiornato')).toBeVisible()
+  await expect(page.getByText('Laboratorio di ceramica')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Laboratorio di ceramica')).toBeVisible()
+  await expect(card('e2').getByRole('button', { name: 'Not interested (hides it)' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+})

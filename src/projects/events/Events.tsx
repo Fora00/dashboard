@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { pruneCustomEvents, sync as customSync } from '../../lib/customEventsSync'
@@ -22,7 +22,7 @@ import { DAY_CAP } from './dayCap'
 import { ListChecksIcon, PlusIcon, XIcon } from './icons'
 import { useEventFilters } from './useEventFilters'
 import type { EventItem } from './types'
-import type { InterestValue } from './interest'
+import { INTEREST_FEEDBACK, type InterestValue } from './interest'
 import { groupByWeek, isKidsEvent, isNew, relativeTime } from './model'
 import { recordVisit } from './visit'
 import { useEventsFile } from './useEventsFile'
@@ -99,8 +99,27 @@ export function Events() {
   const liveModel = useMemo(() => (rows ? interestModelFrom(rows, now) : null), [rows, now])
   const forYouAvailable = liveModel !== null && canOrderForYou(liveModel.nSignals)
   const forYou = forYouSetting && forYouAvailable
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- frozen on purpose (see above): rebuilt per refresh, switch flip or first load
-  const orderModel = useMemo(() => (forYou ? liveModel : null), [forYou, now, interestReady])
+  // A 👍 / 👎 is the exception (EV3): the owner asked for a new ranking, so
+  // it is rebuilt shortly after the tap (INTEREST_FEEDBACK.rerankMs), while
+  // the card still shows its "Ranking aggiornato" mark, and the card moves.
+  const [rankTick, setRankTick] = useState(0)
+  const rerankTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (rerankTimer.current !== null) clearTimeout(rerankTimer.current)
+    },
+    [],
+  )
+  const onInterestRanked = useCallback(
+    (e: EventItem, value: InterestValue) => {
+      onInterest(e, value)
+      if (rerankTimer.current !== null) clearTimeout(rerankTimer.current)
+      rerankTimer.current = setTimeout(() => setRankTick((n) => n + 1), INTEREST_FEEDBACK.rerankMs)
+    },
+    [onInterest],
+  )
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- frozen on purpose (see above): rebuilt per refresh, switch flip, first load or a 👍 / 👎
+  const orderModel = useMemo(() => (forYou ? liveModel : null), [forYou, now, interestReady, rankTick])
   const scorer = useMemo(() => (orderModel ? makeScorer(orderModel) : null), [orderModel])
   const scoreOf = useMemo(() => (scorer ? (e: EventItem) => scorer(e).score : null), [scorer])
   const explainFor = useMemo(() => (scorer ? (e: EventItem) => explain(scorer(e).reasons) : undefined), [scorer])
@@ -298,7 +317,7 @@ export function Events() {
           onToggleGoing={onToggleGoing}
           onToggleHide={onToggleHide}
           interest={interest}
-          onInterest={onInterest}
+          onInterest={onInterestRanked}
           onEdit={onEdit}
           onSelect={onSelect}
           master={wide}
@@ -348,7 +367,7 @@ export function Events() {
               onToggleGoing={onToggleGoing}
               onToggleHide={onToggleHide}
               interest={activeEvent ? (interest.get(activeEvent.id) ?? 0) : 0}
-              onInterest={onInterest}
+              onInterest={onInterestRanked}
               onEdit={onEdit}
               why={activeEvent && explainFor ? explainFor(activeEvent) : undefined}
               onClose={() => setActiveId(null)}

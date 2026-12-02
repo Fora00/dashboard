@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   FEATURE_CAPS,
   MAX_FEATURES_BYTES,
+  INTEREST_FEEDBACK,
   asInterestValue,
+  interestEffect,
   interestFeatures,
   romeWeekdayHour,
   sanitizeFeatures,
@@ -135,5 +137,19 @@ describe('asInterestValue', () => {
     expect(asInterestValue(0)).toBeNull()
     expect(asInterestValue(2)).toBeNull()
     expect(asInterestValue(null)).toBeNull()
+  })
+})
+
+describe('interestEffect (EV3 card feedback)', () => {
+  it('a new 👍 / 👎 sets it, the same button again clears it', () => {
+    expect(interestEffect(0, 1)).toBe('up')
+    expect(interestEffect(0, -1)).toBe('down')
+    expect(interestEffect(-1, 1)).toBe('up')
+    expect(interestEffect(1, -1)).toBe('down')
+    expect(interestEffect(1, 1)).toBe('cleared')
+    expect(interestEffect(-1, -1)).toBe('cleared')
+  })
+  it('the re-rank happens while the card is still marked', () => {
+    expect(INTEREST_FEEDBACK.rerankMs).toBeLessThan(INTEREST_FEEDBACK.flashMs)
   })
 })

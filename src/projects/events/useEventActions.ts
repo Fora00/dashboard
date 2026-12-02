@@ -35,7 +35,7 @@ export function useEventActions() {
   const onInterest = useCallback(
     (e: EventItem, value: InterestValue) => {
       void toggleInterest(e, value).then(({ hid, undo }) => {
-        if (hid) triggerUndo('Not interested · hidden', undo)
+        if (hid) triggerUndo('Nascosto · ranking aggiornato', undo)
       })
     },
     [triggerUndo],
