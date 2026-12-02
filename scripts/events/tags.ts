@@ -133,6 +133,9 @@ export const CATEGORIES: Category[] = [
       'calligrafi*',
       'legatoria',
       'origami',
+      'macrame',
+      'puntinismo',
+      'scrittura autobiografica',
       'riciclo creativo',
       'fai da te',
       'fatto da te',
@@ -420,6 +423,12 @@ export const CATEGORIES: Category[] = [
       'presentazione',
       'presentazioni',
       'talk',
+      'webinar',
+      'book club',
+      'bookclub',
+      'club del libro',
+      'salotto letterario',
+      'rassegna letteraria',
       'dibattito',
       'seminari*',
       'convegno',
@@ -1608,6 +1617,8 @@ export function dropRule(
   return null
 }
 
+const OPERA_TITLE = ['progetto opera', 'stagione d opera', 'stagione lirica', 'opera lirica'].map(compile)
+
 /**
  * Primary category: the source's own hint, else the adapter default (unless
  * 'other'), else the first category matching the title, else the first
@@ -1642,12 +1653,20 @@ export function classify(
     matchHay(short, short, short, raw, typos),
     matchHay(short, long, short, raw, typos),
   ]
-  const matches = (tiers[3] ?? []).filter(allowed)
   const own = hint ?? (sourceDefault !== 'other' ? sourceDefault : undefined)
-  const category =
+  let category =
     (own && allowed(own) ? own : undefined) ?? tiers.map((t) => t.filter(allowed)[0]).find(Boolean) ?? 'other'
+  // Opera titled as such is theatre even when the source files it under music.
+  if (category === 'concerts' && OPERA_TITLE.some((p) => p.test(title))) category = 'theatre'
+  // "fantasy" in a concert's summary is a genre of film music, not nerd culture:
+  // for performances the nerd tag needs the title.
+  const performance = category === 'concerts' || category === 'theatre'
+  const matches = (tiers[3] ?? [])
+    .filter(allowed)
+    .filter((c) => !(performance && c === 'nerd' && !tiers[0]?.includes(c)))
   const formats = kids ? [] : formatTags(text, category, matches)
-  const adjacent: TagId[] = !kids && isAdjacent(category, text) ? ['adjacent'] : []
+  const adjacent: TagId[] =
+    !kids && isAdjacent(category, performance ? { title: text.title } : text) ? ['adjacent'] : []
   return { category, tags: finishTags(category, [...matches, ...formats, ...adjacent], kids) }
 }
 

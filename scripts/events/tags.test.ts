@@ -38,6 +38,23 @@ describe('matchCategories (keyword compilation: stems, accents, word boundaries)
   })
 })
 
+describe('matchCategories: real titles that used to land in other', () => {
+  it.each([
+    ['creative', 'Nodi sotto l’albero di Natale — Creazioni uniche in macramè'],
+    ['creative', 'Arte del puntinismo con colori acrilici'],
+    ['creative', 'Parole in viaggio — laboratorio di scrittura autobiografica'],
+    ['talks', 'Bookclub Romance Feltrinelli'],
+    ['talks', 'Salotto Letterario del Lunedì'],
+    ['talks', 'Rassegna letteraria "Se una notte d\'inverno un lettore"'],
+    ['talks', 'Vittimologia, psicopedagogia e salutogenesi nella prevenzione: Webinar'],
+  ])('%s: %s', (cat, title) => {
+    expect(matchCategories(title)).toContain(cat)
+  })
+  it('a concert at a web cafe is not a talk', () => {
+    expect(matchCategories('Concerto al Web Cafe')).not.toContain('talks')
+  })
+})
+
 describe('isKids', () => {
   it('kids words in the title', () => {
     expect(isKids('Letture animate per bambini', null, null)).toBe(true)
@@ -112,6 +129,37 @@ describe('classify', () => {
   it('title keywords beat a broad typology', () => {
     const r = classify(undefined, 'other', { title: 'Serata giochi da tavolo', tagText: 'Teatro' })
     expect(r.category).toBe('boardgames')
+  })
+
+  it('"fantasy" in a concert summary is not nerd or adjacent; in the title it still is', () => {
+    const r = classify(undefined, 'concerts', {
+      title: 'Concerto di musiche da film',
+      summary: 'Colonne sonore fantasy e di fantascienza',
+    })
+    expect(r.category).toBe('concerts')
+    expect(r.tags).not.toContain('nerd')
+    expect(r.tags).not.toContain('adjacent')
+    expect(classify(undefined, 'other', { title: 'Serata fantasy', summary: '' }).tags).toContain('nerd')
+  })
+
+  it('opera titled as such is theatre even from a music source', () => {
+    expect(classify(undefined, 'concerts', { title: 'Progetto Opera', summary: '' }).category).toBe('theatre')
+    expect(classify(undefined, 'concerts', { title: 'Concerto di Natale', summary: '' }).category).toBe('concerts')
+  })
+
+  it('family Halloween at the castle is kids; chamber concerts by trainees are not', () => {
+    expect(
+      classify(undefined, 'other', {
+        title: 'Halloween al Castello',
+        summary: 'Una serata di Halloween per famiglie al castello di Bondone',
+      }).tags,
+    ).toContain('kids')
+    expect(
+      classify(undefined, 'concerts', {
+        title: 'Apprendista Musicista incontra l’Europa!',
+        summary: 'Due giovani violiniste dell’Accademia di Musica di Zagabria presentano il risultato del traineeship',
+      }).tags,
+    ).not.toContain('kids')
   })
 })
 
