@@ -6,6 +6,7 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { daysBetween, shiftDayKey, type HabitStats } from './habitStats'
 import { reasonLabel } from './habitStates'
+import { isDoneState } from './habitLevels'
 
 export interface Suggestion {
   id: string
@@ -94,7 +95,7 @@ export function suggest({ habit, stats, states, notes, today, openCount }: Input
     for (let day = from; day < today; day = shiftDayKey(day, 1)) {
       if (day < (habit.cycleStart ?? from)) continue
       const st = states.get(day)
-      if (st === 'done' || st === 'floor' || st === 'skip') continue
+      if (isDoneState(st) || st === 'skip') continue
       miss[(new Date(`${day}T12:00:00`).getDay() + 6) % 7]!++
     }
     const worst = miss.indexOf(Math.max(...miss))

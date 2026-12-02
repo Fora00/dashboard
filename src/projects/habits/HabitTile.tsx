@@ -1,5 +1,6 @@
 import { useLongPress } from '../../lib/useLongPress'
 import type { Habit, HabitDayState } from '../../lib/db'
+import { isDoneState } from './habitLevels'
 import {
   NEG_OVERSHOOT_ICON,
   NEG_OVERSHOOT_TEXT,
@@ -17,6 +18,7 @@ export type WeekCell = DisplayCell
 const CELL_STROKE: Record<WeekCell, string> = {
   done: 'stroke-emerald-400',
   floor: 'stroke-lime-300',
+  over: 'stroke-amber-300',
   skip: 'stroke-sky-400',
   fail: 'stroke-rose-400',
   missed: 'stroke-rose-300/60 dark:stroke-rose-400/40',
@@ -28,6 +30,7 @@ const CELL_STROKE: Record<WeekCell, string> = {
 const STATE_LABEL: Record<HabitDayState | 'open', string> = {
   done: 'done today',
   floor: 'floor done today',
+  over: 'over today',
   skip: 'rest day',
   fail: 'missed',
   open: 'not done',
@@ -96,17 +99,19 @@ export function HabitTile({
   const tone =
     state === 'done'
       ? 'border-emerald-400/60 bg-emerald-400/10'
-      : state === 'floor'
-        ? 'border-lime-400/60 bg-lime-400/10'
-        : state === 'skip'
-          ? 'border-sky-400/50 bg-sky-400/10'
-          : state === 'fail'
-            ? stats.gracedDays.has(today)
-              ? 'border-amber-400/60 bg-amber-400/10'
-              : 'border-rose-400/50 bg-rose-400/10'
-            : floorMode
-              ? 'border-amber-300/60 bg-amber-300/5'
-              : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-slate-600'
+      : state === 'over'
+        ? 'border-amber-400/60 bg-amber-400/10'
+        : state === 'floor'
+          ? 'border-lime-400/60 bg-lime-400/10'
+          : state === 'skip'
+            ? 'border-sky-400/50 bg-sky-400/10'
+            : state === 'fail'
+              ? stats.gracedDays.has(today)
+                ? 'border-amber-400/60 bg-amber-400/10'
+                : 'border-rose-400/50 bg-rose-400/10'
+              : floorMode
+                ? 'border-amber-300/60 bg-amber-300/5'
+                : 'border-slate-200 bg-white hover:border-slate-400 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-slate-600'
 
   return (
     <li className="relative">
@@ -117,7 +122,7 @@ export function HabitTile({
           if (consumeLongPress()) return
           onToggle()
         }}
-        aria-pressed={state === 'done' || state === 'floor'}
+        aria-pressed={isDoneState(state)}
         aria-label={`${habit.name}: ${STATE_LABEL[state]}. Hold for floor, rest or missed.`}
         className={`flex min-h-40 w-full touch-manipulation flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-colors select-none active:scale-[0.98] ${tone}`}
       >
@@ -236,7 +241,7 @@ export function HabitTile({
                 {Array.from({ length: perDay }, (_, i) => (
                   <span
                     key={i}
-                    className={`size-1.5 rounded-full ${i < count || state === 'done' ? 'bg-emerald-400' : 'bg-slate-300 dark:bg-slate-600'}`}
+                    className={`size-1.5 rounded-full ${i < count || state === 'done' || state === 'over' ? 'bg-emerald-400' : 'bg-slate-300 dark:bg-slate-600'}`}
                   />
                 ))}
               </span>

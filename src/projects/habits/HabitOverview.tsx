@@ -46,7 +46,13 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
         <Stat
           label="giorni fatti"
           value={String(s.doneTotal)}
-          sub={s.floor30 ? `${s.floor30} minimo negli ultimi 30` : undefined}
+          sub={
+            s.floor30 || s.over30
+              ? [s.floor30 ? `◐ ${s.floor30} minimo` : '', s.over30 ? `★ ${s.over30} over` : '']
+                  .filter(Boolean)
+                  .join(' · ') + ' negli ultimi 30'
+              : undefined
+          }
         />
         <Stat label="questa settimana" value={`${s.week.done}/${s.week.expected || s.target}`} />
         <Stat label="serie attuale" value={`${s.streak}${unit}`} />

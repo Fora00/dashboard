@@ -4,6 +4,7 @@ import type {
   HabitDirection,
   HabitGraceScope,
   HabitKind,
+  HabitLevelTarget,
   HabitMeasure,
   HabitMoneyLimit,
   HabitSocial,
@@ -11,6 +12,7 @@ import type {
 } from '../../lib/db'
 import type { EngineKey } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
+import { cleanLevelTarget } from '../../lib/habitCaps'
 
 /** Everything the habit form edits, as plain strings and numbers. */
 export interface HabitFormValues {
@@ -25,6 +27,14 @@ export interface HabitFormValues {
   anchor: string
   normal: string
   floor: string
+  /** Minimo and Pieno as typed (HB1): the quantity ("10", "1,5") and its unit ("pagine"). Blank value = no measure. */
+  minimoValue: string
+  minimoUnit: string
+  pienoValue: string
+  pienoUnit: string
+  /** Filled from the typed fields on submit (withLevels); what addHabit/updateHabit store. */
+  minimo?: HabitLevelTarget | undefined
+  pieno?: HabitLevelTarget | undefined
   target: number
   kind: HabitKind
   cycleStart: string
@@ -45,6 +55,22 @@ export interface HabitFormValues {
 
 export const CYCLE_DAYS = 28
 
+/** A typed level: "1,5" or "1.5" and a unit; a blank, zero or unreadable quantity is no level. Pure. */
+export function parseLevelInput(value: string, unit: string): HabitLevelTarget | undefined {
+  const t = value.trim().replace(',', '.')
+  if (!t) return undefined
+  return cleanLevelTarget({ value: Number(t), unit })
+}
+
+/** The form values with minimo / pieno filled from the typed fields: pass this to addHabit / updateHabit. */
+export function withLevels(v: HabitFormValues): HabitFormValues {
+  return {
+    ...v,
+    minimo: parseLevelInput(v.minimoValue, v.minimoUnit),
+    pieno: parseLevelInput(v.pienoValue, v.pienoUnit),
+  }
+}
+
 export function toForm(habit: Habit): HabitFormValues {
   return {
     name: habit.name,
@@ -58,6 +84,10 @@ export function toForm(habit: Habit): HabitFormValues {
     anchor: habit.anchor ?? '',
     normal: habit.normal ?? '',
     floor: habit.floor ?? '',
+    minimoValue: habit.minimo ? String(habit.minimo.value) : '',
+    minimoUnit: habit.minimo?.unit ?? '',
+    pienoValue: habit.pieno ? String(habit.pieno.value) : '',
+    pienoUnit: habit.pieno?.unit ?? '',
     target: habit.target ?? 7,
     kind: habit.kind ?? 'forever',
     cycleStart: habit.cycleStart ?? '',
@@ -85,6 +115,10 @@ export function newForm(today: string, kind: HabitKind): HabitFormValues {
     anchor: '',
     normal: '',
     floor: '',
+    minimoValue: '',
+    minimoUnit: '',
+    pienoValue: '',
+    pienoUnit: '',
     target: 7,
     kind,
     cycleStart: today,

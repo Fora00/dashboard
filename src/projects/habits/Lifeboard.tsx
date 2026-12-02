@@ -127,7 +127,7 @@ function Board({
                 return (
                   <li
                     key={`${b.habitId}-${b.n}-${i}`}
-                    title={`${names.get(b.habitId) ?? ''} · ${b.day} · #${b.n}`}
+                    title={`${names.get(b.habitId) ?? ''}${b.level ? ` = ${b.level}` : ''} · ${b.day} · #${b.n}`}
                     className="flex items-center justify-center font-semibold text-white/95"
                     style={{
                       backgroundColor: color.get(b.habitId),

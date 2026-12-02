@@ -15,6 +15,7 @@ import {
 import { dayKey } from './habitStore'
 import { overshootOf } from './habitStates'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
+import { isDoneState } from './habitLevels'
 import { daysBetween, gracedSlips, habitTarget, shiftDayKey, weekStart } from './habitStats'
 
 export type RecapKind = 'week' | 'month'
@@ -49,8 +50,12 @@ export interface RecapRow {
   habit: Habit
   /** One entry per day of the period (see displayCell); 'future' / 'before' / 'after' = not countable. */
   cells: { day: string; state: DisplayCell; note?: string | undefined }[]
-  done: number // done + floor days
-  floor: number
+  done: number // Minimo + Pieno + Over days
+  floor: number // Minimo days
+  /** Over days (past Pieno): a bonus, counted in `done` too. */
+  over: number
+  /** The period's done days with their level and Over amount (Pieno unit), oldest first: for the exports. */
+  levels: { day: string; state: 'done' | 'floor' | 'over'; amount?: number }[]
   skip: number
   fail: number
   empty: number // past (and today's) unmarked days, 'missed' cells included
@@ -106,6 +111,8 @@ export function buildRecap(
   slips?: ReadonlyMap<string, ReadonlyMap<string, number>>,
   /** Sunday apps answers by week, for app-limits habits, and `.money` for money habits; missing = every week unverified. */
   apps?: AppsByWeek,
+  /** Over amounts per habit and day (habitDayStates `amounts`), for `levels`. */
+  amounts?: ReadonlyMap<string, ReadonlyMap<string, number>>,
 ): RecapRow[] {
   return habits.map((habit): RecapRow => {
     const st = states.get(habit.id)
@@ -115,6 +122,8 @@ export function buildRecap(
 
     let done = 0
     let floor = 0
+    let over = 0
+    const levels: RecapRow['levels'] = []
     let skip = 0
     let fail = 0
     let empty = 0
@@ -122,9 +131,12 @@ export function buildRecap(
     const cells: RecapRow['cells'] = period.days.map((day) => {
       const state = st?.get(day)
       const note = nt?.get(day)
-      if (state === 'done' || state === 'floor') {
+      if (isDoneState(state)) {
         done++
         if (state === 'floor') floor++
+        if (state === 'over') over++
+        const amount = state === 'over' ? amounts?.get(habit.id)?.get(day) : undefined
+        levels.push(amount !== undefined ? { day, state, amount } : { day, state })
       } else if (state === 'skip') {
         // A planned future rest day (vacation) must not lower what the period expects yet.
         if (day <= today) skip++
@@ -158,6 +170,8 @@ export function buildRecap(
       cells,
       done,
       floor,
+      over,
+      levels,
       skip,
       fail,
       empty,
@@ -175,7 +189,7 @@ export function buildRecap(
       bounds,
       st,
       slips?.get(habit.id),
-      (week) => buildRecap([habit], states, notes, recapPeriod('week', week), today, counts, slips, apps)[0]!,
+      (week) => buildRecap([habit], states, notes, recapPeriod('week', week), today, counts, slips, apps, amounts)[0]!,
       apps,
     )
     return { ...row, hit: measured.hit, measured: measured.recap }

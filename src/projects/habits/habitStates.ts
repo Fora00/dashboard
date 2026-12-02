@@ -3,6 +3,7 @@ import type { Habit, HabitDayState } from '../../lib/db'
 export const STATE_ICON: Record<HabitDayState | 'open' | 'missed', string | undefined> = {
   done: '✓',
   floor: '◐',
+  over: '★',
   skip: '⏸',
   fail: '✕',
   // A past empty day of a daily habit: drawn as a miss, lighter than a marked one.
@@ -14,6 +15,7 @@ export const STATE_ICON: Record<HabitDayState | 'open' | 'missed', string | unde
 export const STATE_CELL: Record<HabitDayState | 'missed' | 'empty', string> = {
   done: 'bg-emerald-400 text-slate-900',
   floor: 'bg-lime-300 text-slate-900',
+  over: 'bg-amber-300 text-slate-900',
   skip: 'bg-sky-400/40',
   fail: 'bg-rose-400/50',
   missed: 'bg-rose-400/20 text-rose-700 dark:text-rose-300',

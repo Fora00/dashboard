@@ -3,6 +3,7 @@ import { CHIP_BASE, CHIP_TONE, STATE_CELL, STATE_ICON, UNVERIFIED_CELL } from '.
 const DAYS = [
   ['done', 'Fatto: la versione normale'],
   ['floor', 'Minimo: solo il minimo (conta come fatto)'],
+  ['over', 'Over: oltre il pieno (conta come fatto, un bonus)'],
   ['skip', 'Riposo: voluto, mai un mancato'],
   ['fail', 'Mancato (può avere il motivo del vuoto)'],
   ['missed', 'Mancato, non segnato: un giorno passato di un’abitudine quotidiana lasciato vuoto'],

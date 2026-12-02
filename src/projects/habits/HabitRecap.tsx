@@ -9,6 +9,7 @@ import { habitStats } from './habitStats'
 import { evidenceLine, type AppsByWeek } from './habitMeasure'
 import { MeasureBadge } from './MeasureBadge'
 import { suggest } from './habitSuggestions'
+import { isDoneState } from './habitLevels'
 import {
   OVERSHOOT_CELL,
   OVERSHOOT_ICON,
@@ -187,7 +188,7 @@ export function HabitRecap({
                 offset === 0 &&
                 (() => {
                   const todayState = r.cells.find((c) => c.day === today)?.state
-                  const done = todayState === 'done' || todayState === 'floor'
+                  const done = isDoneState(todayState)
                   const perDay = r.habit.perDay ?? 1
                   const avoid = r.habit.direction === 'avoid'
                   const n = counts?.get(r.habit.id)?.get(today) ?? 0
@@ -289,7 +290,7 @@ export function HabitRecap({
                 const over =
                   r.habit.direction === 'avoid'
                     ? overshootOf(r.habit, 0, daySlips) > 0
-                    : st === 'done' && dayCount > goal
+                    : (st === 'done' || st === 'over') && dayCount > goal
                 const cls = `flex size-8 items-center justify-center rounded-full text-xs ${
                   over
                     ? r.habit.direction === 'avoid'

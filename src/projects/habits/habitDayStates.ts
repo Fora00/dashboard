@@ -6,6 +6,9 @@
 //  - "don't" habits (direction 'avoid'): a day is kept unless a slip ('fail')
 //    is marked, but only on days the app was used at all (any habit logged
 //    that day). Otherwise a stopped log would look like a perfect streak.
+//  - levels (HB1, habitLevels.ts): 'floor' = Minimo, done = Pieno, 'over' =
+//    Over (with its amount in `amounts`). A "don't" habit has no Over: a
+//    stored 'over' reads as kept ('done').
 
 import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
 import { habitEndDay, habitStartDay } from './habitStore'
@@ -20,6 +23,8 @@ export interface HabitDays {
   counts: Map<string, number>
   /** Slips per day for a "don't" habit (a plain miss counts 1; with a daily grace, each tap is one). */
   slips: Map<string, number>
+  /** Over days with an amount (in the habit's Pieno unit). */
+  amounts: Map<string, number>
 }
 
 export function habitDayStates(
@@ -32,6 +37,7 @@ export function habitDayStates(
   const notes = new Map<string, string>()
   const counts = new Map<string, number>()
   const slips = new Map<string, number>()
+  const amounts = new Map<string, number>()
   const perDay = habit.perDay ?? 1
   for (const c of checks) {
     if (c.habitId !== habit.id) continue
@@ -51,6 +57,13 @@ export function habitDayStates(
       const n = c.count ?? perDay
       counts.set(c.day, n)
       if (n >= perDay) states.set(c.day, 'done')
+    } else if (c.status === 'over' && habit.direction !== 'avoid') {
+      // Past Pieno: done, whatever the taps (a multi-tap day keeps its count for the overshoot).
+      counts.set(c.day, Math.max(c.count ?? perDay, perDay))
+      states.set(c.day, 'over')
+      if (c.amount !== undefined && c.amount > 0) amounts.set(c.day, c.amount)
+    } else if (c.status === 'over') {
+      states.set(c.day, 'done') // a "don't" habit has no Over: the day is kept
     } else {
       states.set(c.day, c.status ?? 'done')
     }
@@ -64,7 +77,7 @@ export function habitDayStates(
       if (!states.has(day) && (activeDays.has(day) || day === today)) states.set(day, 'done')
     }
   }
-  return { states, notes, counts, slips }
+  return { states, notes, counts, slips, amounts }
 }
 
 /** Days on which any habit has a check: proof the app was used that day. */
@@ -78,17 +91,25 @@ export interface HabitDaysMaps {
   notes: Map<string, Map<string, string>>
   counts: Map<string, Map<string, number>>
   slips: Map<string, Map<string, number>>
+  amounts: Map<string, Map<string, number>>
 }
 
 export function habitDaysMaps(habits: readonly Habit[], checks: readonly HabitCheck[], today: string): HabitDaysMaps {
   const activeDays = activeDaysOf(checks)
-  const out: HabitDaysMaps = { states: new Map(), notes: new Map(), counts: new Map(), slips: new Map() }
+  const out: HabitDaysMaps = {
+    states: new Map(),
+    notes: new Map(),
+    counts: new Map(),
+    slips: new Map(),
+    amounts: new Map(),
+  }
   for (const h of habits) {
     const d = habitDayStates(h, checks, activeDays, today)
     out.states.set(h.id, d.states)
     out.notes.set(h.id, d.notes)
     out.counts.set(h.id, d.counts)
     out.slips.set(h.id, d.slips)
+    out.amounts.set(h.id, d.amounts)
   }
   return out
 }

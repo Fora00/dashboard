@@ -12,6 +12,9 @@ import {
   daysInRange,
   dedupeChecks,
   MAX_REST_RANGE,
+  dayLevelError,
+  setDayCount,
+  setDayLevel,
   setDayState,
   setRestRange,
   setSlipCount,
@@ -397,5 +400,117 @@ describe('meal-diary measure', () => {
       target: 4,
       direction: 'do',
     })
+  })
+})
+
+describe('levels (HB1)', () => {
+  type LevelRemote = { id: string; minimo: unknown; pieno: unknown; floor: string | null }
+  const remoteLevels = (id: string) => ((fake.remote.habits ?? []) as unknown as LevelRemote[]).find((r) => r.id === id)
+  type AmountRemote = { id: string; status: string | null; amount: number | null; count: number | null }
+  const remoteAmounts = () => (fake.remote.habit_checks ?? []) as unknown as AmountRemote[]
+
+  it('round-trips minimo and pieno through the server, cleaned; the words stay in floor', async () => {
+    const h = await addHabit('Test habit L', '📖', {
+      floor: 'one page',
+      minimo: { value: 10.004, unit: '  pagine  ' },
+      pieno: { value: 30, unit: 'pagine' },
+    })
+    await settle()
+    expect(remoteLevels(h.id)).toMatchObject({
+      minimo: { value: 10, unit: 'pagine' },
+      pieno: { value: 30, unit: 'pagine' },
+      floor: 'one page',
+    })
+    await db.habits.clear()
+    await sync.syncNow()
+    await settle()
+    expect(await db.habits.get(h.id)).toMatchObject({
+      floor: 'one page',
+      minimo: { value: 10, unit: 'pagine' },
+      pieno: { value: 30, unit: 'pagine' },
+    })
+  })
+
+  it('drops a level without a positive value; clearing writes nulls', async () => {
+    const h = await addHabit('Test habit L2', '🏃', {
+      minimo: { value: 0, unit: 'min' },
+      pieno: { value: 5, unit: 'x'.repeat(30) },
+    })
+    expect((await db.habits.get(h.id))?.minimo).toBeUndefined()
+    expect((await db.habits.get(h.id))?.pieno).toEqual({ value: 5, unit: 'x'.repeat(20) })
+    await updateHabit(h, h.name, h.emoji, {})
+    await settle()
+    expect(remoteLevels(h.id)).toMatchObject({ minimo: null, pieno: null })
+  })
+
+  it('a pulled habit without the new columns (old row) has no levels; a malformed one is ignored', async () => {
+    const rows = [
+      { id: 'old', name: 'Test habit O', emoji: '🅾️', created_at: 1, floor: 'two lines' },
+      { id: 'bad', name: 'Test habit P', emoji: '🅿️', created_at: 1, minimo: { value: 'ten', unit: 'min' } },
+    ]
+    fake.remote.habits = rows
+    await sync.syncNow()
+    await settle()
+    expect(await db.habits.get('old')).toMatchObject({ floor: 'two lines' })
+    expect((await db.habits.get('old'))?.minimo).toBeUndefined()
+    expect((await db.habits.get('bad'))?.minimo).toBeUndefined()
+  })
+
+  it('setDayLevel stores Minimo as floor, Pieno as no status, Over with its amount', async () => {
+    const h = await addHabit('Test habit Q', '🏃', { pieno: { value: 30, unit: 'min' } })
+    await setDayLevel(h.id, DAY, 'minimo')
+    expect((await db.habitChecks.get(checkId(h.id, DAY)))?.status).toBe('floor')
+    await setDayLevel(h.id, DAY, 'pieno')
+    expect((await db.habitChecks.get(checkId(h.id, DAY)))?.status).toBeUndefined()
+    await setDayLevel(h.id, DAY, 'over', 45.678)
+    await settle()
+    expect(await db.habitChecks.get(checkId(h.id, DAY))).toMatchObject({ status: 'over', amount: 45.68 })
+    expect(remoteAmounts().find((r) => r.id === checkId(h.id, DAY))).toMatchObject({ status: 'over', amount: 45.68 })
+    await setDayLevel(h.id, DAY, 'pieno')
+    await settle()
+    expect((await db.habitChecks.get(checkId(h.id, DAY)))?.amount).toBeUndefined()
+    expect(remoteAmounts().find((r) => r.id === checkId(h.id, DAY))?.amount).toBeNull()
+    await setDayLevel(h.id, DAY, null)
+    expect(await db.habitChecks.count()).toBe(0)
+  })
+
+  it('Over is refused on a "don\'t" habit and on a multi-tap day not done yet', async () => {
+    const avoid = await addHabit('Test habit S', '🚭', { direction: 'avoid' })
+    await expect(setDayLevel(avoid.id, DAY, 'over')).rejects.toThrow(/don't/)
+    expect(await db.habitChecks.count()).toBe(0)
+
+    const multi = await addHabit('Test habit W', '💧', { perDay: 3 })
+    await setDayCount(multi.id, DAY, 2)
+    await expect(setDayLevel(multi.id, DAY, 'over', 4)).rejects.toThrow(/done/)
+    await setDayCount(multi.id, DAY, 3)
+    await setDayLevel(multi.id, DAY, 'over', 4)
+    // The day keeps its taps.
+    expect(await db.habitChecks.get(checkId(multi.id, DAY))).toMatchObject({ status: 'over', amount: 4, count: 3 })
+  })
+
+  it('dayLevelError: only Over has rules', () => {
+    expect(dayLevelError({ direction: 'avoid' }, 'minimo', [])).toBeNull()
+    expect(dayLevelError({ direction: 'avoid' }, 'over', [])).toMatch(/don't/)
+    expect(dayLevelError({}, 'over', [])).toBeNull()
+    expect(dayLevelError({ perDay: 2 }, 'over', [])).toMatch(/2 taps/)
+    expect(dayLevelError({ perDay: 2 }, 'over', [{ count: 1 }])).toMatch(/2 taps/)
+    expect(dayLevelError({ perDay: 2 }, 'over', [{ count: 2 }])).toBeNull()
+    expect(dayLevelError({ perDay: 2 }, 'over', [{}])).toBeNull() // marked done by hand
+    expect(dayLevelError({ perDay: 2 }, 'over', [{ status: 'over', count: 2 }])).toBeNull()
+  })
+
+  it('a pulled check reads over and its amount; an amount on another state and an unknown status are ignored', async () => {
+    const rows = [
+      { id: 'c1', habit_id: 'h1', day: DAY, created_at: 1, status: 'over', amount: 45 },
+      { id: 'c2', habit_id: 'h2', day: DAY, created_at: 1, status: 'floor', amount: 3 },
+      { id: 'c3', habit_id: 'h3', day: DAY, created_at: 1, status: 'later' },
+    ]
+    fake.remote.habit_checks = rows
+    await sync.syncNow()
+    await settle()
+    expect(await db.habitChecks.get('c1')).toMatchObject({ status: 'over', amount: 45 })
+    expect(await db.habitChecks.get('c2')).toMatchObject({ status: 'floor' })
+    expect((await db.habitChecks.get('c2'))?.amount).toBeUndefined()
+    expect((await db.habitChecks.get('c3'))?.status).toBeUndefined() // plain done
   })
 })

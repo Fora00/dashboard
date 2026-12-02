@@ -407,6 +407,7 @@ export type Database = {
       }
       habit_checks: {
         Row: {
+          amount: number | null
           count: number | null
           created_at: number
           day: string
@@ -417,6 +418,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          amount?: number | null
           count?: number | null
           created_at: number
           day: string
@@ -426,6 +428,7 @@ export type Database = {
           status?: string | null
         }
         Update: {
+          amount?: number | null
           count?: number | null
           created_at?: number
           day?: string
@@ -463,9 +466,11 @@ export type Database = {
           measure_limits: Json | null
           measure_meal_min: number | null
           measure_money: Json | null
+          minimo: Json | null
           name: string
           normal: string | null
           per_day: number | null
+          pieno: Json | null
           social: string | null
           target: number | null
           verdict: string | null
@@ -490,9 +495,11 @@ export type Database = {
           measure_limits?: Json | null
           measure_meal_min?: number | null
           measure_money?: Json | null
+          minimo?: Json | null
           name: string
           normal?: string | null
           per_day?: number | null
+          pieno?: Json | null
           social?: string | null
           target?: number | null
           verdict?: string | null
@@ -516,9 +523,11 @@ export type Database = {
           measure_limits?: Json | null
           measure_meal_min?: number | null
           measure_money?: Json | null
+          minimo?: Json | null
           name?: string
           normal?: string | null
           per_day?: number | null
+          pieno?: Json | null
           social?: string | null
           target?: number | null
           verdict?: string | null

@@ -395,3 +395,55 @@ describe('habitsImportView', () => {
     expect(habitsImportWrites(view)).toBe(2)
   })
 })
+
+describe('levels in the plan (HB1)', () => {
+  const parse = (h: Record<string, unknown>) =>
+    parseHabitsPlanJson(JSON.stringify({ habits: [{ name: 'Habit test levels', emoji: '📖', ...h }] }))
+
+  it('takes minimo / pieno with value, unit and words; the words land in floor / normal', () => {
+    const r = parse({
+      minimo: { value: 10, unit: 'pagine', text: 'one page' },
+      pieno: { value: 30.5, unit: 'pagine' },
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.plan.habits[0]).toMatchObject({
+      minimo: { value: 10, unit: 'pagine' },
+      floor: 'one page',
+      pieno: { value: 30.5, unit: 'pagine' },
+    })
+    const [row] = planHabitsImport(r.plan, [])
+    expect(row).toMatchObject({ kind: 'create' })
+    if (row?.kind !== 'create') return
+    expect(row.fields).toContainEqual({ field: 'minimo', before: '—', after: '10 pagine' })
+  })
+
+  it('reports bad values, long units, unknown keys and words given twice', () => {
+    const bad = (h: Record<string, unknown>) => {
+      const r = parse(h)
+      return r.ok ? [] : r.errors
+    }
+    expect(bad({ minimo: { value: 0, unit: 'min' } })[0]).toMatch(/value must be a number above 0/)
+    expect(bad({ minimo: { value: 1.234, unit: 'min' } })[0]).toMatch(/2 decimals/)
+    expect(bad({ minimo: { value: 200000, unit: 'min' } })[0]).toMatch(/at most 100000/)
+    expect(bad({ pieno: { value: 3, unit: 'x'.repeat(21) } })[0]).toMatch(/unit is too long/)
+    expect(bad({ pieno: { value: 3, unit: 'km', extra: 1 } })[0]).toMatch(/extra is not a level field/)
+    expect(bad({ pieno: 30 })[0]).toMatch(/must be an object/)
+    expect(bad({ floor: 'a', minimo: { value: 3, unit: 'km', text: 'b' } })[0]).toMatch(/give the words once/)
+  })
+
+  it('an update changes the measure only; null clears it, the words stay', () => {
+    const habit = existing({ floor: 'kept words', minimo: { value: 5, unit: 'min' } })
+    const same = parse({ name: habit.name, emoji: habit.emoji, minimo: { value: 5, unit: 'min' } })
+    if (!same.ok) throw new Error('invalid')
+    expect(planHabitsImport(same.plan, [habit])[0]?.kind).toBe('same')
+    const cleared = parse({ name: habit.name, emoji: habit.emoji, minimo: null })
+    if (!cleared.ok) throw new Error('invalid')
+    const [row] = planHabitsImport(cleared.plan, [habit])
+    expect(row?.kind).toBe('update')
+    if (row?.kind !== 'update') return
+    expect(row.details.minimo).toBeUndefined()
+    expect(row.details.floor).toBe('kept words')
+    expect(row.changes).toEqual([{ field: 'minimo', before: '5 min', after: '—' }])
+  })
+})

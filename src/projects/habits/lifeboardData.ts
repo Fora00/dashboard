@@ -6,6 +6,7 @@
 
 import type { Habit, HabitDayState, HabitKind } from '../../lib/db'
 import { ENGINES, type EngineKey } from '../life/model/engines'
+import { isDoneState, levelText } from './habitLevels'
 
 export const PALETTE = [
   '#ef4444', // red
@@ -33,6 +34,8 @@ export interface Box {
   habitId: string
   /** The habit's lifetime count once this box is filled. */
   n: number
+  /** The day's level with its value (habitLevels.ts levelText), e.g. "Over (45 min)"; absent for partial taps. */
+  level?: string
 }
 
 export interface LegendRow {
@@ -50,12 +53,14 @@ export interface Lifeboard {
 export interface DayData {
   states: ReadonlyMap<string, HabitDayState>
   counts: ReadonlyMap<string, number>
+  /** Over amounts per day (Pieno unit); optional. */
+  amounts?: ReadonlyMap<string, number>
 }
 
-/** Wins on one day: a done or floor day is one (or its taps on a multi-tap
- *  habit); partial taps count too. Nothing else is a win. */
+/** Wins on one day: a done day (Minimo, Pieno or Over) is one (or its taps on
+ *  a multi-tap habit); partial taps count too. Nothing else is a win. */
 export function winsOn(state: HabitDayState | undefined, taps: number | undefined): number {
-  if (state === 'done' || state === 'floor') return Math.max(1, taps ?? 1)
+  if (isDoneState(state)) return Math.max(1, taps ?? 1)
   return taps && taps > 0 ? taps : 0
 }
 
@@ -83,8 +88,10 @@ export function buildLifeboard(
     const days = new Set([...(d?.states.keys() ?? []), ...(d?.counts.keys() ?? [])])
     let n = 0
     for (const day of [...days].sort()) {
-      const wins = winsOn(d?.states.get(day), d?.counts.get(day))
-      for (let i = 0; i < wins; i++) boxes.push({ day, habitId: habit.id, n: ++n })
+      const state = d?.states.get(day)
+      const wins = winsOn(state, d?.counts.get(day))
+      const level = levelText(habit, state, d?.amounts?.get(day)) ?? undefined
+      for (let i = 0; i < wins; i++) boxes.push({ day, habitId: habit.id, n: ++n, ...(level ? { level } : {}) })
     }
     legend.push({ habit, color: colors.get(habit.id)!, total: n })
   }

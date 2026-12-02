@@ -2,6 +2,7 @@ import type { Habit, HabitVerdict, LifeEngineKey } from '../../../lib/db'
 import { addDays } from './dates.ts'
 import { engineLabel, isEngineKey } from './engines.ts'
 import { moneyCatsText } from '../../habits/moneyText.ts'
+import { habitLevels, levelsBreakdown, type HabitLevel } from '../../habits/habitLevels.ts'
 
 // --- Habits-page habits in the exports (week and month) --------------------------
 // One shape for a live habit over a period (a week or a month), filled by the
@@ -101,6 +102,12 @@ export interface LifeHabit {
   experiment?: HabitExperiment
   done: number
   floor: number
+  /** Over days (past Pieno, a bonus; counted in `done` too). Absent in older callers. */
+  over?: number
+  /** The habit's Minimo and Pieno (habits/habitLevels.ts). Absent in older callers. */
+  levels?: { minimo: HabitLevel | null; pieno: HabitLevel | null }
+  /** The done days by level with their value: "Minimo (10 pagine) x1, Pieno (30 pagine) x3, Over (45 pagine) x1". */
+  levelsText?: string
   skip: number
   fail: number
   /** Past, unmarked days. */
@@ -135,10 +142,16 @@ export interface HabitRecapLike {
     | 'cycleEnd'
     | 'verdict'
     | 'measure'
+    | 'minimo'
+    | 'pieno'
+    | 'floor'
+    | 'normal'
   >
   cells: readonly { state: string }[]
   done: number
   floor: number
+  over?: number
+  levels?: readonly { day: string; state: string; amount?: number | undefined }[]
   skip: number
   fail: number
   empty: number
@@ -175,6 +188,13 @@ export function toLifeHabit(r: HabitRecapLike, label: (reason: string) => string
       : {}),
     done: r.done,
     floor: r.floor,
+    ...(avoid
+      ? {}
+      : {
+          over: r.over ?? 0,
+          levels: habitLevels(h),
+          levelsText: levelsBreakdown(h, r.levels ?? []),
+        }),
     skip: r.skip,
     fail: r.fail,
     empty: r.empty,
@@ -251,10 +271,19 @@ function targetText(h: LifeHabit): string {
   return `target ${h.target ?? 7}/week`
 }
 
+/** Done days with their levels: "5 done (Minimo (10 pagine) x1, Pieno (30 pagine) x4)"; a "don't" habit or
+ *  an older caller without levels keeps "(n floor)". Never a bare ◐. */
+function doneText(h: LifeHabit): string {
+  if (h.levelsText && (h.floor || h.over || hasMeasure(h))) return `${h.done} done (${h.levelsText})`
+  return `${h.done} done${h.floor ? ` (${h.floor} floor)` : ''}`
+}
+
+const hasMeasure = (h: LifeHabit) => h.levels?.minimo?.value !== undefined || h.levels?.pieno?.value !== undefined
+
 /** One habit over a week, for the week export's `## Habits` section. */
 export function weekHabitLine(h: LifeHabit): string {
   const parts = [
-    `${h.done} done${h.floor ? ` (${h.floor} floor)` : ''}`,
+    doneText(h),
     `${h.skip} rest`,
     `${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}`,
     `${h.empty} unmarked`,
@@ -268,7 +297,7 @@ export function weekHabitLine(h: LifeHabit): string {
 /** One habit over a month, for the month export's `## Habits` section. */
 export function monthHabitLine(h: LifeHabit): string {
   const reasons = reasonsText(h)
-  return `- ${habitName(h)}: ${h.done} done${h.floor ? ` (${h.floor} floor)` : ''} of ${h.expected} expected, ${h.skip} rest, ${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}, ${h.empty} unmarked${h.extra ? (h.avoid ? `, ${h.extra} slips past the limit (negative overshoot)` : `, ${h.extra} extra beyond the goal`) : ''}; ${habitVerdict(h)}${h.measured ? `; ${measuredMonthText(h.measured)}` : ''}${reasons ? `; reasons: ${reasons}` : ''}`
+  return `- ${habitName(h)}: ${doneText(h)} of ${h.expected} expected, ${h.skip} rest, ${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}, ${h.empty} unmarked${h.extra ? (h.avoid ? `, ${h.extra} slips past the limit (negative overshoot)` : `, ${h.extra} extra beyond the goal`) : ''}; ${habitVerdict(h)}${h.measured ? `; ${measuredMonthText(h.measured)}` : ''}${reasons ? `; reasons: ${reasons}` : ''}`
 }
 
 /** The measured part of a month line: weeks hit / verified, unverified apart, and the weeks over a limit. */
@@ -317,6 +346,14 @@ export function habitsForJson(habits: readonly LifeHabit[]) {
     experiment: h.experiment ?? null,
     done: h.done,
     floor: h.floor,
+    ...(h.levels
+      ? {
+          over: h.over ?? 0,
+          minimo: h.levels.minimo,
+          pieno: h.levels.pieno,
+          levels: h.levelsText ?? '',
+        }
+      : {}),
     rest: h.skip,
     missed: h.fail,
     unmarked: h.empty,

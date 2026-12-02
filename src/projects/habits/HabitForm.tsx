@@ -5,10 +5,18 @@ import { Button } from '../../components/Button'
 import { cleanLimits, cleanMoneyLimits, MAX_EMOJI_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH } from '../../lib/habitSync'
 import { ENGINES } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
-import { MAX_MEAL_MIN, cleanMealMin } from '../../lib/habitCaps'
+import { MAX_LEVEL_UNIT_LENGTH, MAX_MEAL_MIN, cleanMealMin } from '../../lib/habitCaps'
 import { AppLimitsEditor } from './AppLimitsEditor'
 import { MoneyLimitsEditor } from './MoneyLimitsEditor'
-import { AVOID_IDEAS, AVOID_PRESETS, CYCLE_DAYS, IDEAS, PRESETS, type HabitFormValues } from './habitFormDefaults'
+import {
+  AVOID_IDEAS,
+  AVOID_PRESETS,
+  CYCLE_DAYS,
+  IDEAS,
+  PRESETS,
+  withLevels,
+  type HabitFormValues,
+} from './habitFormDefaults'
 
 const CHIP = 'min-h-10 rounded-lg border px-3 text-sm'
 const CHIP_ON = 'border-(color:--accent-ring) bg-(color:--accent)/15'
@@ -41,6 +49,42 @@ interface Props {
   extra?: ReactNode
 }
 
+/** A level's quantity and unit (HB1): "10" + "pagine". Blank quantity = no measure (the words alone). */
+function LevelInputs({
+  name,
+  value,
+  unit,
+  onValue,
+  onUnit,
+}: {
+  name: string
+  value: string
+  unit: string
+  onValue: (v: string) => void
+  onUnit: (v: string) => void
+}) {
+  return (
+    <div className="flex gap-2">
+      <input
+        value={value}
+        onChange={(e) => onValue(e.target.value)}
+        inputMode="decimal"
+        placeholder="Quanto"
+        aria-label={`${name}: quantità`}
+        className={`${INPUT} w-28 shrink-0`}
+      />
+      <input
+        value={unit}
+        onChange={(e) => onUnit(e.target.value)}
+        maxLength={MAX_LEVEL_UNIT_LENGTH}
+        placeholder="Unità (min, km, pagine…)"
+        aria-label={`${name}: unità`}
+        className={`${INPUT} min-w-0 flex-1`}
+      />
+    </div>
+  )
+}
+
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1">
@@ -61,7 +105,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!v.name.trim()) return
-    await onSubmit(v)
+    await onSubmit(withLevels(v))
   }
 
   return (
@@ -290,6 +334,13 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             className={INPUT}
           />
         </Field>
+        <LevelInputs
+          name="Pieno"
+          value={v.pienoValue}
+          unit={v.pienoUnit}
+          onValue={(x) => set('pienoValue', x)}
+          onUnit={(x) => set('pienoUnit', x)}
+        />
 
         <Field
           label={avoid ? 'Limite (il minimo)' : 'Minimo'}
@@ -307,7 +358,14 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             className={INPUT}
           />
         </Field>
-        {!v.floor.trim() && (
+        <LevelInputs
+          name="Minimo"
+          value={v.minimoValue}
+          unit={v.minimoUnit}
+          onValue={(x) => set('minimoValue', x)}
+          onUnit={(x) => set('minimoUnit', x)}
+        />
+        {!v.floor.trim() && !v.minimoValue.trim() && (
           <p className="-mt-2 text-xs text-amber-700 dark:text-amber-300">
             {avoid
               ? 'Ancora nessun limite: ogni giorno storto conterà come scivolone pieno.'

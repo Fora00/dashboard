@@ -5,6 +5,7 @@ import {
   type HabitCheck,
   type HabitDayState,
   type HabitKind,
+  type HabitLevelTarget,
   type HabitMoneyLimit,
   type HabitVerdict,
 } from './db'
@@ -21,6 +22,8 @@ import {
   MAX_TARGET,
   MAX_TEXT_LENGTH,
   MAX_NOTE_LENGTH,
+  cleanLevelTarget,
+  cleanLevelValue,
   cleanLimits,
   cleanMealMin,
   cleanMoneyLimits,
@@ -37,6 +40,10 @@ export {
   MAX_LIMIT_APP_LENGTH,
   MAX_LIMIT_MINUTES,
   MAX_MONEY_LIMITS,
+  MAX_LEVEL_VALUE,
+  MAX_LEVEL_UNIT_LENGTH,
+  cleanLevelTarget,
+  cleanLevelValue,
   cleanLimits,
   cleanMoneyLimits,
   clipEmoji,
@@ -74,6 +81,8 @@ interface HabitRow {
   measure_limits: HabitAppLimit[] | null
   measure_money: HabitMoneyLimit[] | null
   measure_meal_min: number | null
+  minimo: HabitLevelTarget | null
+  pieno: HabitLevelTarget | null
 }
 
 interface HabitCheckRow {
@@ -84,13 +93,14 @@ interface HabitCheckRow {
   status: string | null
   note: string | null
   count: number | null
+  amount: number | null
 }
 
 const habitsTable: TableSync<Habit, HabitRow> = {
   remote: 'habits',
   table: () => db.habits,
   columns:
-    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money, measure_meal_min',
+    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money, measure_meal_min, minimo, pieno',
   realtime: true,
   toRow: (h) => ({
     id: h.id,
@@ -117,6 +127,8 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     measure_limits: h.measureLimits ?? null,
     measure_money: h.measureMoney ?? null,
     measure_meal_min: h.measureMealMin ?? null,
+    minimo: h.minimo ?? null,
+    pieno: h.pieno ?? null,
   }),
   fromRow: (r) => ({
     id: r.id,
@@ -140,13 +152,15 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     verdict: (r.verdict as HabitVerdict | null) ?? undefined,
     engine: isEngineKey(r.engine) ? r.engine : undefined,
     ...measureOf(r.measure, r.measure_limits, r.measure_money, r.measure_meal_min),
+    minimo: cleanLevelTarget(r.minimo),
+    pieno: cleanLevelTarget(r.pieno),
   }),
 }
 
 const habitChecksTable: TableSync<HabitCheck, HabitCheckRow> = {
   remote: 'habit_checks',
   table: () => db.habitChecks,
-  columns: 'id, habit_id, day, created_at, status, note, count',
+  columns: 'id, habit_id, day, created_at, status, note, count, amount',
   realtime: true,
   // unique (habit_id, day) on the server: a 23505 means another device already
   // checked this habit that day — the check is done, not rejected. Only hit
@@ -160,6 +174,7 @@ const habitChecksTable: TableSync<HabitCheck, HabitCheckRow> = {
     status: c.status ?? null,
     note: c.note ?? null,
     count: c.count ?? null,
+    amount: c.status === 'over' ? (c.amount ?? null) : null,
   }),
   fromRow: (r) => ({
     id: r.id,
@@ -168,7 +183,10 @@ const habitChecksTable: TableSync<HabitCheck, HabitCheckRow> = {
     createdAt: Number(r.created_at),
     note: r.note ?? undefined,
     count: r.count == null ? undefined : Number(r.count),
-    status: r.status === 'floor' || r.status === 'skip' || r.status === 'fail' ? r.status : undefined,
+    // Unknown statuses read as plain done (Pieno). An old client does the same with 'over'.
+    status:
+      r.status === 'floor' || r.status === 'over' || r.status === 'skip' || r.status === 'fail' ? r.status : undefined,
+    amount: r.status === 'over' && r.amount != null ? cleanLevelValue(Number(r.amount)) : undefined,
   }),
 }
 
@@ -260,6 +278,8 @@ export type HabitDetails = Partial<
     | 'measureLimits'
     | 'measureMoney'
     | 'measureMealMin'
+    | 'minimo'
+    | 'pieno'
   >
 >
 
@@ -306,6 +326,8 @@ function cleanDetails(d: HabitDetails): HabitDetails {
     // One of the seven Life Engines or nothing: anything else is dropped (the
     // habits_engine_check CHECK would reject it on the server).
     engine: isEngineKey(d.engine) ? d.engine : undefined,
+    minimo: cleanLevelTarget(d.minimo),
+    pieno: cleanLevelTarget(d.pieno),
     ...measured,
     // A habit measured by slips (app limits, money) is always a "don't" habit;
     // a meal-diary one is always a habit to do (any weekly target).
@@ -374,12 +396,15 @@ export async function toggleCheck(habitId: string, day: string): Promise<void> {
 
 /** Set a day's state (null clears it). A day has one state: setting one
  *  replaces whatever was there. 'done' is stored as no status. `note`
- *  undefined keeps the reason when the same state is picked again. */
+ *  undefined keeps the reason when the same state is picked again. 'over'
+ *  takes an optional `amount` (Pieno unit) and keeps the day's taps; prefer
+ *  setDayLevel, which also checks the habit allows Over. */
 export async function setDayState(
   habitId: string,
   day: string,
   state: HabitDayState | null,
   note?: string,
+  amount?: number,
 ): Promise<void> {
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
   // Picking the same state again keeps the day's reason (a 🏖 Vacation day stays one);
@@ -400,7 +425,64 @@ export async function setDayState(
     status: state === 'done' ? undefined : state,
     note: kept?.slice(0, MAX_NOTE_LENGTH),
   }
+  if (state === 'over') {
+    const amt = cleanLevelValue(amount)
+    if (amt !== undefined) check.amount = amt
+    // A multi-tap day keeps its taps (Over comes only once the day is done).
+    const taps = Math.max(0, ...existing.map((c) => c.count ?? 0))
+    if (taps > 0) check.count = Math.min(99, taps)
+  }
   await engine.upsert('habit_checks', check)
+}
+
+/** What a day can be set to: a level (Minimo / Pieno / Over), a rest day, a missed day, or null to clear it. */
+export type DayLevel = 'minimo' | 'pieno' | 'over' | 'skip' | 'fail' | null
+
+/**
+ * Why setDayLevel would refuse a level for this habit and day, or null when it
+ * is fine. Over: never on a "don't" habit; on a multi-tap habit (perDay > 1)
+ * only once the day is done (its taps reached perDay, or it is already Pieno
+ * or Over). Pure.
+ */
+export function dayLevelError(
+  habit: Pick<Habit, 'direction' | 'perDay'>,
+  level: DayLevel,
+  dayChecks: readonly Pick<HabitCheck, 'status' | 'count'>[],
+): string | null {
+  if (level !== 'over') return null
+  if (habit.direction === 'avoid') return 'Over does not apply to a "don\'t" habit'
+  const perDay = habit.perDay ?? 1
+  if (perDay <= 1) return null
+  const done = dayChecks.some(
+    (c) => c.status === 'over' || (c.status === undefined && (c.count === undefined || c.count >= perDay)),
+  )
+  return done ? null : `Over comes once the day is done (${perDay} taps)`
+}
+
+/**
+ * The one entry point for a day's level (HB1; HB2's check-in picker calls it):
+ * 'minimo' -> 'floor', 'pieno' -> done (no status), 'over' -> 'over' with an
+ * optional `amount` in the habit's Pieno unit (> 0, max MAX_LEVEL_VALUE, 2
+ * decimals), 'skip' / 'fail' as setDayState, null clears the day. Throws (and
+ * writes nothing) when the habit does not allow the level: see dayLevelError.
+ */
+export async function setDayLevel(
+  habitId: string,
+  day: string,
+  level: DayLevel,
+  amount?: number,
+  note?: string,
+): Promise<void> {
+  if (level === 'over') {
+    const habit = await db.habits.get(habitId)
+    if (!habit) throw new Error('Habit not found')
+    const dayChecks = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
+    const err = dayLevelError(habit, level, dayChecks)
+    if (err) throw new Error(err)
+  }
+  const state: HabitDayState | null =
+    level === 'minimo' ? 'floor' : level === 'pieno' ? 'done' : level === 'over' ? 'over' : level
+  await setDayState(habitId, day, state, note, level === 'over' ? amount : undefined)
 }
 
 /** Longest range setRestRange accepts, in days (a typo in the year must not write 400 rows). */

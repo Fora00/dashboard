@@ -31,5 +31,6 @@ export async function tapHabit(habit: Habit, ctx: TapContext): Promise<'sheet' |
     await setDayCount(habit.id, today, count >= perDay ? 0 : count + 1)
     return
   }
-  await setDayState(habit.id, today, state === 'done' ? null : 'done')
+  // A tap on a done day (Pieno or Over) clears it; HB2's hold picker sets the other levels.
+  await setDayState(habit.id, today, state === 'done' || state === 'over' ? null : 'done')
 }

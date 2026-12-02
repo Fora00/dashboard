@@ -4,6 +4,7 @@ import { habitEndDay } from '../projects/habits/habitStore'
 import { isLongRunning, isOver, localDay, romeDate } from '../projects/events/model'
 import type { EventItem } from '../projects/events/types'
 import { summarizeWeek } from '../projects/life/model/summary'
+import { isDoneState } from '../projects/habits/habitLevels'
 
 // Pure helpers behind Home's "Today" panel (UI4). No React, no Dexie: the
 // panel reads local tables and hands the rows here.
@@ -18,7 +19,7 @@ export interface HabitProgress {
 
 /**
  * Today's habit progress, derived like the Habits page (deriveHabitDays): done =
- * state 'done' or 'floor' (partial multi-tap and misses are not done); a rest day
+ * state 'done', 'floor' or 'over' (partial multi-tap and misses are not done); a rest day
  * ('skip') leaves the habit out; "don't" habits are kept unless a slip, so they
  * are never remaining; archived, not-yet-started and ended habits do not count.
  * Home's badge and Today panel both read this.
@@ -34,7 +35,7 @@ export function habitProgress(habits: readonly Habit[], checks: readonly HabitCh
     const st = data.states.get(h.id)?.get(day)
     if (st === 'skip') continue
     total++
-    if (st === 'done' || st === 'floor') done++
+    if (isDoneState(st)) done++
   }
   return { done, total, remaining: total - done }
 }

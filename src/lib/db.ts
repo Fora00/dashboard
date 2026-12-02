@@ -96,8 +96,15 @@ export interface Habit {
   // Per 'day' (each tap on the tile is one slip) or per 'week' (default).
   graceScope?: HabitGraceScope | undefined
   social?: HabitSocial | undefined
-  normal?: string | undefined // the usual version
-  floor?: string | undefined // the smallest version that still counts
+  normal?: string | undefined // the usual version (Pieno's text)
+  floor?: string | undefined // the smallest version that still counts (Minimo's text)
+  // HB1 levels: the precise Minimo and Pieno ({ value, unit }, e.g. 10 pagine,
+  // 30 min). Their text stays in `floor` / `normal` (one source for the words,
+  // old clients keep editing it): habits/habitLevels.ts derives the full level
+  // { value?, unit?, text? }, so an old habit shows its floor text as Minimo
+  // with no value until one is set. Not indexed: no Dexie version bump.
+  minimo?: HabitLevelTarget | undefined
+  pieno?: HabitLevelTarget | undefined
   target?: number | undefined
   kind?: HabitKind | undefined
   cycleStart?: string | undefined // 'YYYY-MM-DD'
@@ -136,7 +143,16 @@ export interface HabitAppLimit {
   app: string
   minutes: number
 }
-export type HabitDayState = 'done' | 'floor' | 'skip' | 'fail'
+// A level's measure (HB1): value > 0 (max MAX_LEVEL_VALUE), unit short free text
+// (max MAX_LEVEL_UNIT_LENGTH, may be empty). Caps in lib/habitCaps.ts.
+export interface HabitLevelTarget {
+  value: number
+  unit: string
+}
+// Levels of a day (HB1): 'floor' = Minimo (◐), 'done' = Pieno (●), 'over' =
+// Over (★, past Pieno: counts as done, a bonus in stats). 'skip' = rest,
+// 'fail' = missed. "Don't" habits have no Over.
+export type HabitDayState = 'done' | 'floor' | 'over' | 'skip' | 'fail'
 export type HabitGraceScope = 'day' | 'week'
 export type HabitDirection = 'do' | 'avoid'
 export type HabitSocial = 'person' | 'alone'
@@ -150,10 +166,13 @@ export interface HabitCheck {
   // Local-date string 'YYYY-MM-DD' so a check belongs to the day the user saw.
   day: string
   createdAt: number
-  // Absent = done (the normal version). 'floor' = only the minimum, counts as
-  // done. 'skip' = a conscious rest day (neither done nor a miss). 'fail' = a
-  // day marked missed on purpose.
+  // Absent = done (Pieno, the normal version). 'floor' = only the minimum
+  // (Minimo), counts as done. 'over' = past Pieno (Over), counts as done.
+  // 'skip' = a conscious rest day (neither done nor a miss). 'fail' = a day
+  // marked missed on purpose.
   status?: HabitDayState | undefined
+  // How much on an 'over' day, in the habit's Pieno unit (optional; only with 'over').
+  amount?: number | undefined
   // Gap reason on a 'fail' day: 'anchor' | 'energy' | 'plan' | 'other'.
   note?: string | undefined
   // Taps so far on a multi-tap day (habit.perDay > 1).

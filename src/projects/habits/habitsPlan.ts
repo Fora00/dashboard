@@ -14,8 +14,11 @@ import {
   MAX_MONEY_MONTHLY_CENTS,
   MAX_MEASURE_LIMITS,
   MAX_MEAL_MIN,
+  MAX_LEVEL_UNIT_LENGTH,
+  MAX_LEVEL_VALUE,
   clipEmoji,
 } from '../../lib/habitCaps.ts'
+import { formatQty } from './habitLevels.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { ENGINES, engineLabel, isEngineKey } from '../life/model/engines.ts'
 import { isDateKey } from '../life/model/dates.ts'
@@ -32,6 +35,12 @@ import { isDateKey } from '../life/model/dates.ts'
 // existing, non-archived habit by name (trimmed, case-insensitive): then only
 // the fields present change ("" or null clears one); otherwise it is a new
 // habit and `emoji` is required. Invalid values are reported, never clipped.
+//
+// Levels (HB1): `minimo` / `pieno` = { value, unit, text? } (value > 0, max
+// MAX_LEVEL_VALUE; unit max MAX_LEVEL_UNIT_LENGTH; text max MAX_TEXT_LENGTH).
+// The text is the old `floor` / `normal` words (one source): it lands there,
+// and giving both with different words is an error. null clears the measure
+// only (the words stay unless floor / normal is null too).
 
 /** The HabitDetails keys a plan row may carry, in display order. */
 export const DETAIL_KEYS = [
@@ -45,7 +54,9 @@ export const DETAIL_KEYS = [
   'social',
   'anchor',
   'normal',
+  'pieno',
   'floor',
+  'minimo',
   'why',
   'cycleStart',
   'cycleEnd',
@@ -154,6 +165,26 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
   }
   if (item.cycleStart && item.cycleEnd && item.cycleEnd < item.cycleStart)
     err(`${n}.cycleEnd (${item.cycleEnd}) is before cycleStart (${item.cycleStart})`)
+  for (const [k, textKey] of [
+    ['minimo', 'floor'],
+    ['pieno', 'normal'],
+  ] as const) {
+    const v = raw[k]
+    if (v === undefined) continue
+    if (v === null) {
+      item[k] = null
+      continue
+    }
+    const level = validateLevel(v, `${n}.${k}`, err)
+    if (!level) continue
+    item[k] = { value: level.value, unit: level.unit }
+    if (level.text !== undefined) {
+      const other = item[textKey]
+      if (other !== undefined && other !== null && other !== level.text)
+        err(`${n}.${k}.text and ${n}.${textKey} differ: give the words once`)
+      else item[textKey] = level.text
+    }
+  }
   if (raw.measureLimits !== undefined) {
     const limits = validateLimits(raw.measureLimits, `${n}.measureLimits`, err)
     if (limits !== undefined) item.measureLimits = limits
@@ -168,6 +199,56 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
   } else if (item.measure && item.direction === 'do')
     err(`${n}: measure "${item.measure}" counts slips, so direction must be avoid (or left out)`)
   return item
+}
+
+/** A level: { value, unit, text? } with value a number > 0 (max MAX_LEVEL_VALUE, 2 decimals), unit a short
+ *  string (may be empty), text the words (max MAX_TEXT_LENGTH). */
+function validateLevel(
+  v: unknown,
+  p: string,
+  err: (m: string) => void,
+): { value: number; unit: string; text?: string } | undefined {
+  if (!isObj(v)) {
+    err(`${p} must be an object { value, unit, text? } (or null to clear)`)
+    return undefined
+  }
+  let ok = true
+  for (const k of Object.keys(v))
+    if (k !== 'value' && k !== 'unit' && k !== 'text') {
+      err(`${p}.${k} is not a level field`)
+      ok = false
+    }
+  const value = v.value
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    value <= 0 ||
+    value > MAX_LEVEL_VALUE ||
+    Math.round(value * 100) !== value * 100
+  ) {
+    err(`${p}.value must be a number above 0, at most ${MAX_LEVEL_VALUE}, with at most 2 decimals`)
+    ok = false
+  }
+  const unit = v.unit === undefined ? '' : typeof v.unit === 'string' ? v.unit.trim() : null
+  if (unit === null) {
+    err(`${p}.unit must be a string`)
+    ok = false
+  } else if (unit.length > MAX_LEVEL_UNIT_LENGTH) {
+    err(`${p}.unit is too long (${unit.length} characters, max ${MAX_LEVEL_UNIT_LENGTH})`)
+    ok = false
+  }
+  let text: string | undefined
+  if (v.text !== undefined && v.text !== null) {
+    if (typeof v.text !== 'string') {
+      err(`${p}.text must be a string`)
+      ok = false
+    } else if (v.text.trim().length > MAX_TEXT_LENGTH) {
+      err(`${p}.text is too long (${v.text.trim().length} characters, max ${MAX_TEXT_LENGTH})`)
+      ok = false
+    } else text = v.text.trim() || undefined
+  }
+  if (!ok) return undefined
+  return { value: value as number, unit: unit ?? '', ...(text !== undefined ? { text } : {}) }
 }
 
 /** measureLimits: null (clear) or 1-MAX_MEASURE_LIMITS rows of { app, minutes } (daily minutes), apps distinct. */
@@ -345,7 +426,9 @@ export const FIELD_LABELS: Record<FieldChange['field'], string> = {
   social: 'Social',
   anchor: 'Anchor',
   normal: 'Normal',
+  pieno: 'Pieno',
   floor: 'Floor',
+  minimo: 'Minimo',
   why: 'Why',
   cycleStart: 'Cycle start',
   cycleEnd: 'Cycle end',
@@ -367,6 +450,8 @@ export function showValue(field: FieldChange['field'], v: unknown): string {
         .map((l) => `${l.category} ${l.monthly === null ? 'budget' : `€${l.monthly / 100}`}`)
         .join(', ') || '—'
     )
+  if ((field === 'minimo' || field === 'pieno') && typeof v === 'object' && 'value' in v)
+    return formatQty((v as { value: number }).value, (v as { unit?: string }).unit)
   if (field === 'engine' && isEngineKey(v)) return engineLabel(v)
   return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v)
 }
@@ -391,7 +476,14 @@ function planDetails(item: HabitPlanItem): Details {
 
 /** Values equal for the diff (the limits list by content, not identity). */
 function sameValue(a: unknown, b: unknown): boolean {
-  return a === b || (Array.isArray(a) && Array.isArray(b) && JSON.stringify(a) === JSON.stringify(b))
+  return (
+    a === b ||
+    (typeof a === 'object' &&
+      a !== null &&
+      typeof b === 'object' &&
+      b !== null &&
+      JSON.stringify(a) === JSON.stringify(b))
+  )
 }
 
 /** The measure fields as merged must make sense: app-limits needs limits, money needs categories, both a

@@ -1983,6 +1983,50 @@ The dashboard only receives numbers, never text from `life`.
   EA1-EA3 DONE 2026-12-02: stored in `life_weeks.plan` (jsonb, no migration), `model/attention.ts` +
   `attentionView.ts`, Attenzione card on the Month page, line on the Week page, `## Engines` in the export.
 
+## Life, Habits, Events: enhancements (owner, 2026-12-02)
+
+Owner's answers (2026-12-02): do all three pages, one task at a time; questions
+for a task are asked when it is reached, interactively. Order: Habits levels
+first (the export and the board depend on it), then Life, then Events.
+
+**Habits**
+- [x] HB1 Levels model [opus, M] DONE 2026-12-02 (migration `20261202120000_habit_levels` pushed, types
+  regenerated; words stay in floor/normal, minimo/pieno hold {value, unit}; `setDayLevel` + `dayLevelError` for HB2;
+  `habitLevels.ts` has ◐ ● ★ and the export line): each habit gets a precise **Minimo** and **Pieno**
+  (`{ value: number, unit: string, text?: string }` each; unit free but short: min, km, bicchieri,
+  pagine…). A day can be **Minimo** (◐), **Pieno** (●) or **Over** (★, past Pieno, optional
+  amount), plus rest/missed as today. Over counts as done and is a bonus in stats. Back-compat: the
+  old free-text `floor` becomes `minimo.text` (no value until set), old `'floor'` checks stay ◐,
+  plain done = Pieno. Store: habits + `habit_checks` (new status `'over'`, optional `amount`):
+  check RLS/columns, write the migration (orchestrator pushes, then `db:types`). The habits export,
+  the Life week export and the habit boards carry level + value ("Corsa = Over (45 min)"),
+  never just ◐. Unit tests for the state rules and the export.
+- [ ] HB2 Check-in on the Habits page [sonnet, S; reference: HabitQuickSheet]: tap = Pieno; hold
+  opens Minimo / Pieno / Over (amount field) / Riposo / Saltato, each with its exact value; the
+  form edits Minimo and Pieno as number + unit + optional text; bigger targets. Tile shows the
+  level icon.
+- [ ] HB3 Habits in Oggi [sonnet, S; reference: HabitsPanel tiles]: today's habits under the focus
+  lines in Life → Oggi, same tap/hold and levels. Offline/Dexie only.
+- [ ] HB4 Clearer progress [sonnet, S]: calendar and overview show ◐ ● ★ distinctly; per habit
+  the last 30 days split Minimo / Pieno / Over; streak counts all three.
+- [ ] HB5 Smarter habits [ask the owner when reached]: beyond levels, what "smarter" means.
+
+**Life**
+- [ ] LF1 Timeline page [opus, M]: one page (from Life) with months as sections (lead engine) and
+  their weeks inside, each week one compact row (engines bar, focus done/planned, lens); tap to
+  expand the week (plan, notes, playbook). Replaces jumping between Settimana, Mese and history.
+  Reuses `attentionView.ts`; weeks without data show "—". Offline/Dexie only.
+- [ ] LF2 Faster daily use + clearer overview [ask the owner when reached: which taps and which
+  clutter].
+
+**Events** (builds on the existing chips, 👍/👎 and "Ordina per te")
+- [ ] EV1 Less noise [opus, S]: "Per te" as the default order once enough signals exist (check the
+  threshold), low-score events folded under "Altri N" instead of mixed in; one tap to see all.
+- [ ] EV2 The weekend faster [sonnet, S]: Oggi / Domani / Weekend + distance presets always
+  visible at the top on the phone (no sheet); fix the remembered-"Oggi" caveat of item 2.
+- [ ] EV3 Quicker feedback [sonnet, S]: 👍/👎 inline on the collapsed card, one tap, with a short
+  visible effect (card moves/fades, "ranking aggiornato").
+
 ## Ideas / later
 
 - [ ] **🤝 Sharing review: what can be shared, and better ways to do it** [opus]

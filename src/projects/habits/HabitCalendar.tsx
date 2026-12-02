@@ -23,6 +23,7 @@ const DAY_CHOICES: { state: HabitDayState | null; icon: string; label: string; a
 const DAY_LABEL: Record<HabitDayState | 'empty', string> = {
   done: 'fatto',
   floor: 'minimo',
+  over: 'over',
   skip: 'riposo',
   fail: 'mancato',
   empty: 'vuoto',

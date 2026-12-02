@@ -5,6 +5,7 @@
 import type { Habit, HabitCheck } from '../../lib/db'
 import { habitDaysMaps, type HabitDaysMaps } from './habitDayStates'
 import { hasStarted } from './habitStates'
+import { isDoneState } from './habitLevels'
 import { buildLifeboard, type DayData } from './lifeboardData'
 import type { AppsByWeek } from './habitMeasure'
 
@@ -18,7 +19,7 @@ export interface HabitDaysData extends HabitDaysMaps {
   /** Not archived and started (a planned cycle stays hidden until its start day). */
   active: Habit[]
   archived: Habit[]
-  /** Active habits done (or floor) today. */
+  /** Active habits done today (Minimo, Pieno or Over). */
   doneToday: number
   /** Sunday "App più usate" answers by week (Life), for app-limits habits (habitMeasure.ts). */
   appsByWeek: AppsByWeek
@@ -32,13 +33,15 @@ export function deriveHabitDays(
 ): HabitDaysData {
   const maps = habitDaysMaps(habits, checks, today)
   const boardData = new Map<string, DayData>()
-  for (const h of habits) boardData.set(h.id, { states: maps.states.get(h.id)!, counts: maps.counts.get(h.id)! })
+  for (const h of habits)
+    boardData.set(h.id, {
+      states: maps.states.get(h.id)!,
+      counts: maps.counts.get(h.id)!,
+      amounts: maps.amounts.get(h.id)!,
+    })
   const wins = new Map(buildLifeboard(habits, boardData).legend.map((l) => [l.habit.id, l.total]))
   const active = habits.filter((h) => h.archivedAt === undefined && hasStarted(h, today))
   const archived = habits.filter((h) => h.archivedAt !== undefined)
-  const doneToday = active.filter((h) => {
-    const st = maps.states.get(h.id)?.get(today)
-    return st === 'done' || st === 'floor'
-  }).length
+  const doneToday = active.filter((h) => isDoneState(maps.states.get(h.id)?.get(today))).length
   return { ...maps, habits: [...habits], checks: [...checks], boardData, wins, active, archived, doneToday, appsByWeek }
 }

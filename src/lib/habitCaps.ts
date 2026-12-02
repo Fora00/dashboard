@@ -108,3 +108,35 @@ export function cleanMealMin(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return 1
   return Math.min(MAX_MEAL_MIN, Math.max(1, Math.round(raw)))
 }
+
+// Habit levels (HB1, 2026-12-02): a habit's precise Minimo and Pieno
+// (Habit.minimo / Habit.pieno = { value, unit }) and the optional amount of an
+// Over day (HabitCheck.amount, in the Pieno unit). MUST match
+// habits_minimo_check / habits_pieno_check / habit_checks_amount_check in
+// supabase/migrations/20261202120000_habit_levels.sql.
+export const MAX_LEVEL_VALUE = 100_000
+export const MAX_LEVEL_UNIT_LENGTH = 20
+
+/** A level's measure. Mirrors HabitLevelTarget in db.ts (kept free of imports here). */
+export interface LevelTargetLike {
+  value: number
+  unit: string
+}
+
+/** A positive quantity rounded to 2 decimals and capped at MAX_LEVEL_VALUE; anything else (0, negative,
+ *  not a finite number) gives undefined. Pure. */
+export function cleanLevelValue(raw: unknown): number | undefined {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined
+  const v = Math.round(raw * 100) / 100
+  return v > 0 ? Math.min(MAX_LEVEL_VALUE, v) : undefined
+}
+
+/** A stored or typed level { value, unit }: value cleaned as cleanLevelValue (none = no level), unit trimmed
+ *  and clipped to MAX_LEVEL_UNIT_LENGTH (may be empty: a bare count). Anything else gives undefined. Pure. */
+export function cleanLevelTarget(raw: unknown): LevelTargetLike | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const { value, unit } = raw as { value?: unknown; unit?: unknown }
+  const v = cleanLevelValue(value)
+  if (v === undefined) return undefined
+  return { value: v, unit: typeof unit === 'string' ? unit.trim().slice(0, MAX_LEVEL_UNIT_LENGTH).trim() : '' }
+}

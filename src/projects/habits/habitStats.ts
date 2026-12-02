@@ -1,12 +1,13 @@
 // Pure stats for a habit cycle. Days are 'YYYY-MM-DD'; weeks start on Monday.
 // `target` = times per week (7 = daily). A conscious skip is neither done nor
-// a miss: it lowers what a week expects. 'floor' (only the minimum) counts as
-// done; 'fail' and an empty past day are misses. Streaks: consecutive done days
+// a miss: it lowers what a week expects. 'floor' (Minimo) and 'over' (Over,
+// past Pieno: a bonus, counted apart in over30) count as done; 'fail' and an empty past day are misses. Streaks: consecutive done days
 // (daily habits) or hit weeks (weekly ones); skips are neutral.
 
 import type { Habit, HabitDayState } from '../../lib/db'
 import { addDays, daysBetween, parseDayKey, weekStart } from '../../lib/dates'
 import { dayKey, habitStartDay } from './habitStore'
+import { isDoneState } from './habitLevels'
 
 export interface WeekStat {
   start: string // Monday
@@ -34,6 +35,8 @@ export interface HabitStats {
   streakUnit: 'days' | 'weeks'
   /** Of the 30-day window's done days, how many were only the floor. */
   floor30: number
+  /** Of the 30-day window's done days, how many went past Pieno (Over): the bonus. */
+  over30: number
   /** Longest run of empty days (daily habits) in the window. */
   longestGap: number
   /** Done days per weekday over the whole history, Mon..Sun. */
@@ -85,7 +88,7 @@ export function habitStats(
   const doneDays = new Set<string>()
   const skipDays = new Set<string>()
   for (const [day, st] of states) {
-    if (st === 'done' || st === 'floor') doneDays.add(day)
+    if (isDoneState(st)) doneDays.add(day)
     else if (st === 'skip') skipDays.add(day)
   }
   // Grace: a "don't" habit tolerates this many slips a week; those count as kept.
@@ -108,6 +111,7 @@ export function habitStats(
   const windowStart = addDays(today, -29) < started ? started : addDays(today, -29)
   let done30 = 0
   let floor30 = 0
+  let over30 = 0
   let skipped30 = 0
   let longestGap = 0
   let run = 0
@@ -118,6 +122,7 @@ export function habitStats(
     if (doneDays.has(day)) {
       done30++
       if (states.get(day) === 'floor') floor30++
+      else if (states.get(day) === 'over') over30++
       if (target === 7 && run >= 2) returns++
       run = 0
     } else if (skipDays.has(day)) {
@@ -189,6 +194,7 @@ export function habitStats(
     bestStreak: best,
     streakUnit: daily ? 'days' : 'weeks',
     floor30,
+    over30,
     longestGap,
     byWeekday,
     doneTotal: doneDays.size - gracedDays.size,
