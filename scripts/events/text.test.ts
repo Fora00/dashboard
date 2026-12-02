@@ -142,6 +142,9 @@ describe('titleCase', () => {
     expect(titleCase("L'ATTRICE DELL'ARTE")).toBe("L'Attrice Dell'Arte")
     expect(titleCase("COS'È LA VITA")).toBe("Cos'è la Vita")
   })
+  it('keeps the clitics ci, vi, ne lowercase inside a title', () => {
+    expect(titleCase('DI UN AMICO CI FU LEGAME E NE PARLIAMO')).toBe('Di un Amico ci Fu Legame e ne Parliamo')
+  })
   it('initials and words after punctuation are capitalised', () => {
     expect(titleCase('A. VIVALDI: LE QUATTRO STAGIONI')).toBe('A. Vivaldi: Le Quattro Stagioni')
   })
