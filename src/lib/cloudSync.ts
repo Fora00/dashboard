@@ -64,14 +64,17 @@ export interface TableSync<L extends { id: string } = { id: string }, R = unknow
    *  OutboxMap key whose row type is L. */
   remote: RemoteFor<L>
   /** The local Dexie table. Lazily resolved so db is fully constructed first.
-   *  (Insert type is erased — EntityTable's InsertType isn't otherwise
-   *  assignable across the generic boundary.) */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  table: () => Table<L, string, any>
+   *  (Insert type is erased to unknown — EntityTable's InsertType, with its
+   *  optional id, isn't assignable to L across the generic boundary; the
+   *  engine only ever puts whole L rows.) */
+  table: () => Table<L, string, unknown>
+  // The three mappers are methods, not function properties: method parameters
+  // are checked bivariantly, so every TableSync<Todo, TodoRow> stays assignable
+  // to the erased AnyTableSync below (L = { id: string }, R = unknown).
   /** Local row → remote row. */
-  toRow: (local: L) => R
+  toRow(local: L): R
   /** Remote row → local row. */
-  fromRow: (row: R) => L
+  fromRow(row: R): L
   /** Explicit column list for pull selects (never select('*') — keeps secret
    *  or capability columns out of the client; e.g. the area share token lives
    *  in the owner-only shop_area_tokens table, not on shop_areas). */
@@ -80,7 +83,7 @@ export interface TableSync<L extends { id: string } = { id: string }, R = unknow
   realtime?: boolean
   /** Extract the row's updated_at (ms) for last-writer-wins. Omit for
    *  insert/delete-only tables that have no updated_at column. */
-  updatedAt?: (local: L) => number
+  updatedAt?(local: L): number
   /** A unique violation (23505) on push means another device already created
    *  the same logical row (e.g. one habit check per habit and day): drop the
    *  outbox entry as delivered instead of dead-lettering it. The next pull
@@ -101,12 +104,12 @@ export interface TableSync<L extends { id: string } = { id: string }, R = unknow
 }
 
 // Erased variant for heterogeneous config lists (each entry keeps its own L/R
-// internally; the engine only relies on rows having an `id`). Stays `any`:
-// Dexie's Table is invariant in its row type, so no TableSync<Todo, …> is
-// assignable to a TableSync<{ id: string }, unknown> without casting every
-// project's table() — more churn than the lint is worth.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyTableSync = TableSync<any, any>
+// internally; the engine only relies on rows having an `id`): TableSync with
+// L = { id: string } and R = unknown. Spelled as a Pick (a mapped type) so the
+// compiler checks a TableSync<Todo, TodoRow> against it member by member; as
+// the plain TableSync<{ id: string }, unknown> it would compare by the
+// variance measured for L, which the conditional RemoteFor<L> makes invariant.
+export type AnyTableSync = Pick<TableSync, keyof TableSync>
 
 export interface SyncConfig {
   /** Project id (matches src/lib/projects.ts and is_member('<id>')). */
@@ -441,7 +444,11 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     const tc = byRemote.get(entry.table)
     if (!tc) return
     if (entry.op === 'upsert' && entry.payload) {
-      const { error, status: http } = await supabase.from(entry.table).upsert(tc.toRow(entry.payload))
+      // The erased config only knows toRow returns some row; it is this table's
+      // own row type (the entry's table picked the config), which the client's
+      // union of every table's Insert type cannot be told, hence `never`.
+      const row = tc.toRow(entry.payload) as never
+      const { error, status: http } = await supabase.from(entry.table).upsert(row)
       if (error) throw new PushError(error, http)
     } else if (entry.op === 'delete') {
       const { error, status: http } = await supabase.from(entry.table).delete().eq('id', entry.rowId)
