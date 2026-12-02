@@ -27,7 +27,7 @@ async function create(page: Page, name: string, avoid = false) {
   await expect(form).toBeHidden()
 }
 
-test('hold → Over with an amount shows ★ and the amount on the tile', async ({ page }) => {
+test('hold → Over with an amount shows ⚡ and the amount on the tile', async ({ page }) => {
   await page.goto('#/habits')
   await create(page, 'Levels test run')
   const tile = page.getByRole('button', { name: /^Levels test run: / })
@@ -43,16 +43,16 @@ test('hold → Over with an amount shows ★ and the amount on the tile', async 
   await sheet.getByRole('button', { name: 'Salva Over' }).click()
   await expect(sheet).toBeHidden()
   await expect(tile).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('tile-icon')).toHaveText('★')
-  await expect(page.getByTestId('tile-amount')).toHaveText('★ 1.5 min')
+  await expect(page.getByTestId('tile-icon')).toHaveText('⚡')
+  await expect(page.getByTestId('tile-amount')).toHaveText('⚡ 1.5 min')
 
-  // Minimo replaces it: ◐, no amount.
+  // Minimo replaces it: 🌱, no amount.
   await hold(page, tile)
   await page
     .getByRole('dialog', { name: /Levels test run/ })
     .getByRole('button', { name: /Minimo/ })
     .click()
-  await expect(page.getByTestId('tile-icon')).toHaveText('◐')
+  await expect(page.getByTestId('tile-icon')).toHaveText('🌱')
   await expect(page.getByTestId('tile-amount')).toHaveCount(0)
 })
 

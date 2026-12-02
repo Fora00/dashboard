@@ -11,7 +11,7 @@ import { habitPath } from './habitRoute'
 import { NO_SHEET, type HabitSheet, type HabitSheetAction } from './useHabitSheets'
 import type { HabitDaysData } from './habitDaysData'
 import { habitStats, restWarnings, shiftDayKey } from './habitStats'
-import { MISS_REASONS, NEG_OVERSHOOT_ICON, OVERSHOOT_ICON, REST_REASONS, slipLimit } from './habitStates'
+import { MISS_REASONS, NEG_OVERSHOOT_ICON, OVERSHOOT_ICON, REST_REASONS, STATE_ICON, slipLimit } from './habitStates'
 
 const noStates = new Map<string, HabitDayState>()
 
@@ -71,7 +71,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                   close()
                 }}
               >
-                ◐ Within my limit: {slipHabit.floor}
+                🌱 Within my limit: {slipHabit.floor}
               </Button>
             )}
             <p className="text-sm text-slate-500">Or, if I went past it, what was it?</p>
@@ -187,8 +187,8 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                 <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
                   {(
                     [
-                      ['skip', '·', 'Riposo'],
-                      ['fail', '✕', pickHabit.direction === 'avoid' ? 'Scivolone' : 'Saltato'],
+                      ['skip', STATE_ICON.skip, 'Riposo'],
+                      ['fail', STATE_ICON.fail, pickHabit.direction === 'avoid' ? 'Scivolone' : 'Saltato'],
                     ] as const
                   ).map(([state, icon, label]) => (
                     <Button
@@ -238,7 +238,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                       close()
                     }}
                   >
-                    ◐ Fai il minimo invece
+                    🌱 Fai il minimo invece
                   </Button>
                 )}
                 <p className="text-sm text-slate-500">

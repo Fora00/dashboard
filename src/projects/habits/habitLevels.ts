@@ -56,7 +56,7 @@ export function stateOfLevel(level: HabitLevelKey): HabitDayState {
   return level === 'minimo' ? 'floor' : level === 'pieno' ? 'done' : 'over'
 }
 
-export const LEVEL_ICON: Record<HabitLevelKey, string> = { minimo: '◐', pieno: '●', over: '★' }
+export const LEVEL_ICON: Record<HabitLevelKey, string> = { minimo: '🌱', pieno: '✅', over: '⚡' }
 export const LEVEL_LABEL: Record<HabitLevelKey, string> = { minimo: 'Minimo', pieno: 'Pieno', over: 'Over' }
 
 /** "45 min", "1.5 km", "3" (no unit). */

@@ -1,9 +1,9 @@
 import { CHIP_BASE, CHIP_TONE, STATE_CELL, STATE_ICON, UNVERIFIED_CELL } from './habitStates'
 
 const DAYS = [
-  ['done', 'Pieno: la versione piena (conta come fatto; sul riquadro ●)'],
-  ['floor', 'Minimo: il valore minimo, ◐ (conta come fatto)'],
-  ['over', 'Over: oltre il pieno, ★ con la quantità se la segni (conta come fatto, un bonus)'],
+  ['done', 'Pieno: la versione piena (conta come fatto)'],
+  ['floor', 'Minimo: il valore minimo (conta come fatto)'],
+  ['over', 'Over: oltre il pieno, con la quantità se la segni; i tocchi in più contano come Over (un bonus)'],
   ['skip', 'Riposo: voluto, mai un mancato'],
   ['fail', 'Mancato (può avere il motivo del vuoto)'],
   ['missed', 'Mancato, non segnato: un giorno passato di un’abitudine quotidiana lasciato vuoto'],

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { STATE_ICON } from './habitStates'
 import { Link, useLocation } from 'react-router-dom'
 import type { Habit, HabitDayState } from '../../lib/db'
 import { buttonClass } from '../../components/Button'
@@ -17,10 +18,10 @@ import type { HabitDaysData } from './habitDaysData'
 const noStates = new Map<string, HabitDayState>()
 
 const CHOICES: { state: HabitDayState; icon: string; label: string; avoidLabel?: string }[] = [
-  { state: 'done', icon: '✓', label: 'Fatto', avoidLabel: 'Tenuto' },
-  { state: 'floor', icon: '◐', label: 'Minimo', avoidLabel: 'Nel limite' },
-  { state: 'skip', icon: '⏸', label: 'Riposo' },
-  { state: 'fail', icon: '✕', label: 'Mancato', avoidLabel: 'Scivolone' },
+  { state: 'done', icon: STATE_ICON.done!, label: 'Pieno', avoidLabel: 'Tenuto' },
+  { state: 'floor', icon: STATE_ICON.floor!, label: 'Minimo', avoidLabel: 'Nel limite' },
+  { state: 'skip', icon: STATE_ICON.skip!, label: 'Riposo' },
+  { state: 'fail', icon: STATE_ICON.fail!, label: 'Mancato', avoidLabel: 'Scivolone' },
 ]
 
 interface Props {

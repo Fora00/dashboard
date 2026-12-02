@@ -52,10 +52,10 @@ interface Props {
 const WEEKDAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 const PICK: readonly (readonly [HabitDayState | null, string])[] = [
-  ['done', '● Pieno'],
-  ['floor', '◐ Minimo'],
-  ['over', '★ Over'],
-  ['skip', '⏸ Rest'],
+  ['done', '✅ Pieno'],
+  ['floor', '🌱 Minimo'],
+  ['over', '⚡ Over'],
+  ['skip', `${STATE_ICON.skip} Rest`],
   ['fail', '✕ Missed'],
   [null, 'Clear'],
 ]
@@ -208,16 +208,20 @@ export function HabitRecap({
                         ? `${sl} ${NEG_OVERSHOOT_ICON}`
                         : String(sl)
                       : todayState === 'fail'
-                        ? '✕'
+                        ? STATE_ICON.fail
                         : todayState === 'skip'
-                          ? '⏸'
-                          : '✓'
+                          ? STATE_ICON.skip
+                          : STATE_ICON.done
                     : perDay > 1 && !done
                       ? `${n}/${perDay}`
                       : done
                         ? n > perDay
                           ? `${n}/${perDay} ${OVERSHOOT_ICON}`
-                          : '✓'
+                          : todayState === 'over'
+                            ? STATE_ICON.over
+                            : todayState === 'floor'
+                              ? STATE_ICON.floor
+                              : STATE_ICON.done
                         : '○'
                   return (
                     <button
@@ -500,7 +504,7 @@ function pickOptions(
   p: Pick<Props, 'onSetDay' | 'onSetCount' | 'onSetSlips'>,
 ): PickOption[] {
   const set = (state: HabitDayState | null) => () => p.onSetDay?.(habit, day, state)
-  const rest: PickOption = { label: '⏸ Rest', run: set('skip'), reasonFor: 'skip' }
+  const rest: PickOption = { label: `${STATE_ICON.skip} Rest`, run: set('skip'), reasonFor: 'skip' }
   const perDay = habit.perDay ?? 1
   if (habit.direction === 'avoid') {
     const daily = habit.graceScope === 'day' && (habit.grace ?? 0) > 0
@@ -523,9 +527,9 @@ function pickOptions(
   if (perDay > 1) {
     return [
       { label: count >= perDay ? OVERSHOOT_ICON : '+1', run: () => p.onSetCount?.(habit, day, count + 1) },
-      { label: '● Pieno', run: set('done') },
-      { label: '◐ Minimo', run: set('floor') },
-      { label: '★ Over', run: set('over') },
+      { label: '✅ Pieno', run: set('done') },
+      { label: '🌱 Minimo', run: set('floor') },
+      { label: '⚡ Over', run: set('over') },
       rest,
       { label: '✕ Missed', run: set('fail'), reasonFor: 'fail' },
       { label: 'Clear', run: set(null) },

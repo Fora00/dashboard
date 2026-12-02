@@ -39,16 +39,19 @@ describe('multi-tap habits', () => {
 })
 
 describe('overshoot', () => {
-  it('a once-a-day habit logged twice is done with count 2', () => {
+  it('a once-a-day habit logged twice is Over with count 2 (no amount: taps are not its unit)', () => {
     const d = habitDayStates(habit(), [check('2026-10-21', { count: 2 }), check('2026-10-22')], new Set(), '2026-10-23')
-    expect(d.states.get('2026-10-21')).toBe('done')
+    expect(d.states.get('2026-10-21')).toBe('over')
+    expect(d.amounts.has('2026-10-21')).toBe(false)
+    expect(d.states.get('2026-10-22')).toBe('done')
     expect(d.counts.get('2026-10-21')).toBe(2)
     expect(d.counts.get('2026-10-22')).toBe(1) // by hand = the goal exactly
   })
 
-  it('a multi-tap habit keeps counting past perDay', () => {
+  it('a multi-tap habit past perDay is Over, the taps are its amount', () => {
     const d = habitDayStates(habit({ perDay: 2 }), [check('2026-10-21', { count: 5 })], new Set(), '2026-10-23')
-    expect(d.states.get('2026-10-21')).toBe('done')
+    expect(d.states.get('2026-10-21')).toBe('over')
+    expect(d.amounts.get('2026-10-21')).toBe(5)
     expect(d.counts.get('2026-10-21')).toBe(5)
   })
 })

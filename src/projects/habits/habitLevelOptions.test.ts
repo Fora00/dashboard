@@ -8,7 +8,7 @@ describe('levelOptions', () => {
       { minimo: { value: 10, unit: 'pagine' }, pieno: { value: 30, unit: 'pagine' }, floor: 'una pagina' },
       [],
     )
-    expect(o.map((x) => x.icon)).toEqual(['◐', '●', '★'])
+    expect(o.map((x) => x.icon)).toEqual(['🌱', '✅', '⚡'])
     expect(o[0]).toMatchObject({ label: 'Minimo', detail: '10 pagine', needsValue: false, error: null })
     expect(o[1]).toMatchObject({ detail: '30 pagine', needsValue: false })
     expect(o[2]).toMatchObject({ detail: '> 30 pagine', error: null })

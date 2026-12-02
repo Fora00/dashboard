@@ -48,7 +48,7 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
           value={String(s.doneTotal)}
           sub={
             s.floor30 || s.over30
-              ? [s.floor30 ? `◐ ${s.floor30} minimo` : '', s.over30 ? `★ ${s.over30} over` : '']
+              ? [s.floor30 ? `🌱 ${s.floor30} minimo` : '', s.over30 ? `⚡ ${s.over30} over` : '']
                   .filter(Boolean)
                   .join(' · ') + ' negli ultimi 30'
               : undefined

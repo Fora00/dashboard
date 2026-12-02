@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { STATE_ICON } from './habitStates'
 import type { Habit, HabitDayState } from '../../lib/db'
 import { Button } from '../../components/Button'
 import { setDayLevel } from '../../lib/habitSync'
@@ -14,11 +15,11 @@ const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 /** The states a day can be set to from the calendar, never a partial one. A
  *  habit to avoid reads "done" as kept and "missed" as a slip. */
 const DAY_CHOICES: { state: HabitDayState | null; icon: string; label: string; avoidLabel?: string }[] = [
-  { state: 'floor', icon: '◐', label: 'Minimo', avoidLabel: 'Nel limite' },
-  { state: 'done', icon: '●', label: 'Pieno', avoidLabel: 'Tenuto' },
-  { state: 'over', icon: '★', label: 'Over' },
-  { state: 'skip', icon: '⏸', label: 'Riposo' },
-  { state: 'fail', icon: '✕', label: 'Mancato', avoidLabel: 'Scivolone' },
+  { state: 'floor', icon: STATE_ICON.floor!, label: 'Minimo', avoidLabel: 'Nel limite' },
+  { state: 'done', icon: STATE_ICON.done!, label: 'Pieno', avoidLabel: 'Tenuto' },
+  { state: 'over', icon: STATE_ICON.over!, label: 'Over' },
+  { state: 'skip', icon: STATE_ICON.skip!, label: 'Riposo' },
+  { state: 'fail', icon: STATE_ICON.fail!, label: 'Mancato', avoidLabel: 'Scivolone' },
   { state: null, icon: '⌫', label: 'Togli' },
 ]
 

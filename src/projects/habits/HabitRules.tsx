@@ -3,7 +3,7 @@ import { HabitLegend } from './HabitLegend'
 const RULES: [string, string][] = [
   [
     'Minimo, Pieno, Over',
-    'Every habit has up to three levels, each with its exact value and unit (set in the habit form): Minimo (◐) is the smallest version that still counts, on your worst day; Pieno (●) is the normal day, and a plain tap on the tile; Over (★) is more than Pieno, with an optional amount in the Pieno unit (hold the tile, 1,5 is fine). All three count as done; Minimo always runs and Over is a bonus. A habit to avoid has no Over. A multi-tap habit can be Over once its day is complete.',
+    'Every habit has up to three levels, each with its exact value and unit (set in the habit form): Minimo (🌱) is the smallest version that still counts, on your worst day; Pieno (✅) is the normal day, and a plain tap on the tile; Over (⚡) is more than Pieno, with an optional amount in the Pieno unit (hold the tile, 1,5 is fine). All three count as done; Minimo always runs and Over is a bonus. A habit to avoid has no Over. A multi-tap habit can be Over once its day is complete.',
   ],
   [
     'Rest days: a check',
@@ -23,7 +23,7 @@ const RULES: [string, string][] = [
   ],
   [
     'Habits to avoid',
-    'A “don’t” habit is kept every day unless you mark a slip: tap its tile when you slip and say why. Like a normal habit it has a floor, here a limit: the most you allow on a bad day (one coffee, before noon). Within it counts as kept (◐); past it is a slip. Streak = kept days. Only days you used the app count (any habit logged), so a stopped log never looks like a perfect streak. One slip is a data point; never twice in a row.',
+    'A “don’t” habit is kept every day unless you mark a slip: tap its tile when you slip and say why. Like a normal habit it has a floor, here a limit: the most you allow on a bad day (one coffee, before noon). Within it counts as kept (🌱); past it is a slip. Streak = kept days. Only days you used the app count (any habit logged), so a stopped log never looks like a perfect streak. One slip is a data point; never twice in a row.',
   ],
   [
     'Rest day vs missed',

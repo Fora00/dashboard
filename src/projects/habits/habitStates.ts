@@ -1,11 +1,12 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 
 export const STATE_ICON: Record<HabitDayState | 'open' | 'missed', string | undefined> = {
-  done: '✓',
-  floor: '◐',
-  over: '★',
-  skip: '⏸',
-  fail: '✕',
+  // Emoji set chosen by the owner 2026-12-02: 🌱 Minimo, ✅ Pieno, ⚡ Over, 😴 Riposo, ❌ Saltato.
+  done: '✅',
+  floor: '🌱',
+  over: '⚡',
+  skip: '😴',
+  fail: '❌',
   // A past empty day of a daily habit: drawn as a miss, lighter than a marked one.
   missed: '✕',
   open: undefined,

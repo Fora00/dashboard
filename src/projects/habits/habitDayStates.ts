@@ -2,7 +2,7 @@
 // views read. Two derived behaviours live here, nowhere else:
 //  - multi-tap habits (perDay > 1): a day is done only when its taps reach
 //    perDay; fewer taps is progress, not a state; taps past perDay are the
-//    overshoot (any habit: a day with count 2 on a once-a-day habit = done twice);
+//    Over (any habit: a day with count 2 on a once-a-day habit = Over);
 //  - "don't" habits (direction 'avoid'): a day is kept unless a slip ('fail')
 //    is marked, but only on days the app was used at all (any habit logged
 //    that day). Otherwise a stopped log would look like a perfect streak.
@@ -53,10 +53,14 @@ export function habitDayStates(
       slips.set(c.day, c.count ?? 1)
       states.set(c.day, 'fail')
     } else if (c.status === undefined && habit.direction !== 'avoid') {
-      // No count = marked done by hand (the goal exactly); a count past perDay is an overshoot.
+      // No count = marked done by hand (the goal exactly). Taps past perDay are Over (owner
+      // 2026-12-02: the old ⚡ extra taps and Over are one thing); on a multi-tap habit the taps are its amount.
       const n = c.count ?? perDay
       counts.set(c.day, n)
-      if (n >= perDay) states.set(c.day, 'done')
+      if (n > perDay) {
+        states.set(c.day, 'over')
+        if (perDay > 1) amounts.set(c.day, n)
+      } else if (n >= perDay) states.set(c.day, 'done')
     } else if (c.status === 'over' && habit.direction !== 'avoid') {
       // Past Pieno: done, whatever the taps (a multi-tap day keeps its count for the overshoot).
       counts.set(c.day, Math.max(c.count ?? perDay, perDay))

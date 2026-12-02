@@ -56,7 +56,7 @@ async function sameFlow(page: Page, root: Locator) {
   await root.getByRole('button', { name: `${NAME}, ${dayKey()}: choose a state` }).click()
   await root
     .getByRole('group', { name: `State for ${dayKey()}` })
-    .getByRole('button', { name: '⏸ Rest' })
+    .getByRole('button', { name: '😴 Rest' })
     .click()
   const reasons = root.getByRole('group', { name: `Reason for ${dayKey()}` })
   await expect(reasons.getByRole('button', { name: /Vacanza/ })).toHaveAttribute('aria-pressed', 'true')
