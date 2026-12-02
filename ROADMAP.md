@@ -1305,7 +1305,10 @@ with the options was built locally (not published).
 - [x] **IC3 Project colour as accent** [sonnet, M] — the project colour tints
       → done 2026-10-08: `--accent` (area) / `--accent-2` (project) from Layout per route; header line, title marker, primary Button, selected Chip, focus rings; AA text colour per area colour (tested). Open follow-ups: inputs and Life/Events selected states still hardcode indigo; `--accent-soft` unused; sidebar tint waits for UI1.
       the header, primary buttons and the sidebar/tab entry (ties into UI1).
-- [ ] **IC4 Experiment: one home-screen icon per project** [opus, S] — iOS lets
+- [x] **IC4 Experiment** DONE 2026-12-02 in code (per-project manifests `dist/manifests/<id>.webmanifest`, start_url
+  `#/<id>`, link swapped by `homeScreenMeta`; +23 precache entries / +9 KiB; e2e home-screen-icon). Owner test
+  on iPhone/iPad pending (steps + removal list in docs/ARCHITECTURE.md); caveat: each home-screen app likely gets its
+  own storage. Follow-ups if it works: 192/512 tiles, `.ts` extensions in vite config imports. Original: iOS lets
       → code done 2026-10-08, STILL AN EXPERIMENT until tested on a device: apple-touch-icon and app title follow the current project. Test on iPhone/iPad Safari: open `#/climbing`, Share > Add to Home Screen, check (1) icon = Climbing tile, (2) name = Climbing, (3) it opens Climbing not Home; repeat with `#/todo`; Home must still add as Dashboard. Record each result separately (icon, name and start page can fail independently). If Safari ignores it, delete `homeScreenMeta.ts` and its hook call (see ARCHITECTURE).
       a single page be added to the Home Screen; set `apple-touch-icon` per
       route and test with HashRouter (Safari may ignore it). Manifest
@@ -1632,7 +1635,8 @@ local part already works for anyone with the link; the cloud part still needs an
       iPad 11 portrait/landscape flows green, PDF in WebKit 4 A4 pages; iOS keyboard untested -> T4): phone = compact top bar +
       bottom toolbar, one page fitted with swipe, properties and pages as bottom sheets; iPad portrait
       roomy, landscape three columns; pinch/rotate on the selected element; verified in WebKit.
-- [ ] T8 Zine touch follow-ups [sonnet, each XS-S, optional]: drag-to-reorder thumbnails in the
+- [x] T8 Zine touch follow-ups DONE 2026-12-02 (phone thumbnail drag via grip, landscape header hidden, "Elimina";
+  iPad spread drag left out: Sposta buttons stay) [sonnet, each XS-S, optional]: drag-to-reorder thumbnails in the
       pages sheet; bigger page in iPhone landscape (hide the dashboard header on /zine there);
       text glyph instead of the trash emoji in the sheet header.
 - [x] T9 Zine images, every format (owner, 2026-11-20) [orchestrator], done 2026-11-20: native decode, then
@@ -1664,9 +1668,9 @@ local part already works for anyone with the link; the cloud part still needs an
         plain while editing; e2e zine-text-effects incl. PDF). Follow-ups [sonnet, XS]: slider values; "Nessun effetto"
         shows during drag; vertical resize = font size; box ignores scaleX in vertical; multi-codepoint emoji split into
         letters; T5 PDF e2e with a curved text; [owner] real iPhone check of vertical text and smudge blur in the PDF.
-- [ ] T5 Zine e2e [sonnet, S]: test in `e2e/` that clicks Scarica PDF and checks page count and
+- [x] T5 Zine e2e DONE 2026-12-02 (`e2e/zine-pdf.spec.ts`) [sonnet, S]: test in `e2e/` that clicks Scarica PDF and checks page count and
       MediaBox; adapt the T2 Playwright scripts (session scratchpad, may be gone: rewrite).
-- [ ] T6 Zine "Qualità" option [sonnet, XS, optional]: 200 / 300 dpi in the PDF dialog.
+- [x] T6 Zine "Qualità" option DONE 2026-12-02 (200/250/300 dpi, per-zine `dpi`) [sonnet, XS, optional]: 200 / 300 dpi in the PDF dialog.
 
 ## Soldi 💶 (owner, 2026-11-24)
 
@@ -2077,11 +2081,14 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
   folds rules, playbook and Sunday check (Sunday check opens itself on Sunday); all Life labels in Italian.
 
 **Events** (builds on the existing chips, 👍/👎 and "Ordina per te")
-- [ ] EV1 Less noise [opus, S]: "Per te" as the default order once enough signals exist (check the
+- [x] EV1 Less noise DONE 2026-12-02 (threshold kept at 30 signals; score < -0.1 folds under "Altri N · meno per te";
+  saved/going/hand-added/👍 never folded; "Per te" chip toggles) [opus, S]: "Per te" as the default order once enough signals exist (check the
   threshold), low-score events folded under "Altri N" instead of mixed in; one tap to see all.
-- [ ] EV2 The weekend faster [sonnet, S]: Oggi / Domani / Weekend + distance presets always
+- [x] EV2 The weekend faster DONE 2026-12-02 (phone bar: Oggi/Domani/Weekend/In scadenza + 🚗 30/50/75/120 min;
+  "Oggi" remembers its Rome day and the page clock moves forward on a new day) [sonnet, S]: Oggi / Domani / Weekend + distance presets always
   visible at the top on the phone (no sheet); fix the remembered-"Oggi" caveat of item 2.
-- [ ] EV3 Quicker feedback [sonnet, S]: 👍/👎 inline on the collapsed card, one tap, with a short
+- [x] EV3 Quicker feedback DONE 2026-12-02 (inline 40px 👍/👎; 👍 ring + "Ranking aggiornato", 👎 fades out with
+  Undo; re-rank 1.2 s later with Per te on). Device check of fade/re-rank/next morning [owner] [sonnet, S]: 👍/👎 inline on the collapsed card, one tap, with a short
   visible effect (card moves/fades, "ranking aggiornato").
 
 ## Ideas / later
