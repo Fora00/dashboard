@@ -66,6 +66,8 @@ interface Props {
   onOpen: () => void
   /** Measured habits: what the latest data says ("verificate ≥3 estensioni (…)" / "da verificare domenica"). */
   measureLine?: string | undefined
+  /** At-risk reason (habitUrgency): one short amber line. */
+  risk?: string | undefined
   /** Smaller tile for Life → Oggi: same behaviour, less chrome. */
   compact?: boolean | undefined
 }
@@ -89,6 +91,7 @@ export function HabitTile({
   weekCells,
   todayIndex = -1,
   measureLine,
+  risk,
   compact = false,
 }: Props) {
   const { week } = stats
@@ -194,6 +197,14 @@ export function HabitTile({
           </span>
         )}
         <MeasureBadge habit={habit} />
+        {risk && (
+          <span
+            data-testid="tile-risk"
+            className="text-[11px] leading-tight font-medium text-amber-700 dark:text-amber-300"
+          >
+            ⚠ {risk}
+          </span>
+        )}
         {measureLine && (
           <span
             data-testid="tile-measure"

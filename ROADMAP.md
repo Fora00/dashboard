@@ -2038,7 +2038,8 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
     Over amount; lower when 🌱 ≥ 60% of the done days (min 8), new Pieno = halfway Minimo↔Pieno; weekly
     habits too, in days: 3 of the last 4 weeks above target → +1 day, 3 of 4 held only at the Minimo →
     target = the days actually done.
-  - [ ] HB5b Today, at-risk first [sonnet, S; reference: `HabitTodayTiles`]: Habits page and Life → Oggi
+  - [x] HB5b Today, at-risk first DONE 2026-12-02 (`habitUrgency.ts`, sorted in `HabitTodayTiles`, ⚠ line on
+    `HabitTile`) [sonnet, S; reference: `HabitTodayTiles`]: Habits page and Life → Oggi
     order today's tiles by urgency (week target that needs today, streak ending tonight) with a short
     reason line. Pure ranking function + unit tests.
     Owner 2026-12-02: order at-risk → other open → done/rest/skipped today (bottom). At-risk = week target

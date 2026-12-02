@@ -9,6 +9,7 @@ import { tapHabit } from './habitTap'
 import { HabitTile } from './HabitTile'
 import { evidenceLine, latestEvidence } from './habitMeasure'
 import { isMealDiary, isSlipMeasure, mealDiaryLine } from './habitMealDiary'
+import { habitUrgency, orderToday } from './habitUrgency'
 import type { HabitSheetAction } from './useHabitSheets'
 
 interface Props {
@@ -35,12 +36,18 @@ export function HabitTodayTiles({ data, today, habits, dispatch, compact }: Prop
       if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
     }, 'Could not save')()
 
+  const rows = orderToday(
+    habits.map((habit) => {
+      const states = data.states.get(habit.id) ?? new Map()
+      const st = states.get(today)
+      const stats = habitStats(habit, states, today)
+      return { habit, states, st, stats, urgency: habitUrgency(habit, stats, st ?? 'open', today) }
+    }),
+  )
+
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {habits.map((habit) => {
-        const states = data.states.get(habit.id) ?? new Map()
-        const st = states.get(today)
-        const stats = habitStats(habit, states, today)
+      {rows.map(({ habit, states, st, stats, urgency }) => {
         const bounds = habitBounds(habit, states)
         const monday = weekStart(today)
         const measured = isSlipMeasure(habit)
@@ -73,6 +80,7 @@ export function HabitTodayTiles({ data, today, habits, dispatch, compact }: Prop
             }
             todayIndex={daysBetween(monday, today)}
             measureLine={measureLine}
+            risk={urgency.reason}
             count={data.counts.get(habit.id)?.get(today) ?? 0}
             slips={data.slips.get(habit.id)?.get(today) ?? 0}
             amount={data.amounts.get(habit.id)?.get(today)}
