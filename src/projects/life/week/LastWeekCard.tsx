@@ -30,17 +30,17 @@ export function LastWeekCard({ week, onOpen }: { week: string; onOpen: (week: st
   const checkins = summary.checkins.length
   if (questions === 0 && checkins === 0) return null
   const parts: string[] = []
-  if (questions > 0) parts.push(`Sunday check ${summary.answers.size}/${questions} answered`)
-  if (checkins > 0) parts.push(`check-ins ${summary.checkins.filter((c) => c.done).length}/${checkins} done`)
+  if (questions > 0) parts.push(`check della domenica ${summary.answers.size}/${questions} risposte`)
+  if (checkins > 0) parts.push(`check-in ${summary.checkins.filter((c) => c.done).length}/${checkins} fatti`)
 
   return (
     <Card className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Last week, until Tuesday</p>
+        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">La settimana scorsa, fino a martedì</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{parts.join(' · ')}</p>
       </div>
       <Button variant="ghost" onClick={() => onOpen(prevWeek)}>
-        Answer last week
+        Rispondi alla settimana scorsa
       </Button>
     </Card>
   )

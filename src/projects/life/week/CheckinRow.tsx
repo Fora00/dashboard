@@ -29,7 +29,7 @@ export function CheckinRow({ week, status, readOnly }: { week: string; status: C
           type="button"
           disabled={readOnly}
           aria-pressed={done}
-          onClick={() => void runSafe(toggleDone, 'Could not save')()}
+          onClick={() => void runSafe(toggleDone, 'Salvataggio non riuscito')()}
           className={`flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left text-base font-medium transition-colors ${
             readOnly ? '' : 'active:bg-slate-100 dark:active:bg-slate-800'
           } ${
@@ -58,7 +58,7 @@ export function CheckinRow({ week, status, readOnly }: { week: string; status: C
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            aria-label={`${expanded ? 'Hide' : 'Edit'} note for ${checkin.label}`}
+            aria-label={`${expanded ? 'Nascondi' : 'Modifica'} la nota per ${checkin.label}`}
             className={`flex size-10 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 ${
               note ? 'text-slate-600 dark:text-slate-300' : 'text-slate-500 dark:text-slate-400'
             }`}
@@ -72,10 +72,10 @@ export function CheckinRow({ week, status, readOnly }: { week: string; status: C
           defaultValue={note ?? ''}
           rows={2}
           maxLength={LIFE_CAPS.checkinNote}
-          placeholder="Note (optional)"
-          aria-label={`Note for ${checkin.label}`}
+          placeholder="Nota (facoltativa)"
+          aria-label={`Nota per ${checkin.label}`}
           autoFocus
-          onBlur={(e) => void runSafe(saveNote, 'Could not save note')(e.target.value)}
+          onBlur={(e) => void runSafe(saveNote, 'Nota non salvata')(e.target.value)}
           className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800"
         />
       )}

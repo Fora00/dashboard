@@ -21,7 +21,7 @@ function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
         type="button"
         aria-pressed={done}
         disabled={cancelled}
-        onClick={() => void runSafe(toggleDayFocus, 'Could not save')(item.id)}
+        onClick={() => void runSafe(toggleDayFocus, 'Salvataggio non riuscito')(item.id)}
         className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left text-base font-medium transition-colors active:bg-amber-100 dark:active:bg-amber-400/20 ${
           cancelled
             ? 'border-slate-300/60 bg-transparent opacity-60 dark:border-slate-700'
@@ -61,7 +61,7 @@ function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
       <button
         type="button"
         aria-label={cancelled ? `Ripristina: ${title}` : `Annulla: ${title}`}
-        onClick={() => void runSafe(toggleDayFocusCancelled, 'Could not save')(item.id)}
+        onClick={() => void runSafe(toggleDayFocusCancelled, 'Salvataggio non riuscito')(item.id)}
         className="flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
       >
         {cancelled ? '↺' : '✕'}
@@ -70,7 +70,7 @@ function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
   )
 }
 
-export function DayFocusSection({ day }: { day: string }) {
+export function DayFocusSection({ day, className = 'mb-6' }: { day: string; className?: string }) {
   const isToday = useToday() === day
   const items = useLiveQuery(() => db.lifeDayFocus.where('day').equals(day).sortBy('slot'), [day])
 
@@ -96,10 +96,10 @@ export function DayFocusSection({ day }: { day: string }) {
   const focus = items.filter((i) => !isUrgentSlot(i.slot) && !isLateSlot(i.slot))
 
   return (
-    <section className="mb-6" aria-label="Oggi">
+    <section className={className} aria-label="Oggi">
       <div className="rounded-xl border border-amber-300/70 bg-amber-50/60 dark:border-amber-400/30 dark:bg-amber-400/5">
         <div className="flex min-h-12 items-center justify-between gap-3 px-4 text-sm font-medium text-amber-800 dark:text-amber-300">
-          <h2>🎯 Daily focus</h2>
+          <h2>🎯 Focus di oggi</h2>
           {focus.length > 0 && (
             <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
               {focus.filter((i) => i.done && !i.cancelled).length}/{focus.filter((i) => !i.cancelled).length}

@@ -16,7 +16,7 @@ const PAD_T = 8
 const MAX_WEEKS = 12
 const SERIES = [
   { key: 'focus', label: 'Focus', stroke: 'stroke-sky-400', fill: 'fill-sky-400', text: 'text-sky-500' },
-  { key: 'habits', label: 'Habits', stroke: 'stroke-violet-400', fill: 'fill-violet-400', text: 'text-violet-500' },
+  { key: 'habits', label: 'Abitudini', stroke: 'stroke-violet-400', fill: 'fill-violet-400', text: 'text-violet-500' },
   { key: 'oggi', label: 'Oggi', stroke: 'stroke-amber-400', fill: 'fill-amber-400', text: 'text-amber-500' },
   { key: 'casa', label: 'Casa', stroke: 'stroke-emerald-400', fill: 'fill-emerald-400', text: 'text-emerald-500' },
 ] as const
@@ -189,7 +189,7 @@ export function ProgressChart({
             ))}
           </>
         ) : (
-          'Hover or tap a week for its numbers'
+          'Passa sopra o tocca una settimana per i numeri'
         )}
       </p>
     </Card>

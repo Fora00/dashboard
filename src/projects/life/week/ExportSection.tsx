@@ -95,32 +95,32 @@ export function ExportSection({
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator
 
   return (
-    <CollapsibleSection title="Export" open={open} onToggle={onToggle} readOnly={readOnly}>
+    <CollapsibleSection title="Esporta" open={open} onToggle={onToggle} readOnly={readOnly}>
       <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
-        Copies a summary of this week — focus, habits, Sunday answers, check-ins, tasks, food, saved events of next week
-        — to paste into /settimana on your Mac. Exporting on or after Sunday also closes this week's late answers on
-        this device.
+        Copia un riepilogo della settimana (focus, abitudini, risposte della domenica, check-in, attività, cibo, eventi
+        salvati della prossima settimana) da incollare in /settimana sul Mac. Esportare da domenica in poi chiude anche
+        le risposte in ritardo di questa settimana su questo dispositivo.
       </p>
       <Card className="space-y-3 text-sm">
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void doExport()}>
-            {copied && fallbackText === null ? 'Copied ✓' : '📋 Export week'}
+            {copied && fallbackText === null ? 'Copiato ✓' : '📋 Esporta la settimana'}
           </Button>
           {canShare && (
             <Button variant="ghost" onClick={() => void doShare()}>
-              Share
+              Condividi
             </Button>
           )}
         </div>
         {canShare && (
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Sharing sends this week, food and saved events included, outside the app.
+            Condividere manda la settimana, cibo ed eventi salvati compresi, fuori dall'app.
           </p>
         )}
         {fallbackText !== null && (
           <textarea
             readOnly
-            aria-label="Week export text"
+            aria-label="Testo esportato della settimana"
             value={fallbackText}
             rows={6}
             onFocus={(e) => e.target.select()}

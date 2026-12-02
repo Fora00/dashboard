@@ -18,7 +18,7 @@ export function AddLine({
     if (t.length === 0) return
     void runSafe(async () => {
       if (await onAdd(t)) setText('')
-    }, 'Could not save')()
+    }, 'Salvataggio non riuscito')()
   }
   return (
     <form

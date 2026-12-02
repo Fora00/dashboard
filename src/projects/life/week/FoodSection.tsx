@@ -3,7 +3,7 @@ import { addDays } from '../model/dates.ts'
 import { ProjectLink } from '../../../components/ProjectLink'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom']
 
 // The week's meal-diary totals, read-only (the diary is where you edit them).
 // Shown for the current week and in History. Nothing renders without entries.
@@ -24,10 +24,10 @@ export function FoodSection({
   const a = food.average
   const approx = food.approximate ? '≈ ' : ''
   const summary = a
-    ? `${approx}${a.kcal} kcal/day · ${food.loggedDays} day${food.loggedDays === 1 ? '' : 's'}`
-    : 'no values entered'
+    ? `${approx}${a.kcal} kcal/giorno · ${food.loggedDays} giorn${food.loggedDays === 1 ? 'o' : 'i'}`
+    : 'nessun valore inserito'
   return (
-    <CollapsibleSection title="🍽️ Food" summary={summary} open={open} onToggle={onToggle} readOnly={readOnly}>
+    <CollapsibleSection title="🍽️ Cibo" summary={summary} open={open} onToggle={onToggle} readOnly={readOnly}>
       {a && (
         <p className="mb-2 text-sm text-slate-600 dark:text-slate-300">
           Average per logged day: {approx}
@@ -45,16 +45,16 @@ export function FoodSection({
               <span className="text-slate-500 dark:text-slate-400">
                 {t.counted
                   ? `${t.approximate ? '≈ ' : ''}${t.kcal} kcal · P ${t.proteinG} · C ${t.carbsG} · F ${t.fatG}`
-                  : `${d.entries.length} entr${d.entries.length === 1 ? 'y' : 'ies'}, no values`}
+                  : `${d.entries.length} vo${d.entries.length === 1 ? 'ce' : 'ci'}, senza valori`}
               </span>
             </li>
           )
         })}
       </ul>
-      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">From the Meal Diary; edit entries there.</p>
+      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Dal diario dei pasti: le voci si modificano lì.</p>
       {!readOnly && (
         <div className="mt-1 -ml-2">
-          <ProjectLink id="meal-diary">Open Meal Diary</ProjectLink>
+          <ProjectLink id="meal-diary">Apri il diario dei pasti</ProjectLink>
         </div>
       )}
     </CollapsibleSection>

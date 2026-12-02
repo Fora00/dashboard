@@ -4,11 +4,11 @@ import { parseDayKey } from '../model'
 import { useToday } from '../../../lib/useToday'
 
 // --- Collapsible sections (per-device UI preference, guarded localStorage) --
-// Every section except Rules starts open; Rules keeps its
-// pre-existing default of closed. Sunday check is special: its default depends on the day
-// of week (open on Sat/Sun), so only an explicit choice made THIS week
-// (sundayWeek matches the current week key) overrides that default — next
-// week it falls back to the day-of-week default again. Read-only history
+// Every section starts open except Rules and Playbook (folded, LF2). The
+// Sunday check is special: its default depends on the day (open on Sunday) and
+// on the answers (open while partly answered), so only an explicit choice made
+// THIS week (sundayWeek matches the current week key) overrides that default —
+// next week it falls back to the default again. Read-only history
 // pages never read or write this: they always render fully expanded (see
 // CollapsibleSection's readOnly branch).
 
@@ -45,8 +45,11 @@ interface SectionsState {
   sundayOpen: boolean
 }
 
+/** Stored before LF2 (no `v`): its playbook/rules choices are dropped once, so both start folded. */
+const SECTIONS_VERSION = 2
+
 const DEFAULT_SECTIONS: SectionsState = {
-  playbook: true,
+  playbook: false,
   focus: true,
   trackers: true,
   recap: true,
@@ -66,15 +69,16 @@ function isBool(v: unknown): v is boolean {
   return typeof v === 'boolean'
 }
 
-function sanitizeSections(raw: unknown): SectionsState {
+export function sanitizeSections(raw: unknown): SectionsState {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_SECTIONS
   const r = raw as Record<string, unknown>
+  const current = r.v === SECTIONS_VERSION
   return {
-    playbook: isBool(r.playbook) ? r.playbook : DEFAULT_SECTIONS.playbook,
+    playbook: current && isBool(r.playbook) ? r.playbook : DEFAULT_SECTIONS.playbook,
     focus: isBool(r.focus) ? r.focus : DEFAULT_SECTIONS.focus,
     trackers: isBool(r.trackers) ? r.trackers : DEFAULT_SECTIONS.trackers,
     recap: isBool(r.recap) ? r.recap : DEFAULT_SECTIONS.recap,
-    rules: isBool(r.rules) ? r.rules : DEFAULT_SECTIONS.rules,
+    rules: current && isBool(r.rules) ? r.rules : DEFAULT_SECTIONS.rules,
     checkins: isBool(r.checkins) ? r.checkins : DEFAULT_SECTIONS.checkins,
     things: isBool(r.things) ? r.things : DEFAULT_SECTIONS.things,
     food: isBool(r.food) ? r.food : DEFAULT_SECTIONS.food,
@@ -87,9 +91,20 @@ function sanitizeSections(raw: unknown): SectionsState {
   }
 }
 
+function store(s: SectionsState) {
+  writeJSON(SECTIONS_KEY, { ...s, v: SECTIONS_VERSION })
+}
+
+/** The Sunday check's default: open on Sunday (dow 0), and any day while it is
+ *  partly answered (some answers, not all). Pure. */
+export function sundayDefaultOpen(dow: number, answered: number, questions: number): boolean {
+  return dow === 0 || (answered > 0 && answered < questions)
+}
+
 /** Section open/closed state for the week screen. Storage access goes through
- * safeStorage (a blocked or malformed store behaves like an empty one). */
-export function useSections(week: string, readOnly: boolean) {
+ * safeStorage (a blocked or malformed store behaves like an empty one).
+ * `sunday` = answered / questions of the week's Sunday check. */
+export function useSections(week: string, readOnly: boolean, sunday: { answered: number; questions: number }) {
   // Read-only history never persists or reads localStorage.
   const [sections, setSections] = useState<SectionsState>(() =>
     readOnly ? DEFAULT_SECTIONS : readJSON(SECTIONS_KEY, sanitizeSections, DEFAULT_SECTIONS),
@@ -98,21 +113,21 @@ export function useSections(week: string, readOnly: boolean) {
   function toggleSection(id: SectionId) {
     setSections((s) => {
       const next = { ...s, [id]: !s[id] }
-      if (!readOnly) writeJSON(SECTIONS_KEY, next)
+      if (!readOnly) store(next)
       return next
     })
   }
 
   const dow = parseDayKey(useToday()).getDay()
-  const isWeekendToday = dow === 0 || dow === 6
-  // Only an explicit choice made THIS week overrides the day-of-week default.
-  const sundayOpen = readOnly ? true : sections.sundayWeek === week ? sections.sundayOpen : isWeekendToday
+  const byDefault = sundayDefaultOpen(dow, sunday.answered, sunday.questions)
+  // Only an explicit choice made THIS week overrides the default.
+  const sundayOpen = readOnly ? true : sections.sundayWeek === week ? sections.sundayOpen : byDefault
 
   function toggleSunday() {
     setSections((s) => {
-      const currentOpen = s.sundayWeek === week ? s.sundayOpen : isWeekendToday
+      const currentOpen = s.sundayWeek === week ? s.sundayOpen : byDefault
       const next = { ...s, sundayWeek: week, sundayOpen: !currentOpen }
-      writeJSON(SECTIONS_KEY, next)
+      store(next)
       return next
     })
   }

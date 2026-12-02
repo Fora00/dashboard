@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 
 // Engine history (EA1b): local-first, signed out, against the production
 // build. A #/import?engines=… link previews the weeks, Importa writes them
-// (no week plan needed), the Month page's Attenzione card shows them as bars,
+// (no week plan needed), the Timeline shows them as week bars and as the
+// month's attention,
 // and the same link again has nothing to import. Invented numbers only.
 
 /** base64url(JSON), the way scripts/life-engines-link.ts builds `d`. */
@@ -32,7 +33,7 @@ const weeks = [3, 2, 1].map((back, i) => ({
 }))
 const link = `#/import?engines=${plain({ generated: '2026-12-01', note: 'invented', weeks })}`
 
-test('engine history: preview, import, bars on the Month page, re-import is a no-op', async ({ page }) => {
+test('engine history: preview, import, bars in the Timeline, re-import is a no-op', async ({ page }) => {
   await page.goto(link)
   await expect(page).toHaveURL(/#\/import$/)
   await expect(page.getByTestId('engines-import-summary')).toHaveText(
@@ -42,11 +43,14 @@ test('engine history: preview, import, bars on the Month page, re-import is a no
   await page.getByRole('button', { name: 'Importa', exact: true }).click()
   await expect(page.getByTestId('import-result-engines')).toContainText('✓ Engine (storico): importato')
 
-  await page.goto('#/life')
-  await page.getByRole('button', { name: 'Month', exact: true }).click()
-  const bar = page.getByTestId(`attention-${pastWeek(1).monday}`)
-  await expect(bar).toHaveAttribute('data-source', 'history')
-  await expect(bar.getByRole('img')).toHaveAttribute('aria-label', 'Mind 60%, Relationships 30%, System 10%')
+  await page.goto('#/life/timeline')
+  const shares = 'Mind 60%, Relationships 30%, System 10%'
+  const row = page.getByTestId(`timeline-week-${pastWeek(1).monday}`)
+  await expect(row).toHaveAttribute('data-source', 'history')
+  await expect(row).toHaveAttribute('aria-label', new RegExp(`engine ${shares};`))
+  // The month's attention (what the old Month page's card showed): the mean of its weeks.
+  const month = page.getByTestId(`timeline-attention-${pastWeek(1).monday.slice(0, 7)}`)
+  await expect(month.getByRole('img')).toHaveAttribute('aria-label', new RegExp(`: ${shares}$`))
 
   await page.goto(link)
   await expect(page.getByTestId('import-nothing')).toHaveText('Niente da importare: è tutto già aggiornato.')

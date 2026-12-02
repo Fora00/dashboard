@@ -174,7 +174,7 @@ export function LifeEditor() {
   if (!validWeek) {
     return (
       <div>
-        <PageHeader emoji="🧭" title="Build a week" subtitle="Create or edit a week's plan by hand." />
+        <PageHeader emoji="🧭" title="Crea la settimana" subtitle="Crea o modifica a mano il piano di una settimana." />
         <Card className="text-sm text-rose-600 dark:text-rose-400">
           "{week}" isn't a Monday — the week param must be the Monday of the week (YYYY-MM-DD).
         </Card>
@@ -185,7 +185,7 @@ export function LifeEditor() {
   if (!initialized) {
     return (
       <div>
-        <PageHeader emoji="🧭" title="Build a week" subtitle={`Week of ${week}`} />
+        <PageHeader emoji="🧭" title="Crea la settimana" subtitle={`Settimana del ${week}`} />
         <SkeletonList rows={4} rowClassName="h-16" />
       </div>
     )
@@ -193,11 +193,15 @@ export function LifeEditor() {
 
   return (
     <div>
-      <PageHeader emoji="🧭" title={existing ? 'Edit week' : 'Build a week'} subtitle={`Week of ${week}`} />
+      <PageHeader
+        emoji="🧭"
+        title={existing ? 'Modifica settimana' : 'Crea la settimana'}
+        subtitle={`Settimana del ${week}`}
+      />
 
       {session === null && (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-          Signed out — this week stays on this device only.
+          Non hai fatto l’accesso: questa settimana resta solo su questo dispositivo.
         </p>
       )}
 

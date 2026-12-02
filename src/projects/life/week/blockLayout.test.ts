@@ -12,14 +12,14 @@ describe('sanitizeLayout', () => {
   it('drops unknown/duplicate ids and restores missing ones', () => {
     const l = sanitizeLayout([['food', 'food', 'nope'], [], []])
     expect(flat(l)).toEqual([...BLOCK_IDS].sort())
-    expect(l[0]).toEqual(['food', 'oggi', 'playbook', 'focus', 'trackers', 'recap', 'rules'])
+    expect(l[0]).toEqual(['food', 'playbook', 'focus', 'trackers', 'recap', 'rules'])
   })
 })
 
 describe('moves', () => {
   it('moves down within a column and across its edge', () => {
-    const a = moveVertical(DEFAULT_LAYOUT, 'oggi', 1, all)
-    expect(a[0]?.slice(0, 2)).toEqual(['playbook', 'oggi'])
+    const a = moveVertical(DEFAULT_LAYOUT, 'playbook', 1, all)
+    expect(a[0]?.slice(0, 2)).toEqual(['focus', 'playbook'])
     const b = moveVertical(DEFAULT_LAYOUT, 'rules', 1, all)
     expect(b[0]).not.toContain('rules')
     expect(b[1]?.slice(0, 2)).toEqual(['things', 'rules'])
@@ -27,16 +27,20 @@ describe('moves', () => {
   })
   it('skips blocks that are not on screen', () => {
     const present = new Set<BlockId>(all)
-    present.delete('playbook')
-    expect(moveVertical(DEFAULT_LAYOUT, 'oggi', 1, present)[0]?.slice(0, 3)).toEqual(['playbook', 'focus', 'oggi'])
+    present.delete('focus')
+    expect(moveVertical(DEFAULT_LAYOUT, 'playbook', 1, present)[0]?.slice(0, 3)).toEqual([
+      'focus',
+      'trackers',
+      'playbook',
+    ])
   })
   it('is a no-op at the very top and bottom', () => {
-    expect(moveVertical(DEFAULT_LAYOUT, 'oggi', -1, all)).toBe(DEFAULT_LAYOUT)
+    expect(moveVertical(DEFAULT_LAYOUT, 'playbook', -1, all)).toBe(DEFAULT_LAYOUT)
     expect(moveVertical(DEFAULT_LAYOUT, 'progress', 1, all)).toBe(DEFAULT_LAYOUT)
   })
   it('moves between columns', () => {
     const l = moveHorizontal(DEFAULT_LAYOUT, 'focus', 1)
-    expect(l[1]).toEqual(['things', 'checkins', 'focus', 'sunday', 'upgrades'])
-    expect(moveHorizontal(DEFAULT_LAYOUT, 'oggi', -1)).toBe(DEFAULT_LAYOUT)
+    expect(l[1]).toEqual(['things', 'focus', 'checkins', 'sunday', 'upgrades'])
+    expect(moveHorizontal(DEFAULT_LAYOUT, 'playbook', -1)).toBe(DEFAULT_LAYOUT)
   })
 })

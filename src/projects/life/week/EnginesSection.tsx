@@ -54,9 +54,9 @@ export function EnginesSection({
   return (
     <Card className="space-y-2" aria-label="Life Engines">
       <div>
-        <p className="text-sm font-medium text-slate-800 dark:text-slate-100">Engines</p>
+        <p className="text-sm font-medium text-slate-800 dark:text-slate-100">Engine</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Score each area 1–10, pick one lead (★). Tap an engine for its iceberg.
+          Dai un voto 1–10 a ogni area, scegli un lead (★). Tocca un engine per il suo iceberg.
         </p>
       </div>
       <ul className="divide-y divide-slate-100 dark:divide-slate-700/60">
@@ -71,28 +71,26 @@ export function EnginesSection({
           const sub = [
             before === null ? `${prevLabel} –` : `${prevLabel} ${before}${trend ? ` ${TREND_ARROW[trend]}` : ''}`,
             counts && filled > 0 ? `iceberg ${counts.layers}/${ICEBERG_LAYERS.length}` : '',
-            row?.lever.trim() ? 'lever set' : '',
-            nHabits ? `${nHabits} habit${nHabits === 1 ? '' : 's'}` : '',
+            row?.lever.trim() ? 'leva scelta' : '',
+            nHabits ? `${nHabits} abitudin${nHabits === 1 ? 'e' : 'i'}` : '',
           ].filter(Boolean)
           return (
             <li key={e.key} className="flex items-center gap-1 py-1">
               <button
                 type="button"
                 onClick={() => setOpen(e.key)}
-                aria-label={`${e.label} iceberg`}
+                aria-label={`Iceberg ${e.label}`}
                 className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-lg px-2 text-left hover:bg-slate-100 active:bg-slate-200 dark:hover:bg-slate-700/60 dark:active:bg-slate-600 ${FOCUS_RING_INSET}`}
               >
                 <span className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{e.label}</span>
                 <span className="truncate text-xs text-slate-500 dark:text-slate-400">{sub.join(' · ')}</span>
               </button>
-              <div role="group" aria-label={`${e.label} score`} className="flex items-center">
+              <div role="group" aria-label={`Voto ${e.label}`} className="flex items-center">
                 <button
                   type="button"
-                  aria-label={`Lower ${e.label} score`}
+                  aria-label={`Abbassa il voto di ${e.label}`}
                   disabled={score === ENGINE_SCORE_MIN}
-                  onClick={() =>
-                    void runSafe(setEngineScore, 'Could not save the score')(month, e.key, stepScore(score, -1))
-                  }
+                  onClick={() => void runSafe(setEngineScore, 'Voto non salvato')(month, e.key, stepScore(score, -1))}
                   className={ICON_BTN}
                 >
                   −
@@ -105,11 +103,9 @@ export function EnginesSection({
                 </span>
                 <button
                   type="button"
-                  aria-label={`Raise ${e.label} score`}
+                  aria-label={`Alza il voto di ${e.label}`}
                   disabled={score === ENGINE_SCORE_MAX}
-                  onClick={() =>
-                    void runSafe(setEngineScore, 'Could not save the score')(month, e.key, stepScore(score, 1))
-                  }
+                  onClick={() => void runSafe(setEngineScore, 'Voto non salvato')(month, e.key, stepScore(score, 1))}
                   className={ICON_BTN}
                 >
                   +
@@ -119,9 +115,7 @@ export function EnginesSection({
                 type="button"
                 aria-pressed={row?.lead === true}
                 aria-label={`Lead: ${e.label}`}
-                onClick={() =>
-                  void runSafe(setEngineLead, 'Could not save the lead')(month, e.key, !(row?.lead === true))
-                }
+                onClick={() => void runSafe(setEngineLead, 'Lead non salvato')(month, e.key, !(row?.lead === true))}
                 className={ICON_BTN}
               >
                 {row?.lead ? <span className="text-amber-500 dark:text-amber-400">★</span> : '☆'}
@@ -181,7 +175,7 @@ function IcebergSheet({
       } finally {
         onDone()
       }
-    }, 'Could not save the iceberg')()
+    }, 'Iceberg non salvato')()
   }
 
   const set = (patch: Partial<IcebergInput>) => setDraft((d) => ({ ...d, ...patch }))
@@ -190,27 +184,27 @@ function IcebergSheet({
     <Sheet
       open
       onClose={close}
-      title={`${label} iceberg`}
+      title={`Iceberg ${label}`}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
           {row.score !== null ? (
             <Button
               variant="ghost"
-              onClick={() => void runSafe(setEngineScore, 'Could not clear the score')(month, row.engine, null)}
+              onClick={() => void runSafe(setEngineScore, 'Voto non tolto')(month, row.engine, null)}
             >
-              Clear score
+              Togli il voto
             </Button>
           ) : (
             <span />
           )}
-          <Button onClick={close}>Done</Button>
+          <Button onClick={close}>Fatto</Button>
         </div>
       }
     >
       <div className="space-y-4">
-        <section aria-label={`${label} habits`} data-testid="engine-habits">
+        <section aria-label={`Abitudini ${label}`} data-testid="engine-habits">
           <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-            Habits <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{habits.length}</span>
+            Abitudini <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{habits.length}</span>
           </p>
           {habits.length > 0 ? (
             <ul className="mt-1 flex flex-wrap gap-1.5">
@@ -225,7 +219,7 @@ function IcebergSheet({
             </ul>
           ) : (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              No habit tagged with this engine yet (Habits → a habit → Engine).
+              Ancora nessuna abitudine con questo engine (Abitudini → un'abitudine → Engine).
             </p>
           )}
         </section>
@@ -244,13 +238,13 @@ function IcebergSheet({
         ))}
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-slate-800 dark:text-slate-100">
-            Whys <span className="text-xs font-normal text-slate-500 dark:text-slate-400">up to three</span>
+            Perché <span className="text-xs font-normal text-slate-500 dark:text-slate-400">fino a tre</span>
           </legend>
           {[0, 1, 2].map((i) => (
             <input
               key={i}
               type="text"
-              aria-label={`Why ${i + 1}`}
+              aria-label={`Perché ${i + 1}`}
               value={draft.whys[i] ?? ''}
               maxLength={LIFE_CAPS.engineWhy}
               onChange={(ev) => set({ whys: draft.whys.map((w, j) => (j === i ? ev.target.value : w)) })}
@@ -259,8 +253,8 @@ function IcebergSheet({
           ))}
         </fieldset>
         <label className="block">
-          <span className="text-sm font-medium text-slate-800 dark:text-slate-100">Lever</span>
-          <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">One sentence: the one change.</span>
+          <span className="text-sm font-medium text-slate-800 dark:text-slate-100">Leva</span>
+          <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">Una frase: l'unico cambiamento.</span>
           <input
             type="text"
             value={draft.lever}
@@ -270,9 +264,9 @@ function IcebergSheet({
           />
         </label>
         <label className="block">
-          <span className="text-sm font-medium text-slate-800 dark:text-slate-100">Link</span>
+          <span className="text-sm font-medium text-slate-800 dark:text-slate-100">Collegamento</span>
           <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
-            A habit or experiment, by name (optional).
+            Un'abitudine o un esperimento, per nome (facoltativo).
           </span>
           <input
             type="text"

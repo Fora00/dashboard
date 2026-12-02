@@ -19,9 +19,11 @@ export function LearningSection({
 }) {
   if (!learning || learning.courses.length === 0) return null
   const items = learning.courses.reduce((n, c) => n + c.quiz + c.cards + c.practice, 0)
-  const summary = learning.active ? `${items} item${items === 1 ? '' : 's'} this week` : 'nothing yet this week'
+  const summary = learning.active
+    ? `${items} element${items === 1 ? 'o' : 'i'} questa settimana`
+    : 'ancora niente questa settimana'
   return (
-    <CollapsibleSection title="🎓 Learning" summary={summary} open={open} onToggle={onToggle} readOnly={readOnly}>
+    <CollapsibleSection title="🎓 Studio" summary={summary} open={open} onToggle={onToggle} readOnly={readOnly}>
       <ul className="space-y-4">
         {learning.courses.map((c) => (
           <li key={c.courseId} className="space-y-1.5">
@@ -31,20 +33,20 @@ export function LearningSection({
               </span>
               <span className="shrink-0 text-slate-500 tabular-nums dark:text-slate-400">{c.percent}%</span>
             </div>
-            <ProgressBar percent={c.percent} label={`${c.title}: progress`} />
+            <ProgressBar percent={c.percent} label={`${c.title}: avanzamento`} />
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              This week: {describeLearningActivity(c)}
+              Questa settimana: {describeLearningActivity(c)}
               {c.days.length > 0 && (
                 <span className="text-slate-500 dark:text-slate-400">
                   {' '}
-                  · {c.days.length} day{c.days.length === 1 ? '' : 's'}
+                  · {c.days.length} giorn{c.days.length === 1 ? 'o' : 'i'}
                 </span>
               )}
             </p>
             {!readOnly && c.next && (
               <div className="-ml-2">
                 <ProjectLink id="learning" path={`/${c.courseId}/${c.next.moduleId}`}>
-                  Continue: {c.next.title} ({c.next.percent}%)
+                  Continua: {c.next.title} ({c.next.percent}%)
                 </ProjectLink>
               </div>
             )}
@@ -52,11 +54,11 @@ export function LearningSection({
         ))}
       </ul>
       <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-        From Learning; study there. Progress is overall, activity is this week's.
+        Da Learning: si studia lì. L'avanzamento è complessivo, l'attività è di questa settimana.
       </p>
       {!readOnly && (
         <div className="mt-1 -ml-2">
-          <ProjectLink id="learning">Open Learning</ProjectLink>
+          <ProjectLink id="learning">Apri Learning</ProjectLink>
         </div>
       )}
     </CollapsibleSection>

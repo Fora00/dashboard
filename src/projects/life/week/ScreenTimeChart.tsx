@@ -53,7 +53,7 @@ export function ScreenTimeChart({
 
   return (
     <Card className="mb-4 space-y-3">
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">📱 Screen time</p>
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">📱 Tempo schermo</p>
       {data.series.length > 0 && (
         <>
           <p className="flex flex-wrap gap-x-3 text-xs text-slate-600 dark:text-slate-300">
@@ -67,7 +67,7 @@ export function ScreenTimeChart({
             viewBox={`0 0 ${W} ${H + 14}`}
             className="w-full"
             role="img"
-            aria-label={`Screen time per week over the last ${n} weeks`}
+            aria-label={`Tempo schermo per settimana nelle ultime ${n} settimane`}
           >
             {[0, top / 2, top].map((v) => (
               <g key={v}>
@@ -120,7 +120,7 @@ export function ScreenTimeChart({
       )}
       {data.apps && (
         <div className="space-y-1.5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Top apps · week of {data.apps.week}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">App più usate · settimana del {data.apps.week}</p>
           {data.apps.rows.map((r) => {
             const prev = data.apps!.previous.get(r.app.toLowerCase())
             const delta = prev === undefined ? null : r.minutes - prev

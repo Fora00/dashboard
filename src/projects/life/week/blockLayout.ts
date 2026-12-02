@@ -3,8 +3,9 @@
 // per user in project_prefs (row 'life', column layout) so every device shows
 // the same arrangement; local Dexie first, works signed out.
 
+// The Oggi block (today's focus + habits) is no block: it always sits first on
+// the Life page, above the week (LF2); a stored 'oggi' is dropped as unknown.
 export const BLOCK_IDS = [
-  'oggi',
   'playbook',
   'focus',
   'trackers',
@@ -25,7 +26,7 @@ export type BlockId = (typeof BLOCK_IDS)[number]
 export type BlockLayout = BlockId[][]
 
 export const DEFAULT_LAYOUT: BlockLayout = [
-  ['oggi', 'playbook', 'focus', 'trackers', 'recap', 'rules'],
+  ['playbook', 'focus', 'trackers', 'recap', 'rules'],
   ['things', 'checkins', 'sunday', 'upgrades'],
   ['food', 'learning', 'screen', 'export', 'progress'],
 ]

@@ -42,8 +42,8 @@ export function PlaybookSection({
 
   return (
     <CollapsibleSection
-      title="📖 Playbook of the week"
-      summary={`${last ? '✓ today' : 'due today'} · ${used}× · ${playbook.practice}`}
+      title="📖 Playbook della settimana"
+      summary={`${last ? '✓ oggi' : 'da fare oggi'} · ${used}× · ${playbook.practice}`}
       open={open}
       onToggle={onToggle}
       readOnly={readOnly}
@@ -53,8 +53,8 @@ export function PlaybookSection({
       {playbook.plan && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{playbook.plan}</p>}
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
         {used === 0
-          ? 'Not used yet this week'
-          : `Used ${used} time${used === 1 ? '' : 's'} · ${summary.days.length} day${summary.days.length === 1 ? '' : 's'}`}
+          ? 'Non ancora usato questa settimana'
+          : `Usato ${used} volt${used === 1 ? 'a' : 'e'} · ${summary.days.length} giorn${summary.days.length === 1 ? 'o' : 'i'}`}
       </p>
       {summary.entries.some((e) => e.value.note) && (
         <ul className="mt-1 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -73,30 +73,30 @@ export function PlaybookSection({
             type="text"
             value={draft}
             maxLength={LIFE_CAPS.playbookNote}
-            placeholder="Note (optional): what happened, what changed"
-            aria-label="Playbook note"
+            placeholder="Nota (facoltativa): cosa è successo, cosa è cambiato"
+            aria-label="Nota del playbook"
             onChange={(ev) => setDraft(ev.target.value)}
             className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
           />
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => void runSafe(logUse, 'Could not save')()}
+              onClick={() => void runSafe(logUse, 'Salvataggio non riuscito')()}
               className={`min-h-14 min-w-0 flex-1 rounded-xl border px-4 py-2 text-base font-medium ${
                 last
                   ? 'border-emerald-400/60 bg-emerald-400/10'
                   : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-800/50'
               }`}
             >
-              {last ? `✓ Used ${todays.length}× today · tap to add another` : 'Used it today'}
+              {last ? `✓ Usato ${todays.length}× oggi · tocca per aggiungerne un altro` : 'Usato oggi'}
             </button>
             {last && (
               <button
                 type="button"
-                onClick={() => void runSafe(() => removeTrackerEntry(last.id), 'Could not save')()}
+                onClick={() => void runSafe(() => removeTrackerEntry(last.id), 'Salvataggio non riuscito')()}
                 className="min-h-14 rounded-xl border border-slate-200 px-4 text-sm font-medium dark:border-slate-700"
               >
-                Undo last
+                Annulla l'ultimo
               </button>
             )}
           </div>

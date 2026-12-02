@@ -39,8 +39,8 @@ export function SundaySection({
 
   return (
     <CollapsibleSection
-      title="🗓️ Sunday check"
-      summary={`${summary.answers.size}/${plan.sundayCheck.length} answered`}
+      title="🗓️ Check della domenica"
+      summary={`${summary.answers.size}/${plan.sundayCheck.length} risposte`}
       open={open}
       onToggle={onToggle}
       readOnly={readOnly}
@@ -76,7 +76,7 @@ export function SundaySection({
             ))}
           </div>
           <div className="flex justify-end border-t border-slate-200 pt-3 dark:border-slate-800">
-            <Button onClick={() => setSundayEditing(false)}>Done</Button>
+            <Button onClick={() => setSundayEditing(false)}>Fatto</Button>
           </div>
         </Card>
       ) : (
@@ -92,7 +92,7 @@ export function SundaySection({
           </p>
           {manualQuestions > 0 && (
             <Button variant={manualAnswered === 0 ? 'primary' : 'ghost'} onClick={() => setSundayEditing(true)}>
-              {manualAnswered === 0 ? 'Answer' : 'Edit answers'}
+              {manualAnswered === 0 ? 'Rispondi' : 'Modifica le risposte'}
             </Button>
           )}
         </Card>

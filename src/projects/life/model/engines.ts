@@ -21,10 +21,10 @@ export type EngineKey = LifeEngineKey
 
 /** The four free-text layers of the iceberg, top (visible) to bottom. */
 export const ICEBERG_LAYERS = [
-  { key: 'event', label: 'Event', hint: 'What happened, on the surface.' },
-  { key: 'pattern', label: 'Pattern', hint: 'What keeps repeating.' },
-  { key: 'system', label: 'System', hint: 'What in the setup produces it.' },
-  { key: 'belief', label: 'Belief', hint: 'What assumption holds it in place.' },
+  { key: 'event', label: 'Evento', hint: 'Cosa è successo, in superficie.' },
+  { key: 'pattern', label: 'Schema', hint: 'Cosa continua a ripetersi.' },
+  { key: 'system', label: 'Sistema', hint: "Cosa nell'organizzazione lo produce." },
+  { key: 'belief', label: 'Convinzione', hint: 'Quale presupposto lo tiene in piedi.' },
 ] as const
 
 export type IcebergLayer = (typeof ICEBERG_LAYERS)[number]['key']

@@ -72,7 +72,7 @@ export function ThingsSection({
   return (
     <CollapsibleSection
       title="Things"
-      summary={`Things · ${sent.length} of ${plan.tasks.length} sent`}
+      summary={`Things · ${sent.length} di ${plan.tasks.length} inviati`}
       open={open}
       onToggle={onToggle}
       readOnly={false}
@@ -80,12 +80,12 @@ export function ThingsSection({
       <Card className="space-y-3 text-sm">
         {unsent.length > 0 ? (
           <>
-            <Button onClick={() => void runSafe(sendAll, 'Could not send')()}>
-              Send {unsent.length} task{unsent.length === 1 ? '' : 's'} to Things
+            <Button onClick={() => void runSafe(sendAll, 'Invio non riuscito')()}>
+              Invia {unsent.length} attività a Things
             </Button>
             {isIosLike() && (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                After Things opens, tap ◀ Dashboard at the top-left to come back.
+                Quando si apre Things, tocca ◀ Dashboard in alto a sinistra per tornare.
               </p>
             )}
             <ul className="space-y-1 border-t border-slate-200 pt-2 dark:border-slate-800">
@@ -98,11 +98,11 @@ export function ThingsSection({
             </ul>
           </>
         ) : (
-          <p className="text-slate-500 dark:text-slate-400">All tasks sent.</p>
+          <p className="text-slate-500 dark:text-slate-400">Tutte le attività inviate.</p>
         )}
         {lastSent && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Last sent {formatLastSent(lastSent.at)} · {lastSent.count} task{lastSent.count === 1 ? '' : 's'}
+            Ultimo invio {formatLastSent(lastSent.at)} · {lastSent.count} attività
           </p>
         )}
         {sent.length > 0 && (
@@ -114,7 +114,7 @@ export function ThingsSection({
                     type="button"
                     role="checkbox"
                     aria-checked={selectedTaskIds.has(t.id)}
-                    aria-label={`Select ${t.title}`}
+                    aria-label={`Seleziona ${t.title}`}
                     onClick={() => toggleSelected(t.id)}
                     className={`flex size-10 shrink-0 items-center justify-center rounded-lg border text-sm ${
                       selectedTaskIds.has(t.id)
@@ -142,14 +142,14 @@ export function ThingsSection({
             <Button
               variant="ghost"
               disabled={selectedTaskIds.size === 0}
-              onClick={() => void runSafe(resendSelected, 'Could not send')()}
+              onClick={() => void runSafe(resendSelected, 'Invio non riuscito')()}
             >
-              Resend selected
+              Reinvia i selezionati
             </Button>
           </div>
         )}
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Requires Things → Settings → General → Enable Things URLs.
+          Serve Things → Impostazioni → Generali → Abilita gli URL di Things.
         </p>
       </Card>
     </CollapsibleSection>

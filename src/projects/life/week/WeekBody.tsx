@@ -14,8 +14,6 @@ import { clearLayout, saveLayout, useBlockLayout } from './useBlockLayout'
 import { CheckinRow } from './CheckinRow'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { ExportSection } from './ExportSection'
-import { DayFocusSection } from './DayFocusSection'
-import { BudgetAlertsNote } from '../../money/BudgetAlertsNote'
 import { AttentionLine } from './AttentionLine'
 import { PlaybookSection } from './PlaybookSection'
 import { FocusSection } from './FocusSection'
@@ -31,8 +29,9 @@ import { useSections } from './useSections'
 import { HabitsLiveSection } from './HabitsLiveSection'
 import { PastTrackersSection } from './PastTrackersSection'
 
-// Week body (shared by the current week and read-only History). Sections are
-// collapsible (per-device preference, see useSections.ts).
+// Week body (shared by the current week and read-only past weeks). Sections are
+// collapsible (per-device preference, see useSections.ts). The Oggi block and
+// the week-at-a-glance line live on the Life page, above this (LF2).
 
 const COURSE_IDS = courseMetas.map((m) => m.id)
 
@@ -44,8 +43,6 @@ interface WeekBodyProps {
   /** On a read-only past week: the Sunday check and check-ins still take
    *  answers (last week, until Tuesday — see lateEdit.ts). */
   lateEdit?: boolean
-  /** The current week only: today's day key, for "Oggi" (shown right before the weekly Focus). */
-  dayFocusDay?: string
 }
 
 /** In "Rearrange" mode a block gets its move buttons; otherwise it renders as is. */
@@ -66,21 +63,21 @@ function Movable({
       <div className="flex justify-end gap-1 p-1">
         <button
           type="button"
-          aria-label="Move left"
+          aria-label="Sposta a sinistra"
           className={`${btn} hidden lg:inline-flex`}
           onClick={() => onMove('h', -1)}
         >
           ◀
         </button>
-        <button type="button" aria-label="Move up" className={btn} onClick={() => onMove('v', -1)}>
+        <button type="button" aria-label="Sposta su" className={btn} onClick={() => onMove('v', -1)}>
           ▲
         </button>
-        <button type="button" aria-label="Move down" className={btn} onClick={() => onMove('v', 1)}>
+        <button type="button" aria-label="Sposta giù" className={btn} onClick={() => onMove('v', 1)}>
           ▼
         </button>
         <button
           type="button"
-          aria-label="Move right"
+          aria-label="Sposta a destra"
           className={`${btn} hidden lg:inline-flex`}
           onClick={() => onMove('h', 1)}
         >
@@ -92,7 +89,7 @@ function Movable({
   )
 }
 
-export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayFocusDay }: WeekBodyProps) {
+export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: WeekBodyProps) {
   const summary = useMemo(() => summarizeWeek(plan, entries), [plan, entries])
   // The meal diary's entries for this week (read-only here), live.
   const meals = useLiveQuery(() => db.meals.where('day').between(week, addDays(week, 6), true, true).toArray(), [week])
@@ -136,7 +133,10 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
   )
   const food = useMemo(() => summarizeMealsWeek(meals ?? [], week), [meals, week])
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
-  const { sections, sundayOpen, toggleSection, toggleSunday } = useSections(week, readOnly)
+  const { sections, sundayOpen, toggleSection, toggleSunday } = useSections(week, readOnly, {
+    answered: summary.answers.size,
+    questions: plan.sundayCheck.length,
+  })
   // Sunday answers and check-ins: editable on the live week, or late.
   const answersReadOnly = readOnly && !lateEdit
   const sentCount = plan.tasks.filter((t) => summary.sentTaskIds.has(t.id)).length
@@ -148,14 +148,6 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
 
   // Blocks that exist for this week; absent ones are skipped when moving.
   const blocks: Partial<Record<BlockId, ReactNode>> = {}
-  if (!readOnly && dayFocusDay)
-    blocks.oggi = (
-      <>
-        <DayFocusSection day={dayFocusDay} />
-        <BudgetAlertsNote />
-        {/* Chores hidden for now: kept only as a reference in Things. */}
-      </>
-    )
   if (plan.playbook && summary.playbook)
     blocks.playbook = (
       <PlaybookSection
@@ -208,8 +200,8 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
   if (plan.rules.length > 0)
     blocks.rules = (
       <CollapsibleSection
-        title="📜 Rules"
-        summary={`${plan.rules.length} rule${plan.rules.length === 1 ? '' : 's'}`}
+        title="📜 Regole"
+        summary={`${plan.rules.length} regol${plan.rules.length === 1 ? 'a' : 'e'}`}
         open={sections.rules}
         onToggle={() => toggleSection('rules')}
         readOnly={readOnly}
@@ -235,8 +227,8 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
   if (summary.checkins.length > 0)
     blocks.checkins = (
       <CollapsibleSection
-        title="Check-ins"
-        summary={`Check-ins · ${summary.checkins.filter((c) => c.done).length}/${summary.checkins.length} done`}
+        title="Check-in"
+        summary={`Check-in · ${summary.checkins.filter((c) => c.done).length}/${summary.checkins.length} fatti`}
         open={sections.checkins}
         onToggle={() => toggleSection('checkins')}
         readOnly={readOnly}
@@ -308,7 +300,7 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
       readOnly={readOnly}
     />
   )
-  // Wide screens only: the progress chart History has, beside the week.
+  // Wide screens only: the progress chart, beside the week.
   if (!readOnly)
     blocks.progress = (
       <div className="hidden lg:block lg:max-w-md xl:max-w-none">
@@ -334,16 +326,17 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
 
   return (
     <>
-      <AttentionLine plan={plan} />
+      {/* The live week has its engines in the glance line on the Life page. */}
+      {readOnly && <AttentionLine plan={plan} />}
       {!readOnly && (
         <div className="mb-3 flex justify-end gap-2">
           {editing && (
             <Button variant="ghost" onClick={reset}>
-              Reset
+              Ripristina
             </Button>
           )}
           <Button variant="ghost" onClick={() => setEditing((e) => !e)}>
-            {editing ? 'Done' : 'Rearrange'}
+            {editing ? 'Fatto' : 'Riordina'}
           </Button>
         </div>
       )}

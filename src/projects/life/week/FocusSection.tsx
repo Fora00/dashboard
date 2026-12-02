@@ -26,7 +26,7 @@ export function FocusSection({
 }) {
   return (
     <CollapsibleSection
-      title="⭐ Weekly focus"
+      title="⭐ Focus della settimana"
       summary={`${focusDone.size}/${focusTotal}`}
       open={open}
       onToggle={onToggle}
@@ -42,7 +42,7 @@ export function FocusSection({
                 type="button"
                 disabled={readOnly || cancelled}
                 aria-pressed={done}
-                onClick={() => void runSafe(toggleFocus, 'Could not save')(week, f.id)}
+                onClick={() => void runSafe(toggleFocus, 'Salvataggio non riuscito')(week, f.id)}
                 className={`flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-3 text-left text-base font-medium transition-colors ${
                   readOnly ? '' : 'active:bg-slate-100 dark:active:bg-slate-800'
                 } ${
@@ -71,8 +71,8 @@ export function FocusSection({
               {!readOnly && (
                 <button
                   type="button"
-                  aria-label={cancelled ? `Restore focus: ${f.title}` : `Cancel focus: ${f.title}`}
-                  onClick={() => void runSafe(toggleFocusCancelled, 'Could not save')(week, f.id)}
+                  aria-label={cancelled ? `Ripristina focus: ${f.title}` : `Annulla focus: ${f.title}`}
+                  onClick={() => void runSafe(toggleFocusCancelled, 'Salvataggio non riuscito')(week, f.id)}
                   className="flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                 >
                   {cancelled ? '↺' : '✕'}
