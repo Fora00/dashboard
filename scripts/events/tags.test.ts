@@ -38,6 +38,23 @@ describe('matchCategories (keyword compilation: stems, accents, word boundaries)
   })
 })
 
+describe('matchCategories: real titles that used to land in other', () => {
+  it.each([
+    ['creative', 'Nodi sotto l’albero di Natale — Creazioni uniche in macramè'],
+    ['creative', 'Arte del puntinismo con colori acrilici'],
+    ['creative', 'Parole in viaggio — laboratorio di scrittura autobiografica'],
+    ['talks', 'Bookclub Romance Feltrinelli'],
+    ['talks', 'Salotto Letterario del Lunedì'],
+    ['talks', 'Rassegna letteraria "Se una notte d\'inverno un lettore"'],
+    ['talks', 'Vittimologia, psicopedagogia e salutogenesi nella prevenzione: Webinar'],
+  ])('%s: %s', (cat, title) => {
+    expect(matchCategories(title)).toContain(cat)
+  })
+  it('a concert at a web cafe is not a talk', () => {
+    expect(matchCategories('Concerto al Web Cafe')).not.toContain('talks')
+  })
+})
+
 describe('isKids', () => {
   it('kids words in the title', () => {
     expect(isKids('Letture animate per bambini', null, null)).toBe(true)
