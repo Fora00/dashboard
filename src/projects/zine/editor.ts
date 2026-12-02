@@ -156,7 +156,7 @@ const IMG_MODES: Record<string, string> = {
   dither: 'Dither',
   threshold: 'Soglia 1-bit',
 }
-// Rasterization resolution for "Scarica PDF" (A4 sheet = 2923 x 2067 px, well under iOS canvas limits).
+// Default rasterization resolution for "Scarica PDF" ("Qualità PDF" in the dialog; A4 sheet = 2923 x 2067 px, well under iOS canvas limits).
 const PDF_DPI = 250
 
 /* ---------- types ---------- */
@@ -767,6 +767,13 @@ export function mountZine(root: HTMLElement): () => void {
           </label>
           <label class="check"><input type="checkbox" name="marks" class="${ui.check}" checked> segni di piega</label>
         </div>
+        <label class="field"><span class="${ui.label}">Qualità PDF</span>
+          <select name="dpi" class="${ui.select}">
+            <option value="200">Leggero (200 dpi)</option>
+            <option value="250">Normale (250 dpi)</option>
+            <option value="300">Alta (300 dpi, file più pesante)</option>
+          </select>
+        </label>
         <label class="check"><input type="checkbox" name="paper" class="${ui.check}"> stampa il colore carta (lascia spento se usi carta colorata)</label>
         <p class="z-info ${ui.info}"></p>
         <div class="dlg-actions">
@@ -1550,6 +1557,44 @@ export function mountZine(root: HTMLElement): () => void {
       h('button', { class: ui.icon, 'data-act': 'sheet-close', 'aria-label': 'Chiudi' }, '✕'),
     )
   }
+  // Phone pages sheet: drag a thumbnail by its grip onto another to move that page there (touch-action: none
+  // on the grip only, so the sheet still scrolls with a finger on the thumbnail).
+  function dragReorder(grid: HTMLElement) {
+    for (const grip of grid.querySelectorAll<HTMLElement>('.z-grip')) {
+      const wrap = grip.parentElement!
+      const from = +wrap.dataset.pi!
+      let over = from
+      let sx = 0,
+        sy = 0
+      grip.addEventListener('pointerdown', (e) => {
+        e.preventDefault()
+        grip.setPointerCapture(e.pointerId)
+        sx = e.clientX
+        sy = e.clientY
+        wrap.classList.add('dragging')
+      })
+      grip.addEventListener('pointermove', (e) => {
+        if (!wrap.classList.contains('dragging')) return
+        wrap.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px)`
+        const under = document
+          .elementsFromPoint(e.clientX, e.clientY)
+          .find((n) => n !== wrap && !wrap.contains(n) && n.closest('.z-thumbwrap'))
+        const t = under?.closest<HTMLElement>('.z-thumbwrap')
+        over = t ? +t.dataset.pi! : from
+        for (const w of grid.querySelectorAll<HTMLElement>('.z-thumbwrap'))
+          w.classList.toggle('drop', +w.dataset.pi! === over && over !== from)
+      })
+      const end = (e: PointerEvent) => {
+        if (!wrap.classList.contains('dragging')) return
+        wrap.classList.remove('dragging')
+        wrap.style.transform = ''
+        for (const w of grid.querySelectorAll('.drop')) w.classList.remove('drop')
+        if (e.type === 'pointerup' && over !== from) movePage(from, over)
+      }
+      grip.addEventListener('pointerup', end)
+      grip.addEventListener('pointercancel', end)
+    }
+  }
   // Compact: a grid of thumbnails (single pages on the phone, spreads wider) plus reorder for the current page.
   function renderNavSheet() {
     const single = mode === 'phone'
@@ -1579,10 +1624,19 @@ export function mountZine(root: HTMLElement): () => void {
         sp.style.setProperty('--scale', String(s))
         grid.append(
           h(
-            'button',
-            { class: ui.thumb(pi === selPage), onclick: pick(pi, 0) },
-            h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH * MM * s + 'px' } }, sp),
-            h('div', { class: 'thumb-label' }, pi === 0 ? 'Copertina' : pi === N() - 1 ? 'Retro' : String(pi + 1)),
+            'div',
+            { class: 'z-thumbwrap', 'data-pi': pi },
+            h(
+              'button',
+              { class: ui.thumb(pi === selPage), onclick: pick(pi, 0) },
+              h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH * MM * s + 'px' } }, sp),
+              h('div', { class: 'thumb-label' }, pi === 0 ? 'Copertina' : pi === N() - 1 ? 'Retro' : String(pi + 1)),
+            ),
+            h(
+              'span',
+              { class: 'z-grip', role: 'img', 'aria-label': 'Trascina per spostare la pagina', title: 'Trascina' },
+              '⠿',
+            ),
           ),
         )
       }
@@ -1601,6 +1655,7 @@ export function mountZine(root: HTMLElement): () => void {
           ),
         )
       })
+    if (single) dragReorder(grid)
     nav.append(grid, h('p', { class: ui.hint }, `${N() / 4} fogli A4 · le pagine vanno a multipli di 4`))
     layoutEffects(nav)
   }
@@ -1663,7 +1718,7 @@ export function mountZine(root: HTMLElement): () => void {
         { class: ui.btn, 'data-act': 'el-front', 'aria-label': 'In primo piano', title: 'In primo piano' },
         '⬆',
       ),
-      h('button', { class: ui.danger, 'data-act': 'el-del', 'aria-label': 'Elimina', title: 'Elimina' }, '🗑'),
+      h('button', { class: ui.danger, 'data-act': 'el-del', 'aria-label': 'Elimina', title: 'Elimina' }, 'Elimina'),
       close,
     )
   }
@@ -2413,6 +2468,16 @@ export function mountZine(root: HTMLElement): () => void {
       cur = spreads().findIndex((s) => s.includes(t))
     })
   }
+  // Takes page `from` out and puts it at index `to` (the pages in between shift by one).
+  function movePage(from: number, to: number) {
+    if (from === to || from < 0 || to < 0 || from >= N() || to >= N()) return
+    change(() => {
+      const [moved] = zine.pages.splice(from, 1)
+      zine.pages.splice(to, 0, moved!)
+      selPage = to
+      cur = spreads().findIndex((sp) => sp.includes(to))
+    })
+  }
   function addPages() {
     change(() => {
       zine.pages.splice(N() - 1, 0, ...Array.from({ length: 4 }, (): Page => ({ bg: 'paper', els: [] })))
@@ -2486,6 +2551,7 @@ export function mountZine(root: HTMLElement): () => void {
       creep: +val('creep') || 0,
       marks: chk('marks'),
       paper: chk('paper'),
+      dpi: [200, 250, 300].includes(+val('dpi')) ? +val('dpi') : PDF_DPI,
     }
   }
   function openPrint() {
@@ -2497,6 +2563,7 @@ export function mountZine(root: HTMLElement): () => void {
     ;(f.namedItem('creep') as HTMLInputElement).value = String(p.creep)
     ;(f.namedItem('marks') as HTMLInputElement).checked = p.marks
     ;(f.namedItem('paper') as HTMLInputElement).checked = p.paper
+    ;(f.namedItem('dpi') as HTMLSelectElement).value = String(p.dpi ?? PDF_DPI)
     printForm.oninput = printInfo
     printInfo()
     printDlg.returnValue = ''
@@ -2566,7 +2633,7 @@ export function mountZine(root: HTMLElement): () => void {
       const blob = await renderSheetsToPdf(sheets, {
         widthMm: size.w,
         heightMm: size.h,
-        dpi: PDF_DPI,
+        dpi: opt.dpi ?? PDF_DPI,
         title: zine.title,
         onProgress: (done, total) =>
           progress(`Foglio ${Math.min(done + 1, total)} di ${total}…`, done / total, [cancel]),
