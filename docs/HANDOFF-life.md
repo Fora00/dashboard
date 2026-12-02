@@ -36,7 +36,7 @@ trackers. What that means for `~/life` and `/settimana`:
 - **Screens:** past weeks that had trackers show a read-only "🗃 Trackers
   (archivio)" block (totals, target, the "why not?" reason); no Trackers
   section in the plan editor, no "why not?" (Spock) form or habit history sheet, no
-  Trackers card in Life → Month.
+  Trackers card in the month review (Life → Timeline → Rivedi il mese).
 - **Data:** nothing deleted. `life_weeks.plan.trackers` and the `tracker`,
   `why` and `idea` rows in `life_entries` stay stored and synced; an older
   week's Sunday question linked to a tracker keeps its computed answer.

@@ -915,7 +915,8 @@ sync can come later).
       - [ ] **Watch after ~10 Oct 2026** [orchestrator]: the Zandonai season
         (~40 shows) and the Filarmonica season arrive, and
         `filarmonica-rovereto` stays under its 60-request cap.
-      - [ ] Tag follow-ups [sonnet, XS]: `fantasy` in `nerd` fires on music
+      - [x] Tag follow-ups DONE 2026-12-02 (fantasy→nerd on title only for concerts/theatre, opera → theatre; ci/vi/ne,
+        Apprendista, Halloween al Castello confirmed by tests) [sonnet, XS]: `fantasy` in `nerd` fires on music
         (limit to title/summary); Zandonai opera ("Progetto Opera") lands in
         `concerts`; `titleCase` should keep "ci/vi/ne" lowercase; check
         "Apprendista Musicista" target age for the kids tag.
@@ -934,13 +935,15 @@ sync can come later).
       4. Parked: first-visit onboarding / personas, `sources.json` +
          "test this source" tool, national topic calendars (running,
          conventions). Revisit only if the owner shares the page more widely.
-- [ ] Events tagging/source follow-ups [sonnet, each XS–S]: images for
+- [x] Events tagging/source follow-ups DONE 2026-12-02 (cultura-trentino images already in OG_SOURCES; Trentino
+      Spettacoli descriptions from detail pages, 30/run; Spazio PierA and Hortus Artieri: no feed, SKIP in
+      EVENTS_CENSUS, use spot.json) [sonnet, each XS–S]: images for
       cultura-trentino (capped object reads, like bibcom); Trentino Spettacoli
       descriptions via detail-page JSON-LD for the next 30 days (the Ludimus
       pattern); creative recall is limited by the sources, so check Spazio
       Piera and Hortus Artieri for feeds; "Halloween al Castello"
       (a family Halloween at the castle, Bondone) is tagged creative but not kids, a known miss.
-- [ ] Crawler follow-ups [sonnet, each XS–S] (2026-10-09: fuzzier dedup DONE via `mergeCore`, one extra merge on live data; images already covered by OG_SOURCES for cultura-trentino/verona/trentogiovani, capped by politeness, bibcom pages have no og:image; keywords not started, no named misses): images for bibcom,
+- [ ] Crawler follow-ups [sonnet, each XS–S] (2026-12-02: keywords DONE for creative/talks from live misses; 2026-10-09: fuzzier dedup DONE via `mergeCore`, one extra merge on live data; images already covered by OG_SOURCES for cultura-trentino/verona/trentogiovani, capped by politeness, bibcom pages have no og:image; keywords not started, no named misses): images for bibcom,
       trentogiovani and Verona (capped extra object reads); fuzzier dedup
       (e.g. "Pietre di pane" on mart and comune-trento); more keywords
       per category; shorter horizon for Verona if its roughly 30 MB per run is too heavy;
@@ -955,7 +958,7 @@ sync can come later).
       `supercinema`; MyMovies publishes only TODAY, no day parameter, so Trento
       shows just the crawl day: look for the halls' own sites for a full week
       (Cineworld Trento, Nuovo Astra); unverified on a phone). Small leftover: a day-only
-      duplicate (e.g. "Taddeo", Tione) stays an event.
+      duplicate (e.g. "Taddeo", Tione) stays an event. → DONE 2026-12-02 (one-day all-day hall records are screenings).
 - [ ] **Events improvement queue** (owner, 2026-09-30, all wanted; do ONE at a
       time, in this order). Save/Hide/Share on the collapsed card is done.
       1. [x] DONE 2026-09-30 (tags `social-friend` 199, `social-girl` 164, `solo-ok` 1,108 of 2,081; Come section in the filter sheet, OR between the social chips, AND for solo-ok) — Tagging: cluster "other" (536 of 2,199) and pick
@@ -1135,7 +1138,7 @@ order. Tag = who implements. `db push` stays orchestrator-only.
 - [x] **L8 Date formatting duplicated** (`toLocaleDateString('it-IT')` in
       → done 2026-10-08.
       Climbing/SessionCard/Events) [haiku, XS] → helper in `lib/dates.ts`.
-- [ ] **L9 `cloudSync.ts:48,66` `no-explicit-any`** [opus, S, optional].
+- [x] **L9 `cloudSync.ts:48,66` `no-explicit-any`** [opus, S, optional]. DONE 2026-12-02.
 - [x] **L10 Spot-checks** [haiku, XS] — PARTLY DONE 2026-10-09: `npx knip` run (88 unused exports, nearly all deliberate: the `*Sync.ts` wrapper surface and constants the tests use; only `scripts/icons/build-icons.mjs` is unreferenced; nothing removed). The empty/loading-state and `w-8` checks still need a look on a phone. Original: — empty/loading states in `LifeImport`,
       `TrackersSection`; `w-8` grade label clipping; try `npx knip` for dead exports.
 - [x] **L11 Docs hygiene** [haiku, XS] — README (19 lines) lacks Supabase
@@ -1560,7 +1563,8 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       `useInterestRows`); move the `_site.yml:86-98` inline validator to a script.
       Follow-ups [sonnet, XS]: ~~wide-layout grid out of Events.tsx~~ DONE; fill `rovereto` minutes for
       Lana, Chiusa, Valpolicella and Emilia towns in places.ts.
-- [ ] D3 **Life** [sonnet]: ~~lazy the `courses` import in `WeekBody.tsx:5`~~ DONE 2026-11-18 (registry +
+- [x] D3 **Life** [sonnet]: split `lifeSync.ts` DONE 2026-12-02 (tables/weeks/entries/lists/dayFocus/engines parts,
+      same exports); ~~lazy the `courses` import in `WeekBody.tsx:5`~~ DONE 2026-11-18 (registry +
       `useLoadCourses`; precache 3825 → 1684 KiB, 13 course chunks runtime-cached; e2e Life offline); ~~delete unused `week/ChoresSection.tsx`~~ DONE 2026-11-30; split `lifeSync.ts` (906) after C4 [M].
 - [x] D4 **db.ts version blocks** [opus, S] **DONE 2026-11-30** (2033 → 1346 lines, schema per version proven identical v1–v32, `CURRENT_STORES` + on-disk layout test from v1/v17/v32): 690 lines repeat every table per version; keep only
       changed tables, `db.upgrade.test.ts` as net.
@@ -2073,8 +2077,11 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
   their weeks inside, each week one compact row (engines bar, focus done/planned, lens); tap to
   expand the week (plan, notes, playbook). Replaces jumping between Settimana, Mese and history.
   Reuses `attentionView.ts`; weeks without data show "—". Offline/Dexie only.
-- [ ] LF2 Faster daily use + clearer overview [ask the owner when reached: which taps and which
-  clutter].
+- [x] LF2 Faster daily use + clearer overview DONE 2026-12-02 (Oggi first; `WeekGlance` line; ⋯ `LifeMenu`; History
+  and Attenzione card removed, Month review kept behind Timeline → "Rivedi il mese" (engine scores, /month export);
+  month bars in Timeline; Regole/Playbook folded, Sunday check open on Sunday or when partial; Life UI in Italian).
+  Follow-ups [sonnet]: LF2b Italian for the Import/Edit pages + previews (and their e2e); timeline open week/month
+  in the URL.
   Owner 2026-12-02: Oggi block (focus + habits) first with nothing above it; one compact week line at a glance
   (focus x/y, habits x/y, engines bar); header = Timeline + one ⋯ menu (Import, Edit week); History and Month
   buttons dropped, Timeline replaces them (Month's Attenzione card moves into the Timeline months); week body
