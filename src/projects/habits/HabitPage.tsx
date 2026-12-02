@@ -25,6 +25,16 @@ export function HabitPage() {
     [data, habit],
   )
 
+  const others = useMemo(
+    () =>
+      data && habit
+        ? data.active
+            .filter((h) => h.id !== habit.id)
+            .map((h) => ({ habit: h, states: data.states.get(h.id) ?? noStates }))
+        : [],
+    [data, habit],
+  )
+
   if (habit === null) return <Navigate to="/habits" replace />
 
   return (
@@ -54,6 +64,7 @@ export function HabitPage() {
             slips={data.slips.get(habit.id)}
             apps={data.appsByWeek}
             amounts={data.amounts.get(habit.id)}
+            others={others}
             today={today}
           />
         </>

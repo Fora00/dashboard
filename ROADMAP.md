@@ -2050,7 +2050,8 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
     Owner 2026-12-02: order at-risk → other open → done/rest/skipped today (bottom). At-risk = week target
     needs today (days left = days still needed), streak ≥ 3 ends tonight, 2-day rule (missed yesterday).
     Don't-habits are not flagged.
-  - [ ] HB5c Patterns & insights [sonnet, S-M]: a small card per habit: weak weekdays, habits that tend to
+  - [x] HB5c Patterns & insights DONE 2026-12-02 (`habitPatterns.ts`, folded `HabitPatternCard` on the habit page;
+    together ≥20 pts over 60 days, weekdays over 84 days, trend first vs second half of 8 weeks, reasons ≥3; e2e) [sonnet, S-M]: a small card per habit: weak weekdays, habits that tend to
     go together, common Saltato reasons. Pure, from local checks; thresholds so it stays quiet on thin data.
     Owner 2026-12-02: all four (habits that go together, best/worst weekday bars, 8-week trend + level mix,
     reasons breakdown 60 days) in a folded "Pattern" card on the habit page, shown only with enough data.

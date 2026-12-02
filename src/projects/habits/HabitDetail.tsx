@@ -6,6 +6,8 @@ import { habitStats } from './habitStats'
 import { HabitForm } from './HabitForm'
 import { HabitSuggestionList } from './HabitSuggestionList'
 import { suggest } from './habitSuggestions'
+import { HabitPatterns } from './HabitPatternCard'
+import { habitPatterns, type OtherHabit } from './habitPatterns'
 import { toForm } from './habitFormDefaults'
 import { engineLabel } from '../life/model/engines'
 import { AppLimitsView } from './AppLimitsView'
@@ -19,6 +21,7 @@ import type { AppsByWeek } from './habitMeasure'
 
 const noSlips = new Map<string, number>()
 const noApps: AppsByWeek = new Map()
+const noOthers: readonly OtherHabit[] = []
 
 interface Props {
   habit: Habit
@@ -35,13 +38,27 @@ interface Props {
   apps?: AppsByWeek | undefined
   /** This habit's Over amounts by day, for the level suggestions. */
   amounts?: ReadonlyMap<string, number> | undefined
+  /** The other active habits with their day states (Pattern: habits that go together). */
+  others?: readonly OtherHabit[] | undefined
 }
 
 /** The body of the habit page `/habits/:id` (M2): overview first (badges,
  *  suggestions, the per-measure view, numbers, the month calendar), then the
  *  granular management (rest ranges, the full settings form) and, last, the
  *  "Zona pericolosa" (archive, delete). */
-export function HabitDetail({ habit, states, notes, storedDays, openCount, wins, today, slips, apps, amounts }: Props) {
+export function HabitDetail({
+  habit,
+  states,
+  notes,
+  storedDays,
+  openCount,
+  wins,
+  today,
+  slips,
+  apps,
+  amounts,
+  others,
+}: Props) {
   const s = habitStats(habit, states, today)
   const archived = habit.archivedAt !== undefined
   const archiveOn = closedArchiveSunday(habit)
@@ -91,6 +108,12 @@ export function HabitDetail({ habit, states, notes, storedDays, openCount, wins,
                 ...sg.action.patch,
               })
           }}
+        />
+      )}
+
+      {!archived && (
+        <HabitPatterns
+          patterns={habitPatterns({ habit, states, notes, stats: s, today, others: others ?? noOthers })}
         />
       )}
 
