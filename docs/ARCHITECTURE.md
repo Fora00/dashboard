@@ -223,14 +223,29 @@ below, applied through the shared components in `src/components/`:
   `<link rel="apple-touch-icon">` to `icons/projects/<id>.png` and
   `<meta name="apple-mobile-web-app-title">` to the project name on project
   routes, and restores `icons/apple-touch-icon.png` / "Dashboard" elsewhere.
-  iOS reads these tags only when "Add to Home Screen" is tapped, and it may
-  prefer the manifest (name, icons, `start_url`) over them; the manifest is
-  deliberately unchanged. Test on iPhone and iPad Safari: open a project page,
+  It also points `<link rel="manifest">` at `manifests/<id>.webmanifest`
+  (and back at the app's `manifest.webmanifest` on Home / join pages): the
+  `project-manifests` plugin in `vite.config.ts` emits one per registry
+  project from `src/lib/projectManifest.ts` (start_url `/dashboard/#/<id>`,
+  scope the whole app, the project tile and name, its own `id` so Chrome
+  installs it as a separate app). They are precached (~0.4 KB each). The main
+  manifest is unchanged, so the existing Dashboard install is unaffected. In
+  `vite` dev there is no manifest link, so nothing is swapped.
+  iOS reads all of these only when "Add to Home Screen" is tapped; whether it
+  takes icon/name/start page from the tags or from the manifest, both say the
+  same project. Known limits: (1) a Home Screen web app on iOS gets its own
+  storage, separate from Safari and probably from the Dashboard icon, so a
+  project icon may start with empty local data (synced projects fill after
+  signing in there; local-only data stays per icon); (2) the project icon
+  always opens its start page (the last-route resume only applies to a launch
+  without a route); (3) Android/Chrome want a 192/512 icon for a nice install,
+  the tiles are 180 px. Test on iPhone and iPad Safari: open a project page,
   Share, Add to Home Screen, check the icon and the proposed name, add it, then
   launch it and check it opens that project, not the Home. If Safari ignores
-  it, delete `src/lib/homeScreenMeta.ts` (+ its test) and the
-  `useHomeScreenMeta` call in `Layout.tsx`; `public/icons/projects/` can stay
-  (the Home grid and manifest shortcuts may use it).
+  it, delete `src/lib/homeScreenMeta.ts`, `src/lib/projectManifest.ts` (+ their
+  tests, `e2e/home-screen-icon.spec.ts`), the `useHomeScreenMeta` call in
+  `Layout.tsx` and the `projectManifests()` plugin; `public/icons/projects/`
+  can stay (the Home grid and manifest shortcuts may use it).
 
 ## Which doc for which job
 
