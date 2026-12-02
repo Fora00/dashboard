@@ -36,6 +36,14 @@ test('places: add, tag filter, visited, random pick, offline reload', async ({ p
   await page.getByRole('button', { name: '✕ Azzera' }).click()
   await expect(row(page, 'Trattoria da Gino')).toBeVisible()
 
+  // Rename a tag across the list.
+  await page.getByRole('button', { name: 'Gestisci i tag' }).click()
+  await page.getByRole('button', { name: 'gita 1 voce' }).click()
+  await page.getByRole('combobox', { name: 'Nuovo nome per gita' }).fill('Montagna')
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(row(page, 'Lago di Braies')).toContainText('montagna')
+  await expect(row(page, 'Lago di Braies')).not.toContainText('gita')
+
   // Random pick among the open places.
   await page.getByRole('button', { name: /Scegli tu/ }).click()
   await expect(page.getByRole('button', { name: 'Un’altra' })).toBeVisible()
@@ -49,6 +57,6 @@ test('places: add, tag filter, visited, random pick, offline reload', async ({ p
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByText('Visitati · 1')).toBeVisible()
-  await expect(row(page, 'Lago di Braies')).toContainText('gita')
+  await expect(row(page, 'Lago di Braies')).toContainText('montagna')
   await expect(row(page, 'Trattoria da Gino')).toContainText('ristorante')
 })

@@ -16,6 +16,7 @@ import { SkeletonList } from '../Skeleton'
 import { Snackbar } from '../Snackbar'
 import { SwipeableRow } from '../SwipeableRow'
 import { SyncCard } from '../SyncCard'
+import { ListTagSheet } from './ListTagSheet'
 import { ListEmptyState } from './ListEmptyState'
 import { FlagToggle } from './ListPageFlag'
 import { resolveLabels, type ListPageLabels } from './listPageLabels'
@@ -28,7 +29,15 @@ import {
   type FilterChip,
   type ListPerson,
 } from './ListPageParts'
-import { countValues, filterRows, labelFromPlaceholder, personLabel, pickRandom, splitRows } from './listPageLogic'
+import {
+  countValues,
+  filterRows,
+  labelFromPlaceholder,
+  personLabel,
+  pickRandom,
+  renameTagPlan,
+  splitRows,
+} from './listPageLogic'
 
 // A whole "simple list" project page from one config object: header, sync
 // card, add field, the list (optionally split into open/done and grouped),
@@ -112,6 +121,8 @@ export interface ListPageConfig<T extends ListPageItem> {
     normalize: (raw: string) => string | null
     max: number
     maxLength: number
+    /** A "Manage tags" button after the filter chips: rename a tag (or merge into another) across every item. */
+    manage?: boolean
   }
   /** People picked from a separate table (Trips pattern): editor in the expanded row, AND filter chips. */
   people?: {
@@ -152,9 +163,7 @@ const LIST_CLASS = {
 
 const NOTES_CLASS = `w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm placeholder:text-slate-500 focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_FIELD}`
 const SUBLINE_CHIP =
-  'max-w-18 shrink-0 truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-700/60 dark:text-slate-300'
-// Tags/people shown inline on a collapsed row before they collapse into "+N".
-const ROW_CHIP_LIMIT = 3
+  'max-w-40 truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-700/60 dark:text-slate-300'
 
 const NO_PEOPLE: ListPerson[] = []
 
@@ -171,6 +180,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   const [selectedPeople, setSelectedPeople] = useState<string[]>([])
   const [flagFilter, setFlagFilter] = useState<boolean | null>(null)
   const [managerOpen, setManagerOpen] = useState(false)
+  const [tagSheetOpen, setTagSheetOpen] = useState(false)
   const rows = useLiveQuery(config.query, [config])
   const peopleRows = useLiveQuery(() => (people ? people.query() : Promise.resolve(NO_PEOPLE)), [people]) ?? NO_PEOPLE
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
@@ -181,7 +191,8 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   useListHotkeys({ onSearch: focusAdd, onNew: focusAdd })
 
   const peopleById = new Map(peopleRows.map((p) => [p.id, p]))
-  const allTags = tags && rows ? countValues(rows, tags.get).map(([tag]) => tag) : []
+  const tagCounts = tags && rows ? countValues(rows, tags.get) : []
+  const allTags = tagCounts.map(([tag]) => tag)
   const filtering = selectedTags.length > 0 || selectedPeople.length > 0 || flagFilter !== null
   const visible = rows
     ? filterRows(rows, {
@@ -250,6 +261,16 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
     return true
   }
 
+  async function renameTag(from: string, to: string) {
+    if (!tags || !rows) return
+    // Add the new name before removing the old one, so a row never loses the tag midway.
+    for (const { row, alreadyHasTarget } of renameTagPlan(rows, tags.get, from, to)) {
+      if (!alreadyHasTarget) await tags.add(row, to)
+      await tags.remove(row, from)
+    }
+    setSelectedTags((cur) => (cur.includes(from) ? [...new Set(cur.map((t) => (t === from ? to : t)))] : cur))
+  }
+
   function pick() {
     const next = pickRandom(pickPool, pickedId)
     setPickedId(next?.id ?? null)
@@ -313,16 +334,18 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
         .map(personLabel),
     ]
     if (!preview && chips.length === 0) return null
-    const shown = chips.slice(0, ROW_CHIP_LIMIT)
     return (
-      <span className="flex w-full min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-        <span className="min-w-0 flex-1 truncate">{preview}</span>
-        {shown.map((c) => (
-          <span key={c} className={SUBLINE_CHIP}>
-            {c}
+      <span className="flex w-full min-w-0 flex-col gap-0.5 text-xs text-slate-500 dark:text-slate-400">
+        {preview && <span className="min-w-0 truncate">{preview}</span>}
+        {chips.length > 0 && (
+          <span className="flex flex-wrap gap-1">
+            {chips.map((c) => (
+              <span key={c} className={SUBLINE_CHIP}>
+                {c}
+              </span>
+            ))}
           </span>
-        ))}
-        {chips.length > shown.length && <span className="shrink-0 text-[10px]">+{chips.length - shown.length}</span>}
+        )}
       </span>
     )
   }
@@ -512,16 +535,39 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
           onClear={clearFilters}
           labels={config.labels}
           trailing={
-            people?.manager && (
-              <button
-                type="button"
-                onClick={() => setManagerOpen(true)}
-                className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
-              >
-                {people.manager.label}
-              </button>
-            )
+            <>
+              {tags?.manage && allTags.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTagSheetOpen(true)}
+                  className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
+                >
+                  {l.manageTags}
+                </button>
+              )}
+              {people?.manager && (
+                <button
+                  type="button"
+                  onClick={() => setManagerOpen(true)}
+                  className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
+                >
+                  {people.manager.label}
+                </button>
+              )}
+            </>
           }
+        />
+      )}
+      {tags?.manage && (
+        <ListTagSheet
+          open={tagSheetOpen}
+          onClose={() => setTagSheetOpen(false)}
+          tags={tagCounts}
+          optionsId={tagOptionsId}
+          maxLength={tags.maxLength}
+          normalize={tags.normalize}
+          onRename={renameTag}
+          labels={config.labels}
         />
       )}
       {people?.manager?.render({

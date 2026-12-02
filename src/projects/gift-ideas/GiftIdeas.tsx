@@ -60,6 +60,12 @@ const labels: ListPageLabels = {
   pickOne: 'Sceglimene una',
   again: 'Un’altra',
   closePick: 'Chiudi la scelta',
+  manageTags: 'Gestisci le occasioni',
+  noTags: 'Ancora nessun tag.',
+  tagUses: (count) => (count === 1 ? '1 voce' : `${count} voci`),
+  renameTagAria: (tag) => `Nuovo nome per ${tag}`,
+  save: 'Salva',
+  mergeNote: (target) => `“${target}” esiste già: verranno uniti`,
 }
 
 const config: ListPageConfig<GiftIdea> = {
@@ -105,6 +111,7 @@ const config: ListPageConfig<GiftIdea> = {
     normalize: normalizeOccasion,
     max: MAX_OCCASIONS,
     maxLength: MAX_OCCASION_LENGTH,
+    manage: true,
   },
 }
 

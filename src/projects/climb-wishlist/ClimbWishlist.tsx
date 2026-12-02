@@ -55,6 +55,12 @@ const labels: ListPageLabels = {
   pickOne: 'Sceglimene una',
   again: 'Un’altra',
   closePick: 'Chiudi la scelta',
+  manageTags: 'Gestisci i tag',
+  noTags: 'Ancora nessun tag.',
+  tagUses: (count) => (count === 1 ? '1 voce' : `${count} voci`),
+  renameTagAria: (tag) => `Nuovo nome per ${tag}`,
+  save: 'Salva',
+  mergeNote: (target) => `“${target}” esiste già: verranno uniti`,
 }
 
 const config: ListPageConfig<ClimbWish> = {
@@ -92,6 +98,7 @@ const config: ListPageConfig<ClimbWish> = {
     normalize: normalizeTag,
     max: MAX_TAGS,
     maxLength: MAX_TAG_LENGTH,
+    manage: true,
   },
 }
 

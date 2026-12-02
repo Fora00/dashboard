@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countValues, filterRows, labelFromPlaceholder, pickRandom, splitRows } from './listPageLogic'
+import { countValues, filterRows, labelFromPlaceholder, pickRandom, renameTagPlan, splitRows } from './listPageLogic'
 
 interface Row {
   id: string
@@ -131,5 +131,20 @@ describe('labelFromPlaceholder', () => {
   it('drops the trailing ellipsis only', () => {
     expect(labelFromPlaceholder('Add a book idea…')).toBe('Add a book idea')
     expect(labelFromPlaceholder('Where to?')).toBe('Where to?')
+  })
+})
+
+describe('renameTagPlan', () => {
+  const rows = [row('a', { tags: ['x', 'y'] }), row('b', { tags: ['x'] }), row('c', { tags: ['y'] })]
+  it('lists the rows that carry the tag and whether they already have the target', () => {
+    const plan = renameTagPlan(rows, (r) => r.tags, 'x', 'y')
+    expect(plan.map((p) => [p.row.id, p.alreadyHasTarget])).toEqual([
+      ['a', true],
+      ['b', false],
+    ])
+  })
+  it('is empty for an unchanged name or an unused tag', () => {
+    expect(renameTagPlan(rows, (r) => r.tags, 'x', 'x')).toEqual([])
+    expect(renameTagPlan(rows, (r) => r.tags, 'zzz', 'q')).toEqual([])
   })
 })

@@ -87,12 +87,14 @@ export function TagEditor({
   labels?: Partial<ListPageLabels> | undefined
 }) {
   const l = resolveLabels(labels)
+  // Clears synchronously, before the async save, so a tag typed right after
+  // Enter is never wiped. A rejected value is put back unless the field was
+  // already refilled.
   async function commit(input: HTMLInputElement) {
-    if (!input.value.trim()) {
-      input.value = ''
-      return
-    }
-    if (await onAdd(input.value)) input.value = ''
+    const raw = input.value
+    input.value = ''
+    if (!raw.trim()) return
+    if (!(await onAdd(raw)) && !input.value) input.value = raw
   }
 
   return (
