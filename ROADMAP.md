@@ -1969,7 +1969,9 @@ The dashboard only receives numbers, never text from `life`.
   `constants.ts`, stored with the plan like `playbook` (no migration if the plan JSON column holds it:
   check `life_weeks`), old plans without it still valid, diff line "engines changed". Unit tests.
   Owner 2026-12-02: keep `lensNote` (short text, like the playbook lines).
-- [ ] EA1b History backfill [opus, S]: the owner's Mac has every past week since 2026-W27 in
+- [x] EA1b History backfill DONE 2026-12-02 (table `life_engine_weeks` pushed + types; Dexie v38
+  `lifeEngineWeeks`, synced in the Life engine; import-hub kind `engines`; `npm run life:engines-link -- [--queue]`;
+  plan `engines` win, else history `work` shares; `healthWeeks`/`talkWeeks` selectors for HB5d) [opus, S]: the owner's Mac has every past week since 2026-W27 in
   `~/life/_sync/dashboard/engines-history.json` (made by `~/life/_sync/engines-history.py`; never copy
   the file into this repo). Shape: `{ generated, note, weeks: [{ week: "2026-W48", work: { lines, share:
   {engineKey|'me'|'system': %} }, talk: { messages, share }, habitsDone: { engineKey: n }, health: {

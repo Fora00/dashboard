@@ -807,29 +807,29 @@ export type Database = {
       }
       life_engine_weeks: {
         Row: {
-          habits_done: Json
-          health: Json
+          habits_done: NonNullable<Json>
+          health: NonNullable<Json>
           id: string
-          talk: Json
+          talk: NonNullable<Json>
           updated_at: number
-          work: Json
+          work: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
-          habits_done?: Json
-          health: Json
+          habits_done?: NonNullable<Json>
+          health: NonNullable<Json>
           id: string
-          talk: Json
+          talk: NonNullable<Json>
           updated_at: number
-          work: Json
+          work: NonNullable<Json>
         }
         Update: {
-          habits_done?: Json
-          health?: Json
+          habits_done?: NonNullable<Json>
+          health?: NonNullable<Json>
           id?: string
-          talk?: Json
+          talk?: NonNullable<Json>
           updated_at?: number
-          work?: Json
+          work?: NonNullable<Json>
         }
         Relationships: []
       }
