@@ -30,6 +30,7 @@ const Life = page(() => import('./projects/life/Life'), 'Life')
 const LifeEditor = page(() => import('./projects/life/LifeEditor'), 'LifeEditor')
 const LifeToday = page(() => import('./projects/life/LifeToday'), 'LifeToday')
 const LifeImport = page(() => import('./projects/life/LifeImport'), 'LifeImport')
+const LifeTimeline = page(() => import('./projects/life/timeline/LifeTimeline'), 'LifeTimeline')
 const Learning = page(() => import('./projects/learning/Learning'), 'Learning')
 const Money = page(() => import('./projects/money/Money'), 'Money')
 const MoneyImport = page(() => import('./projects/money/MoneyImport'), 'MoneyImport')
@@ -98,6 +99,7 @@ export default function App() {
           <Route path="/life/oggi" element={<LifeToday />} />
           <Route path="/life/import" element={<LifeImport />} />
           <Route path="/life/edit" element={<LifeEditor />} />
+          <Route path="/life/timeline" element={<LifeTimeline />} />
           <Route path="/soldi" element={<Money />} />
           <Route path="/soldi/import" element={<MoneyImport />} />
           <Route path="/soldi/categoria/:name" element={<MoneyCategoryPage />} />

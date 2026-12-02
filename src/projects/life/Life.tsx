@@ -89,6 +89,9 @@ export function Life() {
         <Link to={`/life/edit?week=${week}`}>
           <Button variant="ghost">Edit week</Button>
         </Link>
+        <Link to="/life/timeline">
+          <Button variant="ghost">Timeline</Button>
+        </Link>
         <Button variant="ghost" onClick={() => setView({ tab: 'history' })}>
           History
         </Button>
