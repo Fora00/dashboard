@@ -1989,6 +1989,10 @@ Owner's answers (2026-12-02): do all three pages, one task at a time; questions
 for a task are asked when it is reached, interactively. Order: Habits levels
 first (the export and the board depend on it), then Life, then Events.
 
+Run order (owner, 2026-12-02, "go on until the roadmap is done"): HB5b → HB5c → EA1b → HB5d → LF1 →
+LF2 → EV1-EV3 → audit leftovers → events backlog → Strumenti/icons. Skipped in this run: Ideas / later
+and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
+
 **Habits**
 - [x] HB1 Levels model [opus, M] DONE 2026-12-02 (migration `20261202120000_habit_levels` pushed, types
   regenerated; words stay in floor/normal, minimo/pieno hold {value, unit}; `setDayLevel` + `dayLevelError` for HB2;
@@ -2037,6 +2041,9 @@ first (the export and the board depend on it), then Life, then Events.
   - [ ] HB5b Today, at-risk first [sonnet, S; reference: `HabitTodayTiles`]: Habits page and Life → Oggi
     order today's tiles by urgency (week target that needs today, streak ending tonight) with a short
     reason line. Pure ranking function + unit tests.
+    Owner 2026-12-02: order at-risk → other open → done/rest/skipped today (bottom). At-risk = week target
+    needs today (days left = days still needed), streak ≥ 3 ends tonight, 2-day rule (missed yesterday).
+    Don't-habits are not flagged.
   - [ ] HB5c Patterns & insights [sonnet, S-M]: a small card per habit: weak weekdays, habits that tend to
     go together, common Saltato reasons. Pure, from local checks; thresholds so it stays quiet on thin data.
   - [ ] HB5d Auto-check from data [opus, M]: more habits tick themselves from data already in the dashboard
