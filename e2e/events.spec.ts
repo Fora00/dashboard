@@ -47,6 +47,46 @@ const FILE = {
   ],
 }
 
+/**
+ * `n` 👍 on board games in Trento and `n` 👎 on creative events in Rovereto,
+ * written straight into Dexie's IndexedDB (then the page is reloaded): enough
+ * signals (30) for "Ordina per te", which is on by default.
+ */
+async function seedSignals(page: Page, n = 15) {
+  await page.evaluate(async (n) => {
+    const features = (category: string, city: string) => ({
+      v: 1,
+      category,
+      tags: [category],
+      city,
+      source: 'seed',
+      sources: ['seed'],
+      ring: 'home',
+      area: 'trentino',
+      weekday: null,
+      hour: null,
+    })
+    const rows = Array.from({ length: n }, (_, i) => [
+      { id: `seedup${i}`, value: 1, features: features('boardgames', 'Trento'), updatedAt: Date.now() },
+      { id: `seeddown${i}`, value: -1, features: features('creative', 'Rovereto'), updatedAt: Date.now() },
+    ]).flat()
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('dashboard')
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('eventInterest', 'readwrite')
+      for (const r of rows) tx.objectStore('eventInterest').put(r)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    db.close()
+  }, n)
+  await page.reload()
+  await expect(page.getByText('Serata giochi da tavolo')).toBeVisible()
+}
+
 async function open(page: Page) {
   await page.route('**/events.json', (route) => route.fulfill({ json: FILE }))
   await page.goto('#/events')
@@ -105,4 +145,28 @@ test('multi-select hides the picked events, Undo brings them back', async ({ pag
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText('Serata giochi da tavolo')).toBeVisible()
   await expect(page.getByText('Torneo di carte')).toBeVisible()
+})
+
+test('Per te: with enough signals, a low-score event folds under "Altri N", one tap shows it', async ({ page }) => {
+  await open(page)
+  await expect(page.getByText('Laboratorio di ceramica')).toBeVisible()
+  await seedSignals(page)
+  // Creative in Rovereto was 👎'd 15 times: folded, the board games stay.
+  await expect(page.getByText('Laboratorio di ceramica')).toHaveCount(0)
+  await expect(page.getByText('Torneo di carte')).toBeVisible()
+  await page.getByRole('button', { name: /Altri 1 · meno per te/ }).click()
+  await expect(page.getByText('Laboratorio di ceramica')).toBeVisible()
+})
+
+test('phone: the Per te chip turns the fold off in one tap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'the chip row is the phone layout')
+  await open(page)
+  await expect(page.getByRole('button', { name: /^(✓ )?Per te$/ })).toHaveCount(0)
+  await seedSignals(page)
+  const chip = page.getByRole('button', { name: /^(✓ )?Per te$/ })
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Laboratorio di ceramica')).toHaveCount(0)
+  await chip.click()
+  await expect(chip).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByText('Laboratorio di ceramica')).toBeVisible()
 })

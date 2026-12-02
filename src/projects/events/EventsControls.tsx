@@ -116,14 +116,22 @@ export function ActiveFilterChips({
   },
   toggles,
   onOpenSheet,
+  forYou,
 }: {
   filters: Filters
   toggles: Toggles
   onOpenSheet: () => void
+  /** "Ordina per te" (only once enough signals exist): one tap turns the order and the fold off and on. */
+  forYou?: { on: boolean; onChange: (on: boolean) => void } | undefined
 }) {
   return (
     <div className="-mx-4 mb-4 overflow-x-auto px-4 pb-1">
       <div className="flex w-max items-center gap-2">
+        {forYou && (
+          <Chip active={forYou.on} onClick={() => forYou.onChange(!forYou.on)} title="Ordina per te">
+            Per te
+          </Chip>
+        )}
         <Chip toggle={false} active={zonesTouched} onClick={onOpenSheet}>
           📍{' '}
           {activeZones.length === 0

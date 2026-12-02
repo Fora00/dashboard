@@ -29,7 +29,7 @@ import { useEventsFile } from './useEventsFile'
 import { EventsNav } from './EventsNav'
 import { useEventActions } from './useEventActions'
 import { isScreening } from './screenings'
-import { canOrderForYou, explain, makeScorer } from './interestScore'
+import { canOrderForYou, explain, isLowScore, makeScorer } from './interestScore'
 import { interestModelFrom, useInterestRows } from './useInterestModel'
 import { useForYouSetting } from './forYou'
 import { useActiveEvent, useMultiSelect } from './useEventSelection'
@@ -104,6 +104,11 @@ export function Events() {
   const scorer = useMemo(() => (orderModel ? makeScorer(orderModel) : null), [orderModel])
   const scoreOf = useMemo(() => (scorer ? (e: EventItem) => scorer(e).score : null), [scorer])
   const explainFor = useMemo(() => (scorer ? (e: EventItem) => explain(scorer(e).reasons) : undefined), [scorer])
+  // Low scorers fold under their day's "Altri N" (EV1); an event the owner 👍'd never folds.
+  const lowFor = useMemo(
+    () => (scorer ? (e: EventItem) => interest.get(e.id) !== 1 && isLowScore(scorer(e).score) : undefined),
+    [scorer, interest],
+  )
 
   const { filters, toggles, counts, groups, marks } = useEventFilters(events, marksRaw, prefs, {
     now,
@@ -280,6 +285,7 @@ export function Events() {
         <WeekSections
           weeks={weeks}
           dayCap={view === 'all' && !nq && !dateChip ? DAY_CAP : undefined}
+          isLow={view === 'all' && !nq ? lowFor : undefined}
           collapsedWeeks={collapsedWeeks}
           onToggleWeek={toggleWeek}
           marks={marks}
@@ -360,7 +366,12 @@ export function Events() {
       {editorSheet}
       {notices}
       {controls}
-      <ActiveFilterChips filters={filters} toggles={toggles} onOpenSheet={() => setSheetOpen(true)} />
+      <ActiveFilterChips
+        filters={filters}
+        toggles={toggles}
+        onOpenSheet={() => setSheetOpen(true)}
+        forYou={forYouAvailable ? { on: forYou, onChange: setForYou } : undefined}
+      />
 
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} {...filterProps} />
 

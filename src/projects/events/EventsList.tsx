@@ -146,6 +146,7 @@ export function WeekSections({
   repeats,
   explain,
   dayCap,
+  isLow,
 }: {
   weeks: WeekGroup[]
   collapsedWeeks: ReadonlySet<string>
@@ -174,7 +175,10 @@ export function WeekSections({
   explain?: ((e: EventItem) => string) | undefined
   /** Events per day before "altri N"; undefined = no cap. */
   dayCap?: number | undefined
+  /** "Ordina per te" on: low-score events fold under the day's "Altri N" (EV1); undefined = none. */
+  isLow?: ((e: EventItem) => boolean) | undefined
 }) {
+  const folds = dayCap !== undefined || isLow !== undefined
   // Days whose "altri N" was opened (this visit only).
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set())
   const keep = (e: EventItem) => isManual(e) || marks.get(e.id)?.state === 'saved' || marks.get(e.id)?.state === 'going'
@@ -229,44 +233,52 @@ export function WeekSections({
             </h2>
             {!folded && (
               <div className="space-y-5">
-                {w.days.map((g) => (
-                  <div key={g.key}>
-                    {!isFlatGroup(w.key) && (
-                      <h3 className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">{g.label}</h3>
-                    )}
-                    <ul className="space-y-2">
-                      {(() => {
-                        const capped =
-                          dayCap !== undefined && !isOpenNow && !selecting && !openDays.has(`${w.key}|${g.key}`)
-                            ? capDay(g.events, dayCap, keep)
-                            : { shown: g.events, hidden: 0 }
-                        return capped.shown
-                      })().map((e) => (
-                        <Fragment key={`${g.key}-${e.id}`}>
-                          <EventCard {...cardProps(e)} />
-                          {!selecting && repeats?.get(e.id) && (
-                            <RepeatRows dates={repeats.get(e.id) ?? []} cardProps={cardProps} now={now} since={since} />
-                          )}
-                        </Fragment>
-                      ))}
-                    </ul>
-                    {(() => {
-                      if (dayCap === undefined || isOpenNow || selecting || openDays.has(`${w.key}|${g.key}`))
-                        return null
-                      const { hidden } = capDay(g.events, dayCap, keep)
-                      if (hidden === 0) return null
-                      return (
+                {w.days.map((g) => {
+                  const dayKey = `${w.key}|${g.key}`
+                  const { shown, hidden, low } =
+                    folds && !isOpenNow && !selecting && !openDays.has(dayKey)
+                      ? capDay(g.events, dayCap ?? Infinity, keep, isLow)
+                      : { shown: g.events, hidden: 0, low: 0 }
+                  return (
+                    <div key={g.key}>
+                      {!isFlatGroup(w.key) && (
+                        <h3 className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">{g.label}</h3>
+                      )}
+                      {shown.length > 0 && (
+                        <ul className="space-y-2">
+                          {shown.map((e) => (
+                            <Fragment key={`${g.key}-${e.id}`}>
+                              <EventCard {...cardProps(e)} />
+                              {!selecting && repeats?.get(e.id) && (
+                                <RepeatRows
+                                  dates={repeats.get(e.id) ?? []}
+                                  cardProps={cardProps}
+                                  now={now}
+                                  since={since}
+                                />
+                              )}
+                            </Fragment>
+                          ))}
+                        </ul>
+                      )}
+                      {hidden > 0 && (
                         <button
                           type="button"
-                          onClick={() => setOpenDays((prev) => new Set(prev).add(`${w.key}|${g.key}`))}
-                          className={`mt-1 flex min-h-10 w-full items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300 ${FOCUS_RING}`}
+                          onClick={() => setOpenDays((prev) => new Set(prev).add(dayKey))}
+                          title={low > 0 ? `${low} folded by "Ordina per te"` : undefined}
+                          className={`mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 text-sm font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300 ${FOCUS_RING}`}
                         >
                           Altri {hidden}
+                          {low > 0 && (
+                            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                              · {low === hidden ? 'meno per te' : `${low} meno per te`}
+                            </span>
+                          )}
                         </button>
-                      )
-                    })()}
-                  </div>
-                ))}
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             )}
           </section>
