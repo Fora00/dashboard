@@ -12,7 +12,10 @@ const EVENT_TAGS = ['talks', 'festivals', 'exhibitions']
 
 /** A normal screening of the film programme (not a festival, talk or exhibition). */
 export function isScreening(e: EventItem): boolean {
-  if (e.category !== 'cinema' || !HALL_SOURCES.has(e.source) || e.allDay) return false
+  if (e.category !== 'cinema' || !HALL_SOURCES.has(e.source)) return false
+  // A one-day all-day listing is a screening with no time (filmsOn folds it into the timed
+  // rows of the same film and town); a multi-day all-day span stays an event.
+  if (e.allDay && e.end && localDay(e.end) !== localDay(e.start)) return false
   // Supercinema titles pick up a spurious `talks` tag from synopses: it is always a hall.
   if (e.source === 'supercinema') return true
   return !e.tags.some((t) => EVENT_TAGS.includes(t))

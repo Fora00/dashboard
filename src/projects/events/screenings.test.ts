@@ -34,6 +34,13 @@ describe('isScreening', () => {
     expect(isScreening(ev('X', '2026-10-16T21:00:00+02:00', { source: 'mart' }))).toBe(false)
     expect(isScreening(ev('X', '2026-10-16T21:00:00+02:00', { category: 'theatre' }))).toBe(false)
   })
+  it('a one-day all-day hall record is a screening, a multi-day span stays an event', () => {
+    const day = { allDay: true, end: '2026-10-16T00:00:00+02:00' }
+    expect(isScreening(ev('Taddeo', '2026-10-16T00:00:00+02:00', { ...day, city: 'Tione di Trento' }))).toBe(true)
+    expect(
+      isScreening(ev('Rassegna', '2026-10-16T00:00:00+02:00', { allDay: true, end: '2026-10-20T00:00:00+02:00' })),
+    ).toBe(false)
+  })
   it('keeps every supercinema record even with a stray talks tag', () => {
     expect(
       isScreening(
@@ -99,6 +106,30 @@ describe('filmsOn', () => {
     // 22:00 in Rome: the 18:30 show is over, the 21:00 one is still running.
     const late = Date.parse('2026-10-16T20:00:00Z')
     expect(filmsOn(list, '2026-10-16', late)[0]?.showings.map((s) => s.city)).toEqual(['Mezzolombardo'])
+  })
+})
+
+describe('filmsOn: day-only duplicates', () => {
+  const dayOnly = {
+    allDay: true,
+    end: '2026-10-20T00:00:00+02:00',
+    source: 'cultura-trentino',
+    city: 'Tione di Trento',
+  }
+  const timed = (h: string) => ev('Taddeo', `2026-10-20T${h}:00+02:00`, { city: 'Tione di Trento' })
+  it('folds into the timed showings of the same film and town', () => {
+    const list = [timed('17:00'), timed('21:00'), ev('Taddeo', '2026-10-20T00:00:00+02:00', dayOnly)]
+    const f = filmsOn(list, '2026-10-20', Date.parse('2026-10-20T05:00:00Z'))
+    expect(f).toHaveLength(1)
+    expect(f[0]?.showings.map((s) => s.times)).toEqual([['17:00', '21:00']])
+  })
+  it('shows alone as a film without times', () => {
+    const f = filmsOn(
+      [ev('Taddeo', '2026-10-20T00:00:00+02:00', dayOnly)],
+      '2026-10-20',
+      Date.parse('2026-10-20T05:00:00Z'),
+    )
+    expect(f[0]?.showings.map((s) => [s.city, s.times])).toEqual([['Tione di Trento', []]])
   })
 })
 
