@@ -120,9 +120,11 @@ export function limitsSummary(appCount: number, weeks: readonly MeasuredWeek[], 
   const last = weeks.find((w) => w.hit !== null)
   const verdict = !last
     ? 'da verificare'
-    : last.hit
-      ? 'ultima sett. ok ✓'
-      : `ultima sett. mancata ≥${last.slips ?? last.manual}`
+    : last.atMinimo
+      ? 'ultima sett. al minimo 🌱'
+      : last.hit
+        ? 'ultima sett. ok ✓'
+        : `ultima sett. mancata ≥${last.slips ?? last.manual}`
   return `${appCount} ${unit} · ${verdict}`
 }
 

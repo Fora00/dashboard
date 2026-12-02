@@ -5,8 +5,8 @@ import { Button } from '../../components/Button'
 import { FOCUS_RING } from '../../components/focus'
 import { setDayLevel } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
-import { habitLevels, levelOfState, type HabitLevelKey } from './habitLevels'
-import { levelOptions, parseAmount } from './habitLevelOptions'
+import { levelOfState, overUnit, type HabitLevelKey } from './habitLevels'
+import { dataLevelNote, levelOptions, parseAmount, weekProgress } from './habitLevelOptions'
 import { habitPath } from './habitRoute'
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
   /** The day's stored state (done / floor / over ...), to mark the current level. */
   state: string | undefined
   dayChecks: readonly Pick<HabitCheck, 'status' | 'count'>[]
+  /** Done days this week so far (habitStats week.done): a weekly habit shows "Questa settimana 1/3 (minimo 1)". */
+  weekDone?: number
   /** Called after a level is saved (the sheet closes). */
   onDone: () => void
 }
@@ -30,12 +32,14 @@ const TONE: Record<HabitLevelKey, string> = {
  *  with its exact value. Minimo and Pieno save on tap; Over opens a small
  *  amount row (optional, in the Pieno unit) and saves from there. A level the
  *  habit does not allow is disabled, with the reason under the cards. */
-export function HabitLevelChoices({ habit, day, state, dayChecks, onDone }: Props) {
+export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDone }: Props) {
   const location = useLocation()
   const [overOpen, setOverOpen] = useState(false)
   const [amount, setAmount] = useState('')
   const current = levelOfState(state)
-  const unit = habitLevels(habit).pieno?.unit
+  const unit = overUnit(habit)
+  const week = weekDone === undefined ? null : weekProgress(habit, weekDone)
+  const note = dataLevelNote(habit)
   const parsed = parseAmount(amount)
   const options = levelOptions(habit, dayChecks)
   const missing = options.filter((o) => o.needsValue && o.level !== 'over')
@@ -48,7 +52,17 @@ export function HabitLevelChoices({ habit, day, state, dayChecks, onDone }: Prop
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-3 gap-2">
+      {week && (
+        <p data-testid="week-progress" className="text-sm text-slate-600 dark:text-slate-300">
+          {week}
+        </p>
+      )}
+      {note && (
+        <p data-testid="data-level" className="text-sm text-slate-600 dark:text-slate-300">
+          {note}
+        </p>
+      )}
+      <div className={`grid gap-2 ${options.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {options.map((o) => (
           <button
             key={o.level}

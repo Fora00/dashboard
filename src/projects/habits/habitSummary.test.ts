@@ -105,6 +105,7 @@ describe('limitsSummary', () => {
     slips,
     manualHit: true,
     hit,
+    atMinimo: false,
   })
   it('the newest decided week, else to verify', () => {
     expect(limitsSummary(4, [w(null), w(true)])).toBe('4 app · ultima sett. ok ✓')

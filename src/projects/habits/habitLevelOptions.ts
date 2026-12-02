@@ -5,7 +5,16 @@
 import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
 import { cleanLevelValue } from '../../lib/habitCaps'
 import { dayLevelError, type DayLevel } from '../../lib/habitSync'
-import { LEVEL_ICON, habitLevels, levelDetail, formatQty, type HabitLevelKey } from './habitLevels'
+import {
+  DONE_LABEL,
+  LEVEL_ICON,
+  habitLevelKind,
+  habitLevels,
+  levelDetail,
+  formatQty,
+  minimoDays,
+  type HabitLevelKey,
+} from './habitLevels'
 
 export interface LevelOption {
   level: HabitLevelKey
@@ -20,13 +29,25 @@ export interface LevelOption {
   error: string | null
 }
 
-/** Minimo, Pieno and Over for a habit, in that order, with value and refusal reason. */
+/** Minimo, Pieno and Over for a habit, in that order, with value and refusal reason. A multi-tap habit's
+ *  levels read in taps ("1 tocco", "3 tocchi", "> 3 tocchi"). A weekly habit (HB1c) has no Minimo for a day:
+ *  only "Fatto" and Over (its Minimo is days a week, see weekProgress). */
 export function levelOptions(
-  habit: Pick<Habit, 'direction' | 'perDay' | 'minimo' | 'pieno' | 'floor' | 'normal'>,
+  habit: Pick<Habit, 'direction' | 'perDay' | 'minimo' | 'pieno' | 'floor' | 'normal'> &
+    Partial<Pick<Habit, 'target' | 'measure' | 'grace' | 'graceScope' | 'measureMealMin'>>,
   dayChecks: readonly Pick<HabitCheck, 'status' | 'count'>[],
 ): LevelOption[] {
   const avoid = habit.direction === 'avoid'
   const { minimo, pieno } = habitLevels(habit)
+  const overError = dayLevelError(habit, 'over', dayChecks)
+  const kind = habitLevelKind(habit)
+  // Measured habits take their level from the data, never by hand (owner 2026-12-02): no cards.
+  if (kind === 'apps' || kind === 'money' || kind === 'meal') return []
+  if (kind === 'week')
+    return [
+      { level: 'pieno', icon: LEVEL_ICON.pieno, label: DONE_LABEL, detail: '', needsValue: false, error: null },
+      { level: 'over', icon: LEVEL_ICON.over, label: 'Over', detail: '', needsValue: false, error: overError },
+    ]
   const overDetail = pieno?.value !== undefined ? `> ${formatQty(pieno.value, pieno.unit)}` : ''
   return [
     {
@@ -51,9 +72,19 @@ export function levelOptions(
       label: 'Over',
       detail: overDetail,
       needsValue: false,
-      error: dayLevelError(habit, 'over', dayChecks),
+      error: overError,
     },
   ]
+}
+
+/** "Questa settimana 1/3 (minimo 1)": a weekly habit's week so far, for the hold sheet; null for other kinds. */
+export function weekProgress(
+  habit: Pick<Habit, 'direction' | 'perDay' | 'minimo' | 'target' | 'measure'>,
+  doneThisWeek: number,
+): string | null {
+  if (habitLevelKind(habit) !== 'week') return null
+  const min = minimoDays(habit)
+  return `Questa settimana ${doneThisWeek}/${habit.target ?? 7}${min !== null ? ` (minimo ${min})` : ''}`
 }
 
 /** The amount typed for an Over day: "1,5" or "1.5". Blank = no amount (undefined);
@@ -68,4 +99,12 @@ export function parseAmount(text: string): number | undefined | 'invalid' {
 /** The level a stored day state is picked as: what setDayLevel takes for a state a picker holds. */
 export function dayLevelOfState(state: HabitDayState | null): DayLevel {
   return state === 'floor' ? 'minimo' : state === 'done' ? 'pieno' : state
+}
+
+/** What the hold sheet says instead of the level cards for a measured habit (levels from the data). */
+export function dataLevelNote(habit: Pick<Habit, 'measure'>): string | null {
+  if (habit.measure === 'meal-diary') return 'Il livello viene dal diario pasti (voci del giorno).'
+  if (habit.measure === 'app-limits') return 'Il livello viene dalle “App più usate” della domenica.'
+  if (habit.measure === 'money') return 'Il livello viene dalle spese di Soldi.'
+  return null
 }

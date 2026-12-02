@@ -26,17 +26,19 @@ export interface CalendarDay {
   look: CalendarLook
 }
 
-/** A week still running and not yet decided, or decided. */
-export type WeekStatus = 'hit' | 'miss' | 'progress'
+/** A week still running and not yet decided, or decided. 'minimo' = a finished week of a weekly habit held
+ *  at its Minimo in days (HB1c): below the target, not missed. */
+export type WeekStatus = 'hit' | 'miss' | 'progress' | 'minimo'
 
 /** The week's result at the end of its calendar row. Measured habits: ✓,
  *  "≥N ✕" (N = slips counted) or ? (no apps answer). Habits to do: done/target.
  *  Habits to avoid: slips/limit. */
 export type WeekChip =
-  | { kind: 'hit'; slips: number; verified: number }
+  /** `minimo`: held only at the Minimo (HB1c: extensions within the allowance, spend within +X%). */
+  | { kind: 'hit'; slips: number; verified: number; minimo?: boolean }
   | { kind: 'miss'; slips: number; verified: number | null }
   | { kind: 'unverified'; manual: number }
-  | { kind: 'count'; done: number; of: number; status: WeekStatus }
+  | { kind: 'count'; done: number; of: number; status: WeekStatus; minimo?: number }
   /** `perDay`: a daily grace; `slips` then counts the days past it and `limit` is 0. */
   | { kind: 'slips'; slips: number; limit: number; status: WeekStatus; perDay?: boolean }
 
@@ -122,7 +124,7 @@ export function plainWeekChip(
   if (!row || row.hit === null) return null
   const running = shiftDayKey(row.cells[0]!.day, 6) > today
   if (habit.direction === 'avoid') {
-    const status: WeekStatus = row.hit === false ? 'miss' : running ? 'progress' : 'hit'
+    const status: WeekStatus = row.hit === false ? 'miss' : running ? 'progress' : row.atMinimo ? 'minimo' : 'hit'
     // A daily grace is a per-day limit: a weekly "6/14" would read as fine while two days broke it.
     if (habit.graceScope === 'day' && (habit.grace ?? 0) > 0)
       return { kind: 'slips', slips: row.fail, limit: 0, status, perDay: true }
@@ -130,8 +132,8 @@ export function plainWeekChip(
   }
   // A finished week owes what it expected (rest days lower it); a running one shows the target.
   const of = running ? habitTarget(habit) : row.expected
-  const status: WeekStatus = row.done >= of ? 'hit' : running ? 'progress' : 'miss'
-  return { kind: 'count', done: row.done, of, status }
+  const status: WeekStatus = row.done >= of ? 'hit' : running ? 'progress' : row.atMinimo ? 'minimo' : 'miss'
+  return { kind: 'count', done: row.done, of, status, ...(row.minimo !== undefined ? { minimo: row.minimo } : {}) }
 }
 
 /** The chip of a measured week; null when nothing was expected yet. */
@@ -139,7 +141,7 @@ export function weekChip(w: MeasuredWeek | null): WeekChip | null {
   if (!w || w.manualHit === null) return null
   if (w.hit === null) return { kind: 'unverified', manual: w.manual }
   const slips = w.slips ?? w.manual
-  if (w.hit) return { kind: 'hit', slips, verified: w.evidence?.verified ?? 0 }
+  if (w.hit) return { kind: 'hit', slips, verified: w.evidence?.verified ?? 0, ...(w.atMinimo ? { minimo: true } : {}) }
   return { kind: 'miss', slips, verified: w.evidence?.verified ?? null }
 }
 
@@ -173,10 +175,14 @@ export function calendarMonth({ habit, states, storedDays, slips, apps, month, t
 
 /** Short text of a chip: "✓", "≥3 ✕", "?", "5/7", "1/2". */
 export function chipText(chip: WeekChip): string {
-  if (chip.kind === 'count') return `${chip.done}/${chip.of}`
+  if (chip.kind === 'count') return `${chip.done}/${chip.of}${chip.status === 'minimo' ? ' 🌱' : ''}`
   if (chip.kind === 'slips')
-    return chip.limit > 0 ? `${chip.slips}/${chip.limit}` : chip.slips > 0 ? `${chip.slips} ✕` : '✓'
-  if (chip.kind === 'hit') return '✓'
+    return chip.limit > 0
+      ? `${chip.slips}/${chip.limit}${chip.status === 'minimo' ? ' 🌱' : ''}`
+      : chip.slips > 0
+        ? `${chip.slips} ✕`
+        : '✓'
+  if (chip.kind === 'hit') return chip.minimo ? '🌱' : '✓'
   if (chip.kind === 'miss') return `≥${chip.slips} ✕`
   return '?'
 }
@@ -186,9 +192,21 @@ export function chipLabel(chip: WeekChip, money = false): string {
   if (chip.kind === 'count' || chip.kind === 'slips') {
     const what =
       chip.kind === 'count' ? `fatte ${chip.done} su ${chip.of}` : `sgarri ${chip.slips}, tollerati ${chip.limit}`
-    const verdict = chip.status === 'hit' ? 'rispettata' : chip.status === 'miss' ? 'mancata' : 'in corso'
-    return `Settimana ${verdict}: ${what}`
+    const verdict =
+      chip.status === 'hit'
+        ? 'rispettata'
+        : chip.status === 'miss'
+          ? 'mancata'
+          : chip.status === 'minimo'
+            ? 'tenuta al minimo'
+            : 'in corso'
+    const min = chip.kind === 'count' && chip.minimo !== undefined ? ` (minimo ${chip.minimo})` : ''
+    return `Settimana ${verdict}: ${what}${min}`
   }
+  if (chip.kind === 'hit' && chip.minimo)
+    return money
+      ? 'Settimana al minimo: spese oltre la quota, entro il Minimo'
+      : `Settimana al minimo: ${chip.slips} estension${chip.slips === 1 ? 'e' : 'i'}, entro il Minimo`
   if (money) {
     if (chip.kind === 'unverified')
       return `Settimana da verificare: nessun import recente in Soldi (spuntate ${chip.manual})`
@@ -207,7 +225,8 @@ export function chipLabel(chip: WeekChip, money = false): string {
 }
 
 /** The colour family of a chip. */
-export function chipTone(chip: WeekChip): 'hit' | 'miss' | 'progress' | 'unverified' {
+export function chipTone(chip: WeekChip): 'hit' | 'miss' | 'progress' | 'minimo' | 'unverified' {
   if (chip.kind === 'count' || chip.kind === 'slips') return chip.status
+  if (chip.kind === 'hit' && chip.minimo) return 'minimo'
   return chip.kind
 }

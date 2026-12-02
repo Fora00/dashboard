@@ -14,6 +14,7 @@ const DAYS = [
 const CHIPS = [
   ['hit', '✓', 'Settimana verificata e rispettata'],
   ['miss', '≥2 ✕', 'Settimana mancata: almeno N estensioni dimostrate dai dati'],
+  ['minimo', '1/3 🌱', 'Settimana tenuta al minimo: sotto l’obiettivo, ma almeno i giorni del Minimo'],
   ['unverified', '?', 'Settimana da verificare: manca la risposta “App più usate”'],
 ] as const
 
@@ -23,6 +24,7 @@ const TILE = [
     'Abitudini quotidiane: un anello di sette segmenti, uno per giorno da lunedì a domenica (quello spesso è oggi)',
   ],
   ['bg-emerald-400', 'Abitudini settimanali, anello verde: l’obiettivo della settimana è raggiunto'],
+  ['bg-lime-400', 'Abitudini settimanali, anello lime: la settimana è tenuta al minimo (i giorni del Minimo)'],
   ['bg-amber-400', 'Abitudini settimanali, anello ambra: la settimana è ancora in corso'],
   ['bg-amber-300/40', 'Riquadro ambra: dopo un giorno vuoto viene offerto il minimo; un tocco lo segna'],
 ] as const

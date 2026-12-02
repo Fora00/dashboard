@@ -98,7 +98,7 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
   // M3: the legend explains the neutral "da verificare" day and the week chips.
   await page.getByText('Legenda: colori e icone').click()
   await expect(page.getByTestId('legend-unverified')).toBeVisible()
-  await expect(page.getByTestId('legend-chip')).toHaveCount(3)
+  await expect(page.getByTestId('legend-chip')).toHaveCount(4)
   await page.getByRole('link', { name: /← Habits/ }).click()
   await expect(page).toHaveURL(/#\/habits$/)
 

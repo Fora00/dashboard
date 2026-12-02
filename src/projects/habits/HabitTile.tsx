@@ -1,6 +1,6 @@
 import { useLongPress } from '../../lib/useLongPress'
 import type { Habit, HabitDayState } from '../../lib/db'
-import { LEVEL_ICON, formatQty, isDoneState, levelOfState } from './habitLevels'
+import { LEVEL_ICON, formatQty, isDoneState, levelOfState, overUnit } from './habitLevels'
 import {
   NEG_OVERSHOOT_ICON,
   NEG_OVERSHOOT_TEXT,
@@ -164,23 +164,22 @@ export function HabitTile({
                   strokeLinecap="round"
                   strokeDasharray={CIRC}
                   strokeDashoffset={CIRC * (1 - progress)}
-                  className={week.hit ? 'stroke-emerald-400' : 'stroke-amber-400'}
+                  className={week.atMinimo ? 'stroke-lime-400' : week.hit ? 'stroke-emerald-400' : 'stroke-amber-400'}
                 />
               </>
             )}
           </svg>
           <span className="text-2xl" data-testid="tile-icon">
-            {avoid && state === 'done'
-              ? '🚫'
-              : state !== 'open' && levelOfState(state)
-                ? LEVEL_ICON[levelOfState(state)!]
-                : (STATE_ICON[state] ?? habit.emoji)}
+            {/* A "don't" habit kept clean is Pieno ✅ too (HB1c: clean ✅, within the limit 🌱, past it ❌). */}
+            {state !== 'open' && levelOfState(state)
+              ? LEVEL_ICON[levelOfState(state)!]
+              : (STATE_ICON[state] ?? habit.emoji)}
           </span>
         </span>
         <span className="line-clamp-2 w-full text-sm leading-tight font-medium">{habit.name}</span>
         {state === 'over' && amount !== undefined && !avoid && (
           <span data-testid="tile-amount" className="text-xs font-medium text-amber-700 dark:text-amber-300">
-            {LEVEL_ICON.over} {formatQty(amount, habit.pieno?.unit)}
+            {LEVEL_ICON.over} {formatQty(amount, overUnit(habit))}
           </span>
         )}
         {habit.engine && (

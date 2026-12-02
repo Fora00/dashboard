@@ -82,12 +82,14 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                   className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
                     w.hit === null
                       ? 'bg-slate-100 text-slate-500 dark:bg-slate-800'
-                      : w.hit
-                        ? 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
+                      : w.atMinimo
+                        ? 'bg-lime-300/30 text-lime-800 dark:text-lime-300'
+                        : w.hit
+                          ? 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
                   }`}
                 >
-                  {w.hit === null ? 'da verificare' : w.hit ? 'ok ✓' : 'mancata'}
+                  {w.hit === null ? 'da verificare' : w.atMinimo ? 'al minimo 🌱' : w.hit ? 'ok ✓' : 'mancata'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-600 tabular-nums dark:text-slate-300">

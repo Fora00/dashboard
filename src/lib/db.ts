@@ -145,9 +145,20 @@ export interface HabitAppLimit {
 }
 // A level's measure (HB1): value > 0 (max MAX_LEVEL_VALUE), unit short free text
 // (max MAX_LEVEL_UNIT_LENGTH, may be empty). Caps in lib/habitCaps.ts.
+// HB1c (2026-12-02): a Minimo can be a count instead of a quantity. `scope`
+// 'taps' = taps a day on a multi-tap habit (unit 'tocchi'), 'week' = done days
+// a week on a habit with a weekly target below 7 (unit 'giorni'), 'pct' = the
+// percent over the pro-rated budget a money habit still holds at (unit '%');
+// value is then an integer. A meal-diary habit's Minimo is entries a day with
+// scope 'taps' (unit 'voci'). Absent = a quantity (every HB1 row). Their Pieno
+// is implicit (perDay / target / measureMealMin / clean): habits/habitLevels.ts
+// derives it, nothing is stored. "Don't" habits counted in slips keep their
+// limit in grace / graceScope (one source), not here.
+export type HabitLevelScope = 'taps' | 'week' | 'pct'
 export interface HabitLevelTarget {
   value: number
   unit: string
+  scope?: HabitLevelScope | undefined
 }
 // Levels of a day (HB1): 'floor' = Minimo (◐), 'done' = Pieno (●), 'over' =
 // Over (★, past Pieno: counts as done, a bonus in stats). 'skip' = rest,

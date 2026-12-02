@@ -69,11 +69,11 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
               <div
                 key={w.start}
                 className="flex flex-1 flex-col items-center gap-1"
-                title={`${w.start}: ${w.done}/${w.expected}`}
+                title={`${w.start}: ${w.done}/${w.expected}${w.atMinimo ? ' · tenuta al minimo' : ''}`}
               >
                 <div className="flex h-14 w-full items-end rounded bg-slate-100 dark:bg-slate-800">
                   <div
-                    className={`w-full rounded ${w.hit ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                    className={`w-full rounded ${w.atMinimo ? 'bg-lime-400' : w.hit ? 'bg-emerald-400' : 'bg-amber-400'}`}
                     style={{ height: `${Math.min(100, (w.done / Math.max(1, s.target)) * 100)}%` }}
                   />
                 </div>
@@ -132,12 +132,14 @@ function MeasuredNumbers(input: SummaryInput) {
                     className={`flex h-14 w-full items-center justify-center rounded text-xs font-medium ${
                       w.hit === null
                         ? 'border border-dashed border-slate-400 text-slate-500 dark:border-slate-500 dark:text-slate-400'
-                        : w.hit
-                          ? 'bg-emerald-400 text-slate-900'
-                          : 'bg-rose-400/60 text-rose-900 dark:text-rose-100'
+                        : w.atMinimo
+                          ? 'bg-lime-300 text-slate-900'
+                          : w.hit
+                            ? 'bg-emerald-400 text-slate-900'
+                            : 'bg-rose-400/60 text-rose-900 dark:text-rose-100'
                     }`}
                   >
-                    {w.hit === null ? '?' : w.hit ? '✓' : '✕'}
+                    {w.hit === null ? '?' : w.atMinimo ? '🌱' : w.hit ? '✓' : '✕'}
                   </div>
                   <span className="text-[10px] text-slate-500">{w.week.slice(8)}</span>
                 </div>

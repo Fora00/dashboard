@@ -138,12 +138,16 @@ describe('verdict', () => {
     verified,
     cats: [],
     missing: [],
+    overPct: verified ? 30 : 0,
   })
   it('hit only when every category is within and the ticks are within their grace', () => {
     expect(measuredHit(true, 0, ev(0), 0)).toBe(true)
     expect(measuredHit(true, 3, ev(1), 5)).toBe(false) // a category over is a miss, grace or not
     expect(measuredHit(false, 2, ev(0), 0)).toBe(false) // manual ticks still count
     expect(measuredHit(true, 0, null, 0)).toBeNull() // stale = unverified
+    // HB1c: a Minimo of +X% holds a week whose worst category is at most X% over its share.
+    expect(measuredHit(true, 0, ev(1), 0, 30)).toBe(true)
+    expect(measuredHit(true, 0, ev(1), 0, 20)).toBe(false)
   })
 })
 

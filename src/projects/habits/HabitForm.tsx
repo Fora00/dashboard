@@ -16,6 +16,10 @@ import {
   PRESETS,
   withLevels,
   levelsProblem,
+  formLevelKind,
+  APPS_MINIMO_CHOICES,
+  MONEY_PCT_CHOICES,
+  type AvoidLimit,
   type HabitFormValues,
 } from './habitFormDefaults'
 
@@ -50,7 +54,7 @@ interface Props {
   extra?: ReactNode
 }
 
-/** A level's quantity and unit (HB1): "10" + "pagine". Blank quantity = no measure (the words alone). */
+/** A level's quantity and unit (HB1): "10" + "pagine", two labeled fields. Blank quantity = no measure. */
 function LevelInputs({
   name,
   value,
@@ -65,23 +69,29 @@ function LevelInputs({
   onUnit: (v: string) => void
 }) {
   return (
-    <div className="flex gap-2">
-      <input
-        value={value}
-        onChange={(e) => onValue(e.target.value)}
-        inputMode="decimal"
-        placeholder="Quanto"
-        aria-label={`${name}: quantità`}
-        className={`${INPUT} w-28 shrink-0`}
-      />
-      <input
-        value={unit}
-        onChange={(e) => onUnit(e.target.value)}
-        maxLength={MAX_LEVEL_UNIT_LENGTH}
-        placeholder="Unità (min, km, pagine…)"
-        aria-label={`${name}: unità`}
-        className={`${INPUT} min-w-0 flex-1`}
-      />
+    <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
+      <label className="block space-y-1">
+        <span className="text-xs text-slate-500 dark:text-slate-400">{name}: quanto</span>
+        <input
+          value={value}
+          onChange={(e) => onValue(e.target.value)}
+          inputMode="decimal"
+          placeholder="30"
+          aria-label={`${name}: quantità`}
+          className={INPUT}
+        />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-xs text-slate-500 dark:text-slate-400">Unità</span>
+        <input
+          value={unit}
+          onChange={(e) => onUnit(e.target.value)}
+          maxLength={MAX_LEVEL_UNIT_LENGTH}
+          placeholder="unità (min, pagine…)"
+          aria-label={`${name}: unità`}
+          className={INPUT}
+        />
+      </label>
     </div>
   )
 }
@@ -96,16 +106,103 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
+/** The Minimo of a multi-tap or weekly habit (HB1c): chips 1×…(max)×, same look as the Pieno chips above it. */
+function MinimoChips({
+  label,
+  max,
+  value,
+  unit,
+  onPick,
+}: {
+  label: string
+  max: number
+  value: number
+  unit: (n: number) => string
+  onPick: (n: number) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="space-y-1">
+      <span className="text-sm font-medium">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={value === n}
+            onClick={() => onPick(n)}
+            className={`${CHIP} min-w-11 ${value === n ? CHIP_ON : CHIP_OFF}`}
+          >
+            {n}×
+          </button>
+        ))}
+      </div>
+      <span className="block text-xs text-slate-500 dark:text-slate-400">
+        {value >= 1 && value <= max
+          ? `Con ${unit(value)} è 🌱 Minimo; al Pieno è ✅.`
+          : 'La versione più piccola che conta ancora.'}
+      </span>
+    </div>
+  )
+}
+
+/** A Minimo picked from fixed choices (app extensions, % over budget): same chip look. */
+function ChoiceChips({
+  label,
+  choices,
+  value,
+  text,
+  hint,
+  onPick,
+}: {
+  label: string
+  choices: readonly number[]
+  value: number
+  text: (n: number) => string
+  hint: string
+  onPick: (n: number) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="space-y-1">
+      <span className="text-sm font-medium">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {choices.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={value === n}
+            onClick={() => onPick(n)}
+            className={`${CHIP} min-w-11 ${value === n ? CHIP_ON : CHIP_OFF}`}
+          >
+            {text(n)}
+          </button>
+        ))}
+      </div>
+      <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>
+    </div>
+  )
+}
+
 /** The add and edit form for a habit: the same guided fields in both places. */
 export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, extra }: Props) {
   const [v, setV] = useState(initial)
   const avoid = v.direction === 'avoid'
+  // What the Minimo counts (HB1c, habitLevels.ts): taps a day, days a week, slips, entries, %, or a quantity.
+  // Re-derived on every edit, so a perDay / target / entries change re-validates it (levelsProblem).
+  const kind = formLevelKind(v)
+  // Only a daily single habit has Pieno as a quantity; an amount limit ("1 caffè") has the Minimo one.
+  const quantity = kind === 'qty' || kind === 'amount'
+  const problem = levelsProblem(v)
+  const problemNote = problem && (
+    <p className="text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="levels-problem">
+      {problem}
+    </p>
+  )
   const set = <K extends keyof HabitFormValues>(key: K, value: HabitFormValues[K]) =>
     setV((prev) => ({ ...prev, [key]: value }))
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!v.name.trim() || levelsProblem(v)) return
+    if (!v.name.trim() || problem) return
     await onSubmit(withLevels(v))
   }
 
@@ -211,12 +308,42 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             />
           </label>
         )}
+        {kind === 'meal' && v.measureMealMin > 1 && (
+          <MinimoChips
+            label="Minimo di voci"
+            max={v.measureMealMin - 1}
+            value={v.minimoMeal}
+            unit={(n) => `${n} ${n === 1 ? 'voce' : 'voci'} nel diario`}
+            onPick={(n) => set('minimoMeal', n)}
+          />
+        )}
         {v.measure === 'app-limits' && (
           <AppLimitsEditor value={v.measureLimits} onChange={(rows) => set('measureLimits', rows)} />
         )}
         {v.measure === 'money' && (
           <MoneyLimitsEditor value={v.measureMoney} onChange={(rows) => set('measureMoney', rows)} />
         )}
+        {kind === 'apps' && (
+          <ChoiceChips
+            label="Minimo: estensioni a settimana"
+            choices={APPS_MINIMO_CHOICES}
+            value={v.grace}
+            text={(n) => `${n}×`}
+            hint="Nessuna estensione provata = ✅; fino a queste = 🌱 al minimo; di più = ❌."
+            onPick={(n) => setV((prev) => ({ ...prev, grace: n, graceScope: 'week' }))}
+          />
+        )}
+        {kind === 'money' && (
+          <ChoiceChips
+            label="Minimo: oltre il budget fino a"
+            choices={MONEY_PCT_CHOICES}
+            value={v.minimoPct}
+            text={(n) => `+${n}%`}
+            hint="Tutte le categorie entro la quota = ✅; la peggiore oltre di non più di questa percentuale = 🌱 al minimo; di più = ❌."
+            onPick={(n) => set('minimoPct', n)}
+          />
+        )}
+        {(kind === 'apps' || kind === 'money' || kind === 'meal') && problemNote}
       </div>
 
       {presets && (
@@ -234,7 +361,15 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                     <button
                       key={p.label}
                       type="button"
-                      onClick={() => setV((prev) => ({ ...prev, ...p.values }))}
+                      onClick={() =>
+                        setV((prev) => ({
+                          ...prev,
+                          ...p.values,
+                          ...(p.values.direction === 'avoid'
+                            ? { avoidLimit: p.values.graceScope === 'day' ? ('day' as const) : ('week' as const) }
+                            : {}),
+                        }))
+                      }
                       className={`${CHIP} ${CHIP_OFF}`}
                     >
                       {p.label}
@@ -323,98 +458,6 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
         />
       </Field>
 
-      <>
-        <Field
-          label={avoid ? 'Ideale' : 'Versione normale'}
-          hint={avoid ? 'Come è un giorno pulito: nessuno.' : 'Come è un buon giorno.'}
-        >
-          <input
-            value={v.normal}
-            onChange={(e) => set('normal', e.target.value)}
-            maxLength={MAX_TEXT_LENGTH}
-            className={INPUT}
-          />
-        </Field>
-        <LevelInputs
-          name="Pieno"
-          value={v.pienoValue}
-          unit={v.pienoUnit}
-          onValue={(x) => set('pienoValue', x)}
-          onUnit={(x) => set('pienoUnit', x)}
-        />
-
-        <Field
-          label={avoid ? 'Limite (il minimo)' : 'Minimo'}
-          hint={
-            avoid
-              ? 'Il massimo che mi concedo in un giorno storto. Restarci dentro vale ancora come tenuto; superarlo è uno scivolone.'
-              : 'La versione più piccola che conta ancora, nel tuo giorno peggiore. Vale sempre; tutto il resto è un bonus.'
-          }
-        >
-          <input
-            value={v.floor}
-            onChange={(e) => set('floor', e.target.value)}
-            placeholder={avoid ? 'Un caffè, prima di mezzogiorno' : 'Data + una riga'}
-            maxLength={MAX_TEXT_LENGTH}
-            className={INPUT}
-          />
-        </Field>
-        <LevelInputs
-          name="Minimo"
-          value={v.minimoValue}
-          unit={v.minimoUnit}
-          onValue={(x) => set('minimoValue', x)}
-          onUnit={(x) => set('minimoUnit', x)}
-        />
-        {levelsProblem(v) && (
-          <p className="-mt-2 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="levels-problem">
-            {levelsProblem(v)}
-          </p>
-        )}
-      </>
-      {avoid && (
-        <div role="group" aria-label="Tolleranza" className="space-y-1">
-          <span className="text-sm font-medium">Tolleranza</span>
-          <div className="flex gap-2" role="group" aria-label="Ambito della tolleranza">
-            {(
-              [
-                ['day', 'al giorno'],
-                ['week', 'a settimana'],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={v.graceScope === value}
-                onClick={() => set('graceScope', value)}
-                className={`${CHIP} flex-1 ${v.graceScope === value ? CHIP_ON : CHIP_OFF}`}
-              >
-                scivoloni {label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {[0, 1, 2, 3, 4].map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={v.grace === n}
-                onClick={() => set('grace', n)}
-                className={`${CHIP} min-w-11 ${v.grace === n ? CHIP_ON : CHIP_OFF}`}
-              >
-                {n === 0 ? 'nessuno' : `${n}×`}
-              </button>
-            ))}
-          </div>
-          <span className="block text-xs text-slate-500 dark:text-slate-400">
-            {v.grace === 0
-              ? 'Ogni scivolone spezza la serie.'
-              : v.graceScope === 'day'
-                ? `Ogni tocco sul riquadro è uno scivolone. Fino a ${v.grace} al giorno contano ancora come giorno tenuto (mostrato come nella tolleranza); il successivo di quel giorno è uno scivolone vero.`
-                : `${v.grace} scivolon${v.grace === 1 ? 'e' : 'i'} a settimana ${v.grace === 1 ? 'è tollerato e non spezza' : 'sono tollerati e non spezzano'} la serie; il successivo sì. Lo specchio di un obiettivo settimanale: qui è un tetto.`}
-          </span>
-        </div>
-      )}
       {!avoid && (
         <>
           <div role="group" aria-label="Volte a settimana" className="space-y-1">
@@ -438,6 +481,21 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                 : `${v.target} volte a settimana: l’anello conta la settimana, in qualsiasi giorno.`}
             </span>
           </div>
+          {kind === 'week' &&
+            (v.target > 1 ? (
+              <MinimoChips
+                label="Minimo a settimana"
+                max={v.target - 1}
+                value={v.minimoDays}
+                unit={(n) => `${n} ${n === 1 ? 'giorno' : 'giorni'} la settimana`}
+                onPick={(n) => set('minimoDays', n)}
+              />
+            ) : (
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                Una volta a settimana: nessun minimo sotto, la settimana è fatta o no.
+              </span>
+            ))}
+          {kind === 'week' && problemNote}
 
           <div role="group" aria-label="Tocchi al giorno" className="space-y-1">
             <span className="text-sm font-medium">Tocchi al giorno</span>
@@ -460,9 +518,133 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                 : `Tocca ${v.perDay} volte al giorno (bicchieri d’acqua, pasti…): il giorno è fatto a ${v.perDay}.`}
             </span>
           </div>
+          {kind === 'taps' && (
+            <MinimoChips
+              label="Minimo al giorno"
+              max={v.perDay - 1}
+              value={v.minimoTaps}
+              unit={(n) => `${n} ${n === 1 ? 'tocco' : 'tocchi'} al giorno`}
+              onPick={(n) => set('minimoTaps', n)}
+            />
+          )}
+          {kind === 'taps' && problemNote}
         </>
       )}
 
+      <>
+        <Field
+          label={avoid ? 'Ideale' : 'Versione normale'}
+          hint={avoid ? 'Come è un giorno pulito: nessuno.' : 'Come è un buon giorno.'}
+        >
+          <input
+            value={v.normal}
+            onChange={(e) => set('normal', e.target.value)}
+            maxLength={MAX_TEXT_LENGTH}
+            className={INPUT}
+          />
+        </Field>
+        {kind === 'qty' && (
+          <LevelInputs
+            name="Pieno"
+            value={v.pienoValue}
+            unit={v.pienoUnit}
+            onValue={(x) => set('pienoValue', x)}
+            // Minimo's unit follows Pieno's until it is typed apart.
+            onUnit={(x) =>
+              setV((prev) => ({
+                ...prev,
+                pienoUnit: x,
+                minimoUnit: prev.minimoUnit === '' || prev.minimoUnit === prev.pienoUnit ? x : prev.minimoUnit,
+              }))
+            }
+          />
+        )}
+
+        <Field
+          label={avoid ? 'Limite (il minimo)' : 'Minimo'}
+          hint={
+            avoid
+              ? 'Il massimo che mi concedo in un giorno storto. Restarci dentro vale ancora come tenuto; superarlo è uno scivolone.'
+              : 'La versione più piccola che conta ancora, nel tuo giorno peggiore. Vale sempre; tutto il resto è un bonus.'
+          }
+        >
+          <input
+            value={v.floor}
+            onChange={(e) => set('floor', e.target.value)}
+            placeholder={avoid ? 'Un caffè, prima di mezzogiorno' : 'Data + una riga'}
+            maxLength={MAX_TEXT_LENGTH}
+            className={INPUT}
+          />
+        </Field>
+        {quantity && (
+          <LevelInputs
+            name="Minimo"
+            value={v.minimoValue}
+            unit={v.minimoUnit}
+            onValue={(x) => set('minimoValue', x)}
+            onUnit={(x) => set('minimoUnit', x)}
+          />
+        )}
+        {quantity && problemNote}
+      </>
+      {avoid && !v.measure && (
+        <div role="group" aria-label="Tolleranza" className="space-y-1">
+          <span className="text-sm font-medium">Limite (Minimo)</span>
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            Pulito = ✅ Tenuto; entro il limite = 🌱 Nel limite; oltre = ❌ Scivolone.
+          </span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Come conto il limite">
+            {(
+              [
+                ['day', 'scivoloni al giorno'],
+                ['week', 'scivoloni a settimana'],
+                ['amount', 'una quantità'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={v.avoidLimit === value}
+                onClick={() =>
+                  setV((prev) => ({
+                    ...prev,
+                    avoidLimit: value as AvoidLimit,
+                    graceScope: value === 'day' ? 'day' : 'week',
+                    grace: value === 'amount' ? 0 : prev.grace,
+                  }))
+                }
+                className={`${CHIP} flex-1 ${v.avoidLimit === value ? CHIP_ON : CHIP_OFF}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {v.avoidLimit !== 'amount' && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Scivoloni tollerati">
+              {[0, 1, 2, 3, 4].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={v.grace === n}
+                  onClick={() => set('grace', n)}
+                  className={`${CHIP} min-w-11 ${v.grace === n ? CHIP_ON : CHIP_OFF}`}
+                >
+                  {n === 0 ? 'nessuno' : `${n}×`}
+                </button>
+              ))}
+            </div>
+          )}
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            {v.avoidLimit === 'amount'
+              ? 'Il limite è la quantità del Minimo qui sopra (es. 1 caffè): un giorno dentro lo segni 🌱 Nel limite.'
+              : v.grace === 0
+                ? 'Nessun limite: ogni scivolone spezza la serie.'
+                : v.avoidLimit === 'day'
+                  ? `Ogni tocco sul riquadro è uno scivolone. Fino a ${v.grace} al giorno il giorno è 🌱 Nel limite; il successivo di quel giorno è uno scivolone vero.`
+                  : `Fino a ${v.grace} scivolon${v.grace === 1 ? 'e' : 'i'} a settimana la settimana è 🌱 al minimo e la serie regge; il successivo no. Zero = ✅.`}
+          </span>
+        </div>
+      )}
       <div role="group" aria-label="Engine" className="space-y-1">
         <span className="text-sm font-medium">Engine</span>
         <span className="block text-xs text-slate-500 dark:text-slate-400">
@@ -557,7 +739,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
           disabled={
             !v.name.trim() ||
             v.engine === undefined ||
-            levelsProblem(v) !== null ||
+            problem !== null ||
             (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0) ||
             (v.measure === 'money' &&
               (cleanMoneyLimits(v.measureMoney).length === 0 ||

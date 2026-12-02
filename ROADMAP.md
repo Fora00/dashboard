@@ -2009,6 +2009,12 @@ first (the export and the board depend on it), then Life, then Events.
   opens Minimo / Pieno / Over (amount field) / Riposo / Saltato, each with its exact value; the
   form edits Minimo and Pieno as number + unit + optional text; bigger targets. Tile shows the
   level icon.
+- [x] HB1c Minimo by habit type [opus] DONE 2026-12-02 (no migration: scoped `minimo` {value, unit, scope
+  taps|week|pct}, slip limits stay in grace/graceScope; `habitLevelKind`; open: perDay>1 AND target<7 judges taps only) (owner 2026-12-02): multi-tap → Minimo in taps/day (🌱 auto from taps);
+  fewer days a week → Minimo in days/week (the week is judged ✅/🌱/missed); daily single → quantity + unit.
+  Negative: Pieno = clean ✅, Minimo = within the limit 🌱, past ❌; limit in slips/day, slips/week or a
+  quantity, aligned with `grace`. Complex: app limits ≤ N extensions/week 🌱, money ≤ +X% of the budget 🌱,
+  meal diary fewer entries than Pieno 🌱 and more ⚡. Emoji 🌱 ✅ ⚡ 😴 ❌, extra taps = ⚡ Over (98864b0).
 - [ ] HB3 Habits in Oggi [sonnet, S; reference: HabitsPanel tiles]: today's habits under the focus
   lines in Life → Oggi, same tap/hold and levels. Offline/Dexie only.
 - [ ] HB4 Clearer progress [sonnet, S]: calendar cells and legend still show ✓ for Pieno, and the ⋯ sheet

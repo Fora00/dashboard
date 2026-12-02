@@ -56,7 +56,9 @@ export function WeekRecap({
                       ? 'text-amber-600 dark:text-amber-400'
                       : met
                         ? 'text-emerald-700 dark:text-emerald-300'
-                        : 'text-slate-800 dark:text-slate-100'
+                        : h.atMinimo
+                          ? 'text-lime-700 dark:text-lime-300'
+                          : 'text-slate-800 dark:text-slate-100'
                   }`}
                 >
                   {toVerify && (
@@ -68,6 +70,7 @@ export function WeekRecap({
                       : ''
                     : `${h.done}/${h.target}`}
                   {met && (h.avoid ? '✓' : ' ✓')}
+                  {!met && h.atMinimo && ` 🌱 minimo ${h.minimo ?? ''}`}
                 </span>
               </li>
             )

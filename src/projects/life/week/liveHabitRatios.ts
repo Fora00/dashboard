@@ -50,6 +50,9 @@ export interface HabitWeekRow {
   avoid: boolean
   slips: number
   hit: boolean | null
+  /** A weekly habit held at its Minimo in days (HB1c): below the target, not missed; `minimo` = those days. */
+  atMinimo?: boolean
+  minimo?: number
   /** Measured habits: false = no data that week (to verify), true = judged on data (`slips` = max(ticked, proven)). */
   verified?: boolean
 }
@@ -90,6 +93,8 @@ export function habitWeekRows(
         avoid: r.habit.direction === 'avoid',
         slips: r.measured?.weeks[0]?.slips ?? Math.max(0, r.fail - r.graceUsed),
         hit: r.hit,
+        ...(r.atMinimo ? { atMinimo: true } : {}),
+        ...(r.minimo !== undefined ? { minimo: r.minimo } : {}),
         ...(r.measured ? { verified: r.measured.weeks[0]?.evidence != null } : {}),
       }))
     if (rows.length > 0) out.set(week, rows)

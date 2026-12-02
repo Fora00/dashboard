@@ -169,7 +169,9 @@ describe('calendarMonth: a simple habit keeps its cells and gets a plain week ch
       month: '2026-11',
       today: '2026-11-20',
     })
-    expect(row(weeks, '2026-11-02').chip).toEqual({ kind: 'slips', slips: 1, limit: 1, status: 'hit' })
+    // HB1c: one slip inside the weekly grace = held at the Minimo (🌱), not a clean week.
+    expect(row(weeks, '2026-11-02').chip).toEqual({ kind: 'slips', slips: 1, limit: 1, status: 'minimo' })
+    expect(chipText(row(weeks, '2026-11-02').chip!)).toBe('1/1 🌱')
     expect(row(weeks, '2026-11-09').chip).toEqual({ kind: 'slips', slips: 2, limit: 1, status: 'miss' })
     expect(row(weeks, '2026-11-16').chip).toEqual({ kind: 'slips', slips: 0, limit: 1, status: 'progress' })
     expect(chipText(row(weeks, '2026-11-09').chip!)).toBe('2/1')
@@ -203,7 +205,15 @@ describe('weekChip', () => {
   it('nothing expected = no chip', () => {
     expect(weekChip(null)).toBeNull()
     expect(
-      weekChip({ week: '2026-11-23', manual: 0, evidence: null, slips: null, manualHit: null, hit: null }),
+      weekChip({
+        week: '2026-11-23',
+        manual: 0,
+        evidence: null,
+        slips: null,
+        manualHit: null,
+        hit: null,
+        atMinimo: false,
+      }),
     ).toBeNull()
   })
 })

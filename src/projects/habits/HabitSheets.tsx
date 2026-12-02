@@ -182,6 +182,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                   day={today}
                   state={statesOf(pickHabit.id).get(today)}
                   dayChecks={data.checks.filter((c) => c.habitId === pickHabit.id && c.day === today)}
+                  weekDone={habitStats(pickHabit, statesOf(pickHabit.id), today).week.done}
                   onDone={close}
                 />
                 <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">

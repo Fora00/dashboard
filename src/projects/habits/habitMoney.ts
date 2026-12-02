@@ -107,6 +107,19 @@ export interface MoneyEvidence {
   cats: MoneyCatWeek[]
   /** Categories without evidence (not in Soldi, or no limit): neither within nor over. */
   missing: string[]
+  /** The largest overshoot as a whole % of its category's pro-rated share (0 = all within; capped at
+   *  MAX_OVER_PCT). A money habit's Minimo in % (HB1c) holds the week while this stays at or under it. */
+  overPct: number
+}
+
+/** The cap of MoneyEvidence.overPct (a share of 0 with spend over it). */
+export const MAX_OVER_PCT = 9999
+
+/** The overshoot of one category as a whole % of its share, rounded up. */
+export function overPctOf(c: Pick<MoneyCatWeek, 'over' | 'allowed'>): number {
+  if (c.over <= 0) return 0
+  if (c.allowed <= 0) return MAX_OVER_PCT
+  return Math.min(MAX_OVER_PCT, Math.ceil((c.over * 100) / c.allowed))
 }
 
 function daysInMonth(month: string): number {
@@ -150,7 +163,18 @@ export function moneyEvidence(
   })
   const missing = cats.filter((c) => c.spent === null || c.limit === null).map((c) => c.category)
   if (missing.length === cats.length) return null
-  return { kind: 'money', month, asOf, day, days, verified: cats.filter((c) => c.over > 0).length, cats, missing }
+  const overPct = Math.max(0, ...cats.map(overPctOf))
+  return {
+    kind: 'money',
+    month,
+    asOf,
+    day,
+    days,
+    verified: cats.filter((c) => c.over > 0).length,
+    cats,
+    missing,
+    overPct,
+  }
 }
 
 /** "dd/mm" of a day key. */

@@ -18,7 +18,7 @@ import {
   MAX_LEVEL_VALUE,
   clipEmoji,
 } from '../../lib/habitCaps.ts'
-import { formatQty } from './habitLevels.ts'
+import { daysText, formatQty, tapsText } from './habitLevels.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { ENGINES, engineLabel, isEngineKey } from '../life/model/engines.ts'
 import { isDateKey } from '../life/model/dates.ts'
@@ -41,6 +41,11 @@ import { isDateKey } from '../life/model/dates.ts'
 // The text is the old `floor` / `normal` words (one source): it lands there,
 // and giving both with different words is an error. null clears the measure
 // only (the words stay unless floor / normal is null too).
+// HB1c: `minimo` may carry `scope` 'taps' (taps a day, multi-tap habits; meal
+// entries a day, meal-diary habits), 'week' (done days a week, weekly habits)
+// or 'pct' (% over budget, money habits) with a whole-number value; see
+// habitLevels.ts. Whether it fits the habit's perDay / target is not checked
+// here: a Minimo that does not fit is ignored and the Habits page asks for it.
 
 /** The HabitDetails keys a plan row may carry, in display order. */
 export const DETAIL_KEYS = [
@@ -175,9 +180,9 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
       item[k] = null
       continue
     }
-    const level = validateLevel(v, `${n}.${k}`, err)
+    const level = validateLevel(v, `${n}.${k}`, err, k === 'minimo')
     if (!level) continue
-    item[k] = { value: level.value, unit: level.unit }
+    item[k] = { value: level.value, unit: level.unit, ...(level.scope ? { scope: level.scope } : {}) }
     if (level.text !== undefined) {
       const other = item[textKey]
       if (other !== undefined && other !== null && other !== level.text)
@@ -207,14 +212,15 @@ function validateLevel(
   v: unknown,
   p: string,
   err: (m: string) => void,
-): { value: number; unit: string; text?: string } | undefined {
+  allowScope = false,
+): { value: number; unit: string; scope?: 'taps' | 'week' | 'pct'; text?: string } | undefined {
   if (!isObj(v)) {
     err(`${p} must be an object { value, unit, text? } (or null to clear)`)
     return undefined
   }
   let ok = true
   for (const k of Object.keys(v))
-    if (k !== 'value' && k !== 'unit' && k !== 'text') {
+    if (k !== 'value' && k !== 'unit' && k !== 'text' && !(allowScope && k === 'scope')) {
       err(`${p}.${k} is not a level field`)
       ok = false
     }
@@ -247,8 +253,21 @@ function validateLevel(
       ok = false
     } else text = v.text.trim() || undefined
   }
+  const scope = v.scope
+  if (scope !== undefined && scope !== 'taps' && scope !== 'week' && scope !== 'pct') {
+    err(`${p}.scope must be "taps", "week" or "pct"`)
+    ok = false
+  } else if (scope !== undefined && !Number.isInteger(value)) {
+    err(`${p}.value must be a whole number with scope "${scope}"`)
+    ok = false
+  }
   if (!ok) return undefined
-  return { value: value as number, unit: unit ?? '', ...(text !== undefined ? { text } : {}) }
+  return {
+    value: value as number,
+    unit: unit ?? '',
+    ...(scope === 'taps' || scope === 'week' || scope === 'pct' ? { scope } : {}),
+    ...(text !== undefined ? { text } : {}),
+  }
 }
 
 /** measureLimits: null (clear) or 1-MAX_MEASURE_LIMITS rows of { app, minutes } (daily minutes), apps distinct. */
@@ -450,8 +469,13 @@ export function showValue(field: FieldChange['field'], v: unknown): string {
         .map((l) => `${l.category} ${l.monthly === null ? 'budget' : `€${l.monthly / 100}`}`)
         .join(', ') || '—'
     )
-  if ((field === 'minimo' || field === 'pieno') && typeof v === 'object' && 'value' in v)
-    return formatQty((v as { value: number }).value, (v as { unit?: string }).unit)
+  if ((field === 'minimo' || field === 'pieno') && typeof v === 'object' && 'value' in v) {
+    const l = v as { value: number; unit?: string; scope?: string }
+    if (l.scope === 'taps') return `${tapsText(l.value)} al giorno`
+    if (l.scope === 'week') return `${daysText(l.value)} a settimana`
+    if (l.scope === 'pct') return `fino a +${l.value}% sul budget`
+    return formatQty(l.value, l.unit)
+  }
   if (field === 'engine' && isEngineKey(v)) return engineLabel(v)
   return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v)
 }

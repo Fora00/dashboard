@@ -7,14 +7,18 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { addDays, daysBetween, parseDayKey, weekStart } from '../../lib/dates'
 import { dayKey, habitStartDay } from './habitStore'
-import { isDoneState } from './habitLevels'
+import { isDoneState, minimoDays } from './habitLevels'
 
 export interface WeekStat {
   start: string // Monday
   done: number
   skipped: number
   expected: number // target, minus skips, never below 0
+  /** Done days reached the expected days, or the week was held at the Minimo (see atMinimo). */
   hit: boolean
+  /** A weekly habit with a Minimo in days (HB1c): below the expected days but at least its Minimo
+   *  ("tenuta al minimo"). Counts as hit; false otherwise. */
+  atMinimo: boolean
 }
 
 export interface HabitStats {
@@ -67,6 +71,8 @@ export function weekStat(
   skip: ReadonlySet<string>,
   target: number,
   today: string,
+  /** A weekly habit's Minimo in done days (habitLevels.ts minimoDays); null/absent = none. */
+  minimo?: number | null,
 ): WeekStat {
   let d = 0
   let s = 0
@@ -77,11 +83,14 @@ export function weekStat(
     else if (skip.has(day)) s++
   }
   const expected = Math.max(0, Math.min(target, 7 - s))
-  return { start, done: d, skipped: s, expected, hit: d >= expected }
+  const full = d >= expected
+  const atMinimo = !full && minimo != null && d >= Math.min(minimo, expected)
+  return { start, done: d, skipped: s, expected, hit: full || atMinimo, atMinimo }
 }
 
 export function habitStats(
-  habit: Pick<Habit, 'target' | 'createdAt' | 'cycleStart' | 'cycleEnd' | 'direction' | 'grace' | 'graceScope'>,
+  habit: Pick<Habit, 'target' | 'createdAt' | 'cycleStart' | 'cycleEnd' | 'direction' | 'grace' | 'graceScope'> &
+    Partial<Pick<Habit, 'minimo' | 'perDay' | 'measure'>>,
   states: ReadonlyMap<string, HabitDayState>,
   today: string,
 ): HabitStats {
@@ -96,17 +105,21 @@ export function habitStats(
   const gracedDays = gracedSlips(states, grace)
   for (const day of gracedDays) doneDays.add(day)
   const target = habitTarget(habit)
+  const minimo = minimoDays(habit)
   // Same start as the day states and the recap (a slip marked before the first done day counts too).
   const started = habitStartDay(habit, states.keys())
   const thisWeek = weekStart(today)
-  const week_ = weekStat(thisWeek, doneDays, skipDays, target, today)
+  const week_ = weekStat(thisWeek, doneDays, skipDays, target, today, minimo)
 
   const lastWeeks: WeekStat[] = []
   for (let i = 8; i >= 1; i--) {
     const start = addDays(thisWeek, -7 * i)
     if (addDays(start, 6) < started) continue // the habit didn't exist yet
-    lastWeeks.push(weekStat(start, doneDays, skipDays, target, today))
+    lastWeeks.push(weekStat(start, doneDays, skipDays, target, today, minimo))
   }
+  // A "don't" habit counted per week (HB1c): a kept week that used some of its grace is held at the Minimo.
+  if (gracedDays.size > 0)
+    for (const w of [...lastWeeks, week_]) w.atMinimo = w.hit && [...gracedDays].some((d) => weekStart(d) === w.start)
 
   const windowStart = addDays(today, -29) < started ? started : addDays(today, -29)
   let done30 = 0
@@ -151,7 +164,7 @@ export function habitStats(
     }
   } else {
     for (let start = weekStart(started); start <= thisWeek; start = addDays(start, 7)) {
-      const w = weekStat(start, doneDays, skipDays, target, today)
+      const w = weekStat(start, doneDays, skipDays, target, today, minimo)
       if (w.hit && (w.done > 0 || w.expected === 0)) best = Math.max(best, ++cur)
       else if (start !== thisWeek) cur = 0
     }

@@ -6,6 +6,7 @@ import type { Habit, HabitAppLimit, HabitDayState, HabitMeasure, HabitMoneyLimit
 import {
   evidenceFor,
   isMeasured,
+  measuredAtMinimo,
   measuredHit,
   weeklyAllowance,
   weekSlips,
@@ -15,7 +16,7 @@ import {
 import { dayKey } from './habitStore'
 import { overshootOf } from './habitStates'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
-import { isDoneState } from './habitLevels'
+import { isDoneState, minimoDays, minimoPct } from './habitLevels'
 import { daysBetween, gracedSlips, habitTarget, shiftDayKey, weekStart } from './habitStats'
 
 export type RecapKind = 'week' | 'month'
@@ -60,8 +61,14 @@ export interface RecapRow {
   fail: number
   empty: number // past (and today's) unmarked days, 'missed' cells included
   expected: number
-  /** null when nothing was expected yet (period not started, or habit too new). */
+  /** null when nothing was expected yet (period not started, or habit too new). True when the period was
+   *  held at its Minimo too (atMinimo). */
   hit: boolean | null
+  /** A weekly habit with a Minimo in days (HB1c): the days its Minimo asks over the period (the week's
+   *  Minimo; for a month, pro-rated like `expected`), never above `expected`. Absent for other habits. */
+  minimo?: number
+  /** Below `expected` but at least `minimo`: "tenuta al minimo". Counts as hit. */
+  atMinimo: boolean
   /** Slips tolerated by the habit's grace in this period (avoid habits). */
   graceUsed: number
   /** reason -> times, over rest days and misses. */
@@ -84,6 +91,8 @@ export interface MeasuredWeek {
   /** The ticks alone, judged by the normal rule (null = nothing expected yet). */
   manualHit: boolean | null
   hit: boolean | null
+  /** Hit, but only at the Minimo (HB1c): some extensions within the allowance, or spend within +X%. */
+  atMinimo: boolean
 }
 
 export interface MeasuredRecap {
@@ -160,7 +169,14 @@ export function buildRecap(
       avoid && habit.graceScope !== 'day' && st
         ? [...gracedSlips(st, habit.grace ?? 0)].filter((d) => period.days.includes(d)).length
         : 0
-    const hit = avoid ? (expected > 0 ? fail - graced <= 0 : null) : expected > 0 ? done >= expected : null
+    // A weekly habit's Minimo in days (HB1c): a period below `expected` but at its Minimo is held, not missed.
+    const minDays = avoid ? null : minimoDays(habit)
+    const minimo = minDays === null ? undefined : Math.min(expected, Math.round((elapsed / 7) * minDays))
+    const atMinimo = avoid
+      ? // A "don't" habit counted per week: kept, but some slips were inside the grace (HB1c).
+        expected > 0 && fail - graced <= 0 && graced > 0
+      : minimo !== undefined && expected > 0 && done < expected && done >= minimo && minimo > 0
+    const hit = avoid ? (expected > 0 ? fail - graced <= 0 : null) : expected > 0 ? done >= expected || atMinimo : null
     const extra = period.days.reduce(
       (n, day) => n + overshootOf(habit, counts?.get(habit.id)?.get(day) ?? 0, slips?.get(habit.id)?.get(day) ?? 0),
       0,
@@ -177,6 +193,8 @@ export function buildRecap(
       empty,
       expected,
       hit,
+      ...(minimo !== undefined ? { minimo } : {}),
+      atMinimo,
       graceUsed: graced,
       reasons,
       extra,
@@ -192,7 +210,7 @@ export function buildRecap(
       (week) => buildRecap([habit], states, notes, recapPeriod('week', week), today, counts, slips, apps, amounts)[0]!,
       apps,
     )
-    return { ...row, hit: measured.hit, measured: measured.recap }
+    return { ...row, hit: measured.hit, atMinimo: measured.atMinimo, measured: measured.recap }
   })
 }
 
@@ -205,7 +223,7 @@ function measuredRecap(
   daySlips: ReadonlyMap<string, number> | undefined,
   weekRow: (monday: string) => RecapRow,
   apps: AppsByWeek | undefined,
-): { hit: boolean | null; recap: MeasuredRecap } {
+): { hit: boolean | null; recap: MeasuredRecap; atMinimo: boolean } {
   const habit = row.habit
   const limits = habit.measure === 'money' ? (habit.measureMoney ?? []) : (habit.measureLimits ?? [])
   let weeks: MeasuredWeek[]
@@ -216,14 +234,17 @@ function measuredRecap(
       manual += daySlips?.get(day) ?? (states?.get(day) === 'fail' ? 1 : 0)
     }
     const evidence = evidenceFor(habit, apps, period.from, today)
+    const slips = evidence ? weekSlips(manual, evidence.verified) : null
+    const hit = measuredHit(row.hit, manual, evidence, weeklyAllowance(habit), minimoPct(habit))
     weeks = [
       {
         week: period.from,
         manual,
         evidence,
-        slips: evidence ? weekSlips(manual, evidence.verified) : null,
+        slips,
         manualHit: row.hit,
-        hit: measuredHit(row.hit, manual, evidence, weeklyAllowance(habit)),
+        hit,
+        atMinimo: measuredAtMinimo(hit, slips, evidence),
       },
     ]
   } else {
@@ -247,7 +268,7 @@ function measuredRecap(
   if (period.kind === 'week') hit = weeks[0]!.hit
   else if (recap.verifiedWeeks === 0) hit = null
   else hit = row.hit !== false && verifiedWeeks.every((w) => w.hit !== false)
-  return { hit, recap }
+  return { hit, recap, atMinimo: hit === true && weeks.some((w) => w.atMinimo) }
 }
 
 export function periodDays(period: RecapPeriod, today: string): number {

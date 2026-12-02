@@ -186,12 +186,24 @@ export function measuredHit(
   manual: number,
   evidence: Evidence | null,
   allowance: number,
+  /** A money habit's Minimo (HB1c): the % over the share still held; null/absent = none. */
+  pct?: number | null,
 ): boolean | null {
   if (manualHit === null || evidence === null) return null
   if (!manualHit) return false
-  // Money: every category within its share, whatever was ticked (the grace covers the ticks only).
-  if (evidence.kind === 'money') return evidence.verified === 0
+  // Money: every category within its share (or within its Minimo %), whatever was ticked (the grace covers
+  // the ticks only).
+  if (evidence.kind === 'money') return evidence.verified === 0 || (pct != null && evidence.overPct <= pct)
   return evidence.verified <= manual || evidence.verified <= allowance
+}
+
+/**
+ * A measured week held only at its Minimo (HB1c): hit, but not clean. App limits: some slips counted
+ * (ticked or proven) within the allowance; money: some category over its share, within the Minimo %.
+ */
+export function measuredAtMinimo(hit: boolean | null, slips: number | null, evidence: Evidence | null): boolean {
+  if (hit !== true || evidence === null) return false
+  return evidence.kind === 'money' ? evidence.verified > 0 : (slips ?? 0) > 0
 }
 
 /** "2h 05m"-free short minutes: "45 min" / "1h 10". */

@@ -2,7 +2,9 @@
 // views read. Two derived behaviours live here, nowhere else:
 //  - multi-tap habits (perDay > 1): a day is done only when its taps reach
 //    perDay; fewer taps is progress, not a state; taps past perDay are the
-//    Over (any habit: a day with count 2 on a once-a-day habit = Over);
+//    Over (any habit: a day with count 2 on a once-a-day habit = Over); taps
+//    that reach the habit's Minimo in taps (HB1c, habitLevels.ts minimoTaps)
+//    but not perDay make the day Minimo ('floor') by themselves;
 //  - "don't" habits (direction 'avoid'): a day is kept unless a slip ('fail')
 //    is marked, but only on days the app was used at all (any habit logged
 //    that day). Otherwise a stopped log would look like a perfect streak.
@@ -13,6 +15,7 @@
 import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
 import { habitEndDay, habitStartDay } from './habitStore'
 import { shiftDayKey } from './habitStats'
+import { minimoTaps } from './habitLevels'
 
 export { habitEndDay, habitStartDay }
 
@@ -39,6 +42,7 @@ export function habitDayStates(
   const slips = new Map<string, number>()
   const amounts = new Map<string, number>()
   const perDay = habit.perDay ?? 1
+  const tapsFloor = minimoTaps(habit)
   for (const c of checks) {
     if (c.habitId !== habit.id) continue
     if (c.note) notes.set(c.day, c.note)
@@ -61,6 +65,7 @@ export function habitDayStates(
         states.set(c.day, 'over')
         if (perDay > 1) amounts.set(c.day, n)
       } else if (n >= perDay) states.set(c.day, 'done')
+      else if (tapsFloor !== null && n >= tapsFloor) states.set(c.day, 'floor')
     } else if (c.status === 'over' && habit.direction !== 'avoid') {
       // Past Pieno: done, whatever the taps (a multi-tap day keeps its count for the overshoot).
       counts.set(c.day, Math.max(c.count ?? perDay, perDay))

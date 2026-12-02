@@ -117,10 +117,12 @@ export function cleanMealMin(raw: unknown): number {
 export const MAX_LEVEL_VALUE = 100_000
 export const MAX_LEVEL_UNIT_LENGTH = 20
 
-/** A level's measure. Mirrors HabitLevelTarget in db.ts (kept free of imports here). */
+/** A level's measure. Mirrors HabitLevelTarget in db.ts (kept free of imports here). `scope` (HB1c): the
+ *  Minimo counts taps a day ('taps') or done days a week ('week') instead of a quantity; absent = quantity. */
 export interface LevelTargetLike {
   value: number
   unit: string
+  scope?: 'taps' | 'week' | 'pct'
 }
 
 /** A positive quantity rounded to 2 decimals and capped at MAX_LEVEL_VALUE; anything else (0, negative,
@@ -131,12 +133,17 @@ export function cleanLevelValue(raw: unknown): number | undefined {
   return v > 0 ? Math.min(MAX_LEVEL_VALUE, v) : undefined
 }
 
-/** A stored or typed level { value, unit }: value cleaned as cleanLevelValue (none = no level), unit trimmed
- *  and clipped to MAX_LEVEL_UNIT_LENGTH (may be empty: a bare count). Anything else gives undefined. Pure. */
+/** A stored or typed level { value, unit, scope? }: value cleaned as cleanLevelValue (none = no level), unit
+ *  trimmed and clipped to MAX_LEVEL_UNIT_LENGTH (may be empty: a bare count). A count scope ('taps' / 'week')
+ *  (or 'pct') is kept with its value rounded to a whole number (at least 1); any other scope is dropped (a quantity).
+ *  Anything else gives undefined. Pure. */
 export function cleanLevelTarget(raw: unknown): LevelTargetLike | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
-  const { value, unit } = raw as { value?: unknown; unit?: unknown }
+  const { value, unit, scope } = raw as { value?: unknown; unit?: unknown; scope?: unknown }
   const v = cleanLevelValue(value)
   if (v === undefined) return undefined
-  return { value: v, unit: typeof unit === 'string' ? unit.trim().slice(0, MAX_LEVEL_UNIT_LENGTH).trim() : '' }
+  const u = typeof unit === 'string' ? unit.trim().slice(0, MAX_LEVEL_UNIT_LENGTH).trim() : ''
+  if (scope === 'taps' || scope === 'week' || scope === 'pct')
+    return { value: Math.max(1, Math.round(v)), unit: u, scope }
+  return { value: v, unit: u }
 }

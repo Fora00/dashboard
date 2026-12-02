@@ -266,16 +266,18 @@ export function HabitRecap({
                 className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
                   r.hit === null
                     ? 'bg-slate-100 text-slate-500 dark:bg-slate-800'
-                    : r.hit
-                      ? 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
+                    : r.atMinimo
+                      ? 'bg-lime-300/30 text-lime-800 dark:text-lime-300'
+                      : r.hit
+                        ? 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
                 }`}
               >
                 {r.hit === null
                   ? r.measured
                     ? `${r.measured.manual} slip · da verificare`
                     : 'not started'
-                  : `${r.done}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} grace` : ''}${r.hit ? ' ✓' : ''}`}
+                  : `${r.done}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} grace` : ''}${r.atMinimo ? ` 🌱 minimo ${r.minimo ?? ''}` : r.hit ? ' ✓' : ''}`}
                 {r.hit !== null && r.extra > 0 && (
                   <span
                     className={`ml-1 font-medium ${r.habit.direction === 'avoid' ? NEG_OVERSHOOT_TEXT : OVERSHOOT_TEXT}`}

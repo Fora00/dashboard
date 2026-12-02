@@ -30,8 +30,9 @@ export const UNVERIFIED_CELL =
 /** The week chip at the end of a calendar row (habitCalendarData.ts chipTone): shape and tones, shared with the legend. */
 export const CHIP_BASE =
   'flex min-h-8 items-center justify-center self-center rounded-full px-1 text-[11px] font-medium whitespace-nowrap tabular-nums'
-export const CHIP_TONE: Record<'hit' | 'miss' | 'progress' | 'unverified', string> = {
+export const CHIP_TONE: Record<'hit' | 'miss' | 'progress' | 'minimo' | 'unverified', string> = {
   hit: 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300',
+  minimo: 'bg-lime-300/30 text-lime-800 dark:text-lime-300',
   miss: 'bg-rose-400/20 text-rose-700 dark:text-rose-300',
   progress: 'bg-amber-400/20 text-amber-700 dark:text-amber-300',
   unverified: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',

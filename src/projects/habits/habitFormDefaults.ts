@@ -13,6 +13,7 @@ import type {
 import type { EngineKey } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
 import { cleanLevelTarget } from '../../lib/habitCaps'
+import { habitLevelKind, type HabitLevelKind } from './habitLevels'
 
 /** Everything the habit form edits, as plain strings and numbers. */
 export interface HabitFormValues {
@@ -32,6 +33,17 @@ export interface HabitFormValues {
   minimoUnit: string
   pienoValue: string
   pienoUnit: string
+  /** HB1c: the Minimo of a multi-tap habit in taps a day (1..perDay-1) and of a weekly habit in done days a
+   *  week (1..target-1); 0 = not set. Only the one that fits the habit's kind is saved (withLevels). */
+  minimoTaps: number
+  minimoDays: number
+  /** How a "don't" habit's limit is counted (extension 2026-12-02): slips a day or a week (the limit is
+   *  `grace`), or a quantity (the Minimo fields). Only read when direction is 'avoid' and no measure. */
+  avoidLimit: AvoidLimit
+  /** Meal-diary habits: the Minimo in entries a day (1..measureMealMin-1); 0 = not set. */
+  minimoMeal: number
+  /** Money habits: the Minimo, % over the pro-rated budget still held (5 / 10 / 20); 0 = not set. */
+  minimoPct: number
   /** Filled from the typed fields on submit (withLevels); what addHabit/updateHabit store. */
   minimo?: HabitLevelTarget | undefined
   pieno?: HabitLevelTarget | undefined
@@ -55,6 +67,13 @@ export interface HabitFormValues {
 
 export const CYCLE_DAYS = 28
 
+export type AvoidLimit = 'day' | 'week' | 'amount'
+
+/** The Minimo choices of a money habit, in % over the pro-rated budget (owner 2026-12-02). */
+export const MONEY_PCT_CHOICES = [5, 10, 20] as const
+/** The Minimo choices of an app-limits habit, in extensions a week (its grace). */
+export const APPS_MINIMO_CHOICES = [1, 2, 3, 4, 5] as const
+
 /** A typed level: "1,5" or "1.5" and a unit; a blank, zero or unreadable quantity is no level. Pure. */
 export function parseLevelInput(value: string, unit: string): HabitLevelTarget | undefined {
   const t = value.trim().replace(',', '.')
@@ -62,24 +81,115 @@ export function parseLevelInput(value: string, unit: string): HabitLevelTarget |
   return cleanLevelTarget({ value: Number(t), unit })
 }
 
-/** The form values with minimo / pieno filled from the typed fields: pass this to addHabit / updateHabit. */
+/** The unit stored with a Minimo in taps / days (HB1c): a label for old clients and the raw row. */
+export const TAPS_UNIT = 'tocchi'
+export const DAYS_UNIT = 'giorni'
+export const MEAL_UNIT = 'voci'
+
+type KindInput = Pick<HabitFormValues, 'direction' | 'measure' | 'perDay' | 'target' | 'avoidLimit'>
+
+/** The kind of the habit the form describes (habitLevels.ts habitLevelKind): a "don't" habit's kind comes
+ *  from the form's limit choice, not from the stored rows, so the form decides it. Pure. */
+export function formLevelKind(v: KindInput): HabitLevelKind {
+  if (v.measure) return habitLevelKind({ measure: v.measure })
+  if (v.direction === 'avoid')
+    return v.avoidLimit === 'day' ? 'slips-day' : v.avoidLimit === 'amount' ? 'amount' : 'slips-week'
+  return habitLevelKind({ perDay: v.perDay, target: v.target })
+}
+
+/** The form values with minimo / pieno (and, for a "don't" habit, grace / graceScope) filled from the fields
+ *  that fit the habit's kind (formLevelKind): taps, days, entries or % for counted Minimi (their Pieno is
+ *  implicit: none stored), the limit in grace for slips and app extensions, the typed quantity for an amount
+ *  limit or a daily single habit. Pass this to addHabit / updateHabit. */
 export function withLevels(v: HabitFormValues): HabitFormValues {
-  return {
-    ...v,
-    minimo: parseLevelInput(v.minimoValue, v.minimoUnit),
-    pieno: parseLevelInput(v.pienoValue, v.pienoUnit),
+  const none = { minimo: undefined, pieno: undefined }
+  switch (formLevelKind(v)) {
+    case 'taps':
+      return {
+        ...v,
+        ...none,
+        ...(v.minimoTaps >= 1 ? { minimo: { value: v.minimoTaps, unit: TAPS_UNIT, scope: 'taps' } } : {}),
+      }
+    case 'week':
+      return {
+        ...v,
+        ...none,
+        ...(v.minimoDays >= 1 ? { minimo: { value: v.minimoDays, unit: DAYS_UNIT, scope: 'week' } } : {}),
+      }
+    case 'meal':
+      return {
+        ...v,
+        ...none,
+        ...(v.minimoMeal >= 1 ? { minimo: { value: v.minimoMeal, unit: MEAL_UNIT, scope: 'taps' } } : {}),
+      }
+    case 'money':
+      return { ...v, ...none, ...(v.minimoPct >= 1 ? { minimo: { value: v.minimoPct, unit: '%', scope: 'pct' } } : {}) }
+    case 'apps':
+      return { ...v, ...none, graceScope: 'week' }
+    case 'slips-day':
+      return { ...v, ...none, graceScope: 'day' }
+    case 'slips-week':
+      return { ...v, ...none, graceScope: 'week' }
+    case 'amount':
+      return { ...v, ...none, graceScope: 'week', grace: 0, minimo: parseLevelInput(v.minimoValue, v.minimoUnit) }
+    case 'qty':
+      return {
+        ...v,
+        minimo: parseLevelInput(v.minimoValue, v.minimoUnit),
+        pieno: parseLevelInput(v.pienoValue, v.pienoUnit),
+      }
   }
 }
 
 /** Why the form's levels can't be saved yet (owner 2026-12-02: precise levels are required), or null.
- *  A habit to do needs Pieno and Minimo as number + unit, Minimo below Pieno when the unit is the same; a
- *  habit to avoid needs its limit (Minimo). Habits checked automatically (measure) are exempt. Pure. */
+ *  Per kind (HB1c, formLevelKind): a multi-tap habit needs its Minimo in taps (1..perDay-1); a weekly habit
+ *  its Minimo in days (1..target-1; none with target 1, nothing fits below it); a daily single habit Pieno
+ *  and Minimo as number + unit, Minimo below Pieno when the unit is the same. "Don't" habits: counted in
+ *  slips, the limit is the grace chips (0 = none, always valid); an amount limit needs its quantity.
+ *  Measured habits: app limits need the extensions still held (1..), money the % over budget, the meal
+ *  diary its Minimo in entries (1..Pieno-1; none when Pieno is 1). Re-run on every edit, so changing
+ *  perDay, target or the meal entries re-validates the Minimo (2 taps with perDay now 2 is refused). Pure. */
 export function levelsProblem(
-  v: Pick<HabitFormValues, 'direction' | 'measure' | 'minimoValue' | 'minimoUnit' | 'pienoValue' | 'pienoUnit'>,
+  v: KindInput &
+    Pick<
+      HabitFormValues,
+      | 'grace'
+      | 'measureMealMin'
+      | 'minimoTaps'
+      | 'minimoDays'
+      | 'minimoMeal'
+      | 'minimoPct'
+      | 'minimoValue'
+      | 'minimoUnit'
+      | 'pienoValue'
+      | 'pienoUnit'
+    >,
 ): string | null {
-  if (v.measure) return null
+  const kind = formLevelKind(v)
+  if (kind === 'slips-day' || kind === 'slips-week') return null
+  if (kind === 'apps') return v.grace >= 1 ? null : 'Serve il Minimo: quante estensioni a settimana tengono ancora.'
+  if (kind === 'money')
+    return v.minimoPct >= 1 ? null : 'Serve il Minimo: fino a quanto oltre il budget (5%, 10% o 20%).'
+  if (kind === 'meal') {
+    const pieno = v.measureMealMin
+    if (pieno <= 1) return null
+    if (v.minimoMeal < 1) return `Serve il Minimo: quante voci al giorno bastano (da 1 a ${pieno - 1}).`
+    if (v.minimoMeal >= pieno) return `Il Minimo deve essere sotto le ${pieno} voci del Pieno.`
+    return null
+  }
+  if (kind === 'taps') {
+    if (v.minimoTaps < 1) return `Serve il Minimo: quanti tocchi al giorno bastano (da 1 a ${v.perDay - 1}).`
+    if (v.minimoTaps >= v.perDay) return `Il Minimo deve essere sotto i ${v.perDay} tocchi del Pieno.`
+    return null
+  }
+  if (kind === 'week') {
+    if (v.target <= 1) return null
+    if (v.minimoDays < 1) return `Serve il Minimo: quanti giorni a settimana bastano (da 1 a ${v.target - 1}).`
+    if (v.minimoDays >= v.target) return `Il Minimo deve essere sotto i ${v.target} giorni del Pieno.`
+    return null
+  }
   const minimo = parseLevelInput(v.minimoValue, v.minimoUnit)
-  if (v.direction === 'avoid') return minimo ? null : 'Serve il limite con un numero (es. 1 caffè).'
+  if (kind === 'amount') return minimo ? null : 'Serve il limite con un numero (es. 1 caffè).'
   const pieno = parseLevelInput(v.pienoValue, v.pienoUnit)
   if (!pieno) return 'Serve il Pieno con numero e unità (es. 30 min).'
   if (!pieno.unit.trim()) return 'Serve l’unità del Pieno (min, pagine, km…).'
@@ -88,6 +198,12 @@ export function levelsProblem(
   if (minimo.unit.trim().toLowerCase() === pieno.unit.trim().toLowerCase() && minimo.value >= pieno.value)
     return 'Il Minimo deve essere più piccolo del Pieno.'
   return null
+}
+
+/** The limit choice of a stored "don't" habit (habitLevelKind). */
+export function avoidLimitOf(habit: Habit): AvoidLimit {
+  const kind = habitLevelKind(habit)
+  return kind === 'slips-day' ? 'day' : kind === 'amount' ? 'amount' : 'week'
 }
 
 export function toForm(habit: Habit): HabitFormValues {
@@ -103,10 +219,16 @@ export function toForm(habit: Habit): HabitFormValues {
     anchor: habit.anchor ?? '',
     normal: habit.normal ?? '',
     floor: habit.floor ?? '',
-    minimoValue: habit.minimo ? String(habit.minimo.value) : '',
-    minimoUnit: habit.minimo?.unit ?? '',
+    // A count Minimo (taps / days) has its own field: the quantity fields stay blank for it.
+    minimoValue: habit.minimo && !habit.minimo.scope ? String(habit.minimo.value) : '',
+    minimoUnit: habit.minimo && !habit.minimo.scope ? habit.minimo.unit : '',
     pienoValue: habit.pieno ? String(habit.pieno.value) : '',
     pienoUnit: habit.pieno?.unit ?? '',
+    minimoTaps: habit.minimo?.scope === 'taps' ? habit.minimo.value : 0,
+    minimoDays: habit.minimo?.scope === 'week' ? habit.minimo.value : 0,
+    avoidLimit: avoidLimitOf(habit),
+    minimoMeal: habit.measure === 'meal-diary' && habit.minimo?.scope === 'taps' ? habit.minimo.value : 0,
+    minimoPct: habit.minimo?.scope === 'pct' ? habit.minimo.value : 0,
     target: habit.target ?? 7,
     kind: habit.kind ?? 'forever',
     cycleStart: habit.cycleStart ?? '',
@@ -138,6 +260,11 @@ export function newForm(today: string, kind: HabitKind): HabitFormValues {
     minimoUnit: '',
     pienoValue: '',
     pienoUnit: '',
+    minimoTaps: 0,
+    minimoDays: 0,
+    avoidLimit: 'week',
+    minimoMeal: 0,
+    minimoPct: 0,
     target: 7,
     kind,
     cycleStart: today,

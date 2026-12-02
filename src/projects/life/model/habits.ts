@@ -2,7 +2,7 @@ import type { Habit, HabitVerdict, LifeEngineKey } from '../../../lib/db'
 import { addDays } from './dates.ts'
 import { engineLabel, isEngineKey } from './engines.ts'
 import { moneyCatsText } from '../../habits/moneyText.ts'
-import { habitLevels, levelsBreakdown, type HabitLevel } from '../../habits/habitLevels.ts'
+import { DONE_LABEL, habitLevels, levelsBreakdown, weekMinimoText, type HabitLevel } from '../../habits/habitLevels.ts'
 
 // --- Habits-page habits in the exports (week and month) --------------------------
 // One shape for a live habit over a period (a week or a month), filled by the
@@ -60,6 +60,8 @@ export interface MoneyEvidenceLike {
   verified: number
   cats: readonly MeasuredCatLike[]
   missing: readonly string[]
+  /** The largest overshoot, % of its share (HB1c). Absent in older callers. */
+  overPct?: number
 }
 
 /** One week of a measured habit (habits/habitRecapData.ts MeasuredWeek). */
@@ -69,6 +71,8 @@ export interface MeasuredWeekLike {
   evidence: AppsEvidenceLike | MoneyEvidenceLike | null
   slips: number | null
   hit: boolean | null
+  /** Held only at the Minimo (HB1c). Absent in older callers. */
+  atMinimo?: boolean
 }
 
 /** A measured habit over the period (habits/habitRecapData.ts MeasuredRecap). */
@@ -115,8 +119,16 @@ export interface LifeHabit {
   /** Days of the period after today (current period only). */
   future?: number
   expected: number
-  /** null when nothing was expected yet. */
+  /** null when nothing was expected yet. True too when the period was held at the Minimo (atMinimo). */
   hit: boolean | null
+  /** Weekly habits with a Minimo in days (HB1c): the days the Minimo asks over the period (habitRecapData). */
+  weekMinimo?: number
+  /** Held at the minimum ("al minimo"), not missed: a weekly habit below `expected` but at least
+   *  `weekMinimo`; a "don't" habit counted per week with slips inside its grace; a measured habit with
+   *  extensions within the allowance or spend within its +X%. */
+  atMinimo?: boolean
+  /** The Minimo the period was judged on (habitLevels.ts weekMinimoText): "≥1", "≤2", "≤10%". */
+  minimoText?: string
   graceUsed: number
   /** Overshoot: taps above the goal over the period. */
   extra: number
@@ -136,7 +148,10 @@ export interface HabitRecapLike {
     | 'direction'
     | 'engine'
     | 'target'
+    | 'perDay'
     | 'grace'
+    | 'graceScope'
+    | 'measureMealMin'
     | 'kind'
     | 'cycleStart'
     | 'cycleEnd'
@@ -157,6 +172,9 @@ export interface HabitRecapLike {
   empty: number
   expected: number
   hit: boolean | null
+  /** HB1c: the period's Minimo in days (weekly habits) and whether the period was held at it. */
+  minimo?: number | undefined
+  atMinimo?: boolean | undefined
   graceUsed: number
   extra: number
   reasons: Record<string, number>
@@ -168,6 +186,7 @@ export function toLifeHabit(r: HabitRecapLike, label: (reason: string) => string
   const h = r.habit
   const avoid = h.direction === 'avoid'
   const future = r.cells.filter((c) => c.state === 'future').length
+  const minimoText = weekMinimoText(h, r.minimo)
   return {
     id: h.id,
     emoji: h.emoji,
@@ -201,6 +220,9 @@ export function toLifeHabit(r: HabitRecapLike, label: (reason: string) => string
     ...(future ? { future } : {}),
     expected: r.expected,
     hit: r.hit,
+    ...(r.minimo !== undefined ? { weekMinimo: r.minimo } : {}),
+    ...(r.atMinimo ? { atMinimo: true } : {}),
+    ...(minimoText !== null ? { minimoText } : {}),
     graceUsed: r.graceUsed,
     extra: r.extra,
     reasons: Object.fromEntries(Object.entries(r.reasons).map(([k, n]) => [label(k), n])),
@@ -229,8 +251,17 @@ function unverifiedWhy(m: Pick<MeasuredLike, 'kind'>): string {
   return m.kind === 'money' ? 'no Soldi import in the last 7 days' : 'no top apps entered'
 }
 
-export function habitVerdict(h: Pick<LifeHabit, 'hit' | 'measured'>): string {
+/** "al minimo (≥1)", "al minimo (≤2)", "al minimo (≤10%)": a period held at its Minimo (HB1c). */
+function atMinimoText(h: Pick<LifeHabit, 'minimoText' | 'weekMinimo'>): string {
+  const t = h.minimoText ?? (h.weekMinimo !== undefined ? `≥${h.weekMinimo}` : '')
+  return t ? `al minimo (${t})` : 'al minimo'
+}
+
+export function habitVerdict(
+  h: Pick<LifeHabit, 'hit' | 'measured' | 'atMinimo' | 'weekMinimo' | 'minimoText'>,
+): string {
   if (h.hit === null) return h.measured ? `unverified (${unverifiedWhy(h.measured)})` : 'not started'
+  if (h.atMinimo) return atMinimoText(h)
   return h.hit ? 'target hit' : 'target missed'
 }
 
@@ -254,7 +285,7 @@ function measuredWeekText(m: MeasuredWeekLike, kind: MeasuredLike['kind']): stri
   if (!m.evidence) return `measured: unverified (${unverifiedWhy({ kind })}); ${m.manual} slips ticked`
   if (m.evidence.kind === 'money') {
     const e = m.evidence
-    return `measured: ${m.manual} slips ticked, ${e.verified ? `${e.verified} categor${e.verified === 1 ? 'y' : 'ies'} over the pro-rated limit` : 'all categories within the pro-rated limit'} ${asOfText(e)} (${moneyCatsText(e)})`
+    return `measured: ${m.manual} slips ticked, ${e.verified ? `${e.verified} categor${e.verified === 1 ? 'y' : 'ies'} over the pro-rated limit${e.overPct ? ` (+${e.overPct}% at most)` : ''}` : 'all categories within the pro-rated limit'} ${asOfText(e)} (${moneyCatsText(e)})`
   }
   return `measured: ${m.manual} slips ticked, verified at least ${m.evidence.verified} extensions, counted ${m.slips ?? m.manual} (${appsText(m.evidence.apps)})`
 }
@@ -268,13 +299,15 @@ function reasonsText(h: LifeHabit): string {
 /** The weekly target as words: "target 5/week" or, for a "don't" habit, its slip limit. */
 function targetText(h: LifeHabit): string {
   if (h.avoid) return `limit ${h.grace ?? 0} slip${h.grace === 1 ? '' : 's'}/week`
-  return `target ${h.target ?? 7}/week`
+  return `target ${h.target ?? 7}/week${h.weekMinimo !== undefined ? `, minimo ${h.weekMinimo}` : ''}`
 }
 
 /** Done days with their levels: "5 done (Minimo (10 pagine) x1, Pieno (30 pagine) x4)"; a "don't" habit or
  *  an older caller without levels keeps "(n floor)". Never a bare ◐. */
 function doneText(h: LifeHabit): string {
-  if (h.levelsText && (h.floor || h.over || hasMeasure(h))) return `${h.done} done (${h.levelsText})`
+  // A weekly habit's plain days read "Fatto xN": nothing to add to "N done".
+  const plain = h.levelsText === `${DONE_LABEL} x${h.done}`
+  if (h.levelsText && !plain && (h.floor || h.over || hasMeasure(h))) return `${h.done} done (${h.levelsText})`
   return `${h.done} done${h.floor ? ` (${h.floor} floor)` : ''}`
 }
 
@@ -291,7 +324,7 @@ export function weekHabitLine(h: LifeHabit): string {
   if (h.future) parts.push(`${h.future} to come`)
   const reasons = reasonsText(h)
   const m = h.measured?.weeks[0]
-  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind)}` : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}`
+  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.atMinimo ? atMinimoText(h) : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind)}` : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}`
 }
 
 /** One habit over a month, for the month export's `## Habits` section. */
@@ -329,7 +362,17 @@ export function weekHabitTotal(h: LifeHabit, partial: boolean): string {
     ? `${slips} slip${slips === 1 ? '' : 's'}${proven}/limit ${h.grace ?? 0}`
     : `${h.done}/${h.target ?? 7}`
   const verdict =
-    m && !m.evidence ? 'unverified' : partial ? 'so far' : h.hit === null ? 'not started' : h.hit ? 'hit' : 'missed'
+    m && !m.evidence
+      ? 'unverified'
+      : partial
+        ? 'so far'
+        : h.hit === null
+          ? 'not started'
+          : h.atMinimo
+            ? atMinimoText(h)
+            : h.hit
+              ? 'hit'
+              : 'missed'
   return `${h.emoji} ${h.name} ${count} ${verdict}`
 }
 
@@ -360,6 +403,8 @@ export function habitsForJson(habits: readonly LifeHabit[]) {
     toCome: h.future ?? 0,
     expected: h.expected,
     hit: h.hit,
+    ...(h.weekMinimo !== undefined ? { weekMinimo: h.weekMinimo } : {}),
+    ...(h.minimoText !== undefined ? { minimoRule: h.minimoText, atMinimo: h.atMinimo ?? false } : {}),
     graceUsed: h.graceUsed,
     extra: h.extra,
     reasons: h.reasons,
@@ -380,6 +425,10 @@ export function habitsForJson(habits: readonly LifeHabit[]) {
               verifiedMin: w.evidence?.verified ?? null,
               counted: w.slips,
               hit: w.hit,
+              ...(w.atMinimo !== undefined ? { atMinimo: w.atMinimo } : {}),
+              ...(w.evidence?.kind === 'money' && w.evidence.overPct !== undefined
+                ? { overPct: w.evidence.overPct }
+                : {}),
               ...(w.evidence?.kind === 'money'
                 ? { asOf: w.evidence.asOf, categories: w.evidence.cats }
                 : { apps: w.evidence?.apps ?? [] }),
