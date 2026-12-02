@@ -1557,6 +1557,44 @@ export function mountZine(root: HTMLElement): () => void {
       h('button', { class: ui.icon, 'data-act': 'sheet-close', 'aria-label': 'Chiudi' }, '✕'),
     )
   }
+  // Phone pages sheet: drag a thumbnail by its grip onto another to move that page there (touch-action: none
+  // on the grip only, so the sheet still scrolls with a finger on the thumbnail).
+  function dragReorder(grid: HTMLElement) {
+    for (const grip of grid.querySelectorAll<HTMLElement>('.z-grip')) {
+      const wrap = grip.parentElement!
+      const from = +wrap.dataset.pi!
+      let over = from
+      let sx = 0,
+        sy = 0
+      grip.addEventListener('pointerdown', (e) => {
+        e.preventDefault()
+        grip.setPointerCapture(e.pointerId)
+        sx = e.clientX
+        sy = e.clientY
+        wrap.classList.add('dragging')
+      })
+      grip.addEventListener('pointermove', (e) => {
+        if (!wrap.classList.contains('dragging')) return
+        wrap.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px)`
+        const under = document
+          .elementsFromPoint(e.clientX, e.clientY)
+          .find((n) => n !== wrap && !wrap.contains(n) && n.closest('.z-thumbwrap'))
+        const t = under?.closest<HTMLElement>('.z-thumbwrap')
+        over = t ? +t.dataset.pi! : from
+        for (const w of grid.querySelectorAll<HTMLElement>('.z-thumbwrap'))
+          w.classList.toggle('drop', +w.dataset.pi! === over && over !== from)
+      })
+      const end = (e: PointerEvent) => {
+        if (!wrap.classList.contains('dragging')) return
+        wrap.classList.remove('dragging')
+        wrap.style.transform = ''
+        for (const w of grid.querySelectorAll('.drop')) w.classList.remove('drop')
+        if (e.type === 'pointerup' && over !== from) movePage(from, over)
+      }
+      grip.addEventListener('pointerup', end)
+      grip.addEventListener('pointercancel', end)
+    }
+  }
   // Compact: a grid of thumbnails (single pages on the phone, spreads wider) plus reorder for the current page.
   function renderNavSheet() {
     const single = mode === 'phone'
@@ -1586,10 +1624,19 @@ export function mountZine(root: HTMLElement): () => void {
         sp.style.setProperty('--scale', String(s))
         grid.append(
           h(
-            'button',
-            { class: ui.thumb(pi === selPage), onclick: pick(pi, 0) },
-            h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH * MM * s + 'px' } }, sp),
-            h('div', { class: 'thumb-label' }, pi === 0 ? 'Copertina' : pi === N() - 1 ? 'Retro' : String(pi + 1)),
+            'div',
+            { class: 'z-thumbwrap', 'data-pi': pi },
+            h(
+              'button',
+              { class: ui.thumb(pi === selPage), onclick: pick(pi, 0) },
+              h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH * MM * s + 'px' } }, sp),
+              h('div', { class: 'thumb-label' }, pi === 0 ? 'Copertina' : pi === N() - 1 ? 'Retro' : String(pi + 1)),
+            ),
+            h(
+              'span',
+              { class: 'z-grip', role: 'img', 'aria-label': 'Trascina per spostare la pagina', title: 'Trascina' },
+              '⠿',
+            ),
           ),
         )
       }
@@ -1608,6 +1655,7 @@ export function mountZine(root: HTMLElement): () => void {
           ),
         )
       })
+    if (single) dragReorder(grid)
     nav.append(grid, h('p', { class: ui.hint }, `${N() / 4} fogli A4 · le pagine vanno a multipli di 4`))
     layoutEffects(nav)
   }
@@ -1670,7 +1718,7 @@ export function mountZine(root: HTMLElement): () => void {
         { class: ui.btn, 'data-act': 'el-front', 'aria-label': 'In primo piano', title: 'In primo piano' },
         '⬆',
       ),
-      h('button', { class: ui.danger, 'data-act': 'el-del', 'aria-label': 'Elimina', title: 'Elimina' }, '🗑'),
+      h('button', { class: ui.danger, 'data-act': 'el-del', 'aria-label': 'Elimina', title: 'Elimina' }, 'Elimina'),
       close,
     )
   }
@@ -2418,6 +2466,16 @@ export function mountZine(root: HTMLElement): () => void {
       ;[zine.pages[pi], zine.pages[t]] = [pageAt(t), pageAt(pi)]
       selPage = t
       cur = spreads().findIndex((s) => s.includes(t))
+    })
+  }
+  // Takes page `from` out and puts it at index `to` (the pages in between shift by one).
+  function movePage(from: number, to: number) {
+    if (from === to || from < 0 || to < 0 || from >= N() || to >= N()) return
+    change(() => {
+      const [moved] = zine.pages.splice(from, 1)
+      zine.pages.splice(to, 0, moved!)
+      selPage = to
+      cur = spreads().findIndex((sp) => sp.includes(to))
     })
   }
   function addPages() {

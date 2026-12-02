@@ -977,6 +977,33 @@
   align-items: center;
   margin: 0;
 }
+.zine-app .z-thumbwrap {
+  position: relative;
+}
+.zine-app .z-grip {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  @apply bg-white/85 text-lg text-slate-700 shadow dark:bg-slate-900/85 dark:text-slate-200;
+}
+.zine-app .z-thumbwrap.dragging {
+  position: relative;
+  z-index: 5;
+  opacity: 0.85;
+}
+.zine-app .z-thumbwrap.drop .thumb {
+  outline: 3px dashed var(--accent, #6366f1);
+  outline-offset: 2px;
+}
 .zine-app.z-compact .z-thumbs .thumb-box {
   @apply shadow-md;
 }
@@ -989,4 +1016,11 @@
   right: max(8px, env(safe-area-inset-right));
   z-index: 30;
   min-width: 230px;
+}
+
+/* iPhone landscape: the editor has its own back arrow, so the dashboard header gives its height to the page. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 519px) {
+  body:has(.zine-app) header.sticky {
+    display: none;
+  }
 }
