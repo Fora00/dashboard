@@ -2071,6 +2071,10 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
   Reuses `attentionView.ts`; weeks without data show "—". Offline/Dexie only.
 - [ ] LF2 Faster daily use + clearer overview [ask the owner when reached: which taps and which
   clutter].
+  Owner 2026-12-02: Oggi block (focus + habits) first with nothing above it; one compact week line at a glance
+  (focus x/y, habits x/y, engines bar); header = Timeline + one ⋯ menu (Import, Edit week); History and Month
+  buttons dropped, Timeline replaces them (Month's Attenzione card moves into the Timeline months); week body
+  folds rules, playbook and Sunday check (Sunday check opens itself on Sunday); all Life labels in Italian.
 
 **Events** (builds on the existing chips, 👍/👎 and "Ordina per te")
 - [ ] EV1 Less noise [opus, S]: "Per te" as the default order once enough signals exist (check the
