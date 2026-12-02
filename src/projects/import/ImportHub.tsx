@@ -10,7 +10,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { hasHubParams, parseHubParams, type HubKindId } from './hubLink'
 import { IMPORT_KINDS } from './importKinds'
 
-// Import hub (IM1): #/import?sites=<d>&money=<d>&money=<d>&balances=<d>, opened
+// Import hub (IM1-IM5): #/import?oggi=<d>&week=<d>&habits=<d>&sites=<d>&money=<d>&balances=<d>, opened
 // by `npm run import:open` on the Mac with everything the link scripts queued
 // (--queue). One section per kind present, each with the same preview as the
 // kind's own page and a checkbox; one Importa writes the checked sections in
@@ -137,7 +137,8 @@ export function ImportHub() {
         <Card className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
           <p>
             Apri questa pagina dal link di <code>npm run import:open</code> sul Mac: raccoglie in un solo link quello
-            che gli script hanno messo in coda con <code>--queue</code> (siti, soldi, patrimonio).
+            che gli script hanno messo in coda con <code>--queue</code> (oggi, settimana, abitudini, siti, soldi,
+            patrimonio).
           </p>
           <p>Controlli l’anteprima di ogni parte e importi tutto con un tocco.</p>
         </Card>

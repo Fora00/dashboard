@@ -1,4 +1,5 @@
 import type { EventMark, LifeAnswer, LifeEntry, LifePlan, LifeQuestion, MealEntry } from '../../../lib/db'
+import { engineExportLines } from './attentionView.ts'
 import { withCheckinIds } from './checkinIds.ts'
 import { dayKey, weekDays } from './dates.ts'
 import { summarizeSavedEvents } from './events.ts'
@@ -91,6 +92,8 @@ export function buildExportMarkdown(
     }
     out.push('')
   }
+
+  out.push(...engineExportLines(plan))
 
   if (habits.length) {
     out.push('## Habits (live, from the Habits page)', '')

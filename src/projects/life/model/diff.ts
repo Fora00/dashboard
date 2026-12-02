@@ -19,6 +19,8 @@ export interface PlanDiff {
   recap: ListDiff<LifeRecapItem>
   /** The week's playbook practice: added, removed, or changed. */
   playbook: 'added' | 'removed' | 'changed' | null
+  /** The week's engine attention / lens: added, removed, or changed. */
+  engines: 'added' | 'removed' | 'changed' | null
   rules: { added: string[]; removed: string[] }
   checkins: { added: LifeCheckin[]; removed: LifeCheckin[] }
   /** Human lines for the preview, e.g. "1 focus item removed", "2 tasks added". */
@@ -96,6 +98,8 @@ export function diffPlans(prev: LifePlan | null, next: LifePlan): PlanDiff {
   const newPb = JSON.stringify(next.playbook ?? null)
   const playbook = oldPb === newPb ? null : !old.playbook ? 'added' : !next.playbook ? 'removed' : 'changed'
   if (playbook) summary.push(`playbook practice ${playbook}`)
+  const engines = changeOf(old.engines, next.engines)
+  if (engines) summary.push(`engines ${engines}`)
   const unchanged = prev !== null && JSON.stringify(old) === JSON.stringify(next)
   // Same items, different order: still worth saying before the owner saves.
   if (!unchanged && summary.length === 0) summary.push('order changed')
@@ -103,9 +107,16 @@ export function diffPlans(prev: LifePlan | null, next: LifePlan): PlanDiff {
     firstImport: prev === null,
     ...d,
     playbook,
+    engines,
     summary: unchanged ? [] : summary,
     unchanged,
   }
+}
+
+/** How an optional plan field moved: null when equal. */
+function changeOf(oldV: unknown, newV: unknown): 'added' | 'removed' | 'changed' | null {
+  if (JSON.stringify(oldV ?? null) === JSON.stringify(newV ?? null)) return null
+  return oldV == null ? 'added' : newV == null ? 'removed' : 'changed'
 }
 
 /** The plan as the app reads it today: no trackers, no question linked to one. */

@@ -494,3 +494,28 @@ export function planHabitsImport(plan: HabitsPlan, habits: readonly Habit[]): Im
     return { kind: 'update', key, habit, name, emoji, details, changes }
   })
 }
+
+// --- Preview view (shared by /habits/import and the import hub) ------------------
+
+export interface HabitsImportView {
+  rows: ImportRow[]
+  asOf?: string
+  /** Active habits the plan does not mention: they stay as they are. */
+  untouched: number
+}
+
+/** The rows of a plan against the habits on the device, plus how many active habits it leaves alone. */
+export function habitsImportView(plan: HabitsPlan, habits: readonly Habit[]): HabitsImportView {
+  const rows = planHabitsImport(plan, habits)
+  const matched = rows.filter((r) => r.kind === 'update' || r.kind === 'same').length
+  return {
+    rows,
+    ...(plan.asOf ? { asOf: plan.asOf } : {}),
+    untouched: habits.filter((h) => h.archivedAt === undefined).length - matched,
+  }
+}
+
+/** Rows applying the whole plan would write (new + changed); 0 = every habit already up to date. */
+export function habitsImportWrites(view: HabitsImportView): number {
+  return view.rows.filter((r) => r.kind === 'create' || r.kind === 'update').length
+}

@@ -2,24 +2,29 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../../lib/db'
-import { addDayFocus, importChores } from '../../lib/lifeSync'
+import type { LifeChoreEntry } from '../../lib/db'
+import { applyDayFocusImport } from '../../lib/lifeSync'
 import { useAuth } from '../../lib/useAuth'
 import { useLinkImport } from '../../lib/useLinkImport'
-import { decodeDayFocusParam, parseDayFocusJson, weekKey } from './model'
+import { dayKey, decodeDayFocusParam, parseDayFocusJson, weekKey } from './model'
+import { planDayFocusImport } from './dayFocusPlan'
+import { DayFocusImportPreview } from './DayFocusImportPreview'
+import { DAY_FOCUS_LINK_MAX_PARAM } from './linkLimits'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 
 // "Oggi" import screen: opened from the /oggi command's link
 // (#/life/oggi?d=<base64url>), which only prefills; nothing is written until
-// the owner taps Save. Saving replaces that day's lines; the normal sync then
-// carries them to the phone.
+// the owner taps Save. Saving APPENDS to that day's lines (a title already
+// there is skipped; see dayFocusPlan.ts); the normal sync then carries them to
+// the phone. The preview is shared with the import hub (/import).
 
 export function LifeToday() {
   const navigate = useNavigate()
   const session = useAuth()
   const { text, linkErrors } = useLinkImport({
-    maxChars: 20_000,
+    maxChars: DAY_FOCUS_LINK_MAX_PARAM,
     decode: decodeDayFocusParam,
     tooLarge: 'Link too large',
   })
@@ -28,16 +33,31 @@ export function LifeToday() {
 
   const result = useMemo(() => (text.trim() ? parseDayFocusJson(text) : null), [text])
   const day = result?.ok ? result.plan.day : null
-  const existing = useLiveQuery(() => (day ? db.lifeDayFocus.where('day').equals(day).sortBy('slot') : []), [day])
+  const hasChores = result?.ok === true && result.plan.chores !== undefined
+  const stored = useLiveQuery(
+    async () => ({
+      dayRows: day ? await db.lifeDayFocus.where('day').equals(day).toArray() : [],
+      chores: hasChores ? ((await db.lifeEntries.filter((e) => e.kind === 'chore').toArray()) as LifeChoreEntry[]) : [],
+      // Read with the rows (not during render): the chore plan needs this week and today.
+      week: weekKey(),
+      today: dayKey(new Date()),
+    }),
+    [day, hasChores],
+  )
+  const preview = useMemo(
+    () =>
+      result?.ok && stored
+        ? planDayFocusImport(result.plan, stored.dayRows, stored.chores, stored.week, stored.today)
+        : null,
+    [result, stored],
+  )
 
   async function save() {
     if (!result?.ok) return
     setSaving(true)
     setSaveError(null)
     try {
-      const { day, lines, chores } = result.plan
-      if (lines.length > 0) await addDayFocus(day, lines)
-      if (chores) await importChores(weekKey(), chores)
+      await applyDayFocusImport(result.plan)
       await navigate('/life', { replace: true })
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : String(err))
@@ -66,39 +86,9 @@ export function LifeToday() {
           </ul>
         </Card>
       )}
-      {result?.ok && (
+      {result?.ok && preview && (
         <Card className="space-y-3">
-          <p className="text-sm font-medium">{result.plan.day}</p>
-          {result.plan.lines.length > 0 && (
-            <ul className="space-y-2">
-              {result.plan.lines.map((l, i) => (
-                <li
-                  key={i}
-                  className="rounded-xl border border-amber-300/70 px-4 py-2 text-base dark:border-amber-400/30"
-                >
-                  {l}
-                </li>
-              ))}
-            </ul>
-          )}
-          {result.plan.chores && (
-            <div className="space-y-1 text-sm">
-              <p>🏠 Casa: {result.plan.chores.length} faccende</p>
-              <ul className="space-y-1 text-slate-600 dark:text-slate-300">
-                {result.plan.chores.map((c) => (
-                  <li key={c.name}>
-                    {c.done ? '✓' : '○'} {c.name}
-                    {c.repeat ? ` · 🔁 ${c.count}×` : ''}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {existing && result.plan.lines.length > 0 && existing.length > 0 && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Sostituisce le {existing.length} righe già presenti per questo giorno.
-            </p>
-          )}
+          <DayFocusImportPreview plan={preview} />
           {saveError && <p className="text-sm text-rose-600 dark:text-rose-400">{saveError}</p>}
           <Button disabled={saving} onClick={() => void save()}>
             {saving ? 'Salvo…' : 'Salva'}

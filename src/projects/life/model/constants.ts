@@ -53,6 +53,12 @@ export const LIFE_CAPS = {
   playbookPractice: 300,
   playbookPlan: 300,
   playbookNote: 300,
+  /** Week `engines` (plan JSON only, no SQL check): each attention share is an
+   *  integer 0..engineShare, their sum at most engineShareSum (100 plus rounding),
+   *  and the lens note's length. */
+  engineShare: 100,
+  engineShareSum: 102,
+  engineLensNote: 300,
   /** Spock test: why a habit missed (SQL: life_entries_why_idea_value) and an idea's text. */
   whyReason: 500,
   ideaText: 300,

@@ -16,6 +16,7 @@ import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { ExportSection } from './ExportSection'
 import { DayFocusSection } from './DayFocusSection'
 import { BudgetAlertsNote } from '../../money/BudgetAlertsNote'
+import { AttentionLine } from './AttentionLine'
 import { PlaybookSection } from './PlaybookSection'
 import { FocusSection } from './FocusSection'
 import { FoodSection } from './FoodSection'
@@ -333,6 +334,7 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false, dayF
 
   return (
     <>
+      <AttentionLine plan={plan} />
       {!readOnly && (
         <div className="mb-3 flex justify-end gap-2">
           {editing && (

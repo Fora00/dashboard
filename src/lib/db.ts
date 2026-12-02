@@ -581,6 +581,21 @@ export interface LifePlan {
   recap?: LifeRecapItem[]
   /** Optional "Playbook of the week": the one practice chosen, absent on older plans. */
   playbook?: LifePlaybook
+  /** Optional engine attention of the week (counts from ~/life, no text but the
+   *  lens note), absent on older plans. Read it with weekEngines() (model/attention.ts). */
+  engines?: LifeWeekEngines
+}
+
+/** Key of a week's attention share: one of the 7 Life Engines, or Me / System. */
+export type LifeAttentionKey = LifeEngineKey | 'me' | 'system'
+
+export interface LifeWeekEngines {
+  /** Integer % per key (0-100, sum ≤ ~100), only the keys given, in canonical order. */
+  attention: Partial<Record<LifeAttentionKey, number>>
+  /** The week's lens engine, or null. */
+  lens: LifeEngineKey | null
+  /** Why that lens, one line, trimmed (≤ LIFE_CAPS.engineLensNote); '' when none. */
+  lensNote: string
 }
 
 export interface LifePlaybook {

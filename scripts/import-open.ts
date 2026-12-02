@@ -3,12 +3,13 @@
 //
 //   npm run import:open -- [--print]
 //
-// Queue with: npm run sites:link -- --queue, npm run life:money-link --
-// --changed --queue, npm run life:money-balances-link -- --changed --queue
-// (see scripts/importQueue.ts). Opens the link in Chrome, then clears the
+// Queue with: npm run life:oggi-link -- <day> "…" --queue, npm run life:link
+// -- <week.json> --queue, npm run life:habits-link -- --queue, npm run
+// sites:link -- --queue, npm run life:money-link -- --changed --queue, npm run
+// life:money-balances-link -- --changed --queue (see scripts/importQueue.ts). Opens the link in Chrome, then clears the
 // parts it sent (only after the open succeeded). --print prints the link
 // instead of opening it, and still clears. Empty queue: "Niente in coda".
-// Prints only kinds and counts, never figures or repo names.
+// Prints only kinds and counts, never figures, repo names or personal text.
 import { execFileSync } from 'node:child_process'
 import { buildHubLink, HUB_KINDS, type HubKindId } from '../src/projects/import/hubLink.ts'
 import { clearQueue, readQueue } from './importQueue.ts'
@@ -16,6 +17,9 @@ import { clearQueue, readQueue } from './importQueue.ts'
 const print = process.argv.slice(2).includes('--print')
 
 const LABEL: Record<HubKindId, string> = {
+  oggi: 'Oggi',
+  week: 'Settimana',
+  habits: 'Abitudini',
   sites: 'Siti',
   money: 'Soldi',
   balances: 'Patrimonio',

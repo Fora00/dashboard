@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildHubLink, hasHubParams, parseHubParams } from './hubLink'
 import { SITES_LINK_MAX_PARAM } from '../siti/sitesLink'
+import { DAY_FOCUS_LINK_MAX_PARAM } from '../life/linkLimits'
 
 const q = (s: string) => new URLSearchParams(s)
 
@@ -28,10 +29,33 @@ describe('parseHubParams', () => {
     expect(out[1]).toEqual({ id: 'money', parts: ['m1'], errors: [] })
   })
 
+  it('orders the Life kinds first: Oggi, week, habits, then sites, money, balances', () => {
+    expect(parseHubParams(q('money=m1&habits=h1&sites=s1&week=w1&oggi=o1')).map((s) => s.id)).toEqual([
+      'oggi',
+      'week',
+      'habits',
+      'sites',
+      'money',
+    ])
+    expect(hasHubParams(q('oggi=o1'))).toBe(true)
+  })
+
+  it('refuses a repeated oggi, week or habits section only', () => {
+    for (const id of ['oggi', 'week', 'habits']) {
+      const out = parseHubParams(q(`${id}=a&${id}=b&money=m1`))
+      expect(out[0]!.id).toBe(id)
+      expect(out[0]!.errors).toEqual(['2 link di questo tipo: ne serve uno solo'])
+      expect(out[1]).toEqual({ id: 'money', parts: ['m1'], errors: [] })
+    }
+  })
+
   it('refuses an over-long part', () => {
     const long = 'a'.repeat(SITES_LINK_MAX_PARAM + 1)
     expect(parseHubParams(q(`sites=${long}`))[0]!.errors).toEqual(['Link troppo lungo'])
     expect(parseHubParams(q(`money=ok&money=${long}`))[0]!.errors).toEqual(['Parte 2: link troppo lungo'])
+    expect(parseHubParams(q(`oggi=${'a'.repeat(DAY_FOCUS_LINK_MAX_PARAM + 1)}`))[0]!.errors).toEqual([
+      'Link troppo lungo',
+    ])
   })
 })
 
@@ -49,5 +73,20 @@ describe('buildHubLink', () => {
     )
     expect(url).toBe('https://example.test/app/#/import?sites=new&money=m1&money=m2&balances=b1')
     expect(parseHubParams(q(url.split('?')[1]!)).map((s) => s.parts)).toEqual([['new'], ['m1', 'm2'], ['b1']])
+  })
+
+  it('keeps only the latest oggi, week and habits part, before the others', () => {
+    const url = buildHubLink(
+      [
+        { kind: 'money', d: 'm1' },
+        { kind: 'habits', d: 'h-old' },
+        { kind: 'oggi', d: 'o-old' },
+        { kind: 'week', d: 'w1' },
+        { kind: 'oggi', d: 'o-new' },
+        { kind: 'habits', d: 'h-new' },
+      ],
+      'https://example.test/app/',
+    )
+    expect(url).toBe('https://example.test/app/#/import?oggi=o-new&week=w1&habits=h-new&money=m1')
   })
 })

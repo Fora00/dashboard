@@ -8,7 +8,10 @@ import type {
   LifePlaybook,
   LifeRecapItem,
   LifeTask,
+  LifeWeekEngines,
 } from '../../../lib/db'
+import { ATTENTION_KEYS, isAttentionKey } from './attention.ts'
+import { ENGINES, isEngineKey } from './engines.ts'
 import { assignCheckinIds } from './checkinIds.ts'
 import { LIFE_CAPS, QUESTION_TYPES, THINGS_WHEN_KEYWORDS } from './constants.ts'
 import { isDateKey, isMondayKey } from './dates.ts'
@@ -72,6 +75,7 @@ export function validatePlan(value: unknown): ParseResult {
     'checkins',
     'recap',
     'playbook',
+    'engines',
     'streaks', // retired (2026-11-18): an old week JSON may still carry it; ignored
   ]
   unknownKeys(value, allowed, '', err)
@@ -212,6 +216,9 @@ export function validatePlan(value: unknown): ParseResult {
     playbook = { section, practice, ...(how ? { plan: how } : {}) }
   }
 
+  // Optional: plans written before engine attention existed have none.
+  const engines = value.engines !== undefined && value.engines !== null ? enginesField(value.engines, err) : undefined
+
   if (errors.length > 0) return { ok: false, errors }
   if (ignoredLinks > 0)
     warnings.push(
@@ -230,6 +237,7 @@ export function validatePlan(value: unknown): ParseResult {
     // Only present when given: most plans have no recap.
     ...(recap.length > 0 ? { recap } : {}),
     ...(playbook ? { playbook } : {}),
+    ...(engines ? { engines } : {}),
   }
   const bytes = utf8Bytes(JSON.stringify(plan))
   if (bytes > LIFE_CAPS.planBytes) {
@@ -239,6 +247,43 @@ export function validatePlan(value: unknown): ParseResult {
     }
   }
   return { ok: true, plan, warnings }
+}
+
+/**
+ * The week's `engines`: attention shares per engine key (or 'me'/'system'),
+ * integers 0-100 summing to at most ~100; the lens engine or null; a one-line
+ * note. Missing lens / lensNote read as null / ''. Shares come back in
+ * canonical key order so an identical re-import diffs as unchanged.
+ */
+function enginesField(raw: unknown, err: (m: string) => void): LifeWeekEngines {
+  const p = 'engines'
+  const o = itemObj(raw, p, ['attention', 'lens', 'lensNote'], err)
+  const attention: LifeWeekEngines['attention'] = {}
+  if (!isObj(o.attention)) err(`${p}.attention must be an object`)
+  else {
+    let sum = 0
+    for (const [k, v] of Object.entries(o.attention)) {
+      if (!isAttentionKey(k)) {
+        err(`${p}.attention.${k} is not an engine (use ${ATTENTION_KEYS.join(', ')})`)
+        continue
+      }
+      if (!intIn(v, 0, LIFE_CAPS.engineShare)) {
+        err(`${p}.attention.${k} must be an integer 0–${LIFE_CAPS.engineShare}`)
+        continue
+      }
+      sum += v
+    }
+    if (sum > LIFE_CAPS.engineShareSum) err(`${p}.attention adds up to ${sum}% (max ${LIFE_CAPS.engineShareSum})`)
+    for (const k of ATTENTION_KEYS) {
+      const v = o.attention[k]
+      if (typeof v === 'number') attention[k] = v
+    }
+  }
+  const lens = o.lens ?? null
+  if (lens !== null && !isEngineKey(lens))
+    err(`${p}.lens must be one of ${ENGINES.map((e) => e.key).join(', ')} or null`)
+  const lensNote = textField(o, 'lensNote', p, LIFE_CAPS.engineLensNote, false, err)
+  return { attention, lens: isEngineKey(lens) ? lens : null, lensNote }
 }
 
 /** A bare chores snapshot (inside the /oggi link): a JSON array of chores. */

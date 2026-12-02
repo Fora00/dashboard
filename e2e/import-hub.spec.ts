@@ -5,10 +5,23 @@ import { expect, test } from '@playwright/test'
 // One #/import link with a Siti and a Soldi part shows both previews; money
 // unchecked → only the sites are written. A link with a broken Soldi part
 // still imports its Siti part. No params: the npm run import:open hint.
-// Invented repos, categories and figures only.
+// Oggi (IM3) appends, Life week (IM5) and habits (IM4) import from the hub
+// too, and one link can carry Oggi + Soldi together.
+// Invented repos, categories, titles, habits and figures only.
 
 /** The `d` param the way the link scripts build it: base64url(deflate-raw(JSON)). */
 const param = (json: unknown) => deflateRawSync(Buffer.from(JSON.stringify(json), 'utf8')).toString('base64url')
+
+/** The `d` param of the plain-JSON links (Oggi, week, habits): base64url(JSON), no compression. */
+const plain = (json: unknown) => Buffer.from(JSON.stringify(json), 'utf8').toString('base64url')
+
+const p2 = (n: number) => String(n).padStart(2, '0')
+const dayKey = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+function thisMonday(): string {
+  const d = new Date()
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return dayKey(d)
+}
 
 const now = Date.now()
 const sites = param({
@@ -91,4 +104,88 @@ test('two sites parts refuse the Siti section only', async ({ page }) => {
   await expect(page.getByTestId('import-result-money')).toContainText('✓ Soldi: importato')
   await page.goto('#/siti')
   await expect(page.getByTestId('site-card')).toHaveCount(0)
+})
+
+test('oggi appends: a title already on the day is skipped, never replaced', async ({ page }) => {
+  const day = dayKey(new Date())
+  // One line saved from the old /life/oggi page first.
+  await page.goto(`#/life/oggi?d=${plain({ day, lines: ['Focus test uno'] })}`)
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page).toHaveURL(/#\/life$/)
+
+  const oggi = plain({ day, lines: ['Focus test uno', 'Focus test due', '! Urgenza test'] })
+  await page.goto(`#/import?oggi=${oggi}`)
+  await expect(page.getByTestId('oggi-import-summary')).toHaveText(`${day}: 2 righe nuove`)
+  const lines = page.getByTestId('oggi-import-line')
+  await expect(lines.nth(0)).toContainText('già presente')
+  await expect(lines.nth(2)).toContainText('Urgenze')
+  await expect(page.getByTestId('import-section-oggi')).toContainText('Si aggiunge alla riga già presente')
+  await expect(page.getByTestId('import-section-oggi').getByTestId('import-section-state')).toHaveText('2 righe')
+
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await expect(page.getByTestId('import-result-oggi')).toContainText('✓ Oggi: importato')
+  await expect(page.getByTestId('import-section-oggi').getByTestId('import-section-state')).toHaveText('già aggiornato')
+
+  // The old page sees all three lines on the day: nothing was replaced.
+  await page.goto(`#/life/oggi?d=${oggi}`)
+  await expect(page.getByTestId('oggi-import-summary')).toHaveText(`${day}: 0 righe nuove`)
+  await expect(page.getByText('Si aggiunge alle 3 righe già presenti')).toBeVisible()
+})
+
+test('life week: previewed, imported, then up to date', async ({ page }) => {
+  const plan = {
+    version: 1,
+    week: thisMonday(),
+    focus: [{ id: 'f1', title: 'Focus settimana test' }],
+    rules: [],
+    tasks: [],
+    trackers: [],
+    sundayCheck: [],
+    checkins: [],
+  }
+  const week = plain(plan)
+  await page.goto(`#/import?week=${week}`)
+  await expect(page.getByTestId('week-import-title')).toHaveText(`Week of ${plan.week}`)
+  await expect(page.getByTestId('week-import-diff')).toHaveText('First import for this week.')
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await expect(page.getByTestId('import-result-week')).toContainText('✓ Settimana: importato')
+
+  await page.getByTestId('import-result-week').getByRole('link', { name: 'Apri Settimana' }).click()
+  await expect(page.getByText('Focus settimana test')).toBeVisible()
+
+  await page.goto(`#/import?week=${week}`)
+  await expect(page.getByTestId('week-import-diff')).toHaveText('Identical to the saved plan — nothing will change.')
+  await expect(page.getByTestId('import-nothing')).toBeVisible()
+})
+
+test('habits: every new and changed habit imported from the hub', async ({ page }) => {
+  const habits = plain({
+    asOf: '2026-11-02',
+    habits: [{ name: 'Habit hub test', emoji: '🧪', engine: 'mind', kind: 'experiment', target: 3 }],
+  })
+  await page.goto(`#/import?habits=${habits}`)
+  await expect(page.getByTestId('habits-import-summary')).toHaveText(/1 new, 0 to change, 0 no change/)
+  // No per-row checkboxes in the hub: only the section's own.
+  await expect(page.getByTestId('import-section-habits').getByRole('checkbox')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await expect(page.getByTestId('import-result-habits')).toContainText('✓ Abitudini: importato')
+
+  await page.goto('#/habits')
+  await expect(page.getByRole('button', { name: /^Habit hub test: / })).toBeVisible()
+  await page.goto(`#/import?habits=${habits}`)
+  await expect(page.getByTestId('habits-import-summary')).toHaveText(/0 new, 0 to change, 1 no change/)
+})
+
+test('one link with oggi + money imports both', async ({ page }) => {
+  const day = dayKey(new Date())
+  await page.goto(`#/import?money=${money}&oggi=${plain({ day, lines: ['Focus combinato test'] })}`)
+  // Oggi first, whatever the URL order.
+  await expect(page.getByTestId(/^import-section-/).first()).toHaveAttribute('data-testid', 'import-section-oggi')
+  await expect(page.getByTestId('oggi-import-summary')).toHaveText(`${day}: 1 riga nuova`)
+  await expect(page.getByTestId('money-import-summary')).toBeVisible()
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await expect(page.getByTestId('import-result-oggi')).toContainText('✓ Oggi: importato')
+  await expect(page.getByTestId('import-result-money')).toContainText('✓ Soldi: importato')
+  await page.goto('#/soldi')
+  await expect(page.getByText('Ancora nessun dato')).toBeHidden()
 })

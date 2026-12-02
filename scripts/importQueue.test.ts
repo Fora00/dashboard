@@ -42,6 +42,22 @@ describe('import queue', () => {
     expect(q.files).toHaveLength(3)
   })
 
+  it('keeps only the latest oggi, week and habits part, every money part', () => {
+    queuePart('oggi', 'o1', dir)
+    queuePart('money', 'm1', dir)
+    queuePart('week', 'w1', dir)
+    queuePart('oggi', 'o2', dir)
+    queuePart('habits', 'h1', dir)
+    queuePart('money', 'm2', dir)
+    expect(readQueue(dir).parts).toEqual([
+      { kind: 'money', d: 'm1' },
+      { kind: 'week', d: 'w1' },
+      { kind: 'oggi', d: 'o2' },
+      { kind: 'habits', d: 'h1' },
+      { kind: 'money', d: 'm2' },
+    ])
+  })
+
   it('refuses unknown kinds and non-base64url params, and skips bad files', () => {
     expect(() => queuePart('nope' as 'money', 'x', dir)).toThrow()
     expect(() => queuePart('money', 'a&b=c', dir)).toThrow()

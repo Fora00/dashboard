@@ -1,12 +1,16 @@
+import { HABITS_LINK_MAX_PARAM } from '../habits/habitsPlan.ts'
+import { DAY_FOCUS_LINK_MAX_PARAM, WEEK_LINK_MAX_PARAM } from '../life/linkLimits.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { BALANCES_LINK_MAX_PARAM } from '../money/balancesLink.ts'
 import { MONEY_LINK_MAX_PARAM } from '../money/moneyLink.ts'
 import { SITES_LINK_MAX_PARAM } from '../siti/sitesLink.ts'
 
-// Import hub (IM1): one page, #/import?sites=<d>&money=<d>&money=<d>&balances=<d>,
+// Import hub (IM1-IM5): one page,
+// #/import?oggi=<d>&week=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>,
 // that previews every queued import at once. Each value is EXACTLY the `d`
-// param of the kind's own page (/siti/import, /soldi/import,
-// /soldi/patrimonio/import): same codec, same max length. This file is the
+// param of the kind's own page (/life/oggi, /life/import, /habits/import,
+// /siti/import, /soldi/import, /soldi/patrimonio/import): same codec, same
+// max length. This file is the
 // pure part shared by the page (ImportHub.tsx) and the Mac scripts
 // (scripts/importQueue.ts, scripts/import-open.ts): no React, no Dexie.
 //
@@ -14,6 +18,13 @@ import { SITES_LINK_MAX_PARAM } from '../siti/sitesLink.ts'
 // registration in importKinds.tsx (decoder, preview, apply).
 
 export const HUB_KINDS = [
+  // The day's focus picked by /oggi (+ optional chores snapshot). Saving appends, but a newer /oggi run is a
+  // newer pick (and a newer chores snapshot): the latest one wins, never more than one.
+  { id: 'oggi', multiple: false, maxChars: DAY_FOCUS_LINK_MAX_PARAM },
+  // A whole Life week from /settimana, replacing that week's plan: the latest one wins.
+  { id: 'week', multiple: false, maxChars: WEEK_LINK_MAX_PARAM },
+  // The habits plan (~/life/_sync/habits-plan.json) is rewritten as a whole each time: the latest one wins.
+  { id: 'habits', multiple: false, maxChars: HABITS_LINK_MAX_PARAM },
   // One link always carries the whole repo list (a repo missing from it is marked gone), so never more than one.
   { id: 'sites', multiple: false, maxChars: SITES_LINK_MAX_PARAM },
   // Long histories are split into contiguous chunks: they repeat, applied in URL order.

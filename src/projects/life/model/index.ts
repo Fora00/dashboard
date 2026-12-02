@@ -34,6 +34,18 @@ export { MAX_APPS, MAX_APP_ROWS, missingApps, parseApps, serializeApps, type App
 export { derivedCheckinId, withCheckinIds } from './checkinIds.ts'
 export { entryId, isEnergy, validateAnswer } from './entries.ts'
 export { summarizeWeek, nextCheckin, type PlaybookSummary, type CheckinStatus, type WeekSummary } from './summary.ts'
+export { ATTENTION_KEYS, isAttentionKey, weekEngines } from './attention.ts'
+export {
+  ATTENTION_COLOR,
+  ATTENTION_SHORT,
+  attentionBars,
+  attentionLabel,
+  attentionLine,
+  attentionSegments,
+  engineExportLines,
+  type AttentionBar,
+  type AttentionSegment,
+} from './attentionView.ts'
 export { diffPlans, type ListDiff, type PlanDiff } from './diff.ts'
 export { pastTrackers, type PastTracker } from './pastTrackers.ts'
 export {

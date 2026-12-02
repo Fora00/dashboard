@@ -4,6 +4,8 @@ import { FIXTURE } from './habitsPlan.fixture'
 import {
   decodeHabitsParam,
   encodeHabitsLink,
+  habitsImportView,
+  habitsImportWrites,
   parseHabitsPlanJson,
   planHabitsImport,
   type HabitsPlan,
@@ -370,5 +372,26 @@ describe('measure meal-diary + measureMealMin', () => {
       kind: 'invalid',
       errors: [expect.stringMatching(/measureMealMin needs measure "meal-diary"/)],
     })
+  })
+})
+
+describe('habitsImportView', () => {
+  it('counts the rows to write and the active habits the plan leaves alone', () => {
+    const other: Habit = { ...existing(), id: 'h-other', name: 'Habit test other' }
+    const archived: Habit = { ...existing(), id: 'h-arch', name: 'Habit test archived', archivedAt: 5 }
+    const view = habitsImportView(
+      {
+        asOf: '2026-11-02',
+        habits: [
+          { name: 'Habit test new', emoji: '🧪', engine: 'mind' },
+          { name: 'habit test existing', floor: 'test floor new' },
+        ],
+      },
+      [existing(), other, archived],
+    )
+    expect(view.rows.map((r) => r.kind)).toEqual(['create', 'update'])
+    expect(view.asOf).toBe('2026-11-02')
+    expect(view.untouched).toBe(1)
+    expect(habitsImportWrites(view)).toBe(2)
   })
 })

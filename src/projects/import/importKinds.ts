@@ -1,6 +1,14 @@
 import type { ComponentType } from 'react'
-import { db } from '../../lib/db'
+import { db, type LifeChoreEntry } from '../../lib/db'
+import { applyDayFocusImport, importWeek } from '../../lib/lifeSync'
 import { applyBalancesImport, applyMoneyImport } from '../../lib/moneySync'
+import { habitsImportView, habitsImportWrites } from '../habits/habitsPlan'
+import { applyHabitsImport } from '../habits/habitsPlanApply'
+import { HabitsImportPreview } from '../habits/HabitsImportPreview'
+import { DayFocusImportPreview } from '../life/DayFocusImportPreview'
+import { dayFocusImportWrites, planDayFocusImport } from '../life/dayFocusPlan'
+import { dayKey, diffPlans, weekKey } from '../life/model'
+import { WeekImportPreview } from '../life/WeekImportPreview'
 import { applySitesImport } from '../../lib/sitiSync'
 import { decodeBalancesParam } from '../money/balancesLink'
 import { planBalancesImport } from '../money/balancesDiff'
@@ -12,11 +20,13 @@ import { decodeSitesParam } from '../siti/sitesLink'
 import { planSitesImport } from '../siti/sitesMerge'
 import { SitesImportPreview } from '../siti/SitesImportPreview'
 import type { HubKindId } from './hubLink'
+import { decodeHabitsPayload, decodeOggiPayload, decodeWeekPayload } from './linkPayloads'
 
 // What the import hub (/import) needs per kind: how to decode one `d` param,
 // what is on the device now, the plan (preview with updatedAt 0: the apply
 // function re-plans with the real time), the rows it writes, the preview, and
-// the write itself. New kind = an id in hubLink.ts HUB_KINDS + one entry here.
+// the write itself. New kind = an id in hubLink.ts HUB_KINDS + one entry here,
+// in the same order (the hub renders sections in HUB_KINDS order).
 
 type Decoded<P> = { ok: true; payload: P } | { ok: false; errors: string[] }
 
@@ -41,6 +51,54 @@ export type AnyImportKind = ImportKind<unknown, unknown, unknown>
 const kind = <P, S, Plan>(k: ImportKind<P, S, Plan>) => k as unknown as AnyImportKind
 
 export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
+  oggi: kind({
+    title: 'Oggi',
+    to: '/life',
+    decode: async (d) => decodeOggiPayload(d),
+    // Every day's lines (planned against the link's day) and the chore rows (only read when it carries chores).
+    load: async () => ({
+      focus: await db.lifeDayFocus.toArray(),
+      chores: (await db.lifeEntries.filter((e) => e.kind === 'chore').toArray()) as LifeChoreEntry[],
+    }),
+    plan: (p, stored) =>
+      planDayFocusImport(
+        p,
+        stored.focus.filter((r) => r.day === p.day),
+        stored.chores,
+        weekKey(),
+        dayKey(new Date()),
+      ),
+    writes: dayFocusImportWrites,
+    Preview: DayFocusImportPreview,
+    // Appends: lines already on the day are skipped (addDayFocus).
+    apply: applyDayFocusImport,
+  }),
+  week: kind({
+    title: 'Settimana',
+    to: '/life',
+    decode: async (d) => decodeWeekPayload(d),
+    load: () => db.lifeWeeks.toArray(),
+    plan: (p, stored) => ({
+      plan: p.plan,
+      existingPlan: stored.find((w) => w.week === p.plan.week)?.plan ?? null,
+      warnings: p.warnings,
+    }),
+    // One row (the week); 0 when the stored plan is identical.
+    writes: (v) => (diffPlans(v.existingPlan, v.plan).unchanged ? 0 : 1),
+    Preview: WeekImportPreview,
+    apply: (p) => importWeek(p.plan),
+  }),
+  habits: kind({
+    title: 'Abitudini',
+    to: '/habits',
+    decode: async (d) => decodeHabitsPayload(d),
+    load: () => db.habits.toArray(),
+    plan: habitsImportView,
+    writes: habitsImportWrites,
+    // No per-row ticking here: the section checkbox applies every new and changed habit.
+    Preview: HabitsImportPreview,
+    apply: (p) => applyHabitsImport(p),
+  }),
   sites: kind({
     title: 'Siti',
     to: '/siti',

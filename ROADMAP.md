@@ -1946,10 +1946,42 @@ time after IM1.
   `--queue` on sites-link / life-money-link / life-money-balances-link, `npm run import:open`) [opus, M].
   DONE 2026-12-02: `src/projects/import/` (kinds in `hubLink.ts` + `importKinds.ts`; a new kind = one id
   + one entry), shared previews, queue in `~/Library/Caches/dashboard-import-queue/`. Test run: the Siti import.
-- [ ] IM2 GreenBooks: `~/life/_sync/greenbooks-sync.sh` queues (`--changed --queue`) instead of
-  opening two tabs; `/oggi` step 0c then `npm run import:open` [orchestrator, XS].
-- [ ] IM3 Oggi into the hub (`life:oggi-link --queue`; `/oggi` opens one page for focus + Soldi) [opus, S].
-- [ ] IM4 Habits, IM5 Life week (`/settimana`), one at a time [opus, S each].
+- [x] IM2 GreenBooks: `~/life/_sync/greenbooks-sync.sh` queues (`--changed --queue`) and opens ONE page
+  (`import:open`); `IMPORT_HOLD=1` queues only, so a caller opens at its end [orchestrator, XS]. DONE 2026-12-02.
+- [x] IM3 Oggi, IM4 Habits, IM5 Life week into the hub (`--queue` on life:oggi-link, life:habits-link,
+  life:link; one per kind, latest wins) [opus]. DONE 2026-12-02: shared previews, `dayFocusPlan.ts` is the one
+  append rule for page and save; `/oggi` (GreenBooks with `IMPORT_HOLD=1`) and `/settimana` queue + `import:open`.
+
+## Engine attention: where the weeks go, per Life Engine (owner, 2026-12-02)
+
+The owner asked to see, per week and month, how much of the Life work goes to
+each of the 7 engines (plus Me/System), next to the month's lead, and a
+"lens" engine per week with its trends (first one: Physical Health, W50).
+Life side is done (`~/life/_sync/engine-attention.py --json`: counts only,
+from engine tags on the changelog lines; `/settimana` and `/month` compute it).
+The dashboard only receives numbers, never text from `life`.
+
+- [x] EA1 Week JSON `engines` (optional) [opus, S]: `{ attention: { <engineKey | 'me' | 'system'>: 0-100 },
+  lens: <engineKey> | null, lensNote: string ≤ 300 }`. Validator + caps in `model/validate.ts` /
+  `constants.ts`, stored with the plan like `playbook` (no migration if the plan JSON column holds it:
+  check `life_weeks`), old plans without it still valid, diff line "engines changed". Unit tests.
+  Owner 2026-12-02: keep `lensNote` (short text, like the playbook lines).
+- [ ] EA1b History backfill [opus, S]: the owner's Mac has every past week since 2026-W27 in
+  `~/life/_sync/dashboard/engines-history.json` (made by `~/life/_sync/engines-history.py`; never copy
+  the file into this repo). Shape: `{ generated, note, weeks: [{ week: "2026-W48", work: { lines, share:
+  {engineKey|'me'|'system': %} }, talk: { messages, share }, habitsDone: { engineKey: n }, health: {
+  climbs, climbsUnticked, climbMin, climbVote|null, runs, runKm, mealDays|null } }] }`. Needs a Mac script
+  (`npm run life:engines-link -- <file>`) that validates and prints an import link (or queues it in the
+  import hub, IM-style), and a store for weekly engine rows that does not depend on a week plan existing
+  (past weeks have none). `work` = what was done in ~/life, `talk` = what he talked about (from W45);
+  `health` feeds the lens trend for Physical Health. Counts only.
+- [x] EA2 Engines page strip [sonnet, S; reference: the Month card]: last 8 weeks as one stacked bar per
+  week (7 engines + Me/Sys, palette per engine), the month's lead outlined, this week's lens named with
+  its note. Week page: one line "Attenzione: Rel 55% · Env 8% (lead Env) · Lente: Health". Offline/Dexie only.
+- [x] EA3 Export + docs [sonnet, XS]: the week export echoes `## Engines` (shares + lens) so `/settimana`
+  can compare plan vs week; `.claude/commands/settimana.md` documents the field.
+  EA1-EA3 DONE 2026-12-02: stored in `life_weeks.plan` (jsonb, no migration), `model/attention.ts` +
+  `attentionView.ts`, Attenzione card on the Month page, line on the Week page, `## Engines` in the export.
 
 ## Ideas / later
 

@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/useAuth'
 import { useLinkImport } from '../../lib/useLinkImport'
 import { decodeImportParam, parseWeekJson, type ParseResult } from './model'
 import { PlanPreview } from './PlanPreview'
+import { WEEK_LINK_MAX_PARAM } from './linkLimits'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
@@ -14,10 +15,11 @@ import { PageHeader } from '../../components/PageHeader'
 // Import screen (spec: docs/HANDOFF-life.md 2.1). Paste JSON, or open with
 // `?d=<base64url>` (from encodeImportLink / scripts/life-link.ts) to prefill
 // — the link never auto-saves, it only prefills the same preview-then-Save
-// flow. Nothing is written until the owner taps Save.
+// flow. Nothing is written until the owner taps Save. The import hub (/import)
+// shows the same preview (WeekImportPreview) for a queued week link.
 
 // Hard cap on pasted/linked input, checked before decode and JSON.parse.
-const MAX_INPUT_CHARS = 200_000
+const MAX_INPUT_CHARS = WEEK_LINK_MAX_PARAM
 const TOO_LARGE = 'That input is too large (over 200 KB) to be a week plan.'
 
 export function LifeImport() {

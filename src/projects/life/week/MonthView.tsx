@@ -22,6 +22,7 @@ import { buildChartPoints } from './chartPoints'
 import { liveHabitRatiosByWeek } from './liveHabitRatios'
 import { recapMonths } from './monthRecap'
 import { RecapItems } from './RecapSection'
+import { AttentionCard } from './AttentionCard'
 import { EnginesSection } from './EnginesSection'
 import { HabitRecap } from '../../habits/HabitRecap'
 import { recapPeriod } from '../../habits/habitRecapData'
@@ -234,6 +235,8 @@ export function MonthView({
           {liveHabits ? null : (
             <EmptyState emoji="🔎" title="No habit data this month" hint="Habits (the Habits page) fill this in." />
           )}
+
+          {weeks && <AttentionCard weeks={weeks} month={month} currentWeek={weekKey(parseDayKey(today))} />}
 
           <EnginesSection month={month} prevMonth={prev} prevLabel={shortDay(`${prev}-01`).slice(-3)} />
 

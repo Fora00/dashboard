@@ -1,5 +1,6 @@
 // The Mac-side import queue (IM1). Instead of opening one Chrome tab per
-// import link, the link scripts (sites-link.ts, life-money-link.ts,
+// import link, the link scripts (life-oggi-link.ts, life-link.ts,
+// life-habits-link.ts, sites-link.ts, life-money-link.ts,
 // life-money-balances-link.ts) run with --queue put each part here, and
 // `npm run import:open` (import-open.ts) opens ONE #/import?… page with all of
 // them, then clears what it sent.
@@ -39,7 +40,7 @@ export function queuePart(kind: HubKindId, d: string, dir: string = QUEUE_DIR): 
 }
 
 export interface QueueContents {
-  /** The parts in queue order; a single kind (sites) keeps only its latest part. */
+  /** The parts in queue order; a single kind (all but money and balances) keeps only its latest part. */
   parts: HubPart[]
   /** Every queue file read, valid or not: what clearQueue removes after the open. */
   files: string[]

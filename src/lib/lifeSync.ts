@@ -23,14 +23,11 @@ import {
   type LifeWhyEntry,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
+import { planDayFocusLines } from '../projects/life/dayFocusPlan'
 import {
   LIFE_CAPS,
   addDays,
   dayFocusId,
-  freeLateSlots,
-  freeUrgentSlots,
-  splitLate,
-  splitUrgent,
   dayKey,
   emptyEngine,
   engineId,
@@ -41,13 +38,14 @@ import {
   normalizeIceberg,
   planLead,
   type IcebergInput,
-  freeSlots,
   isEnergy,
   planChoreImport,
   toggleChoreValue,
   cancelChoreValue,
   validatePlan,
+  weekKey,
   withCheckinIds,
+  type DayFocusPlan,
 } from '../projects/life/model'
 
 // Local-first sync for the Life project (owner-only), built on the generic
@@ -750,32 +748,34 @@ export async function markTasksSent(week: string, taskIds: string[], sent = true
  */
 export async function addDayFocus(day: string, titles: string[]): Promise<number> {
   const rows = await db.lifeDayFocus.where('day').equals(day).toArray()
-  const seen = new Set(rows.map((r) => r.title))
-  const focus = freeSlots(rows.map((r) => r.slot))
-  const urgent = freeUrgentSlots(rows.map((r) => r.slot))
-  const late = freeLateSlots(rows.map((r) => r.slot))
   const now = Date.now()
-  const added: LifeDayFocus[] = []
-  for (const raw of titles) {
-    const { late: isLate, title: afterLate } = splitLate(raw)
-    const { urgent: isUrgent, title: t } = splitUrgent(afterLate)
-    const title = t.slice(0, LIFE_CAPS.dayFocusTitle)
-    if (title.length === 0 || seen.has(title)) continue
-    const slot = (isLate ? late : isUrgent ? urgent : focus).shift()
-    if (slot === undefined) continue
-    seen.add(title)
-    added.push({
-      id: dayFocusId(day, slot),
-      day,
-      slot,
-      title,
-      done: false,
-      createdAt: now,
-      updatedAt: now,
-    })
-  }
+  const added: LifeDayFocus[] = planDayFocusLines(rows, titles).flatMap((l) =>
+    l.status === 'add'
+      ? [
+          {
+            id: dayFocusId(day, l.slot),
+            day,
+            slot: l.slot,
+            title: l.title,
+            done: false,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ]
+      : [],
+  )
   if (added.length > 0) await engine.upsertMany('life_day_focus', added)
   return added.length
+}
+
+/**
+ * Save an "Oggi" link (/life/oggi and the import hub): its lines are APPENDED to
+ * the day (addDayFocus), and its chores snapshot, when present, replaces the
+ * chores (importChores).
+ */
+export async function applyDayFocusImport(plan: DayFocusPlan): Promise<void> {
+  if (plan.lines.length > 0) await addDayFocus(plan.day, plan.lines)
+  if (plan.chores) await importChores(weekKey(), plan.chores)
 }
 
 /** Tick / untick a day-focus line. Returns the new state (null if it is gone). */

@@ -31,6 +31,8 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    `savedEvents` array in the JSON): the events the owner saved in the
    dashboard's Events page for the coming week, plus their favourite
    categories. Use it in step 2.1 below.
+   It may also carry a `## Engines` section (the week's attention shares and
+   lens, when the plan had `engines`); compare it with what actually happened.
    It may also carry a `## Playbook` section (and `kind: "playbook"` entries in
    the JSON): the practice chosen for the week (section, practice, plan), how
    many times it was used, on which days, and the short notes the owner left.
@@ -84,6 +86,19 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    plan as `"playbook": { "section", "practice", "plan" }` (`plan` optional;
    see `docs/HANDOFF-life.md` section 2.1). Omit the field if they want no
    practice this week.
+
+   **Engine attention (optional):** where the past weeks' Life work went, per
+   Life Engine. Run `~/life/_sync/engine-attention.py --json` and put its
+   output in the plan as `"engines": { "attention": { "<key>": 0-100 },
+   "lens": "<engine key>" | null, "lensNote": "<one line>" }`. Keys are the 7
+   engine keys (`physical-health`, `emotions`, `mind`, `relationships`,
+   `career`, `money`, `environment`) plus `me` and `system`; shares are integers
+   0-100 and their sum is at most 102 (rounding); `lens` is one of the 7 engine
+   keys or null; `lensNote` is at most 300 characters, one line. Counts only:
+   never copy text from `~/life` besides the short lens note. Omit the field
+   if the script is unavailable. The dashboard shows it on the Month page
+   (Attenzione) and the week page, and echoes it in the export as `## Engines`
+   (shares, then `Lens: <key> — <note>`).
 2. Tags on tasks must already exist in Things, or Things drops them
    silently. If unsure, list them (read-only):
    `osascript -e 'tell application "Things3" to get name of tags'`.
@@ -96,10 +111,13 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    renamed in Things later.
    Then validate it with the app's own validator:
    `cd ~/Dev/personal/dashboard && npx -y tsx scripts/life-link.ts <file2>` (or `<file>` if nothing to link).
-   It prints the import link, or one error per line: fix and rerun.
-4. Delete the temp files, then `open "<link>"` on the Mac. The dashboard shows
-   the preview; the owner reviews and taps Save. Sync carries it to the
-   phone. Never open the link on iOS (Safari's storage is separate from the
+   It prints the import link, or one error per line: fix and rerun. Once
+   valid, queue it: the same command with `--queue` (prints one line, no
+   content).
+4. Delete the temp files, then `npm run import:open`: ONE Chrome tab with the
+   import page (`#/import`) holding the week and anything else queued (e.g.
+   Soldi from GreenBooks). The owner reviews each section and taps Importa.
+   Sync carries it to the phone. Never open the link on iOS (Safari's storage is separate from the
    installed PWA).
    Open it in a browser that does not sync history/tabs (not Chrome/Safari
    signed in to a sync account), or skip the link: copy the plan JSON and paste
