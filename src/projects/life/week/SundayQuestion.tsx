@@ -59,7 +59,7 @@ export function SundayQuestion({ week, question, value }: { week: string; questi
             variant={value === true ? 'primary' : 'ghost'}
             onClick={() => void save(value === true ? null : true)}
           >
-            {value === true ? '✓ Yes' : 'Yes'}
+            {value === true ? '✓ Sì' : 'Sì'}
           </Button>
           <Button
             variant={value === false ? 'primary' : 'ghost'}

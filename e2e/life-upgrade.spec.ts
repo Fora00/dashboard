@@ -27,20 +27,20 @@ test('an upgrade can be added, marked done and shows up in the export', async ({
   await page.getByRole('button', { name: /^Save/ }).click()
   await expect(page.getByText('Focus A')).toBeVisible()
 
-  await page.getByLabel('New upgrade').fill('loose door handle')
-  await page.getByLabel('New upgrade').press('Enter')
+  await page.getByLabel('Nuovo upgrade').fill('loose door handle')
+  await page.getByLabel('Nuovo upgrade').press('Enter')
   const item = page.getByRole('checkbox', { name: 'loose door handle' })
   await expect(item).toHaveAttribute('aria-checked', 'false')
 
   await page.reload()
   await expect(item).toBeVisible()
   await item.click()
-  // Done items move into the collapsed "Done" group.
-  await page.getByRole('button', { name: /Done \(1\)/ }).click()
+  // Done items move into the collapsed "Fatti" group.
+  await page.getByRole('button', { name: /Fatti \(1\)/ }).click()
   await expect(item).toHaveAttribute('aria-checked', 'true')
 
-  await page.getByRole('button', { name: /Export week/ }).click()
-  await expect(page.getByRole('button', { name: /Copied/ })).toBeVisible()
+  await page.getByRole('button', { name: /Esporta la settimana/ }).click()
+  await expect(page.getByRole('button', { name: /Copiato/ })).toBeVisible()
   const md = await page.evaluate(() => navigator.clipboard.readText())
   expect(md).toContain('## Upgrade list')
   expect(md).toContain('- Done this week:\n  - loose door handle (quick,')

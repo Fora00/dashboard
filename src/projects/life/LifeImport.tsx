@@ -56,17 +56,21 @@ export function LifeImport() {
 
   return (
     <div>
-      <PageHeader emoji="🧭" title="Import week" subtitle="Paste the week's JSON, or open an import link." />
+      <PageHeader
+        emoji="🧭"
+        title="Importa la settimana"
+        subtitle="Incolla il JSON della settimana o apri un link di import."
+      />
 
       {session === null && (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-          Signed out — this week stays on this device only.
+          Non hai fatto l’accesso: questa settimana resta solo su questo dispositivo.
         </p>
       )}
 
       <div className="mb-4">
         <Link to="/life/edit">
-          <Button variant="ghost">✍️ Build by hand</Button>
+          <Button variant="ghost">✍️ Crea a mano</Button>
         </Link>
       </div>
 

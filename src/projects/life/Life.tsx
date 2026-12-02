@@ -11,29 +11,29 @@ import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { SyncCard } from '../../components/SyncCard'
 import { SkeletonList } from '../../components/Skeleton'
-import { HistoryList } from './week/HistoryList'
-import { MonthView } from './week/MonthView'
 import { LastWeekCard } from './week/LastWeekCard'
 import { PastWeek } from './week/PastWeek'
 import { DayFocusSection } from './week/DayFocusSection'
+import { WeekGlance } from './week/WeekGlance'
 import { BudgetAlertsNote } from '../money/BudgetAlertsNote'
 import { WeekBody } from './week/WeekBody'
+import { LifeMenu } from './LifeMenu'
 
 // Week screen for the Life project (spec: docs/HANDOFF-life.md). Local-first:
 // reads db.lifeWeeks / db.lifeEntries directly via useLiveQuery, works fully
 // offline and signed out. Mutations go through src/lib/lifeSync.ts only. The
 // page shell lives here; everything below it is in ./week/.
+//
+// Order (LF2): Oggi first (today's focus + habits), one "week at a glance"
+// line, then the rest (budget alerts, last week, the week body). Past weeks,
+// months and the month review live in the Timeline (/life/timeline).
 
-type View =
-  | { tab: 'week' }
-  | { tab: 'history' }
-  | { tab: 'month' }
-  | { tab: 'past'; week: string; from: 'week' | 'history' }
+const WEEK_ID = 'life-week'
 
 export function Life() {
   const today = useToday()
   const week = weekKey(parseDayKey(today))
-  const [view, setView] = useState<View>({ tab: 'week' })
+  const [past, setPast] = useState<string | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
 
   // Things appends `?x-things-ids=<JSON array>` to the xSuccess return URL
@@ -51,53 +51,23 @@ export function Life() {
   // and `weekRow === null` unambiguously means "no plan yet".
   const weekRow = useLiveQuery(() => db.lifeWeeks.get(week).then((w) => w ?? null), [week])
   const entries = useLiveQuery(() => db.lifeEntries.where('week').equals(week).toArray(), [week])
-  const pastWeeks = useLiveQuery(() => db.lifeWeeks.orderBy('id').reverse().toArray())
 
-  if (view.tab === 'month') {
-    return <MonthView weeks={pastWeeks} today={today} onBack={() => setView({ tab: 'week' })} />
+  if (past) {
+    return <PastWeek weekKeyValue={past} onBack={() => setPast(null)} backLabel="← Questa settimana" />
   }
-
-  if (view.tab === 'history') {
-    return (
-      <HistoryList
-        weeks={pastWeeks}
-        currentWeek={week}
-        onBack={() => setView({ tab: 'week' })}
-        onOpen={(w) => setView({ tab: 'past', week: w, from: 'history' })}
-      />
-    )
-  }
-
-  if (view.tab === 'past') {
-    return (
-      <PastWeek
-        weekKeyValue={view.week}
-        onBack={() => setView({ tab: view.from })}
-        backLabel={view.from === 'week' ? '← This week' : '← History'}
-      />
-    )
-  }
-
-  const lastWeek = <LastWeekCard week={week} onOpen={(w) => setView({ tab: 'past', week: w, from: 'week' })} />
 
   const header = (
-    <PageHeader emoji="🧭" title="Life" subtitle="This week: focus, habits, Sunday check. Owner only.">
-      <div className="flex flex-wrap gap-2">
-        <Link to="/life/import">
-          <Button variant="ghost">Import</Button>
-        </Link>
-        <Link to={`/life/edit?week=${week}`}>
-          <Button variant="ghost">Edit week</Button>
-        </Link>
+    <PageHeader emoji="🧭" title="Life" subtitle="Oggi, la settimana e il check della domenica. Solo per te.">
+      <div className="flex items-center gap-2">
         <Link to="/life/timeline">
           <Button variant="ghost">Timeline</Button>
         </Link>
-        <Button variant="ghost" onClick={() => setView({ tab: 'history' })}>
-          History
-        </Button>
-        <Button variant="ghost" onClick={() => setView({ tab: 'month' })}>
-          Month
-        </Button>
+        <LifeMenu
+          items={[
+            { to: '/life/import', label: 'Importa' },
+            { to: `/life/edit?week=${week}`, label: 'Modifica settimana' },
+          ]}
+        />
       </div>
     </PageHeader>
   )
@@ -111,39 +81,37 @@ export function Life() {
     )
   }
 
-  if (!weekRow) {
-    return (
-      <div>
-        {header}
-        {lastWeek}
-        <DayFocusSection day={today} />
-        <BudgetAlertsNote />
-        <EmptyState
-          emoji="🧭"
-          title="No plan for this week"
-          hint="Import this week's plan to get started — paste JSON or open an import link from your Mac."
-        />
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Button onClick={() => void runSafe(startQuickWeek, 'Could not save')(week)}>Inizia la settimana</Button>
-          <Link to="/life/import">
-            <Button variant="ghost">Import week</Button>
-          </Link>
-          <Link to="/life/edit">
-            <Button variant="ghost">Create by hand</Button>
-          </Link>
-        </div>
-        <div className="mt-6">
-          <SyncCard sync={sync} />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div>
       {header}
-      {lastWeek}
-      <WeekBody week={week} plan={weekRow.plan} entries={entries} readOnly={false} dayFocusDay={today} />
+      <DayFocusSection day={today} className="mb-3" />
+      <WeekGlance week={week} row={weekRow} entries={entries} targetId={WEEK_ID} />
+      <BudgetAlertsNote />
+      <LastWeekCard week={week} onOpen={setPast} />
+      <section id={WEEK_ID} tabIndex={-1} aria-label="La settimana" className="scroll-mt-4 outline-none">
+        {weekRow ? (
+          <WeekBody week={week} plan={weekRow.plan} entries={entries} readOnly={false} />
+        ) : (
+          <>
+            <EmptyState
+              emoji="🧭"
+              title="Nessun piano per questa settimana"
+              hint="Importa il piano della settimana per iniziare: incolla il JSON o apri un link di import dal Mac."
+            />
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button onClick={() => void runSafe(startQuickWeek, 'Salvataggio non riuscito')(week)}>
+                Inizia la settimana
+              </Button>
+              <Link to="/life/import">
+                <Button variant="ghost">Importa la settimana</Button>
+              </Link>
+              <Link to="/life/edit">
+                <Button variant="ghost">Crea a mano</Button>
+              </Link>
+            </div>
+          </>
+        )}
+      </section>
       <div className="mt-6">
         <SyncCard sync={sync} />
       </div>

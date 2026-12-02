@@ -18,8 +18,8 @@ export function HabitsLiveSection({ open, onToggle, readOnly }: Props) {
 
   return (
     <CollapsibleSection
-      title="Habits"
-      summary={`Habits · today ${data.doneToday}/${data.active.length}`}
+      title="Abitudini"
+      summary={`Abitudini · oggi ${data.doneToday}/${data.active.length}`}
       open={open}
       onToggle={onToggle}
       readOnly={readOnly}

@@ -11,7 +11,7 @@ import { useUpgradeList } from './useUpgradeList'
 // list; under 2 minutes -> fix it now; one weekly slot clears 1-2 items.
 // Tap an item to mark it done (tap again to undo); ⋯ edits, moves, drops, deletes.
 
-const SIZE_LABEL: Record<LifeUpgradeSize, string> = { quick: 'Quick', big: 'Bigger' }
+const SIZE_LABEL: Record<LifeUpgradeSize, string> = { quick: 'Veloce', big: 'Più grande' }
 
 function Row({
   item,
@@ -22,12 +22,12 @@ function Row({
 }) {
   const [menu, setMenu] = useState(false)
   const done = item.value.status === 'done'
-  const save = runSafe(updateUpgrade, 'Could not save')
+  const save = runSafe(updateUpgrade, 'Salvataggio non riuscito')
 
   async function toggleDone() {
     if (done) return updateUpgrade(item, { status: 'open' })
     await updateUpgrade(item, { status: 'done' })
-    trigger('✓ Upgrade done', () =>
+    trigger('✓ Upgrade fatto', () =>
       updateUpgrade({ ...item, value: { ...item.value, status: 'done' } }, { status: 'open' }),
     )
   }
@@ -39,7 +39,7 @@ function Row({
           type="button"
           role="checkbox"
           aria-checked={done}
-          onClick={() => void runSafe(toggleDone, 'Could not save')()}
+          onClick={() => void runSafe(toggleDone, 'Salvataggio non riuscito')()}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-1 text-left text-sm"
         >
           <span
@@ -54,7 +54,7 @@ function Row({
         </button>
         <button
           type="button"
-          aria-label={`Options for ${item.value.text}`}
+          aria-label={`Opzioni per ${item.value.text}`}
           aria-expanded={menu}
           onClick={() => setMenu((m) => !m)}
           className="flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -70,7 +70,7 @@ function Row({
             type="text"
             defaultValue={item.value.text}
             maxLength={LIFE_CAPS.upgradeText}
-            aria-label="Edit upgrade"
+            aria-label="Modifica upgrade"
             onBlur={(ev) => {
               if (ev.target.value.trim() && ev.target.value.trim() !== item.value.text)
                 void save(item, { text: ev.target.value })
@@ -84,7 +84,7 @@ function Row({
               onClick={() => void save(item, { size: item.value.size === 'quick' ? 'big' : 'quick' })}
               className="min-h-10 rounded-lg border border-slate-200 px-3 dark:border-slate-700"
             >
-              Move to {item.value.size === 'quick' ? 'Bigger' : 'Quick'}
+              Sposta in {item.value.size === 'quick' ? 'Più grandi' : 'Veloci'}
             </button>
             <button
               type="button"
@@ -92,24 +92,24 @@ function Row({
                 setMenu(false)
                 void runSafe(async () => {
                   await updateUpgrade(item, { status: 'dropped' })
-                  trigger('Dropped', () => restoreEntry(item))
-                }, 'Could not save')()
+                  trigger('Lasciato', () => restoreEntry(item))
+                }, 'Salvataggio non riuscito')()
               }}
               className="min-h-10 rounded-lg border border-slate-200 px-3 dark:border-slate-700"
             >
-              Drop
+              Lascia
             </button>
             <button
               type="button"
               onClick={() =>
                 void runSafe(async () => {
                   await removeUpgrade(item.id)
-                  trigger('Deleted', () => restoreEntry(item))
-                }, 'Could not delete')()
+                  trigger('Eliminato', () => restoreEntry(item))
+                }, 'Eliminazione non riuscita')()
               }
               className="min-h-10 rounded-lg border border-slate-200 px-3 text-rose-600 dark:border-slate-700"
             >
-              Delete
+              Elimina
             </button>
           </div>
         </div>
@@ -156,7 +156,7 @@ export function UpgradeList({
   const [size, setSize] = useState<LifeUpgradeSize>('quick')
   const [showDone, setShowDone] = useState(false)
   const s = summarizeUpgrades(entries ?? [], week)
-  const counts = `${s.openCount} open · ${s.doneThisWeek.length} done this week`
+  const counts = `${s.openCount} aperti · ${s.doneThisWeek.length} fatti questa settimana`
 
   async function add() {
     const entry = await addUpgrade(week, draft, size)
@@ -170,7 +170,7 @@ export function UpgradeList({
         className="mt-2 flex gap-2"
         onSubmit={(ev) => {
           ev.preventDefault()
-          void runSafe(add, 'Could not save')()
+          void runSafe(add, 'Salvataggio non riuscito')()
         }}
       >
         <input
@@ -178,22 +178,22 @@ export function UpgradeList({
           value={draft}
           maxLength={LIFE_CAPS.upgradeText}
           onChange={(ev) => setDraft(ev.target.value)}
-          placeholder="What annoyed you again?"
-          aria-label="New upgrade"
+          placeholder="Cosa ti ha dato fastidio di nuovo?"
+          aria-label="Nuovo upgrade"
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
         />
         <button
           type="button"
           onClick={() => setSize((z) => (z === 'quick' ? 'big' : 'quick'))}
-          aria-label={`Size: ${SIZE_LABEL[size]} (tap to change)`}
+          aria-label={`Dimensione: ${SIZE_LABEL[size]} (tocca per cambiare)`}
           className="min-h-11 shrink-0 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-700"
         >
           {SIZE_LABEL[size]}
         </button>
       </form>
-      {s.nudge && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">1-2 this week?</p>}
+      {s.nudge && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">1-2 questa settimana?</p>}
       {entries && s.openCount === 0 && s.done.length === 0 && (
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Nothing on the list.</p>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">La lista è vuota.</p>
       )}
       <Group title="Veloci" items={s.quick} trigger={trigger} />
       <Group title="Più grandi" items={s.big} trigger={trigger} />
@@ -205,7 +205,7 @@ export function UpgradeList({
             onClick={() => setShowDone((d) => !d)}
             className="min-h-10 text-xs font-medium text-slate-500 dark:text-slate-400"
           >
-            {showDone ? '▾' : '▸'} Done ({s.done.length})
+            {showDone ? '▾' : '▸'} Fatti ({s.done.length})
           </button>
           {showDone && (
             <ul className="divide-y divide-slate-200 dark:divide-slate-800">

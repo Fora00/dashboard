@@ -20,7 +20,7 @@ function MinimumBars({ item, week }: { item: LifeRecapItem; week: string }) {
       height={BAR_H + 14}
       viewBox={`0 0 ${w} ${BAR_H + 14}`}
       role="img"
-      aria-label={weeks.map((x) => `${x.done} of ${x.of}`).join(', ')}
+      aria-label={weeks.map((x) => `${x.done} di ${x.of}`).join(', ')}
       className="max-w-full"
     >
       {weeks.map((x, i) => {
@@ -158,7 +158,7 @@ export function RecapSection({
   return (
     <CollapsibleSection
       title="🔎 Recap"
-      summary={`${items.length} line${items.length === 1 ? '' : 's'}`}
+      summary={`${items.length} rig${items.length === 1 ? 'a' : 'he'}`}
       open={open}
       onToggle={onToggle}
       readOnly={readOnly}

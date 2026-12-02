@@ -6,15 +6,36 @@ import { EmptyState } from '../../../components/EmptyState'
 import { PageHeader } from '../../../components/PageHeader'
 import { SkeletonList } from '../../../components/Skeleton'
 import { FOCUS_RING } from '../../../components/focus'
-import { ATTENTION_COLOR, ATTENTION_KEYS, ATTENTION_SHORT, attentionLabel, parseDayKey, weekKey } from '../model'
+import { Button } from '../../../components/Button'
+import {
+  ATTENTION_COLOR,
+  ATTENTION_KEYS,
+  ATTENTION_SHORT,
+  attentionLabel,
+  monthOf,
+  parseDayKey,
+  weekKey,
+} from '../model'
+import { MonthView } from '../week/MonthView'
 import { PastWeek } from '../week/PastWeek'
-import { buildTimeline, dayLabelIt, monthLabelIt, weekRangeIt, type TimelineMonth, type TimelineWeek } from './timeline'
+import {
+  buildTimeline,
+  dayLabelIt,
+  monthLabelIt,
+  weekRangeIt,
+  type MonthAttention,
+  type TimelineMonth,
+  type TimelineWeek,
+} from './timeline'
 import { WeekDetail } from './WeekDetail'
 
 // Life timeline (LF1): every month, newest first, with its lead engine and its
 // weeks as compact rows (engines bar, focus done/planned, lens). Tap a row to
 // expand the week read-only; "Apri la settimana intera" shows the full week
-// page in place. Dexie only: works offline and signed out.
+// page in place. Each month shows its attention (mean engine shares, what the
+// old Month page's Attenzione card showed) and "Rivedi il mese" opens the month
+// review (habits, engines, export for /month) in place (LF2: History and Month
+// left the Life header). Dexie only: works offline and signed out.
 
 export function LifeTimeline() {
   const today = useToday()
@@ -22,16 +43,19 @@ export function LifeTimeline() {
   const weeks = useLiveQuery(() => db.lifeWeeks.toArray(), [])
   const entries = useLiveQuery(() => db.lifeEntries.toArray(), [])
   const leadRows = useLiveQuery(() => db.lifeEngines.filter((r) => r.lead).toArray(), [])
+  const history = useLiveQuery(() => db.lifeEngineWeeks.toArray(), [])
   const [open, setOpen] = useState<string | null>(null)
   const [full, setFull] = useState<string | null>(null)
+  const [review, setReview] = useState<string | null>(null)
 
   const months = useMemo(() => {
-    if (!weeks || !entries || !leadRows) return undefined
+    if (!weeks || !entries || !leadRows || !history) return undefined
     const leads = new Map<string, LifeEngineKey>(leadRows.map((r) => [r.month, r.engine]))
-    return buildTimeline({ weeks, entries, leads, currentWeek })
-  }, [weeks, entries, leadRows, currentWeek])
+    return buildTimeline({ weeks, entries, leads, currentWeek, history })
+  }, [weeks, entries, leadRows, history, currentWeek])
 
   if (full) return <PastWeek weekKeyValue={full} onBack={() => setFull(null)} backLabel="← Timeline" />
+  if (review) return <MonthView weeks={weeks} today={today} initialMonth={review} onBack={() => setReview(null)} />
 
   const used = new Set(months?.flatMap((m) => m.weeks.flatMap((w) => w.segments.map((s) => s.key))) ?? [])
 
@@ -42,7 +66,11 @@ export function LifeTimeline() {
         title="Timeline"
         subtitle="Mesi e settimane, dal più recente: engine, focus e lente. Tocca una settimana per aprirla."
         back={{ to: '/life', label: 'Life' }}
-      />
+      >
+        <Button variant="ghost" onClick={() => setReview(monthOf(today))}>
+          Rivedi il mese
+        </Button>
+      </PageHeader>
       {months === undefined ? (
         <SkeletonList rows={6} rowClassName="h-12" />
       ) : months.length === 0 ? (
@@ -72,6 +100,7 @@ export function LifeTimeline() {
                 open={open}
                 onToggle={(w) => setOpen((o) => (o === w ? null : w))}
                 onOpenWeek={setFull}
+                onReview={() => setReview(m.month)}
               />
             ))}
           </div>
@@ -88,6 +117,7 @@ function MonthSection({
   open,
   onToggle,
   onOpenWeek,
+  onReview,
 }: {
   month: TimelineMonth
   currentWeek: string
@@ -95,6 +125,7 @@ function MonthSection({
   open: string | null
   onToggle: (week: string) => void
   onOpenWeek: (week: string) => void
+  onReview: () => void
 }) {
   return (
     <section aria-label={monthLabelIt(month.month)} data-testid={`timeline-month-${month.month}`}>
@@ -111,6 +142,17 @@ function MonthSection({
             <span>—</span>
           )}
         </p>
+      </div>
+      <div className="mb-2 flex items-center gap-2">
+        <MonthAttentionBar attention={month.attention} lead={month.lead} month={month.month} />
+        <button
+          type="button"
+          onClick={onReview}
+          aria-label={`Rivedi ${monthLabelIt(month.month)}`}
+          className={`flex min-h-10 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 ${FOCUS_RING}`}
+        >
+          Rivedi ›
+        </button>
       </div>
       {month.weeks.length === 0 ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">Nessuna settimana ancora.</p>
@@ -166,6 +208,7 @@ function WeekRow({
       aria-expanded={expanded}
       aria-label={`Settimana del ${weekRangeIt(week.week)}${current ? ' (questa settimana)' : ''}: engine ${bar}; focus ${focus}; lente ${lens}`}
       data-testid={`timeline-week-${week.week}`}
+      data-source={week.source ?? 'none'}
       className={`flex min-h-12 w-full items-center gap-2 rounded-lg border px-3 text-left text-sm transition-colors active:bg-slate-100 dark:active:bg-slate-800 ${FOCUS_RING} ${
         expanded
           ? 'border-slate-400 bg-white dark:border-slate-500 dark:bg-slate-800/80'
@@ -201,5 +244,41 @@ function WeekRow({
         {expanded ? '▾' : '▸'}
       </span>
     </button>
+  )
+}
+
+/** The month's attention as one bar: mean share per engine over its weeks with
+ *  engines, the month's lead outlined. */
+function MonthAttentionBar({
+  attention,
+  lead,
+  month,
+}: {
+  attention: MonthAttention | null
+  lead: LifeEngineKey | null
+  month: string
+}) {
+  const label = attention
+    ? `Attenzione del mese (${attention.weeks} settiman${attention.weeks === 1 ? 'a' : 'e'}): ${attention.segments
+        .map((s) => `${attentionLabel(s.key)} ${s.share}%`)
+        .join(', ')}`
+    : 'Attenzione del mese: nessun dato'
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2" data-testid={`timeline-attention-${month}`}>
+      <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">Attenzione</span>
+      <div
+        role="img"
+        aria-label={label}
+        className="flex h-2.5 min-w-0 flex-1 overflow-hidden rounded bg-slate-200 dark:bg-slate-700"
+      >
+        {attention?.segments.map((s) => (
+          <span
+            key={s.key}
+            style={{ width: `${s.width}%` }}
+            className={`${ATTENTION_COLOR[s.key]} ${lead === s.key ? 'ring-2 ring-inset ring-slate-900 dark:ring-white' : ''}`}
+          />
+        ))}
+      </div>
+    </div>
   )
 }

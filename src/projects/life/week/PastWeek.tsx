@@ -8,15 +8,15 @@ import { useLateEdit } from '../lateEdit'
 import { WeekBody } from './WeekBody'
 
 const SUBTITLES = {
-  open: 'Last week, until Tuesday: the Sunday check and check-ins still take answers. The rest is read-only.',
-  exported: 'Last week. Exported, so read-only.',
-  closed: 'Read-only.',
+  open: 'La settimana scorsa, fino a martedì: il check della domenica e i check-in accettano ancora risposte. Il resto è in sola lettura.',
+  exported: 'La settimana scorsa. Esportata, quindi in sola lettura.',
+  closed: 'Sola lettura.',
 } as const
 
 export function PastWeek({
   weekKeyValue,
   onBack,
-  backLabel = '← History',
+  backLabel = '← Timeline',
 }: {
   weekKeyValue: string
   onBack: () => void
@@ -27,7 +27,7 @@ export function PastWeek({
   const entries = useLiveQuery(() => db.lifeEntries.where('week').equals(weekKeyValue).toArray(), [weekKeyValue])
   return (
     <div>
-      <PageHeader emoji="🧭" title={`Week of ${weekKeyValue}`} subtitle={SUBTITLES[late]}>
+      <PageHeader emoji="🧭" title={`Settimana del ${weekKeyValue}`} subtitle={SUBTITLES[late]}>
         <Button variant="ghost" onClick={onBack}>
           {backLabel}
         </Button>
@@ -35,7 +35,7 @@ export function PastWeek({
       {weekRow === undefined || entries === undefined ? (
         <SkeletonList rows={4} rowClassName="h-16" />
       ) : !weekRow ? (
-        <EmptyState emoji="🧭" title="Week not found" />
+        <EmptyState emoji="🧭" title="Settimana non trovata" />
       ) : (
         <WeekBody
           key={weekKeyValue}

@@ -16,7 +16,7 @@ export function PastTrackersSection({
   return (
     <CollapsibleSection
       title="🗃 Trackers (archivio)"
-      summary={withTarget ? `${hit}/${withTarget} on target` : `${trackers.length} trackers`}
+      summary={withTarget ? `${hit}/${withTarget} a obiettivo` : `${trackers.length} tracker`}
       open={open}
       onToggle={onToggle}
       readOnly

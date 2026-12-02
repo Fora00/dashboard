@@ -33,7 +33,7 @@ export function ScreenTimeSection({
   const required = limitedApps(habits ?? [])
   const missing = missingApps(summary.screen.get('screen-apps') ?? null, required)
   const answered = SCREEN_QUESTIONS.filter((q) => summary.screen.has(q.id)).length
-  const filled = answered === 0 ? 'empty' : `${answered} filled`
+  const filled = answered === 0 ? 'vuoto' : `${answered} compilat${answered === 1 ? 'o' : 'i'}`
   const save = (id: string, type: (typeof SCREEN_QUESTIONS)[number]['type']) => async (next: LifeAnswer) => {
     if (validateAnswer(type, next)) return
     await setSundayAnswer(week, id, next)
@@ -41,7 +41,7 @@ export function ScreenTimeSection({
 
   return (
     <CollapsibleSection
-      title="📱 Screen time"
+      title="📱 Tempo schermo"
       summary={missing.length ? `${filled} · mancano ${missing.length} app con limite` : filled}
       open={open}
       onToggle={onToggle}

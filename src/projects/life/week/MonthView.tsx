@@ -22,8 +22,9 @@ import { buildChartPoints } from './chartPoints'
 import { liveHabitRatiosByWeek } from './liveHabitRatios'
 import { recapMonths } from './monthRecap'
 import { RecapItems } from './RecapSection'
-import { AttentionCard } from './AttentionCard'
 import { EnginesSection } from './EnginesSection'
+import { ScreenTimeChart } from './ScreenTimeChart'
+import { dayLabelIt, monthLabelIt } from '../timeline/timeline'
 import { HabitRecap } from '../../habits/HabitRecap'
 import { recapPeriod } from '../../habits/habitRecapData'
 import type { HabitDaysData } from '../../habits/habitDaysData'
@@ -31,35 +32,16 @@ import { HabitSheets } from '../../habits/HabitSheets'
 import { useHabitSheets } from '../../habits/useHabitSheets'
 import { useHabitDays } from '../../habits/useHabitDays'
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
+const monthName = monthLabelIt
+/** '2026-10-29' → '29 ott'. */
+const shortDay = dayLabelIt
 
-function monthName(m: string): string {
-  return `${MONTHS[Number(m.slice(5, 7)) - 1] ?? m} ${m.slice(0, 4)}`
-}
-
-/** '2026-10-29' → '29 Oct'. */
-function shortDay(day: string): string {
-  return `${Number(day.slice(8, 10))} ${(MONTHS[Number(day.slice(5, 7)) - 1] ?? '').slice(0, 3)}`
-}
-
+// `label` is also the line's name in the /month export: kept as it was.
 const LINES = [
-  { key: 'focus', label: 'Focus' },
-  { key: 'habits', label: 'Habits' },
-  { key: 'oggi', label: 'Oggi' },
-  { key: 'casa', label: 'Casa' },
+  { key: 'focus', label: 'Focus', it: 'Focus' },
+  { key: 'habits', label: 'Habits', it: 'Abitudini' },
+  { key: 'oggi', label: 'Oggi', it: 'Oggi' },
+  { key: 'casa', label: 'Casa', it: 'Casa' },
 ] as const
 
 /** Mean of a chart line over the weeks starting in the month; null with no value. */
@@ -97,25 +79,31 @@ function HabitsMonthCard({ month, today, data }: { month: string; today: string;
   )
 }
 
-/** Month check: what the month said per habit (the Habits page), the
- * progress lines against last month, the Life Engines audit and the monthly
- * question. Read-only except the Engines (scores, lead, iceberg: lifeEngines);
- * the go up / stay / go down decision is not stored here (it lives in ~/life
- * and Things, taken with `/month`). */
+/** Month check ("Rivedi il mese", opened from the Timeline): what the month
+ * said per habit (the Habits page), the progress lines against last month,
+ * screen time, the Life Engines audit and the monthly question. Read-only
+ * except the Engines (scores, lead, iceberg: lifeEngines); the go up / stay /
+ * go down decision is not stored here (it lives in ~/life and Things, taken
+ * with `/month`). The month's attention bars are in the Timeline itself. */
 export function MonthView({
   weeks,
   today,
+  initialMonth,
   onBack,
+  backLabel = '← Timeline',
 }: {
   weeks: LifeWeek[] | undefined
   today: string
+  /** 'YYYY-MM' shown first; the current month when absent. */
+  initialMonth?: string
   onBack: () => void
+  backLabel?: string
 }) {
   const entries = useLiveQuery<LifeEntry[]>(() => db.lifeEntries.toArray(), [])
   const dayFocus = useLiveQuery(() => db.lifeDayFocus.toArray(), [])
   const habitData = useHabitDays(today)
   const liveHabits = habitData?.active.length ?? 0
-  const [picked, setPicked] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(initialMonth ?? null)
   const [copied, flashCopied] = useFlash(2000)
 
   const loading = weeks === undefined || entries === undefined
@@ -179,9 +167,9 @@ export function MonthView({
 
   return (
     <div>
-      <PageHeader emoji="🧭" title="Month" subtitle="How the month went, to decide go up, stay or go down.">
+      <PageHeader emoji="🧭" title="Mese" subtitle="Com'è andato il mese, per decidere: salire, restare o scendere.">
         <Button variant="ghost" onClick={onBack}>
-          ← This week
+          {backLabel}
         </Button>
       </PageHeader>
       {loading || !report ? (
@@ -189,22 +177,32 @@ export function MonthView({
       ) : (
         <div className="max-w-xl space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <Button variant="ghost" disabled={at <= 0} onClick={() => setPicked(months[at - 1]!)}>
+            <Button
+              variant="ghost"
+              aria-label="Mese precedente"
+              disabled={at <= 0}
+              onClick={() => setPicked(months[at - 1]!)}
+            >
               ‹
             </Button>
             <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{monthName(month)}</p>
-            <Button variant="ghost" disabled={at >= months.length - 1} onClick={() => setPicked(months[at + 1]!)}>
+            <Button
+              variant="ghost"
+              aria-label="Mese successivo"
+              disabled={at >= months.length - 1}
+              onClick={() => setPicked(months[at + 1]!)}
+            >
               ›
             </Button>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {report.partial ? `1–${shortDay(report.upTo)}, month not over yet.` : `All of ${monthName(month)}.`} Habits
-            are live from the Habits page.
+            {report.partial ? `1–${shortDay(report.upTo)}, il mese non è finito.` : `Tutto ${monthName(month)}.`} Le
+            abitudini sono quelle della pagina Abitudini.
           </p>
 
           {hasLines && (
             <Card className="space-y-2">
-              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">At a glance</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">In breve</p>
               <div className="grid grid-cols-4 gap-2 text-center">
                 {LINES.map((l) => {
                   const now = lineMean(points, month, l.key)
@@ -215,12 +213,12 @@ export function MonthView({
                       <p className="text-lg font-semibold text-slate-800 dark:text-slate-100">
                         {now === null ? '–' : `${now}%`}
                       </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">{l.label}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300">{l.it}</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {delta === null
                           ? ''
                           : delta === 0
-                            ? 'as ' + shortDay(`${prev}-01`).slice(-3)
+                            ? 'come ' + shortDay(`${prev}-01`).slice(-3)
                             : `${delta > 0 ? '+' : ''}${delta} vs ${shortDay(`${prev}-01`).slice(-3)}`}
                       </p>
                     </div>
@@ -233,24 +231,30 @@ export function MonthView({
           <HabitsMonthCard month={month} today={today} data={habitData} />
 
           {liveHabits ? null : (
-            <EmptyState emoji="🔎" title="No habit data this month" hint="Habits (the Habits page) fill this in." />
+            <EmptyState
+              emoji="🔎"
+              title="Nessun dato sulle abitudini questo mese"
+              hint="Lo riempiono le abitudini (la pagina Abitudini)."
+            />
           )}
 
-          {weeks && <AttentionCard weeks={weeks} month={month} currentWeek={weekKey(parseDayKey(today))} />}
+          {weeks && entries && (
+            <ScreenTimeChart weeks={weeks} entries={entries} currentWeek={weekKey(parseDayKey(today))} />
+          )}
 
           <EnginesSection month={month} prevMonth={prev} prevLabel={shortDay(`${prev}-01`).slice(-3)} />
 
           {criteria.length > 0 && <RecapItems week={recap!.week} items={criteria} />}
 
           <Card className="space-y-1 text-sm">
-            <p className="font-medium text-slate-800 dark:text-slate-100">Go up, stay, or go down?</p>
+            <p className="font-medium text-slate-800 dark:text-slate-100">Salire, restare o scendere?</p>
             <p className="text-slate-600 dark:text-slate-300">
-              {criteria.length > 0 ? 'Look at the criteria above, then decide.' : 'No written criteria this month.'} Run{' '}
-              <span className="font-medium">/month</span> in Claude Code to go through each habit with the numbers. The
-              decision is not saved here.
+              {criteria.length > 0 ? 'Guarda i criteri qui sopra, poi decidi.' : 'Nessun criterio scritto questo mese.'}{' '}
+              Lancia <span className="font-medium">/month</span> in Claude Code per passare ogni abitudine con i numeri.
+              La decisione non si salva qui.
             </p>
             <Button variant="ghost" onClick={exportMonth}>
-              {copied ? 'Copied ✓' : 'Export month for /month'}
+              {copied ? 'Copiato ✓' : 'Esporta il mese per /month'}
             </Button>
           </Card>
         </div>

@@ -7,7 +7,7 @@ export function WeekRecap({
   habits,
   checkins,
   tasks,
-  title = 'This week',
+  title = 'Questa settimana',
 }: {
   focus: [number, number]
   /** The Habits-page habits that week (liveHabitRatios.habitWeekRows). */
@@ -20,7 +20,8 @@ export function WeekRecap({
   if (focus[1] > 0) parts.push({ label: 'Focus', value: `${focus[0]}/${focus[1]}`, full: focus[0] >= focus[1] })
   if (checkins[1] > 0)
     parts.push({ label: 'Check-ins', value: `${checkins[0]}/${checkins[1]}`, full: checkins[0] >= checkins[1] })
-  if (tasks[1] > 0) parts.push({ label: 'Things sent', value: `${tasks[0]}/${tasks[1]}`, full: tasks[0] >= tasks[1] })
+  if (tasks[1] > 0)
+    parts.push({ label: 'Inviati a Things', value: `${tasks[0]}/${tasks[1]}`, full: tasks[0] >= tasks[1] })
   if (parts.length === 0 && habits.length === 0) return null
 
   return (
