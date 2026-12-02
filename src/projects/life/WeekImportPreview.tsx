@@ -18,25 +18,23 @@ export function WeekImportPreview({ plan: { plan, existingPlan, warnings = [] } 
   return (
     <div className="space-y-3 text-sm">
       <p className="font-medium text-slate-800 dark:text-slate-100" data-testid="week-import-title">
-        Week of {plan.week}
+        Settimana del {plan.week}
       </p>
       <ul className="space-y-0.5 text-slate-600 dark:text-slate-300">
         <li>
-          {plan.focus.length} focus item{plan.focus.length === 1 ? '' : 's'}
+          {plan.focus.length} {plan.focus.length === 1 ? 'focus' : 'focus'}
         </li>
         <li>
-          {plan.tasks.length} task{plan.tasks.length === 1 ? '' : 's'}
+          {plan.tasks.length} {plan.tasks.length === 1 ? 'task' : 'task'}
         </li>
         <li>
-          {plan.sundayCheck.length} Sunday question
-          {plan.sundayCheck.length === 1 ? '' : 's'}
+          {plan.sundayCheck.length}{' '}
+          {plan.sundayCheck.length === 1 ? 'domanda della domenica' : 'domande della domenica'}
         </li>
         <li>
-          {plan.rules.length} rule{plan.rules.length === 1 ? '' : 's'}
+          {plan.rules.length} {plan.rules.length === 1 ? 'regola' : 'regole'}
         </li>
-        <li>
-          {plan.checkins.length} check-in{plan.checkins.length === 1 ? '' : 's'}
-        </li>
+        <li>{plan.checkins.length} check-in</li>
         {plan.playbook && (
           <li>
             Playbook: {plan.playbook.section} — {plan.playbook.practice}
@@ -44,16 +42,16 @@ export function WeekImportPreview({ plan: { plan, existingPlan, warnings = [] } 
         )}
         {plan.recap && plan.recap.length > 0 && (
           <li>
-            {plan.recap.length} recap line{plan.recap.length === 1 ? '' : 's'}
+            {plan.recap.length} {plan.recap.length === 1 ? 'riga di recap' : 'righe di recap'}
           </li>
         )}
       </ul>
 
       <div className="border-t border-slate-200 pt-2 dark:border-slate-800" data-testid="week-import-diff">
         {diff.firstImport ? (
-          <p className="text-slate-500 dark:text-slate-400">First import for this week.</p>
+          <p className="text-slate-500 dark:text-slate-400">Prima importazione di questa settimana.</p>
         ) : diff.unchanged ? (
-          <p className="text-slate-500 dark:text-slate-400">Identical to the saved plan — nothing will change.</p>
+          <p className="text-slate-500 dark:text-slate-400">Identica al piano salvato: non cambia nulla.</p>
         ) : (
           <ul className="list-disc space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
             {diff.summary.map((line, i) => (

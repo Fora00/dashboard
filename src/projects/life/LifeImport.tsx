@@ -20,7 +20,7 @@ import { PageHeader } from '../../components/PageHeader'
 
 // Hard cap on pasted/linked input, checked before decode and JSON.parse.
 const MAX_INPUT_CHARS = WEEK_LINK_MAX_PARAM
-const TOO_LARGE = 'That input is too large (over 200 KB) to be a week plan.'
+const TOO_LARGE = 'Il testo è troppo grande (oltre 200 KB) per essere una settimana.'
 
 export function LifeImport() {
   const navigate = useNavigate()
@@ -86,7 +86,7 @@ export function LifeImport() {
             placeholder={
               '{ "version": 1, "week": "2026-01-05", "focus": [], "rules": [], "tasks": [], "sundayCheck": [], "checkins": [] }'
             }
-            aria-label="Week JSON"
+            aria-label="JSON della settimana"
             rows={10}
             spellCheck={false}
             autoCapitalize="off"
@@ -101,7 +101,7 @@ export function LifeImport() {
         <div>
           {linkErrors && !text.trim() && (
             <Card className="mb-4 space-y-1 text-sm">
-              <p className="font-medium text-rose-600 dark:text-rose-400">The import link couldn't be read:</p>
+              <p className="font-medium text-rose-600 dark:text-rose-400">Il link di import non si legge:</p>
               <ul className="list-disc space-y-0.5 pl-5 text-rose-600 dark:text-rose-400">
                 {linkErrors.map((e, i) => (
                   <li key={i}>{e}</li>
@@ -112,7 +112,7 @@ export function LifeImport() {
 
           {result && !result.ok && (
             <Card className="mb-4 space-y-1 text-sm">
-              <p className="font-medium text-rose-600 dark:text-rose-400">This isn't a valid week:</p>
+              <p className="font-medium text-rose-600 dark:text-rose-400">Questa non è una settimana valida:</p>
               <ul className="list-disc space-y-0.5 pl-5 text-rose-600 dark:text-rose-400">
                 {result.errors.map((e, i) => (
                   <li key={i}>{e}</li>

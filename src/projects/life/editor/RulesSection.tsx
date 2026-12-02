@@ -8,7 +8,7 @@ import { newKey, removeAt, removeBtnClass, updateAt, type RuleRow } from './rows
 export function RulesSection({ rules, setRules }: { rules: RuleRow[]; setRules: (v: RuleRow[]) => void }) {
   return (
     <section className="mb-6">
-      <SectionTitle>Rules</SectionTitle>
+      <SectionTitle>Regole</SectionTitle>
       <Card className="space-y-2">
         {rules.map((r, i) => (
           <div key={r.key} className="flex items-center gap-2">
@@ -16,14 +16,14 @@ export function RulesSection({ rules, setRules }: { rules: RuleRow[]; setRules: 
               value={r.text}
               onChange={(e) => setRules(updateAt(rules, i, { text: e.target.value }))}
               maxLength={LIFE_CAPS.rule}
-              placeholder="Rule…"
-              aria-label={`Rule ${i + 1}`}
+              placeholder="Regola…"
+              aria-label={`Regola ${i + 1}`}
               className={INPUT}
             />
             <button
               type="button"
               onClick={() => setRules(removeAt(rules, i))}
-              aria-label="Remove rule"
+              aria-label="Rimuovi regola"
               className={removeBtnClass}
             >
               ✕
@@ -32,7 +32,7 @@ export function RulesSection({ rules, setRules }: { rules: RuleRow[]; setRules: 
         ))}
         {rules.length < LIFE_CAPS.rules && (
           <Button variant="ghost" onClick={() => setRules([...rules, { key: newKey(), text: '' }])}>
-            + Add rule
+            + Aggiungi regola
           </Button>
         )}
       </Card>

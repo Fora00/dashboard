@@ -92,13 +92,13 @@ describe('week engines: diff and accessor', () => {
   const old = plan(undefined)
   const withE = plan(engines)
 
-  it('says "engines added/changed/removed" and nothing when equal', () => {
-    expect(diffPlans(old, withE).summary).toEqual(['engines added'])
-    expect(diffPlans(withE, plan({ ...engines, lens: 'mind' })).summary).toEqual(['engines changed'])
+  it('says "Engine: aggiunti/cambiati/rimossi" and nothing when equal', () => {
+    expect(diffPlans(old, withE).summary).toEqual(['Engine: aggiunti'])
+    expect(diffPlans(withE, plan({ ...engines, lens: 'mind' })).summary).toEqual(['Engine: cambiati'])
     expect(diffPlans(withE, plan({ ...engines, attention: { ...engines.attention, mind: 34 } })).engines).toBe(
       'changed',
     )
-    expect(diffPlans(withE, old).summary).toEqual(['engines removed'])
+    expect(diffPlans(withE, old).summary).toEqual(['Engine: rimossi'])
     const same = diffPlans(withE, plan(engines))
     expect(same.unchanged).toBe(true)
     expect(same.engines).toBeNull()

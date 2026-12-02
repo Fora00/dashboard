@@ -58,7 +58,7 @@ describe('recap', () => {
     const a = parseWeekJson(JSON.stringify(base))
     const b = parse(recap)
     if (!a.ok || !b.ok) throw new Error('parse')
-    expect(diffPlans(a.plan, b.plan).summary).toContain('2 recap lines added')
+    expect(diffPlans(a.plan, b.plan).summary).toContain('Aggiunti: 2 righe di recap')
     const md = buildExportMarkdown(b.plan, [])
     expect(md).toContain('## Recap')
     expect(md).toContain('Habit A: 5/7, 4/7')

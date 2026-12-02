@@ -23,8 +23,8 @@ test('an upgrade can be added, marked done and shows up in the export', async ({
     checkins: [],
   }
   await page.goto('#/life/import')
-  await page.getByLabel('Week JSON').fill(JSON.stringify(plan))
-  await page.getByRole('button', { name: /^Save/ }).click()
+  await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
+  await page.getByRole('button', { name: /^Salva/ }).click()
   await expect(page.getByText('Focus A')).toBeVisible()
 
   await page.getByLabel('Nuovo upgrade').fill('loose door handle')

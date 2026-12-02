@@ -176,7 +176,7 @@ export function LifeEditor() {
       <div>
         <PageHeader emoji="🧭" title="Crea la settimana" subtitle="Crea o modifica a mano il piano di una settimana." />
         <Card className="text-sm text-rose-600 dark:text-rose-400">
-          "{week}" isn't a Monday — the week param must be the Monday of the week (YYYY-MM-DD).
+          "{week}" non è un lunedì: il parametro della settimana deve essere il lunedì (AAAA-MM-GG).
         </Card>
       </div>
     )
@@ -212,10 +212,10 @@ export function LifeEditor() {
           saving={saving}
           saveError={saveError}
           onConfirm={() => void confirm()}
-          confirmLabel="Confirm"
+          confirmLabel="Conferma"
           extraActions={
             <Button variant="ghost" onClick={() => setPreviewPlan(null)} disabled={saving}>
-              ← Back to edit
+              ← Torna alla modifica
             </Button>
           }
         />
@@ -224,17 +224,17 @@ export function LifeEditor() {
           {!existing && previous && (
             <Card className="mb-4 space-y-2 text-sm">
               <p className="text-slate-600 dark:text-slate-300">
-                Last week's plan has rules and Sunday questions you can start from.
+                Il piano della settimana scorsa ha regole e domande della domenica da cui partire.
               </p>
               <Button variant="ghost" onClick={copyLastWeek}>
-                Copy last week
+                Copia la settimana scorsa
               </Button>
             </Card>
           )}
 
           {errors && (
             <Card className="mb-4 space-y-1 text-sm">
-              <p className="font-medium text-rose-600 dark:text-rose-400">This isn't a valid week:</p>
+              <p className="font-medium text-rose-600 dark:text-rose-400">Questa non è una settimana valida:</p>
               <ul className="list-disc space-y-0.5 pl-5 text-rose-600 dark:text-rose-400">
                 {errors.map((e, i) => (
                   <li key={i}>{e}</li>
@@ -250,7 +250,7 @@ export function LifeEditor() {
           <TasksSection tasks={tasks} setTasks={setTasks} />
 
           <div className="mt-2 mb-6">
-            <Button onClick={handleSave}>Save</Button>
+            <Button onClick={handleSave}>Salva</Button>
           </div>
         </>
       )}

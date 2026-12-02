@@ -118,8 +118,8 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
     checkins: [],
   }
   await page.goto('#/life/import')
-  await page.getByLabel('Week JSON').fill(JSON.stringify(plan))
-  await page.getByRole('button', { name: /^Save/ }).click()
+  await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
+  await page.getByRole('button', { name: /^Salva/ }).click()
   await expect(page.getByText('Focus A')).toBeVisible()
 
   const section = page

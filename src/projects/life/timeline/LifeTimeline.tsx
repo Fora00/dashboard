@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type LifeEngineKey, type LifeEntry } from '../../../lib/db'
 import { useToday } from '../../../lib/useToday'
 import { EmptyState } from '../../../components/EmptyState'
@@ -12,6 +13,7 @@ import {
   ATTENTION_KEYS,
   ATTENTION_SHORT,
   attentionLabel,
+  isMondayKey,
   monthOf,
   parseDayKey,
   weekKey,
@@ -45,8 +47,19 @@ export function LifeTimeline() {
   const leadRows = useLiveQuery(() => db.lifeEngines.filter((r) => r.lead).toArray(), [])
   const history = useLiveQuery(() => db.lifeEngineWeeks.toArray(), [])
   const [open, setOpen] = useState<string | null>(null)
-  const [full, setFull] = useState<string | null>(null)
-  const [review, setReview] = useState<string | null>(null)
+  // The open week and the open month review live in the URL (?week=YYYY-MM-DD,
+  // ?month=YYYY-MM): Back returns to the timeline and a link opens straight there.
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const weekParam = params.get('week')
+  const monthParam = params.get('month')
+  const full = weekParam && isMondayKey(weekParam) ? weekParam : null
+  const review = !full && monthParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : null
+  const setFull = (w: string) => setParams({ week: w })
+  const setReview = (m: string) => setParams({ month: m })
+  // In-app back pops the entry we pushed; a deep link has none, so clear the param instead.
+  const closeOpen = () => (location.key === 'default' ? setParams({}, { replace: true }) : void navigate(-1))
 
   const months = useMemo(() => {
     if (!weeks || !entries || !leadRows || !history) return undefined
@@ -54,8 +67,8 @@ export function LifeTimeline() {
     return buildTimeline({ weeks, entries, leads, currentWeek, history })
   }, [weeks, entries, leadRows, history, currentWeek])
 
-  if (full) return <PastWeek weekKeyValue={full} onBack={() => setFull(null)} backLabel="← Timeline" />
-  if (review) return <MonthView weeks={weeks} today={today} initialMonth={review} onBack={() => setReview(null)} />
+  if (full) return <PastWeek weekKeyValue={full} onBack={closeOpen} backLabel="← Timeline" />
+  if (review) return <MonthView weeks={weeks} today={today} initialMonth={review} onBack={closeOpen} />
 
   const used = new Set(months?.flatMap((m) => m.weeks.flatMap((w) => w.segments.map((s) => s.key))) ?? [])
 

@@ -23,7 +23,7 @@ export interface PlanDiff {
   engines: 'added' | 'removed' | 'changed' | null
   rules: { added: string[]; removed: string[] }
   checkins: { added: LifeCheckin[]; removed: LifeCheckin[] }
-  /** Human lines for the preview, e.g. "1 focus item removed", "2 tasks added". */
+  /** Human lines for the preview, e.g. "Rimossi: 1 focus", "Aggiunti: 2 task". */
   summary: string[]
   /** True when the new plan is identical to the old one. */
   unchanged: boolean
@@ -81,28 +81,29 @@ export function diffPlans(prev: LifePlan | null, next: LifePlan): PlanDiff {
   }
   const summary: string[] = []
   const sections: [keyof typeof d, string, string][] = [
-    ['focus', 'focus item', 'focus items'],
-    ['tasks', 'task', 'tasks'],
-    ['sundayCheck', 'Sunday question', 'Sunday questions'],
-    ['rules', 'rule', 'rules'],
-    ['checkins', 'check-in', 'check-ins'],
-    ['recap', 'recap line', 'recap lines'],
+    ['focus', 'focus', 'focus'],
+    ['tasks', 'task', 'task'],
+    ['sundayCheck', 'domanda della domenica', 'domande della domenica'],
+    ['rules', 'regola', 'regole'],
+    ['checkins', 'check-in', 'check-in'],
+    ['recap', 'riga di recap', 'righe di recap'],
   ]
   for (const [key, one, many] of sections) {
     const s = d[key]
-    if (s.added.length) summary.push(`${plural(s.added.length, one, many)} added`)
-    if (s.removed.length) summary.push(`${plural(s.removed.length, one, many)} removed`)
-    if ('changed' in s && s.changed.length) summary.push(`${plural(s.changed.length, one, many)} changed`)
+    if (s.added.length) summary.push(`Aggiunti: ${plural(s.added.length, one, many)}`)
+    if (s.removed.length) summary.push(`Rimossi: ${plural(s.removed.length, one, many)}`)
+    if ('changed' in s && s.changed.length) summary.push(`Cambiati: ${plural(s.changed.length, one, many)}`)
   }
   const oldPb = JSON.stringify(old.playbook ?? null)
   const newPb = JSON.stringify(next.playbook ?? null)
   const playbook = oldPb === newPb ? null : !old.playbook ? 'added' : !next.playbook ? 'removed' : 'changed'
-  if (playbook) summary.push(`playbook practice ${playbook}`)
+  if (playbook)
+    summary.push(`Pratica del playbook: ${{ added: 'aggiunta', removed: 'rimossa', changed: 'cambiata' }[playbook]}`)
   const engines = changeOf(old.engines, next.engines)
-  if (engines) summary.push(`engines ${engines}`)
+  if (engines) summary.push(`Engine: ${{ added: 'aggiunti', removed: 'rimossi', changed: 'cambiati' }[engines]}`)
   const unchanged = prev !== null && JSON.stringify(old) === JSON.stringify(next)
   // Same items, different order: still worth saying before the owner saves.
-  if (!unchanged && summary.length === 0) summary.push('order changed')
+  if (!unchanged && summary.length === 0) summary.push('Ordine cambiato')
   return {
     firstImport: prev === null,
     ...d,

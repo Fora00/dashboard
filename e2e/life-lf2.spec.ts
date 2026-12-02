@@ -32,8 +32,8 @@ test('Life: Oggi first, week line, ⋯ menu and folded sections', async ({ page 
     playbook: { section: 'Calm', practice: 'LF2 practice' },
   }
   await page.goto('#/life/import')
-  await page.getByLabel('Week JSON').fill(JSON.stringify(plan))
-  await page.getByRole('button', { name: /^Save/ }).click()
+  await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
+  await page.getByRole('button', { name: /^Salva/ }).click()
   await expect(page.getByText('LF2 focus A')).toBeVisible()
 
   // Header: Timeline + ⋯, no History / Month any more.
