@@ -2,8 +2,8 @@ import { HabitLegend } from './HabitLegend'
 
 const RULES: [string, string][] = [
   [
-    'Floor',
-    'The smallest version of a habit that still counts, on your worst day (journal: date + one line). A floor day counts as done. The floor always runs; anything above it is a bonus.',
+    'Minimo, Pieno, Over',
+    'Every habit has up to three levels, each with its exact value and unit (set in the habit form): Minimo (◐) is the smallest version that still counts, on your worst day; Pieno (●) is the normal day, and a plain tap on the tile; Over (★) is more than Pieno, with an optional amount in the Pieno unit (hold the tile, 1,5 is fine). All three count as done; Minimo always runs and Over is a bonus. A habit to avoid has no Over. A multi-tap habit can be Over once its day is complete.',
   ],
   [
     'Rest days: a check',
@@ -11,7 +11,7 @@ const RULES: [string, string][] = [
   ],
   [
     'Several taps a day',
-    'A habit set to N taps a day (water, meals) fills as you tap: the dots on the tile show progress and the day is done at N. Fewer taps is progress, not a state. The floor still counts as done on its own.',
+    'A habit set to N taps a day (water, meals) fills as you tap: the dots on the tile show progress and the day is done at N. Fewer taps is progress, not a state. Minimo still counts as done on its own.',
   ],
   [
     'Lifeboard of forever wins',
@@ -93,7 +93,7 @@ export function HabitRules() {
         <h3 className="mb-2 font-medium">Views</h3>
         <ul className="space-y-1 text-slate-600 dark:text-slate-300">
           <li>
-            <b>Today</b>: the tiles. Tap = done, hold = floor, rest or missed, ⋯ = one habit’s recap.
+            <b>Today</b>: the tiles. Tap = Pieno, hold = Minimo, Over, rest or missed, ⋯ = one habit’s recap.
           </li>
           <li>
             <b>Week</b> and <b>Month</b>: every habit side by side, counts per state, reasons, and the Spock prompt.

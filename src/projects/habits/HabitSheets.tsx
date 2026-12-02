@@ -5,12 +5,13 @@ import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { setArchived, setDayCount, setDayState, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
+import { HabitLevelChoices } from './HabitLevelChoices'
 import { HabitQuickSheet } from './HabitQuickSheet'
 import { habitPath } from './habitRoute'
 import { NO_SHEET, type HabitSheet, type HabitSheetAction } from './useHabitSheets'
 import type { HabitDaysData } from './habitDaysData'
 import { habitStats, restWarnings, shiftDayKey } from './habitStats'
-import { MISS_REASONS, NEG_OVERSHOOT_ICON, OVERSHOOT_ICON, REST_REASONS, slipLimit, STATE_ICON } from './habitStates'
+import { MISS_REASONS, NEG_OVERSHOOT_ICON, OVERSHOOT_ICON, REST_REASONS, slipLimit } from './habitStates'
 
 const noStates = new Map<string, HabitDayState>()
 
@@ -151,7 +152,6 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
       <Sheet open={pickHabit !== null} onClose={close} title={pickHabit ? `${pickHabit.emoji} ${pickHabit.name}` : ''}>
         {pickHabit && (
           <div className="space-y-2">
-            {pickHabit.normal && <p className="text-sm text-slate-500">Normale: {pickHabit.normal}</p>}
             {pickHabit.direction === 'avoid' &&
               slipsToday(pickHabit.id) >= (pickHabit.graceScope === 'day' ? slipLimit(pickHabit) : 1) && (
                 <Button
@@ -175,32 +175,31 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                 ↩ Annulla uno scivolone
               </Button>
             )}
-            {pickHabit.floor && <p className="text-sm text-slate-500">Minimo: {pickHabit.floor}</p>}
             {reasonFor === null ? (
-              (
-                [
-                  ['done', 'Normale: fatto come al solito'],
-                  ['floor', 'Minimo: solo il minimo'],
-                  ['skip', 'Giorno di riposo'],
-                  ['fail', 'Mancato'],
-                ] as const
-              ).map(([state, label]) => (
-                <Button
-                  key={state}
-                  variant="ghost"
-                  className="w-full justify-start"
-                  onClick={() => {
-                    if (state === 'skip' || state === 'fail') {
-                      dispatch({ kind: 'reason', reasonFor: state })
-                      return
-                    }
-                    void save(pickHabit.id, today, state)
-                    close()
-                  }}
-                >
-                  {STATE_ICON[state]} {label}
-                </Button>
-              ))
+              <>
+                <HabitLevelChoices
+                  habit={pickHabit}
+                  day={today}
+                  state={statesOf(pickHabit.id).get(today)}
+                  dayChecks={data.checks.filter((c) => c.habitId === pickHabit.id && c.day === today)}
+                  onDone={close}
+                />
+                {(
+                  [
+                    ['skip', '·', 'Riposo'],
+                    ['fail', '✕', pickHabit.direction === 'avoid' ? 'Scivolone' : 'Saltato'],
+                  ] as const
+                ).map(([state, icon, label]) => (
+                  <Button
+                    key={state}
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => dispatch({ kind: 'reason', reasonFor: state })}
+                  >
+                    {icon} {label}
+                  </Button>
+                ))}
+              </>
             ) : (
               <>
                 {reasonFor === 'skip' &&

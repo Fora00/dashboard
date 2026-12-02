@@ -1,6 +1,6 @@
 import { useLongPress } from '../../lib/useLongPress'
 import type { Habit, HabitDayState } from '../../lib/db'
-import { isDoneState } from './habitLevels'
+import { LEVEL_ICON, formatQty, isDoneState, levelOfState } from './habitLevels'
 import {
   NEG_OVERSHOOT_ICON,
   NEG_OVERSHOOT_TEXT,
@@ -55,6 +55,8 @@ interface Props {
   onReset: () => void
   /** Taps so far today on a multi-tap habit. */
   count?: number | undefined
+  /** The amount of today's Over (in the Pieno unit), when set. */
+  amount?: number | undefined
   /** Slips today on a "don't" habit with a daily grace. */
   slips?: number | undefined
   /** Daily habits: this week's seven days, Monday first, for the segmented ring. */
@@ -81,6 +83,7 @@ export function HabitTile({
   onOpen,
   count = 0,
   slips = 0,
+  amount,
   weekCells,
   todayIndex = -1,
   measureLine,
@@ -123,7 +126,7 @@ export function HabitTile({
           onToggle()
         }}
         aria-pressed={isDoneState(state)}
-        aria-label={`${habit.name}: ${STATE_LABEL[state]}. Hold for floor, rest or missed.`}
+        aria-label={`${habit.name}: ${STATE_LABEL[state]}. Hold for Minimo, Over, rest or missed.`}
         className={`flex min-h-40 w-full touch-manipulation flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-colors select-none active:scale-[0.98] ${tone}`}
       >
         <span className="relative flex size-16 items-center justify-center">
@@ -166,9 +169,20 @@ export function HabitTile({
               </>
             )}
           </svg>
-          <span className="text-2xl">{avoid && state === 'done' ? '🚫' : (STATE_ICON[state] ?? habit.emoji)}</span>
+          <span className="text-2xl" data-testid="tile-icon">
+            {avoid && state === 'done'
+              ? '🚫'
+              : state !== 'open' && levelOfState(state)
+                ? LEVEL_ICON[levelOfState(state)!]
+                : (STATE_ICON[state] ?? habit.emoji)}
+          </span>
         </span>
         <span className="line-clamp-2 w-full text-sm leading-tight font-medium">{habit.name}</span>
+        {state === 'over' && amount !== undefined && !avoid && (
+          <span data-testid="tile-amount" className="text-xs font-medium text-amber-700 dark:text-amber-300">
+            {LEVEL_ICON.over} {formatQty(amount, habit.pieno?.unit)}
+          </span>
+        )}
         {habit.engine && (
           <span
             data-testid="tile-engine"

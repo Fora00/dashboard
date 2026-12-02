@@ -1,9 +1,9 @@
 import { CHIP_BASE, CHIP_TONE, STATE_CELL, STATE_ICON, UNVERIFIED_CELL } from './habitStates'
 
 const DAYS = [
-  ['done', 'Fatto: la versione normale'],
-  ['floor', 'Minimo: solo il minimo (conta come fatto)'],
-  ['over', 'Over: oltre il pieno (conta come fatto, un bonus)'],
+  ['done', 'Pieno: la versione piena (conta come fatto; sul riquadro ●)'],
+  ['floor', 'Minimo: il valore minimo, ◐ (conta come fatto)'],
+  ['over', 'Over: oltre il pieno, ★ con la quantità se la segni (conta come fatto, un bonus)'],
   ['skip', 'Riposo: voluto, mai un mancato'],
   ['fail', 'Mancato (può avere il motivo del vuoto)'],
   ['missed', 'Mancato, non segnato: un giorno passato di un’abitudine quotidiana lasciato vuoto'],
@@ -64,8 +64,8 @@ export function HabitLegend() {
           </li>
         ))}
         <li>
-          Tocco su un riquadro = fatto oggi. Tieni premuto = minimo, riposo o mancato. ⋯ = scheda rapida; “Apri
-          dettaglio” porta a statistiche, calendario e impostazioni.
+          Tocco su un riquadro = Pieno oggi. Tieni premuto = Minimo, Over (con la quantità, facoltativa), riposo o
+          saltato. ⋯ = scheda rapida; “Apri dettaglio” porta a statistiche, calendario e impostazioni.
         </li>
         <li>
           La serie è in giorni (o settimane per le abitudini “N volte a settimana”); i giorni di riposo non la spezzano.

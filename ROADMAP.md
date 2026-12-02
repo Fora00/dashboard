@@ -2001,13 +2001,15 @@ first (the export and the board depend on it), then Life, then Events.
   check RLS/columns, write the migration (orchestrator pushes, then `db:types`). The habits export,
   the Life week export and the habit boards carry level + value ("Corsa = Over (45 min)"),
   never just ◐. Unit tests for the state rules and the export.
-- [ ] HB2 Check-in on the Habits page [sonnet, S; reference: HabitQuickSheet]: tap = Pieno; hold
+- [x] HB2 Check-in on the Habits page DONE 2026-12-02 (hold sheet = `HabitLevelChoices`, calendar brushes and
+  recap use `setDayLevel`, tile ◐ ● ★ + amount) [sonnet, S; reference: HabitQuickSheet]: tap = Pieno; hold
   opens Minimo / Pieno / Over (amount field) / Riposo / Saltato, each with its exact value; the
   form edits Minimo and Pieno as number + unit + optional text; bigger targets. Tile shows the
   level icon.
 - [ ] HB3 Habits in Oggi [sonnet, S; reference: HabitsPanel tiles]: today's habits under the focus
   lines in Life → Oggi, same tap/hold and levels. Offline/Dexie only.
-- [ ] HB4 Clearer progress [sonnet, S]: calendar and overview show ◐ ● ★ distinctly; per habit
+- [ ] HB4 Clearer progress [sonnet, S]: calendar cells and legend still show ✓ for Pieno, and the ⋯ sheet
+  (`HabitQuickSheet`) still has the old ✓/floor choices: move both to ◐ ● ★; calendar and overview show them distinctly; per habit
   the last 30 days split Minimo / Pieno / Over; streak counts all three.
 - [ ] HB5 Smarter habits [ask the owner when reached]: beyond levels, what "smarter" means.
 

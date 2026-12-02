@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { Habit } from '../../lib/db'
 import { Button } from '../../components/Button'
 import { SkeletonList } from '../../components/Skeleton'
-import { deleteHabit, setArchived, setDayCount, setDayState, setSlipCount } from '../../lib/habitSync'
+import { deleteHabit, setArchived, setDayCount, setDayLevel, setDayState, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { usePersistedState } from '../../lib/safeStorage'
 import { displayCell, habitBounds } from './habitDayStates'
@@ -19,6 +19,7 @@ import { daysBetween, habitStats, shiftDayKey, weekStart } from './habitStats'
 import { MAX_OPEN } from './habitStates'
 import { tapHabit } from './habitTap'
 import { HabitTile } from './HabitTile'
+import { dayLevelOfState } from './habitLevelOptions'
 import { Lifeboard } from './Lifeboard'
 import { evidenceLine, latestEvidence } from './habitMeasure'
 import { isMealDiary, isSlipMeasure, mealDiaryLine } from './habitMealDiary'
@@ -138,7 +139,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
           onSetCount={(habit, day, n) => void runSafe(setDayCount, 'Could not save')(habit.id, day, n)}
           onSetSlips={(habit, day, n) => void runSafe(setSlipCount, 'Could not save')(habit.id, day, n)}
           onSetDay={(habit, day, state, reason) =>
-            void runSafe(setDayState, 'Could not save')(habit.id, day, state, reason)
+            void runSafe(setDayLevel, 'Could not save')(habit.id, day, dayLevelOfState(state), undefined, reason)
           }
         />
       ) : active.length === 0 && archived.length === 0 ? (
@@ -188,6 +189,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
                       measureLine={measureLine}
                       count={data.counts.get(habit.id)?.get(today) ?? 0}
                       slips={data.slips.get(habit.id)?.get(today) ?? 0}
+                      amount={data.amounts.get(habit.id)?.get(today)}
                       onToggle={() => tap(habit)}
                       onMore={() => dispatch({ kind: 'pick', id: habit.id, reasonFor: null })}
                       onFloor={() => void runSafe(setDayState, 'Could not save')(habit.id, today, 'floor')}
@@ -199,7 +201,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
                 })}
               </ul>
               <p className="mt-2 text-xs text-slate-500">
-                Tap = done today. Hold = floor, rest or missed. ⋯ = scheda rapida e “Apri dettaglio”.
+                Tap = Pieno. Hold = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
                 {active.length > MAX_OPEN && ` ${active.length} open: past ${MAX_OPEN} none gets finished. Close one?`}
               </p>
               <HabitLegend />

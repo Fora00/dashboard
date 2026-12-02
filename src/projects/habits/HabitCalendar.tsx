@@ -1,20 +1,22 @@
 import { useState } from 'react'
 import type { Habit, HabitDayState } from '../../lib/db'
 import { Button } from '../../components/Button'
-import { setDayState } from '../../lib/habitSync'
+import { setDayLevel } from '../../lib/habitSync'
 import { shiftMonth } from '../../lib/dates'
 import { runSafe } from '../../lib/runSafe'
 import { CHIP_BASE, CHIP_TONE, STATE_CELL, UNVERIFIED_CELL } from './habitStates'
 import { HabitLegend } from './HabitLegend'
 import { calendarMonth, chipLabel, chipText, chipTone, type CalendarLook } from './habitCalendarData'
+import { dayLevelOfState } from './habitLevelOptions'
 import { isMeasured, type AppsByWeek } from './habitMeasure'
 
 const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 /** The states a day can be set to from the calendar, never a partial one. A
  *  habit to avoid reads "done" as kept and "missed" as a slip. */
 const DAY_CHOICES: { state: HabitDayState | null; icon: string; label: string; avoidLabel?: string }[] = [
-  { state: 'done', icon: '✓', label: 'Fatto', avoidLabel: 'Tenuto' },
-  { state: 'floor', icon: '◐', label: 'Solo il minimo', avoidLabel: 'Nel limite' },
+  { state: 'floor', icon: '◐', label: 'Minimo', avoidLabel: 'Nel limite' },
+  { state: 'done', icon: '●', label: 'Pieno', avoidLabel: 'Tenuto' },
+  { state: 'over', icon: '★', label: 'Over' },
   { state: 'skip', icon: '⏸', label: 'Riposo' },
   { state: 'fail', icon: '✕', label: 'Mancato', avoidLabel: 'Scivolone' },
   { state: null, icon: '⌫', label: 'Togli' },
@@ -68,7 +70,7 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
         </Button>
       </div>
       <div role="radiogroup" aria-label="Stato da applicare" className="mb-2 flex flex-wrap gap-1.5">
-        {DAY_CHOICES.map((c) => (
+        {DAY_CHOICES.filter((c) => c.state !== 'over' || habit.direction !== 'avoid').map((c) => (
           <button
             key={c.label}
             type="button"
@@ -110,10 +112,10 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
                 disabled={c.future}
                 onClick={() => {
                   const current = states.get(c.day)
-                  void runSafe(setDayState, 'Could not save')(
+                  void runSafe(setDayLevel, 'Could not save')(
                     habit.id,
                     c.day,
-                    brush === null || (current === brush && storedDays.has(c.day)) ? null : brush,
+                    brush === null || (current === brush && storedDays.has(c.day)) ? null : dayLevelOfState(brush),
                   )
                 }}
                 aria-label={`${c.day}: ${label}`}

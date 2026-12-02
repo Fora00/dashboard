@@ -36,7 +36,7 @@ async function sameFlow(page: Page, root: Locator) {
   // Hold: today's state, with the rest reason, in a sheet on the same page.
   await hold(page, tile)
   const pick = page.getByRole('dialog', { name: new RegExp(NAME) })
-  await pick.getByRole('button', { name: /Giorno di riposo/ }).click()
+  await pick.getByRole('button', { name: /Riposo/ }).click()
   await pick.getByRole('button', { name: /Vacanza/ }).click()
   await expect(pick).toBeHidden()
   await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: rest day`))
