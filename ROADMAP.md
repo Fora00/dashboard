@@ -1543,7 +1543,9 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       local one in SyncCard); `friendlyError` in Sharing/AreaManager & co.; JoinArea join effect `joining` ref guard.
 
 ### D. Per-project refactors
-- [ ] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page); ShopList empty state, Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor` DONE 2026-11-30; `flag` option (gift ideas). `labels` option DONE 2026-11-30 (English defaults); places + climb-wishlist configs DONE 2026-11-30. Open [sonnet]: show all tags on collapsed rows (only the first few now); TagEditor clears the input after the
+- [x] D1 **`ListPage<T>`** [opus API, sonnet ports, M] — 2026-12-02: all tags on collapsed rows, synchronous TagEditor clear,
+      rename/merge-tag sheet (`tags.manage`, ListTagSheet) DONE; Shop list port WON'T DO (area selector, per-area
+      queries and sharing don't fit ListPage's static query). Earlier: API + Todo/Book/Boardgame ports + scaffolder DONE 2026-11-30 (`components/ListPage/`, IdeaList deleted, Todo 170 → 30 lines, e2e list-page); ShopList empty state, Links/Trips onto `ChipFilterBar`/`TagEditor`/`PeopleEditor` DONE 2026-11-30; `flag` option (gift ideas). `labels` option DONE 2026-11-30 (English defaults); places + climb-wishlist configs DONE 2026-11-30. Open [sonnet]: show all tags on collapsed rows (only the first few now); TagEditor clears the input after the
       async save, so a tag typed right after Enter can be wiped (e2e waits for it; make the clear synchronous); rename-tag sheet in ListPage; Shop list port. Original:: generalise `IdeaList` with optional done
       sections, notes, editable title, tags (from links), people (from trips), groups, random pick;
       `useGuestViewer()` + list empty state (7 copies). Then Todo, book/boardgame, later Shop.
@@ -1561,7 +1563,8 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       changed tables, `db.upgrade.test.ts` as net.
 - [x] D5 `transferSync` [opus, S–M] **DONE 2026-11-30** (Dexie v33 `transferDeletes` removal queue, status in sync health via `healthSources`, errors on the page; follow-ups [sonnet, XS]: back-off timer, per-file error, health says "file(s)"): offline delete leaves Storage objects, errors swallowed,
       not in sync health.
-- [ ] D6 DX [sonnet, S]: ~~vitest `include` without `*.test.tsx`~~ DONE 2026-11-30;
+- [x] D6 DX [sonnet, S]: ~~vitest `include` without `*.test.tsx`~~ DONE 2026-11-30; pre-commit `vitest related` DONE
+      2026-12-02; lazy supabase client = L7 (39 files, not contained, optional); e2e in CI won't do (stays local);
       pre-commit could run `vitest related`; lazy supabase client (L7 half); e2e not in CI.
 
 ### E. Owner decisions (asked one at a time when reached)
