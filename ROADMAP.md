@@ -615,7 +615,8 @@ data, routes and sync are untouched, and a hidden project's URL still opens.
       section in Settings with one 40px switch per hideable project; Home
       filters hidden projects after `ownerOnly`, with a "N hidden · manage"
       link to `/settings` at the bottom. Effort S.
-- [ ] **Life 🧭** — spec in `docs/HANDOFF-life.md`, design agreed with the
+- [ ] **Life 🧭** (2026-12-02 F1: built long ago; only owner checks remain open below: Things `list-id` on a real
+      send, Send to Things from the iPhone PWA, canceled to-dos in the Logbook pass) — spec in `docs/HANDOFF-life.md`, design agreed with the
       owner 2026-09-28: synced with `is_owner()` RLS, plan (`life_weeks`)
       split from the log (`life_entries`), stable ids, Things via
       `things:///json` (Inbox fallback verified), import link
@@ -712,7 +713,7 @@ data, routes and sync are untouched, and a hidden project's URL still opens.
         single rename, two renames in one batch, NOT FOUND, not sent.
         The "completed" path is untested, because it would need ticking a
         real to-do.
-  - [ ] **Life layout pass** (owner-requested 2026-09-28):
+  - [x] **Life layout pass** (owner-requested 2026-09-28):
         - [x] Done 2026-09-28, verified on PGlite and with a throwaway
               script. Check-ins without an id get a deterministic one,
               `c-<date>-<label slug>`, derived when read; `setCheckin`;
@@ -1594,7 +1595,8 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       count/size before vs after; offline test of an opened vs unopened course.
 
 ### F. Roadmap/doc hygiene [orchestrator, S]
-- [ ] F1 Tick/compact stale items. DONE 2026-11-30: "not committed" notes, title +Russo, Milan items
+- [ ] F1 Tick/compact stale items. 2026-12-02: Life 🧭 parent relabelled (owner checks only), layout pass ticked,
+      this session's done items ticked in place. DONE 2026-11-30: "not committed" notes, title +Russo, Milan items
       past, home stars-sync note, francese.c drafts deleted, Events [x] blocks archived (289 → 187 lines);
       round 2: R5 closed, 5 fully done sections archived (Adaptive layout, Life Engines, From Things, Measured
       habits, Habits views; ROADMAP 2317 → 1994 lines).
