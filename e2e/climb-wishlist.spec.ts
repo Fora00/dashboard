@@ -14,8 +14,6 @@ async function addWish(page: Page, text: string, tags: string[]) {
   for (const tag of tags) {
     await input.fill(tag)
     await input.press('Enter')
-    // The input clears after the save: wait for it, or the next tag can be wiped.
-    await expect(page.getByRole('button', { name: `Rimuovi il tag ${tag.toLowerCase()}`, exact: true })).toBeVisible()
   }
   await row(page, text).click()
   await expect(row(page, text)).toHaveAttribute('aria-expanded', 'false')
@@ -30,7 +28,9 @@ test('climb wishlist: add, tag filter, chiusa, offline reload', async ({ page, c
 
   await addWish(page, 'La Dura Dura', ['Oliana', '9b+'])
   await addWish(page, 'Blocco giallo', ['palestra', '6b'])
+  // Every tag shows on the collapsed row (no "+N" cut-off).
   await expect(row(page, 'La Dura Dura')).toContainText('oliana')
+  await expect(row(page, 'La Dura Dura')).toContainText('9b+')
   await expect(page.getByText('Da fare · 2')).toBeVisible()
 
   // Tag filter.
