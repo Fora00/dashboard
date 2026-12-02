@@ -2023,7 +2023,25 @@ first (the export and the board depend on it), then Life, then Events.
   with 🌱 ✅ ⚡; week chips 3/3 ✅ · 1/3 🌱 · 1/3 ✕; `habitProgressSplit.ts` 30-day / 4-week split): calendar cells and legend still show ✓ for Pieno, and the ⋯ sheet
   (`HabitQuickSheet`) still has the old ✓/floor choices: move both to ◐ ● ★; calendar and overview show them distinctly; per habit
   the last 30 days split Minimo / Pieno / Over; streak counts all three.
-- [ ] HB5 Smarter habits [ask the owner when reached]: beyond levels, what "smarter" means.
+- [ ] HB5 Smarter habits (owner, 2026-12-02: all four below, one at a time, each one's questions asked
+  when reached). Builds on the rule-based tips (`habitSuggestions.ts`) and Scadenze; no AI, pure rules.
+  - [x] HB5a Levels tune themselves DONE 2026-12-02 (`tuneLevels` in `habitSuggestions.ts`, Over amounts from
+    `useHabitDays`; no amounts → +25% step; multi-tap raises perDay only; one lever at a time; also fixed
+    one-tap apply wiping Minimo/Pieno) [sonnet, S; reference: `habitSuggestions.ts`]: from the 🌱 ✅ ⚡ split
+    (`habitProgressSplit.ts`), often ⚡ Over → propose raising Pieno (to the usual Over amount); mostly
+    🌱 → propose lowering Pieno or shrinking the habit. One-tap apply as a suggestion patch. Unit tests.
+    Owner 2026-12-02: raise when ⚡ ≥ 50% of the done days in 30 (min 8 done days), new Pieno = the usual
+    Over amount; lower when 🌱 ≥ 60% of the done days (min 8), new Pieno = halfway Minimo↔Pieno; weekly
+    habits too, in days: 3 of the last 4 weeks above target → +1 day, 3 of 4 held only at the Minimo →
+    target = the days actually done.
+  - [ ] HB5b Today, at-risk first [sonnet, S; reference: `HabitTodayTiles`]: Habits page and Life → Oggi
+    order today's tiles by urgency (week target that needs today, streak ending tonight) with a short
+    reason line. Pure ranking function + unit tests.
+  - [ ] HB5c Patterns & insights [sonnet, S-M]: a small card per habit: weak weekdays, habits that tend to
+    go together, common Saltato reasons. Pure, from local checks; thresholds so it stays quiet on thin data.
+  - [ ] HB5d Auto-check from data [opus, M]: more habits tick themselves from data already in the dashboard
+    (like money / app limits / meal diary): which sources first is asked when reached (Life health numbers
+    depend on EA1b).
 
 **Life**
 - [ ] LF1 Timeline page [opus, M]: one page (from Life) with months as sections (lead engine) and

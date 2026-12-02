@@ -33,13 +33,15 @@ interface Props {
   /** Measured habits: this habit's slips per day and the Sunday apps answers by week. */
   slips?: ReadonlyMap<string, number> | undefined
   apps?: AppsByWeek | undefined
+  /** This habit's Over amounts by day, for the level suggestions. */
+  amounts?: ReadonlyMap<string, number> | undefined
 }
 
 /** The body of the habit page `/habits/:id` (M2): overview first (badges,
  *  suggestions, the per-measure view, numbers, the month calendar), then the
  *  granular management (rest ranges, the full settings form) and, last, the
  *  "Zona pericolosa" (archive, delete). */
-export function HabitDetail({ habit, states, notes, storedDays, openCount, wins, today, slips, apps }: Props) {
+export function HabitDetail({ habit, states, notes, storedDays, openCount, wins, today, slips, apps, amounts }: Props) {
   const s = habitStats(habit, states, today)
   const archived = habit.archivedAt !== undefined
   const archiveOn = closedArchiveSunday(habit)
@@ -78,11 +80,14 @@ export function HabitDetail({ habit, states, notes, storedDays, openCount, wins,
 
       {!archived && (
         <HabitSuggestionList
-          suggestions={suggest({ habit, stats: s, states, notes, today, openCount })}
+          suggestions={suggest({ habit, stats: s, states, notes, today, openCount, amounts })}
           onApply={(sg) => {
             if (sg.action)
               void runSafe(updateHabit, 'Could not save')(habit, habit.name, habit.emoji, {
                 ...toForm(habit),
+                // The form only fills these on submit: keep the stored levels unless the patch sets them.
+                minimo: habit.minimo,
+                pieno: habit.pieno,
                 ...sg.action.patch,
               })
           }}

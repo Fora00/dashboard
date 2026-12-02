@@ -53,6 +53,7 @@ export function HabitPage() {
             wins={data.wins.get(habit.id) ?? 0}
             slips={data.slips.get(habit.id)}
             apps={data.appsByWeek}
+            amounts={data.amounts.get(habit.id)}
             today={today}
           />
         </>

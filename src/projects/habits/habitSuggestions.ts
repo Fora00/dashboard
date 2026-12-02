@@ -6,7 +6,8 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { daysBetween, shiftDayKey, type HabitStats } from './habitStats'
 import { reasonLabel } from './habitStates'
-import { isDoneState } from './habitLevels'
+import { formatQty, habitLevelKind, habitLevels, isDoneState, minimoDays } from './habitLevels'
+import { MAX_PER_DAY } from '../../lib/habitCaps'
 
 export interface Suggestion {
   id: string
@@ -23,12 +24,133 @@ interface Input {
   today: string
   /** How many habits are open (not archived), this one included. */
   openCount: number
+  /** Over amounts by day (habit_checks.amount, the Pieno unit; taps on a multi-tap habit). Optional:
+   *  without it the level rules fall back to a step (see tuneLevels). */
+  amounts?: ReadonlyMap<string, number> | undefined
 }
 
 const WEEKDAYS = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
 const MAX = 3
 
-export function suggest({ habit, stats, states, notes, today, openCount }: Input): Suggestion[] {
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  const m = s.length >> 1
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2
+}
+/** Whole numbers from 10 up, one decimal below. */
+const nice = (n: number) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10)
+
+/**
+ * HB5a: tune the levels from the habit's own numbers. At most one suggestion; null when nothing fits.
+ * Only habits ticked by hand and to do (no "don't", no measure: money, app limits, meal diary).
+ * - Daily (streakUnit 'days', Pieno with a number): Over on >= 50% of >= 8 done days (last 30) -> raise Pieno
+ *   to the usual Over amount (median of the Over amounts); amounts unknown, or not above Pieno -> a step of
+ *   about 25% (at least +1 unit). Minimo on >= 60% of >= 8 done days -> lower Pieno halfway to Minimo (same
+ *   unit and room between them, else the tip comes without a tap).
+ * - Multi-tap, daily ('taps': Pieno is perDay, nothing stored in pieno): only RAISE perDay (median taps of the
+ *   Over days, else +1, capped). Lowering stays with the existing 'per-day' rule, so it is not duplicated.
+ *   A multi-tap weekly habit ('taps-week') is judged by its weeks: the weekly rules below.
+ * - Weekly (target < 7, last 4 complete weeks, 3 of them): days done above the target -> target + 1 (cap 7);
+ *   held only at the Minimo -> target = the median days done in those weeks. If that leaves the days Minimo
+ *   at or above the new target, it drops one below (cleared when the target is 1).
+ */
+function tuneLevels(
+  habit: Habit,
+  stats: HabitStats,
+  states: ReadonlyMap<string, HabitDayState>,
+  amounts: ReadonlyMap<string, number> | undefined,
+  today: string,
+): Suggestion | null {
+  if (habit.direction === 'avoid' || habit.measure) return null
+  const kind = habitLevelKind(habit)
+  if (stats.streakUnit === 'days') {
+    const { done30, over30, floor30 } = stats
+    if (done30 < 8 || (kind !== 'qty' && kind !== 'taps')) return null
+    if (over30 * 2 >= done30) {
+      const since = shiftDayKey(today, -29)
+      const over: number[] = []
+      for (const [day, st] of states) {
+        const a = amounts?.get(day)
+        if (st === 'over' && day >= since && a !== undefined && a > 0) over.push(a)
+      }
+      const usual = over.length ? median(over) : null
+      const why = `⚡ Over on ${over30} of ${done30} done days`
+      if (kind === 'taps') {
+        const now = habit.perDay ?? 1
+        const next = Math.min(MAX_PER_DAY, usual !== null && Math.round(usual) > now ? Math.round(usual) : now + 1)
+        if (next <= now) return null
+        return {
+          id: 'raise-pieno',
+          text: `${why}: raise Pieno ${now} → ${next} taps?`,
+          action: { label: `Pieno: ${next} taps`, patch: { perDay: next } },
+        }
+      }
+      const pieno = habit.pieno
+      if (!pieno) return null
+      const next =
+        usual !== null && usual > pieno.value ? nice(usual) : nice(Math.max(pieno.value * 1.25, pieno.value + 1))
+      if (!(next > pieno.value)) return null
+      return {
+        id: 'raise-pieno',
+        text: `${why}: raise Pieno ${formatQty(pieno.value, pieno.unit)} → ${formatQty(next, pieno.unit)}?`,
+        action: { label: `Pieno: ${formatQty(next, pieno.unit)}`, patch: { pieno: { ...pieno, value: next } } },
+      }
+    }
+    if (kind === 'qty' && floor30 * 5 >= done30 * 3) {
+      const { minimo, pieno } = habitLevels(habit)
+      if (pieno?.value === undefined) return null
+      const why = `🌱 Minimo on ${floor30} of ${done30} done days`
+      const m = minimo?.value
+      const mid =
+        m === undefined
+          ? null
+          : Number.isInteger(m) && Number.isInteger(pieno.value)
+            ? Math.round((m + pieno.value) / 2)
+            : nice((m + pieno.value) / 2)
+      if (m === undefined || mid === null || minimo?.unit !== pieno.unit || !(mid > m && mid < pieno.value))
+        return { id: 'lower-pieno', text: `${why}: Pieno may be too big. Lower it so a full day is within reach?` }
+      return {
+        id: 'lower-pieno',
+        text: `${why}: lower Pieno ${formatQty(pieno.value, pieno.unit)} → ${formatQty(mid, pieno.unit)}?`,
+        action: {
+          label: `Pieno: ${formatQty(mid, pieno.unit)}`,
+          patch: { pieno: { ...habit.pieno, value: mid, unit: pieno.unit ?? '' } },
+        },
+      }
+    }
+    return null
+  }
+  const target = stats.target
+  const weeks = stats.lastWeeks.slice(-4)
+  if (target >= 7 || weeks.length < 3 || (kind !== 'week' && kind !== 'taps-week')) return null
+  const above = weeks.filter((w) => w.done > target).length
+  if (above >= 3 && target < 7)
+    return {
+      id: 'raise-days',
+      text: `More than ${target} days done in ${above} of the last ${weeks.length} weeks: raise the target to ${target + 1}× a week?`,
+      action: { label: `Raise to ${target + 1}× a week`, patch: { target: target + 1 } },
+    }
+  const held = weeks.filter((w) => w.atMinimo)
+  if (held.length >= 3) {
+    const next = Math.floor(median(held.map((w) => w.done)))
+    if (next < 1 || next >= target) return null
+    const m = habit.minimo
+    const days = minimoDays(habit)
+    const patch: Partial<Habit> = { target: next }
+    if (m && days !== null && days >= next) {
+      if (m.scope === 'week') patch.minimo = next > 1 ? { ...m, value: next - 1 } : undefined
+      else patch.minimo = { ...m, weekDays: next > 1 ? next - 1 : undefined }
+    }
+    return {
+      id: 'lower-days',
+      text: `🌱 Held only at the Minimo in ${held.length} of the last ${weeks.length} weeks: lower the target ${target} → ${next}× a week?`,
+      action: { label: `Lower to ${next}× a week`, patch },
+    }
+  }
+  return null
+}
+
+export function suggest({ habit, stats, states, notes, today, openCount, amounts }: Input): Suggestion[] {
   const out: Suggestion[] = []
   const avoid = habit.direction === 'avoid'
   const weeks = stats.lastWeeks.slice(-4)
@@ -88,6 +210,11 @@ export function suggest({ habit, stats, states, notes, today, openCount }: Input
     })
   }
 
+  // Levels that tune themselves (HB5a). One lever at a time: when one fires, the older target / verdict /
+  // taps rules below stay quiet so they never advise the opposite or the same twice.
+  const tune = tuneLevels(habit, stats, states, amounts, today)
+  if (tune) out.push(tune)
+
   // A weekday that keeps failing.
   if (!avoid && stats.target === 7) {
     const miss = [0, 0, 0, 0, 0, 0, 0]
@@ -109,7 +236,7 @@ export function suggest({ habit, stats, states, notes, today, openCount }: Input
   }
 
   // Too hard: shrink. Too easy: go up.
-  if (full && hitRate !== null && hitRate <= 0.25 && !avoid) {
+  if (full && hitRate !== null && hitRate <= 0.25 && !avoid && !tune) {
     if (stats.target > 1) {
       out.push({
         id: 'shrink-target',
@@ -123,7 +250,7 @@ export function suggest({ habit, stats, states, notes, today, openCount }: Input
       })
     }
   }
-  if (full && hitRate === 1 && !habit.verdict) {
+  if (full && hitRate === 1 && !habit.verdict && !tune) {
     out.push({
       id: 'go-up',
       text: 'Four weeks in a row on target. Rule: go up one level, or leave it and add nothing. One lever at a time.',
@@ -132,7 +259,7 @@ export function suggest({ habit, stats, states, notes, today, openCount }: Input
   }
 
   // Multi-tap: usually one short.
-  if ((habit.perDay ?? 1) > 1 && stats.rate30 !== null && stats.rate30 < 0.4) {
+  if ((habit.perDay ?? 1) > 1 && stats.rate30 !== null && stats.rate30 < 0.4 && !tune) {
     out.push({
       id: 'per-day',
       text: `Reaching ${habit.perDay} taps is rare. Try ${Math.max(1, (habit.perDay ?? 2) - 1)} for a month.`,
