@@ -10,7 +10,7 @@
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
 import { matchCategories } from '../tags.ts'
 import { normalizeIso } from '../time.ts'
-import { absUrl, decodeEntities, htmlToText, normalize } from '../text.ts'
+import { absUrl, clip, decodeEntities, htmlToBlocks, htmlToText, normalize } from '../text.ts'
 
 const SITE = 'https://www.trentinospettacoli.it'
 const LISTING = `${SITE}/eventi/`
@@ -51,6 +51,19 @@ export async function categoriesByLink(ctx: AdapterContext): Promise<Map<string,
     if (items.length < 100) break
   }
   return out
+}
+
+// The detail page has no description in its JSON-LD (only name, dates, place,
+// image), but its text sits in `event-single__block-text` blocks. Read only for
+// events in the next DETAIL_DAYS, at most DETAIL_MAX pages, in listing order (the
+// Ludimus pattern); later events keep an empty description.
+const DETAIL_DAYS = 30
+const DETAIL_MAX = 30
+
+/** The description blocks of an event page (credits, blurb, prices), or ''. */
+export function parseDescription(html: string): string {
+  const blocks = [...html.matchAll(/<div class="event-single__block-text">([\s\S]*?)<\/div>/g)]
+  return htmlToBlocks(blocks.map((b) => b[1]).join('\n'))
 }
 
 const WHEN = new Intl.DateTimeFormat('it-IT', {
@@ -109,6 +122,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
   if (!cards.length) throw new Error('no schema.org Event cards on /eventi/ (markup changed?)')
   const cats = await categoriesByLink(ctx)
   const out: RawEvent[] = []
+  const details = new Map<string, string>()
   for (const card of cards) {
     const url = absUrl(attr(card, /class="event-card__title"[\s\S]*?href="([^"]+)"/), SITE)
     const title = htmlToText(attr(card, /class="event-card__title"[\s\S]*?itemprop="name">([\s\S]*?)<\/span>/))
@@ -126,6 +140,19 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
     // "Vallelaghi – Teatro Valle dei Laghi": the town leads the venue name.
     const city = town || venue?.split(/\s+[–-]\s+/)[0]?.trim() || 'Trentino'
     const isCinema = categories.includes('Cinema')
+    let description = details.get(url)
+    if (description === undefined) {
+      description = ''
+      const soon = Date.parse(start) <= ctx.now + DETAIL_DAYS * 86_400_000
+      if (soon && details.size < DETAIL_MAX) {
+        try {
+          description = clip(parseDescription((await ctx.fetchText(url)).text))
+        } catch {
+          // The listing data is still a valid event.
+        }
+      }
+      details.set(url, description)
+    }
     // "Spettacoli" with no keyword in the title (a name, a band) is a stage show.
     const hint = isCinema ? 'cinema' : matchCategories(title, series.join(' ')).length ? undefined : 'theatre'
     out.push({
@@ -137,7 +164,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
       venue,
       city,
       url,
-      description: '',
+      description,
       image: absUrl(
         attr(card, /data-src="([^"]+)"[^>]*itemprop="image"/) ?? attr(card, /itemprop="image"[^>]*data-src="([^"]+)"/),
         SITE,
@@ -153,6 +180,6 @@ export const trentinospettacoli: Adapter = {
   id: 'trentinospettacoli',
   name: 'Trentino Spettacoli',
   defaultCategory: 'other',
-  maxRequests: 10,
+  maxRequests: 10 + DETAIL_MAX,
   run,
 }

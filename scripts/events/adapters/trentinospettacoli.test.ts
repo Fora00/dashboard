@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AdapterContext } from '../types.ts'
 import type { RawEvent } from '../types.ts'
-import { categoriesByLink, foldScreenings } from './trentinospettacoli.ts'
+import { categoriesByLink, foldScreenings, parseDescription } from './trentinospettacoli.ts'
 
 const raw = (over: Partial<RawEvent>): RawEvent => ({
   nativeId: 'x',
@@ -60,5 +60,20 @@ describe('categoriesByLink', () => {
   it('still fails on other errors, and on a 400 for the first page', async () => {
     await expect(categoriesByLink(ctx(3, 'HTTP 500'))).rejects.toThrow(/500/)
     await expect(categoriesByLink(ctx(1, 'HTTP 400'))).rejects.toThrow(/400/)
+  })
+})
+
+describe('parseDescription', () => {
+  it('joins the text blocks of an event page and ignores the rest', () => {
+    const html =
+      '<div class="event-single__content"><div class="event-single__block-text"><p><b>Ariateatro</b></p>\n<p>regia Alberto Giusta<br />\ncon Chiara Benedetti</p>\n</div><hr /><div class="event-single__block-text"><p>Una commedia piena di humour &amp; cinismo.</p></div></div><nav>Altre date</nav>'
+    const d = parseDescription(html)
+    expect(d).toContain('Ariateatro')
+    expect(d).toContain('regia Alberto Giusta\ncon Chiara Benedetti')
+    expect(d).toContain('humour & cinismo')
+    expect(d).not.toContain('Altre date')
+  })
+  it('is empty when the page has no description blocks', () => {
+    expect(parseDescription('<main>nothing</main>')).toBe('')
   })
 })
