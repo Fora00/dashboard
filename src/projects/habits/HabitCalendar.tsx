@@ -120,11 +120,16 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
                   )
                 }}
                 aria-label={`${c.day}: ${label}`}
-                className={`flex aspect-square w-full max-w-10 items-center justify-center justify-self-center rounded-full ${lookClass(c.look)} ${
+                className={`relative flex aspect-square w-full max-w-10 items-center justify-center justify-self-center rounded-full ${lookClass(c.look)} ${
                   c.future ? 'text-slate-400' : ''
                 } ${c.day === today ? 'ring-2 ring-slate-400' : ''}`}
               >
                 {Number(c.day.slice(8))}
+                {(c.look === 'floor' || c.look === 'done' || c.look === 'over') && (
+                  <span aria-hidden className="absolute -top-1 -right-1 text-[10px] leading-none">
+                    {STATE_ICON[c.look]}
+                  </span>
+                )}
               </button>
             )
           }),

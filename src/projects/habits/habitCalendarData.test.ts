@@ -148,7 +148,7 @@ describe('calendarMonth: a simple habit keeps its cells and gets a plain week ch
     expect(row(weeks, '2026-11-02').chip).toEqual({ kind: 'count', done: 3, of: 3, status: 'hit' })
     expect(row(weeks, '2026-11-09').chip).toEqual({ kind: 'count', done: 1, of: 3, status: 'miss' })
     expect(row(weeks, '2026-11-16').chip).toEqual({ kind: 'count', done: 1, of: 3, status: 'progress' })
-    expect(chipText(row(weeks, '2026-11-09').chip!)).toBe('1/3')
+    expect(chipText(row(weeks, '2026-11-09').chip!)).toBe('1/3 ✕')
     expect(chipTone(row(weeks, '2026-11-16').chip!)).toBe('progress')
   })
 
@@ -174,7 +174,7 @@ describe('calendarMonth: a simple habit keeps its cells and gets a plain week ch
     expect(chipText(row(weeks, '2026-11-02').chip!)).toBe('1/1 🌱')
     expect(row(weeks, '2026-11-09').chip).toEqual({ kind: 'slips', slips: 2, limit: 1, status: 'miss' })
     expect(row(weeks, '2026-11-16').chip).toEqual({ kind: 'slips', slips: 0, limit: 1, status: 'progress' })
-    expect(chipText(row(weeks, '2026-11-09').chip!)).toBe('2/1')
+    expect(chipText(row(weeks, '2026-11-09').chip!)).toBe('2/1 ✕')
   })
 
   it('a daily grace: days past the daily limit, ✓ when none', () => {

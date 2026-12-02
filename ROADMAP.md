@@ -2019,7 +2019,8 @@ first (the export and the board depend on it), then Life, then Events.
 - [x] HB3 Habits in Oggi DONE 2026-12-02 (in the Oggi block `DayFocusSection` on /life, today only;
   `HabitTodayTiles` shared with the Habits page, `TodayHabitsGrid`; /life/oggi is only the import screen) [sonnet, S; reference: HabitsPanel tiles]: today's habits under the focus
   lines in Life → Oggi, same tap/hold and levels. Offline/Dexie only.
-- [ ] HB4 Clearer progress [sonnet, S]: calendar cells and legend still show ✓ for Pieno, and the ⋯ sheet
+- [x] HB4 Clearer progress [sonnet, S] DONE 2026-12-02 (⋯ sheet = HabitLevelChoices; cells lime/emerald/violet
+  with 🌱 ✅ ⚡; week chips 3/3 ✅ · 1/3 🌱 · 1/3 ✕; `habitProgressSplit.ts` 30-day / 4-week split): calendar cells and legend still show ✓ for Pieno, and the ⋯ sheet
   (`HabitQuickSheet`) still has the old ✓/floor choices: move both to ◐ ● ★; calendar and overview show them distinctly; per habit
   the last 30 days split Minimo / Pieno / Over; streak counts all three.
 - [ ] HB5 Smarter habits [ask the owner when reached]: beyond levels, what "smarter" means.

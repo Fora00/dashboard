@@ -173,12 +173,15 @@ export function calendarMonth({ habit, states, storedDays, slips, apps, month, t
   })
 }
 
-/** Short text of a chip: "✓", "≥3 ✕", "?", "5/7", "1/2". */
+/** The mark after a finished week's numbers (HB4): ✅ kept, 🌱 held at the Minimo, ✕ missed; none while it runs. */
+const WEEK_MARK: Record<WeekStatus, string> = { hit: ' ✅', minimo: ' 🌱', miss: ' ✕', progress: '' }
+
+/** Short text of a chip: "✓", "≥3 ✕", "?", "5/7", "1/2", "3/3 ✅", "1/3 🌱", "1/3 ✕". */
 export function chipText(chip: WeekChip): string {
-  if (chip.kind === 'count') return `${chip.done}/${chip.of}${chip.status === 'minimo' ? ' 🌱' : ''}`
+  if (chip.kind === 'count') return `${chip.done}/${chip.of}${WEEK_MARK[chip.status]}`
   if (chip.kind === 'slips')
     return chip.limit > 0
-      ? `${chip.slips}/${chip.limit}${chip.status === 'minimo' ? ' 🌱' : ''}`
+      ? `${chip.slips}/${chip.limit}${WEEK_MARK[chip.status]}`
       : chip.slips > 0
         ? `${chip.slips} ✕`
         : '✓'

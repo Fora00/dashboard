@@ -2,27 +2,21 @@ import { useMemo } from 'react'
 import { STATE_ICON } from './habitStates'
 import { Link, useLocation } from 'react-router-dom'
 import type { Habit, HabitDayState } from '../../lib/db'
+import { HabitLevelChoices } from './HabitLevelChoices'
 import { buttonClass } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
-import { setDayState } from '../../lib/habitSync'
+import { setDayLevel } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { MeasureBadge } from './MeasureBadge'
 import { habitBounds } from './habitDayStates'
-import { shiftDayKey } from './habitStats'
-import { habitPath, storedDaysOf, storedState } from './habitRoute'
+import { habitStats, shiftDayKey } from './habitStats'
+import { habitPath, storedDaysOf } from './habitRoute'
 import { HabitRestRanges } from './HabitRestRanges'
 import { HabitOverview } from './HabitOverview'
 import { experimentLines, targetLine } from './habitSummary'
 import type { HabitDaysData } from './habitDaysData'
 
 const noStates = new Map<string, HabitDayState>()
-
-const CHOICES: { state: HabitDayState; icon: string; label: string; avoidLabel?: string }[] = [
-  { state: 'done', icon: STATE_ICON.done!, label: 'Pieno', avoidLabel: 'Tenuto' },
-  { state: 'floor', icon: STATE_ICON.floor!, label: 'Minimo', avoidLabel: 'Nel limite' },
-  { state: 'skip', icon: STATE_ICON.skip!, label: 'Riposo' },
-  { state: 'fail', icon: STATE_ICON.fail!, label: 'Mancato', avoidLabel: 'Scivolone' },
-]
 
 interface Props {
   habit: Habit | null
@@ -50,6 +44,7 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
   const yesterday = shiftDayKey(today, -1)
   const showYesterday = yesterday >= habitBounds(habit, states).start
   const avoid = habit.direction === 'avoid'
+  const weekDone = habitStats(habit, states, today).week.done
   const experiment = experimentLines({
     habit,
     states,
@@ -79,34 +74,52 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
       )}
 
       {[['Oggi', today] as const, ...(showYesterday ? ([['Ieri', yesterday]] as const) : [])].map(([label, day]) => {
-        const current = storedState(states, stored, day)
+        const current = states.get(day)
+        const set = stored.has(day)
         return (
-          <div key={day} role="group" aria-label={`${label}: stato`} className="space-y-1.5">
+          <div key={day} role="group" aria-label={`${label}: stato`} className="space-y-2">
             <p className="text-sm font-medium">{label}</p>
-            <div className="grid grid-cols-4 gap-1.5">
-              {CHOICES.map((c) => (
+            <HabitLevelChoices
+              habit={habit}
+              day={day}
+              state={current}
+              dayChecks={data.checks.filter((c) => c.habitId === habit.id && c.day === day)}
+              weekDone={day === today ? weekDone : undefined}
+              showNotes={day === today}
+              onDone={() => undefined}
+            />
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['skip', STATE_ICON.skip, 'Riposo'],
+                  ['fail', STATE_ICON.fail, avoid ? 'Scivolone' : 'Saltato'],
+                ] as const
+              ).map(([state, icon, text]) => (
                 <button
-                  key={c.state}
+                  key={state}
                   type="button"
-                  aria-pressed={current === c.state}
+                  aria-pressed={set && current === state}
                   onClick={() =>
-                    void runSafe(setDayState, 'Could not save')(habit.id, day, current === c.state ? null : c.state)
+                    void runSafe(setDayLevel, 'Could not save')(habit.id, day, set && current === state ? null : state)
                   }
-                  className={`flex min-h-11 flex-col items-center justify-center rounded-lg border px-1 text-xs leading-tight ${
-                    current === c.state
-                      ? 'border-(color:--accent-ring) bg-(color:--accent)/15 font-medium'
-                      : 'border-slate-300 dark:border-slate-700'
-                  }`}
+                  className="min-h-11 flex-1 rounded-lg border border-slate-300 px-2 text-sm aria-pressed:border-(color:--accent-ring) aria-pressed:bg-(color:--accent)/15 dark:border-slate-700"
                 >
-                  <span aria-hidden>{c.icon}</span>
-                  {avoid && c.avoidLabel ? c.avoidLabel : c.label}
+                  {icon} {text}
                 </button>
               ))}
+              {set && (
+                <button
+                  type="button"
+                  onClick={() => void runSafe(setDayLevel, 'Could not save')(habit.id, day, null)}
+                  className="min-h-11 rounded-lg px-3 text-sm text-slate-600 underline decoration-dotted dark:text-slate-300"
+                >
+                  Cancella {label.toLowerCase()}
+                </button>
+              )}
             </div>
           </div>
         )
       })}
-      <p className="text-xs text-slate-500">Lo stesso stato di nuovo lo toglie.</p>
 
       <details className="group rounded-lg border border-slate-200 dark:border-slate-800">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">

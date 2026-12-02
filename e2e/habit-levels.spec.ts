@@ -199,3 +199,30 @@ test('app-limits habit: the Minimo is the extensions a week, required to save', 
   // No manual quantity for a measured habit.
   await expect(form.getByLabel('Minimo: quantità')).toHaveCount(0)
 })
+
+// HB4: the ⋯ quick sheet uses the same level cards as the hold sheet; the detail page splits the last 30 days.
+test('⋯ sheet sets Over with an amount; the detail page shows the 30-day split', async ({ page }) => {
+  await page.goto('#/habits')
+  await create(page, 'Levels test progress')
+  const tile = page.getByRole('button', { name: /^Levels test progress: / })
+  await page.getByRole('button', { name: 'Scheda rapida per Levels test progress' }).click()
+  const sheet = page.getByRole('dialog', { name: /Levels test progress/ })
+  const today = sheet.getByRole('group', { name: 'Oggi: stato' })
+  await expect(today.getByRole('button', { name: /Minimo.*10 min/ })).toBeVisible()
+  await today.getByRole('button', { name: /Over/ }).click()
+  await today.getByLabel(/Quantità Over/).fill('2')
+  await today.getByRole('button', { name: 'Salva Over' }).click()
+  await expect(tile.getByTestId('tile-icon')).toHaveText('⚡')
+  await expect(page.getByTestId('tile-amount')).toHaveText('⚡ 2 min')
+  // Yesterday: Minimo from the same cards.
+  const yesterday = sheet.getByRole('group', { name: 'Ieri: stato' })
+  if (await yesterday.count()) await yesterday.getByRole('button', { name: /Minimo/ }).click()
+
+  // The sheet's overview already carries the split; the page too.
+  await expect(sheet.getByTestId('progress-numbers')).toBeVisible()
+  await sheet.getByRole('link', { name: /Apri dettaglio/ }).click()
+  const progress = page.getByTestId('habit-progress')
+  await expect(progress).toBeVisible()
+  const expected = (await yesterday.count()) ? '🌱 1 · ✅ 0 · ⚡ 1' : '🌱 0 · ✅ 0 · ⚡ 1'
+  await expect(progress.getByTestId('progress-numbers')).toHaveText(expected)
+})

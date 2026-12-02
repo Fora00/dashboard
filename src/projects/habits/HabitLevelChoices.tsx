@@ -16,9 +16,11 @@ interface Props {
   state: string | undefined
   dayChecks: readonly Pick<HabitCheck, 'status' | 'count'>[]
   /** Done days this week so far (habitStats week.done): a weekly habit shows "Questa settimana 1/3 (minimo 1)". */
-  weekDone?: number
+  weekDone?: number | undefined
   /** Called after a level is saved (the sheet closes). */
   onDone: () => void
+  /** False for a second day in the same sheet: the week line and the "level from the data" note show once. */
+  showNotes?: boolean
 }
 
 /** Selected-card tint per level: Minimo sky, Pieno emerald, Over amber. */
@@ -32,14 +34,14 @@ const TONE: Record<HabitLevelKey, string> = {
  *  with its exact value. Minimo and Pieno save on tap; Over opens a small
  *  amount row (optional, in the Pieno unit) and saves from there. A level the
  *  habit does not allow is disabled, with the reason under the cards. */
-export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDone }: Props) {
+export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDone, showNotes = true }: Props) {
   const location = useLocation()
   const [overOpen, setOverOpen] = useState(false)
   const [amount, setAmount] = useState('')
   const current = levelOfState(state)
   const unit = overUnit(habit)
-  const week = weekDone === undefined ? null : weekProgress(habit, weekDone)
-  const note = dataLevelNote(habit)
+  const week = weekDone === undefined || !showNotes ? null : weekProgress(habit, weekDone)
+  const note = showNotes ? dataLevelNote(habit) : null
   const parsed = parseAmount(amount)
   const options = levelOptions(habit, dayChecks)
   const missing = options.filter((o) => o.needsValue && o.level !== 'over')
@@ -47,6 +49,8 @@ export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDo
 
   const save = (level: HabitLevelKey, amt?: number) => {
     void runSafe(setDayLevel, 'Could not save')(habit.id, day, level, amt)
+    setOverOpen(false)
+    setAmount('')
     onDone()
   }
 

@@ -176,3 +176,31 @@ describe('grace for habits to avoid', () => {
     expect(habitStats(avoid(2), week('2026-10-27'), '2026-10-30').doneTotal).toBe(4)
   })
 })
+
+describe('streaks count every level (HB4)', () => {
+  const young = habit(7, { createdAt: new Date('2026-10-20T12:00:00').getTime() })
+
+  it('🌱 Minimo, ✅ Pieno and ⚡ Over days all build the streak', () => {
+    const m = withState(set('2026-10-21'), 'floor', '2026-10-20')
+    withState(m, 'over', '2026-10-22')
+    const s = habitStats(young, m, '2026-10-22')
+    expect(s.streak).toBe(3)
+    expect(s.bestStreak).toBe(3)
+    expect(s.done30).toBe(3)
+    expect(s.over30).toBe(1)
+  })
+
+  it('a weekly habit: a week held at the 🌱 Minimo keeps the weeks streak', () => {
+    const w = habit(3, {
+      createdAt: new Date(2026, 9, 12).getTime(),
+      minimo: { value: 1, unit: 'x', scope: 'week' } as never,
+    })
+    // week 10-12: 3 done (hit); week 10-19: 1 done = Minimo; this week 10-26 not decided
+    const m = withState(set('2026-10-12', '2026-10-13', '2026-10-14'), 'over', '2026-10-14')
+    withState(m, 'floor', '2026-10-20')
+    const s = habitStats(w, m, '2026-10-26')
+    expect(s.streakUnit).toBe('weeks')
+    expect(s.lastWeeks.map((x) => x.atMinimo)).toEqual([false, true])
+    expect(s.streak).toBe(2)
+  })
+})
