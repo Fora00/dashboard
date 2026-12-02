@@ -4,7 +4,7 @@
 //   npm run import:open -- [--print]
 //
 // Queue with: npm run life:oggi-link -- <day> "…" --queue, npm run life:link
-// -- <week.json> --queue, npm run life:habits-link -- --queue, npm run
+// -- <week.json> --queue, npm run life:engines-link -- --queue, npm run life:habits-link -- --queue, npm run
 // sites:link -- --queue, npm run life:money-link -- --changed --queue, npm run
 // life:money-balances-link -- --changed --queue (see scripts/importQueue.ts). Opens the link in Chrome, then clears the
 // parts it sent (only after the open succeeded). --print prints the link
@@ -19,6 +19,7 @@ const print = process.argv.slice(2).includes('--print')
 const LABEL: Record<HubKindId, string> = {
   oggi: 'Oggi',
   week: 'Settimana',
+  engines: 'Engine (storico)',
   habits: 'Abitudini',
   sites: 'Siti',
   money: 'Soldi',

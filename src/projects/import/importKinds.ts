@@ -1,13 +1,14 @@
 import type { ComponentType } from 'react'
 import { db, type LifeChoreEntry } from '../../lib/db'
-import { applyDayFocusImport, importWeek } from '../../lib/lifeSync'
+import { applyDayFocusImport, applyEngineHistoryImport, importWeek } from '../../lib/lifeSync'
 import { applyBalancesImport, applyMoneyImport } from '../../lib/moneySync'
 import { habitsImportView, habitsImportWrites } from '../habits/habitsPlan'
 import { applyHabitsImport } from '../habits/habitsPlanApply'
 import { HabitsImportPreview } from '../habits/HabitsImportPreview'
 import { DayFocusImportPreview } from '../life/DayFocusImportPreview'
 import { dayFocusImportWrites, planDayFocusImport } from '../life/dayFocusPlan'
-import { dayKey, diffPlans, weekKey } from '../life/model'
+import { EngineHistoryImportPreview } from '../life/EngineHistoryImportPreview'
+import { dayKey, diffPlans, planEngineHistoryImport, weekKey } from '../life/model'
 import { WeekImportPreview } from '../life/WeekImportPreview'
 import { applySitesImport } from '../../lib/sitiSync'
 import { decodeBalancesParam } from '../money/balancesLink'
@@ -20,7 +21,7 @@ import { decodeSitesParam } from '../siti/sitesLink'
 import { planSitesImport } from '../siti/sitesMerge'
 import { SitesImportPreview } from '../siti/SitesImportPreview'
 import type { HubKindId } from './hubLink'
-import { decodeHabitsPayload, decodeOggiPayload, decodeWeekPayload } from './linkPayloads'
+import { decodeEnginesPayload, decodeHabitsPayload, decodeOggiPayload, decodeWeekPayload } from './linkPayloads'
 
 // What the import hub (/import) needs per kind: how to decode one `d` param,
 // what is on the device now, the plan (preview with updatedAt 0: the apply
@@ -87,6 +88,17 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     writes: (v) => (diffPlans(v.existingPlan, v.plan).unchanged ? 0 : 1),
     Preview: WeekImportPreview,
     apply: (p) => importWeek(p.plan),
+  }),
+  engines: kind({
+    title: 'Engine (storico)',
+    to: '/life',
+    decode: async (d) => decodeEnginesPayload(d),
+    load: () => db.lifeEngineWeeks.toArray(),
+    plan: (p, stored) => planEngineHistoryImport(p, stored, 0),
+    // Upsert by week: only the new and changed weeks; 0 = already up to date.
+    writes: (plan) => plan.upserts.length,
+    Preview: EngineHistoryImportPreview,
+    apply: applyEngineHistoryImport,
   }),
   habits: kind({
     title: 'Abitudini',

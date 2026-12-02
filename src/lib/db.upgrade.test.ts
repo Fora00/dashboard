@@ -65,7 +65,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 37
+const CURRENT_VERSION = 38
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -118,9 +118,11 @@ const CURRENT_STORES: Record<string, string> = {
   places: 'id, createdAt, *tags',
   climbWishlist: 'id, createdAt, *tags',
   tarotReadings: 'id, createdAt',
+  lifeEngineWeeks: 'id',
 }
 
-const V36_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'tarotReadings'))
+const V37_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'lifeEngineWeeks'))
+const V36_STORES = Object.fromEntries(Object.entries(V37_STORES).filter(([name]) => name !== 'tarotReadings'))
 const V34_STORES = Object.fromEntries(
   Object.entries(V36_STORES).filter(([name]) => name !== 'places' && name !== 'climbWishlist'),
 )
@@ -175,7 +177,7 @@ describe('current schema', () => {
     expect(declaredSchema()).toEqual(CURRENT_STORES)
   })
 
-  it('a fresh install and upgrades from v1, v17, v32, v33, v34 and v36 leave the same stores and indexes on disk', async () => {
+  it('a fresh install and upgrades from v1, v17, v32, v33, v34, v36 and v37 leave the same stores and indexes on disk', async () => {
     await db.open()
     const fresh = await diskSchema()
     expect(Object.keys(fresh).sort()).toEqual(Object.keys(CURRENT_STORES).sort())
@@ -186,6 +188,7 @@ describe('current schema', () => {
       [33, V33_STORES],
       [34, V34_STORES],
       [36, V36_STORES],
+      [37, V37_STORES],
     ]
     for (const [version, stores] of starts) {
       db.close()
@@ -440,6 +443,7 @@ describe('db upgrade paths', () => {
     expect(await db.places.count()).toBe(0) // v35: Posti da provare
     expect(await db.climbWishlist.count()).toBe(0) // v36: Vie da fare
     expect(await db.tarotReadings.count()).toBe(0) // v37: Tarocchi
+    expect(await db.lifeEngineWeeks.count()).toBe(0) // v38: Life engine history
     expect(await db.learningSketches.count()).toBe(0)
     expect(await db.learningPractice.get('disegno:m1:p1')).toMatchObject({ done: 1 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_practice disegno:m1:p1'])
@@ -700,5 +704,17 @@ describe('db upgrade paths', () => {
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['todos t1'])
     await db.transferDeletes.put({ path: 'u1/f1_a.txt', fileId: 'f1', queuedAt: 2 })
     expect(await db.transferDeletes.where('fileId').equals('f1').count()).toBe(1)
+  })
+
+  it('v37 → current: an empty lifeEngineWeeks appears; Life weeks and the outbox are kept', async () => {
+    await writeOld(37, V37_STORES, async (old) => {
+      await old.table('lifeWeeks').add({ id: '2026-11-23', week: '2026-11-23', plan: {}, importedAt: 1, updatedAt: 1 })
+      await old.table('outbox').add({ table: 'life_weeks', op: 'upsert', rowId: '2026-11-23', ts: 1 })
+    })
+    await db.open()
+    expect(db.verno).toBe(CURRENT_VERSION)
+    expect(await db.lifeEngineWeeks.count()).toBe(0)
+    expect(await db.lifeWeeks.get('2026-11-23')).toBeDefined()
+    expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['life_weeks 2026-11-23'])
   })
 })

@@ -1,6 +1,6 @@
 // The Mac-side import queue (IM1). Instead of opening one Chrome tab per
 // import link, the link scripts (life-oggi-link.ts, life-link.ts,
-// life-habits-link.ts, sites-link.ts, life-money-link.ts,
+// life-engines-link.ts, life-habits-link.ts, sites-link.ts, life-money-link.ts,
 // life-money-balances-link.ts) run with --queue put each part here, and
 // `npm run import:open` (import-open.ts) opens ONE #/import?… page with all of
 // them, then clears what it sent.

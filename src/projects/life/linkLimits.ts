@@ -7,3 +7,6 @@ export const DAY_FOCUS_LINK_MAX_PARAM = 20_000
 
 /** Week link (#/life/import?d=…), also the cap on a pasted week JSON. */
 export const WEEK_LINK_MAX_PARAM = 200_000
+
+/** Engine history link (EA1b, #/import?engines=…): base64url of the history JSON, one row per week. */
+export const ENGINES_LINK_MAX_PARAM = 200_000

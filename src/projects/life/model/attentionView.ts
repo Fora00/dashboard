@@ -1,10 +1,26 @@
-import type { LifeAttentionKey, LifeEngineKey, LifePlan, LifeWeek } from '../../../lib/db'
+import type {
+  LifeAttentionKey,
+  LifeEngineKey,
+  LifeEngineWeek,
+  LifePlan,
+  LifeWeek,
+  LifeWeekEngines,
+} from '../../../lib/db'
 import { ATTENTION_KEYS, weekEngines } from './attention.ts'
+import { engineHistoryByWeek, historyEngines } from './engineHistory.ts'
 import { ENGINES } from './engines.ts'
 
 // Pure formatting of the engine attention (EA2/EA3): the stacked bars of the
 // Month page, the one line of the week page and the `## Engines` export lines.
 // No React, no Dexie.
+//
+// Two sources (EA1b), one precedence, applied by weekAttention():
+//   1. the week plan's `engines` (week JSON from /settimana), when it has them:
+//      it wins, lens and note included;
+//   2. else the engine history row of that week (lifeEngineWeeks, imported
+//      from ~/life/_sync/dashboard/engines-history.json): its `work` shares,
+//      no lens. Past weeks have no plan, so this is how they get a bar.
+// The week export (`## Engines`) stays plan-only: it echoes what the plan said.
 
 /** Short labels for the one-line summary. */
 export const ATTENTION_SHORT: Record<LifeAttentionKey, string> = {
@@ -50,11 +66,32 @@ export interface AttentionBar {
   /** Empty when the week has no engines. */
   segments: AttentionSegment[]
   hasEngines: boolean
+  /** Where the shares come from (null when none): the plan's `engines` or the engine history. */
+  source: AttentionSource | null
+}
+
+export type AttentionSource = 'plan' | 'history'
+
+/**
+ * The attention of one week: the plan's `engines` when present, else the
+ * history row's `work` shares (no lens), else null. See the precedence above.
+ */
+export function weekAttention(
+  week: LifeWeek | LifePlan | null | undefined,
+  history: LifeEngineWeek | null | undefined,
+): { engines: LifeWeekEngines; source: AttentionSource } | null {
+  const fromPlan = weekEngines(week)
+  if (fromPlan) return { engines: fromPlan, source: 'plan' }
+  const fromHistory = historyEngines(history)
+  return fromHistory ? { engines: fromHistory, source: 'history' } : null
 }
 
 /** Segments of one week in ATTENTION_KEYS order, zero shares left out. */
-export function attentionSegments(week: LifeWeek | null | undefined): AttentionSegment[] {
-  const e = weekEngines(week)
+export function attentionSegments(
+  week: LifeWeek | null | undefined,
+  history?: LifeEngineWeek | null,
+): AttentionSegment[] {
+  const e = weekAttention(week, history)?.engines
   if (!e) return []
   const shares = ATTENTION_KEYS.flatMap((key) => {
     const share = e.attention[key] ?? 0
@@ -65,14 +102,28 @@ export function attentionSegments(week: LifeWeek | null | undefined): AttentionS
   return shares.map((s) => ({ ...s, width: (s.share / total) * 100 }))
 }
 
-/** The last `n` weeks (oldest first, newest last), one bar each. */
-export function attentionBars(weeks: readonly LifeWeek[], n = 8): AttentionBar[] {
-  return [...weeks]
-    .sort((a, b) => a.week.localeCompare(b.week))
+/**
+ * The last `n` weeks (oldest first, newest last), one bar each: every week
+ * with a plan or a history row (the caller filters out future weeks).
+ */
+export function attentionBars(
+  weeks: readonly LifeWeek[],
+  n = 8,
+  history: readonly LifeEngineWeek[] = [],
+): AttentionBar[] {
+  const plans = new Map(weeks.map((w) => [w.week, w]))
+  const rows = engineHistoryByWeek(history)
+  return [...new Set([...plans.keys(), ...rows.keys()])]
+    .sort((a, b) => a.localeCompare(b))
     .slice(-n)
-    .map((w) => {
-      const segments = attentionSegments(w)
-      return { week: w.week, segments, hasEngines: weekEngines(w) !== null }
+    .map((week) => {
+      const a = weekAttention(plans.get(week), rows.get(week))
+      return {
+        week,
+        segments: attentionSegments(plans.get(week), rows.get(week)),
+        hasEngines: a !== null,
+        source: a?.source ?? null,
+      }
     })
 }
 
@@ -81,8 +132,12 @@ export function attentionBars(weeks: readonly LifeWeek[], n = 8): AttentionBar[]
  * shares, the month lead's share when it is not among them, then the lens.
  * Null when the week has no engines.
  */
-export function attentionLine(week: LifeWeek | LifePlan | null | undefined, lead: LifeEngineKey | null): string | null {
-  const e = weekEngines(week)
+export function attentionLine(
+  week: LifeWeek | LifePlan | null | undefined,
+  lead: LifeEngineKey | null,
+  history?: LifeEngineWeek | null,
+): string | null {
+  const e = weekAttention(week, history)?.engines
   if (!e) return null
   const ranked = ATTENTION_KEYS.flatMap((key) => {
     const share = e.attention[key] ?? 0
