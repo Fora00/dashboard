@@ -2054,7 +2054,10 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
     go together, common Saltato reasons. Pure, from local checks; thresholds so it stays quiet on thin data.
     Owner 2026-12-02: all four (habits that go together, best/worst weekday bars, 8-week trend + level mix,
     reasons breakdown 60 days) in a folded "Pattern" card on the habit page, shown only with enough data.
-  - [ ] HB5d Auto-check from data [opus, M]: more habits tick themselves from data already in the dashboard
+  - [ ] HB5d Auto-check from data [opus, M] — PARKED (owner 2026-12-02: "interesting question, let it be for now").
+    Open questions for when it comes back: which sources (Life health climbs/runs from `healthWeeks`, weekly
+    totals → weekly habits; Oggi focus done; Learning practice; events marked going), and whether a manual
+    level overrides the data (hand wins) or the data decides (read-only tile like money/app limits). Original: more habits tick themselves from data already in the dashboard
     (like money / app limits / meal diary): which sources first is asked when reached (Life health numbers
     depend on EA1b).
 
