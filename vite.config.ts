@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
+import { projects } from './src/lib/projects'
+import { projectManifest, projectManifestHref, type AppManifestBase } from './src/lib/projectManifest'
 
 function gitCommit(): string {
   try {
@@ -79,9 +81,39 @@ type ManifestTransform = NonNullable<NonNullable<VitePWAOptions['workbox']>['man
 
 const learningContent = learningContentPrecache()
 
+const BASE = '/dashboard/'
+
+// Shared by the app manifest and every per-project manifest.
+const APP_MANIFEST_BASE: AppManifestBase = {
+  theme_color: '#0f172a',
+  background_color: '#0f172a',
+  display: 'standalone',
+}
+
+/**
+ * IC4 EXPERIMENT: emits manifests/<id>.webmanifest for every registry project
+ * (start_url `#/<id>`, the project's tile and name); a project page links its
+ * own (src/lib/homeScreenMeta.ts). Precached with the app (~0.5 KB each).
+ */
+function projectManifests(): Plugin {
+  return {
+    name: 'project-manifests',
+    apply: 'build',
+    generateBundle() {
+      for (const p of projects) {
+        this.emitFile({
+          type: 'asset',
+          fileName: projectManifestHref(p.id, ''),
+          source: JSON.stringify(projectManifest(p, BASE, APP_MANIFEST_BASE)),
+        })
+      }
+    },
+  }
+}
+
 // Served from https://<user>.github.io/dashboard/ — keep `base` in sync with the repo name.
 export default defineConfig({
-  base: '/dashboard/',
+  base: BASE,
   define: {
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     __BUILD_COMMIT__: JSON.stringify(gitCommit()),
@@ -103,15 +135,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
     learningContent.plugin,
+    projectManifests(),
     VitePWA({
       registerType: 'prompt',
       manifest: {
         name: 'Personal Dashboard',
         short_name: 'Dashboard',
         description: 'Personal hub for subprojects: file transfer, shop list and more.',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
-        display: 'standalone',
+        ...APP_MANIFEST_BASE,
         start_url: '.',
         scope: '.',
         icons: [
@@ -151,7 +182,7 @@ export default defineConfig({
       },
       workbox: {
         // tarocchi/*.webp: the 22 card images (~1 MB), so a reading works offline from the first install.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}', 'tarocchi/*.webp'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}', 'tarocchi/*.webp', 'manifests/*.webmanifest'],
         globIgnores: ['**/assets/zine-heic-*.js'],
         // Course content is cached on demand, not on install (see learningContentPrecache).
         manifestTransforms: [learningContent.manifestTransform],
