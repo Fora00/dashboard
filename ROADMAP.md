@@ -2082,8 +2082,8 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
 - [x] LF2 Faster daily use + clearer overview DONE 2026-12-02 (Oggi first; `WeekGlance` line; ⋯ `LifeMenu`; History
   and Attenzione card removed, Month review kept behind Timeline → "Rivedi il mese" (engine scores, /month export);
   month bars in Timeline; Regole/Playbook folded, Sunday check open on Sunday or when partial; Life UI in Italian).
-  Follow-ups [sonnet]: LF2b Italian for the Import/Edit pages + previews (and their e2e); timeline open week/month
-  in the URL.
+  LF2b DONE 2026-12-02: Import/Edit pages + previews in Italian; timeline `?week=` / `?month=` in the URL (Back works).
+  Left: validation error strings in `model/validate.ts` / `engineHistory.ts` still English [sonnet, XS].
   Owner 2026-12-02: Oggi block (focus + habits) first with nothing above it; one compact week line at a glance
   (focus x/y, habits x/y, engines bar); header = Timeline + one ⋯ menu (Import, Edit week); History and Month
   buttons dropped, Timeline replaces them (Month's Attenzione card moves into the Timeline months); week body
