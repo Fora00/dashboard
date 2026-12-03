@@ -25,7 +25,9 @@ import { CARDS, cardImage, yesNoAnswer } from './cards'
 import { DEFAULT_SPREAD, SPREADS, cardFrequency, drawCards, spreadById, type SpreadId } from './spreads'
 
 // Tarocchi (/tarocchi): the 22 Major Arcana. Pick a spread (one card by
-// default), optionally write a question, draw. Every reading is saved to the
+// default), optionally write a question, draw. Or "Scegli tu": tap a card and
+// its orientation (a card pulled from a real deck) to read its meaning at
+// once, and save it to the diary if you want. Every reading is saved to the
 // diary (owner-only sync, tarocchiSync.ts) with room for notes. Meanings are
 // written in cards.ts: no AI, works offline and signed out.
 
@@ -61,6 +63,21 @@ function CardFace({ id, reversed, big }: { id: number; reversed: boolean; big: b
   )
 }
 
+function CardMeaning({ id, reversed }: { id: number; reversed: boolean }) {
+  const card = CARDS[id]
+  if (!card) return null
+  return (
+    <>
+      <p className="text-base font-semibold">
+        {card.roman} · {card.name}
+        {reversed && <span className="ml-1 text-sm font-normal text-slate-500"> (rovesciata)</span>}
+      </p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">{card.keywords.join(' · ')}</p>
+      <p className="text-slate-700 dark:text-slate-200">{reversed ? card.reversed : card.upright}</p>
+    </>
+  )
+}
+
 function ReadingView({ reading }: { reading: TarotReading }) {
   const spread = spreadById(reading.spread)
   const single = reading.cards.length === 1
@@ -92,12 +109,7 @@ function ReadingView({ reading }: { reading: TarotReading }) {
                     </span>
                   </p>
                 )}
-                <p className="text-base font-semibold">
-                  {card.roman} · {card.name}
-                  {reversed && <span className="ml-1 text-sm font-normal text-slate-500"> (rovesciata)</span>}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{card.keywords.join(' · ')}</p>
-                <p className="text-slate-700 dark:text-slate-200">{reversed ? card.reversed : card.upright}</p>
+                <CardMeaning id={id} reversed={reversed} />
               </div>
             </li>
           )
@@ -124,6 +136,9 @@ export function Tarocchi() {
   const readings = useLiveQuery(() => db.tarotReadings.orderBy('createdAt').reverse().toArray())
   const [spread, setSpread] = useState<SpreadId>(DEFAULT_SPREAD)
   const [question, setQuestion] = useState('')
+  const [mode, setMode] = useState<'draw' | 'pick'>('draw')
+  const [picked, setPicked] = useState<number | null>(null)
+  const [pickedReversed, setPickedReversed] = useState(false)
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
@@ -134,6 +149,15 @@ export function Tarocchi() {
 
   async function draw(e: FormEvent) {
     e.preventDefault()
+    if (mode === 'pick') {
+      if (picked === null) return
+      const reading = await addReading('one', question, { cards: [picked], reversed: [pickedReversed] })
+      setQuestion('')
+      setPicked(null)
+      setPickedReversed(false)
+      setCurrentId(reading.id)
+      return
+    }
     const reading = await addReading(spread, question, drawCards(spreadById(spread)))
     setQuestion('')
     setCurrentId(reading.id)
@@ -151,39 +175,129 @@ export function Tarocchi() {
       <PageHeader
         emoji="🔮"
         title="Tarocchi"
-        subtitle="Gli Arcani Maggiori: scegli la stesa, fai una domanda, pesca."
+        subtitle="Gli Arcani Maggiori: pesca a caso, o scegli tu la carta per leggerne il significato."
       />
 
       <SyncCard sync={sync} />
 
       <Card className="mb-6">
         <form onSubmit={(e) => void draw(e)} className="space-y-3">
-          <div role="radiogroup" aria-label="Stesa" className="flex flex-wrap gap-2">
-            {SPREADS.map((s) => (
-              <Chip
-                key={s.id}
-                toggle={false}
-                role="radio"
-                aria-checked={spread === s.id}
-                active={spread === s.id}
-                onClick={() => setSpread(s.id)}
-              >
-                {s.name}
-                {s.positions.length > 1 && ` · ${s.positions.length}`}
-              </Chip>
-            ))}
+          <div role="radiogroup" aria-label="Modo" className="flex flex-wrap gap-2">
+            <Chip
+              toggle={false}
+              role="radio"
+              aria-checked={mode === 'draw'}
+              active={mode === 'draw'}
+              onClick={() => setMode('draw')}
+            >
+              🔮 Pesca a caso
+            </Chip>
+            <Chip
+              toggle={false}
+              role="radio"
+              aria-checked={mode === 'pick'}
+              active={mode === 'pick'}
+              onClick={() => setMode('pick')}
+            >
+              🃏 Scegli tu
+            </Chip>
           </div>
+          {mode === 'draw' ? (
+            <div role="radiogroup" aria-label="Stesa" className="flex flex-wrap gap-2">
+              {SPREADS.map((s) => (
+                <Chip
+                  key={s.id}
+                  toggle={false}
+                  role="radio"
+                  aria-checked={spread === s.id}
+                  active={spread === s.id}
+                  onClick={() => setSpread(s.id)}
+                >
+                  {s.name}
+                  {s.positions.length > 1 && ` · ${s.positions.length}`}
+                </Chip>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div role="radiogroup" aria-label="Verso" className="flex flex-wrap gap-2">
+                <Chip
+                  toggle={false}
+                  role="radio"
+                  aria-checked={!pickedReversed}
+                  active={!pickedReversed}
+                  onClick={() => setPickedReversed(false)}
+                >
+                  Dritta
+                </Chip>
+                <Chip
+                  toggle={false}
+                  role="radio"
+                  aria-checked={pickedReversed}
+                  active={pickedReversed}
+                  onClick={() => setPickedReversed(true)}
+                >
+                  ↺ Rovesciata
+                </Chip>
+              </div>
+              <div role="radiogroup" aria-label="Carta" className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
+                {CARDS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={picked === c.id}
+                    aria-label={c.name}
+                    title={c.name}
+                    onClick={() => setPicked(picked === c.id ? null : c.id)}
+                    className={`rounded-md p-0.5 ${picked === c.id ? 'ring-2 ring-violet-600 dark:ring-violet-400' : 'opacity-80 hover:opacity-100'} ${FOCUS_RING}`}
+                  >
+                    <img
+                      src={cardImage(c.id)}
+                      alt=""
+                      width={320}
+                      height={550}
+                      loading="lazy"
+                      className={`h-auto w-full rounded ${pickedReversed ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                ))}
+              </div>
+              {picked !== null ? (
+                <div
+                  aria-label="Significato della carta"
+                  role="region"
+                  className="flex flex-col items-center gap-3 rounded-lg bg-violet-50/60 p-3 text-sm sm:flex-row sm:items-start dark:bg-violet-950/40"
+                >
+                  <CardFace id={picked} reversed={pickedReversed} big />
+                  <div className="min-w-0 space-y-1">
+                    <CardMeaning id={picked} reversed={pickedReversed} />
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Tocca una carta per leggerne il significato.
+                </p>
+              )}
+            </div>
+          )}
           <input
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={MAX_QUESTION_LENGTH}
-            placeholder={spread === 'yesno' ? 'La domanda (sì o no)…' : 'La domanda (facoltativa)…'}
+            placeholder={mode === 'draw' && spread === 'yesno' ? 'La domanda (sì o no)…' : 'La domanda (facoltativa)…'}
             aria-label="Domanda"
             className={`w-full ${INPUT}`}
           />
-          <Button type="submit" className="w-full sm:w-auto">
-            🔮 Pesca
-          </Button>
+          {mode === 'draw' ? (
+            <Button type="submit" className="w-full sm:w-auto">
+              🔮 Pesca
+            </Button>
+          ) : (
+            <Button type="submit" disabled={picked === null} className="w-full sm:w-auto">
+              Salva nel diario
+            </Button>
+          )}
         </form>
       </Card>
 
