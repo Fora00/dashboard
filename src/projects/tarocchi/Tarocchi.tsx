@@ -260,6 +260,12 @@ export function Tarocchi() {
                       loading="lazy"
                       className={`h-auto w-full rounded ${pickedReversed ? 'rotate-180' : ''}`}
                     />
+                    <span
+                      aria-hidden
+                      className="mt-0.5 block text-center text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300"
+                    >
+                      {c.roman}
+                    </span>
                   </button>
                 ))}
               </div>
