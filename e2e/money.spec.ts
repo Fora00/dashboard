@@ -327,3 +327,35 @@ test('a damaged link is refused and writes nothing', async ({ page }) => {
   await page.goto('#/soldi')
   await expect(page.getByText('Ancora nessun dato')).toBeVisible()
 })
+
+test('Gestione: its own block with the level, out of the categories, a column in the table', async ({ page }) => {
+  await page.goto(
+    link('2026-01', '2026-02', [
+      ['2026-01', 'Stipendio test', 'income', 200000, null],
+      ['2026-01', 'Spesa test', 'auto', -50000, null],
+      ['2026-01', 'Gestione', 'auto', 3000, null],
+      ['2026-02', 'Stipendio test', 'income', 200000, null],
+      ['2026-02', 'Spesa test', 'auto', -50000, null],
+      ['2026-02', 'Gestione', 'auto', -4500, null],
+    ]),
+  )
+  await page.getByRole('button', { name: 'Importa (6 righe)' }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+  const block = page.getByTestId('money-adjust')
+  // Net -15 € against 1.000 € out: 1,5%, between the 1% and 2% thresholds.
+  await expect(block).toContainText('-15')
+  await expect(page.getByTestId('money-adjust-level')).toContainText('da tenere d’occhio')
+  await expect(page.getByTestId('money-adjust-level')).toContainText('1,5% delle uscite')
+  await expect(page.getByRole('list', { name: 'Gestione mese per mese' }).getByRole('listitem')).toHaveCount(2)
+  // Not a spend category, and in kept: 4.000 - 1.000 - 15 = 2.985 €.
+  await expect(page.getByRole('region', { name: 'Uscite per categoria' })).not.toContainText('Gestione')
+  await expect(page.getByRole('region', { name: 'Totali' })).toContainText('2985')
+  await page.screenshot({ path: test.info().outputPath('gestione.png'), fullPage: true })
+  await page
+    .getByRole('radio', { name: 'Tabella' })
+    .or(page.getByRole('tab', { name: 'Tabella' }))
+    .click()
+  await expect(
+    page.getByRole('region', { name: 'Tabella mesi' }).getByRole('columnheader', { name: 'Gestione' }),
+  ).toBeVisible()
+})

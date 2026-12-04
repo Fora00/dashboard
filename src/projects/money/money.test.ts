@@ -37,6 +37,7 @@ import { alertText, budgetAlerts } from './budgetAlerts'
 import { forecastBudget, forecastLabel, projectYear } from './moneyProjection'
 import {
   budgetMonthsLabel,
+  adjustStatus,
   categoryRows,
   euro,
   euroShort,
@@ -220,7 +221,7 @@ describe('planMoneyImport', () => {
     expect(plan.upserts).toHaveLength(7)
     expect(plan.upserts.every((r) => r.updatedAt === 5 && r.id === `${r.month}:${r.category}`)).toBe(true)
     expect(plan.deletes).toEqual([])
-    expect(plan.before).toEqual({ income: 0, spend: 0, oneoff: 0, pass: 0 })
+    expect(plan.before).toEqual({ income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 })
   })
 
   it('is idempotent: importing the same rows again plans nothing', () => {
@@ -266,7 +267,7 @@ describe('totals', () => {
 
   it('pass rows are never income or spend; kept = income - spend - oneoff', () => {
     const t = totalsOf(lines)
-    expect(t).toEqual({ income: 200000, spend: 51055, oneoff: 90000, pass: -5000 })
+    expect(t).toEqual({ income: 200000, spend: 51055, oneoff: 90000, pass: -5000, adjust: 0 })
     expect(keptOf(t)).toBe(200000 - 51055 - 90000)
   })
 
@@ -366,13 +367,13 @@ describe('totals', () => {
     const Y25 = P('2025-01', '2025-12')
     const Y26 = P('2026-01', '2026-12')
     // Year 2025: the year's total decides, so the whole +50 is income.
-    expect(totalsOf(periodLines(all, Y25))).toEqual({ income: 105000, spend: 0, oneoff: 0, pass: 0 })
-    expect(totalsOf(periodLines(all, Y26))).toEqual({ income: 100000, spend: 2000, oneoff: 0, pass: 0 })
+    expect(totalsOf(periodLines(all, Y25))).toEqual({ income: 105000, spend: 0, oneoff: 0, pass: 0, adjust: 0 })
+    expect(totalsOf(periodLines(all, Y26))).toEqual({ income: 100000, spend: 2000, oneoff: 0, pass: 0, adjust: 0 })
     // Month by month: January 2025 is spend, February income.
     const months = monthlyTotals(all, Y25)
     expect(months).toHaveLength(12)
-    expect(months[0]).toEqual({ income: 100000, spend: 3000, oneoff: 0, pass: 0 })
-    expect(months[1]).toEqual({ income: 8000, spend: 0, oneoff: 0, pass: 0 })
+    expect(months[0]).toEqual({ income: 100000, spend: 3000, oneoff: 0, pass: 0, adjust: 0 })
+    expect(months[1]).toEqual({ income: 8000, spend: 0, oneoff: 0, pass: 0, adjust: 0 })
     expect(months[2]).toBeNull()
     // Kept is the same however auto is split.
     expect(keptOf(totalsOf(periodLines(all, Y25)))).toBe(105000)
@@ -771,7 +772,7 @@ describe('year-end projection (MO11)', () => {
     const p = projectYear(lines, 2026, 3)!
     expect(p.method).toBe('seasonal')
     expect(p.remaining).toBe(2)
-    expect(p.done).toEqual({ income: 1000000, spend: 120000, oneoff: 0, pass: 0 })
+    expect(p.done).toEqual({ income: 1000000, spend: 120000, oneoff: 0, pass: 0, adjust: 0 })
     // Nov 100 × 1.2 + Dec 300 × 1.2.
     expect(p.ahead.spend).toBe(12000 + 36000)
     expect(p.ahead.income).toBe(200000)
@@ -876,10 +877,10 @@ describe('savings goal (MO13)', () => {
   })
 
   it('progress: target is income × rate, the gap what is missing', () => {
-    const t = { income: 100000, spend: 70000, oneoff: 5000, pass: 0 }
+    const t = { income: 100000, spend: 70000, oneoff: 5000, pass: 0, adjust: 0 }
     expect(goalProgress(t, 3000)).toEqual({ kept: 25000, target: 30000, gap: 5000, rateBp: 2500, reached: false })
     expect(goalProgress(t, 2500)).toMatchObject({ gap: 0, reached: true })
-    expect(goalProgress({ income: 0, spend: 100, oneoff: 0, pass: 0 }, 3000)).toMatchObject({
+    expect(goalProgress({ income: 0, spend: 100, oneoff: 0, pass: 0, adjust: 0 }, 3000)).toMatchObject({
       target: 0,
       gap: 100,
       rateBp: null,
@@ -904,9 +905,9 @@ describe('savings goal (MO13)', () => {
       year: 2026,
       through: '2026-10',
       remaining: 2,
-      done: { income: 0, spend: 0, oneoff: 0, pass: 0 },
-      ahead: { income: 0, spend: 0, oneoff: 0, pass: 0 },
-      total: { income: 1000000, spend: 730000, oneoff: 0, pass: 0 },
+      done: { income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 },
+      ahead: { income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 },
+      total: { income: 1000000, spend: 730000, oneoff: 0, pass: 0, adjust: 0 },
       method: 'average' as const,
     }
     expect(goalProjectionText(p, { rateBp: 3000, fromYear: 2026, inherited: false })).toBe(
@@ -935,5 +936,45 @@ describe('savings goal (MO13)', () => {
       { year: 2025, months: 1, rateBp: 2000, goal: null },
       { year: 2026, months: 2, rateBp: 4000, goal: { rateBp: 3000, fromYear: 2026, inherited: false } },
     ])
+  })
+})
+
+describe('Gestione (reconciliation)', () => {
+  const L = (month: string, category: string, kind: Line['kind'], amount: number): Line => ({
+    month,
+    category,
+    kind,
+    amount,
+    budget: null,
+  })
+  const lines = [
+    L('2026-01', 'Pay', 'income', 300000),
+    L('2026-01', 'Food', 'auto', -100000),
+    L('2026-01', 'Gestione', 'auto', 5000),
+    L('2026-02', 'Pay', 'income', 300000),
+    L('2026-02', 'Food', 'auto', -100000),
+    L('2026-02', 'Gestione', 'auto', -6500),
+  ]
+
+  it('is neither income nor spend, but counts in kept', () => {
+    const t = totalsOf(lines)
+    expect(t).toEqual({ income: 600000, spend: 200000, oneoff: 0, pass: 0, adjust: -1500 })
+    expect(keptOf(t)).toBe(600000 - 200000 - 1500)
+    // A positive month is not taken for income either.
+    expect(monthlyTotals(lines, { from: '2026-01', to: '2026-01' })[0]).toMatchObject({ income: 300000, adjust: 5000 })
+  })
+
+  it('never shows among the categories', () => {
+    for (const kind of ['income', 'spend', 'oneoff', 'pass'] as const)
+      expect(categoryRows(lines, kind, null).map((r) => r.category)).not.toContain('Gestione')
+  })
+
+  it('level: within 1% of the money out ok, up to 2% watch, beyond off', () => {
+    const t = (adjust: number) => ({ income: 0, spend: 100000, oneoff: 0, pass: 0, adjust })
+    expect(adjustStatus(t(-1000))).toEqual({ share: 0.01, level: 'ok' })
+    expect(adjustStatus(t(1500))?.level).toBe('watch')
+    expect(adjustStatus(t(-2000))?.level).toBe('watch')
+    expect(adjustStatus(t(2001))?.level).toBe('off')
+    expect(adjustStatus({ income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 500 })).toBeNull()
   })
 })

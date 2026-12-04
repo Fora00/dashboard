@@ -75,6 +75,7 @@ export function projectYear(lines: readonly Line[], year: number, n: number): Ye
     spend: done.spend + ahead.spend,
     oneoff: done.oneoff,
     pass: done.pass,
+    adjust: done.adjust,
   }
   const method = seasonal === remaining ? 'seasonal' : seasonal === 0 ? 'average' : 'mixed'
   return { year, through: newest, remaining, done, ahead, total, method }

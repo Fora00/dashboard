@@ -26,6 +26,7 @@ import { MoneyBudgetSheet } from './MoneyBudgetSheet'
 import { MoneyGoalSheet } from './MoneyGoalSheet'
 import { goalFor, goalProgress, pctText, type YearGoal } from './moneyGoals'
 import { MoneyCategories } from './MoneyCategories'
+import { MoneyAdjust } from './MoneyAdjust'
 import { applyBudgets, budgetsCsv, type BudgetConflict, type BudgetedLine } from './moneyBudgets'
 import { MoneyMonthChart, type ChartCompare } from './MoneyMonthChart'
 import { MoneyTrends } from './MoneyTrendView'
@@ -372,6 +373,15 @@ function MoneyView(props: {
             />
           )}
 
+          <MoneyAdjust
+            t={t}
+            ct={ct}
+            compareLabel={cLabel}
+            months={pMonths}
+            values={values}
+            multiYear={multiYear}
+            label={short}
+          />
           <PassBlock rows={rows.pass} compareLabel={cLabel} />
           <MoneyBudgetSheet
             category={editing}
@@ -700,13 +710,14 @@ function Tables(props: {
       <section aria-label="Tabella mesi">
         <SectionTitle>Mese per mese · {label}</SectionTitle>
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[34rem] text-sm">
+          <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-700">
                 <th className={TH_LEFT}>Mese</th>
                 <th className={TH}>Entrate</th>
                 <th className={TH}>Uscite</th>
                 <th className={TH}>Una tantum</th>
+                <th className={TH}>Gestione</th>
                 <th className={TH}>Messo da parte</th>
                 {compareLabel !== null && <th className={TH}>{compareLabel}</th>}
               </tr>
@@ -722,6 +733,7 @@ function Tables(props: {
                     <td className={TD}>{cell(t, (x) => x.income)}</td>
                     <td className={TD}>{cell(t, (x) => x.spend)}</td>
                     <td className={TD}>{cell(t, (x) => x.oneoff)}</td>
+                    <td className={`${TD} text-violet-700 dark:text-violet-300`}>{cell(t, (x) => x.adjust)}</td>
                     <td className={`${TD} font-medium`}>{cell(t, keptOf)}</td>
                     {compareLabel !== null && <td className={TD}>{cell(c, keptOf)}</td>}
                   </tr>

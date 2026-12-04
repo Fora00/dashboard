@@ -1,5 +1,5 @@
 import { periodLines, type Period } from './moneyPeriod'
-import { autoKind, autoNets, keptOf, monthlyTotals, totalsOf, type Line, type Totals } from './moneyStats'
+import { autoKind, autoNets, isAdjust, keptOf, monthlyTotals, totalsOf, type Line, type Totals } from './moneyStats'
 
 // Soldi (MO7): how spending moves over the whole history. Pure, all in cents.
 // Spend here is the recurring spend (one-offs are spikes that hide the trend),
@@ -77,6 +77,7 @@ export function categoryMovers(
   const before = { from: months[end - 2 * n]!, to: months[end - n - 1]! }
   const nets = autoNets(lines)
   const counts = (l: Line) => {
+    if (isAdjust(l)) return false
     const k = l.kind === 'auto' ? autoKind(nets.get(l.category)!) : l.kind
     return k === 'spend' || (withOneoff && k === 'oneoff')
   }
@@ -114,6 +115,12 @@ export function superTotal(lines: readonly Line[], monthCount: number): { total:
   const r = (v: number) => Math.round(v * k)
   return {
     total,
-    perMonth: { income: r(total.income), spend: r(total.spend), oneoff: r(total.oneoff), pass: r(total.pass) },
+    perMonth: {
+      income: r(total.income),
+      spend: r(total.spend),
+      oneoff: r(total.oneoff),
+      pass: r(total.pass),
+      adjust: r(total.adjust),
+    },
   }
 }

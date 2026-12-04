@@ -1845,6 +1845,14 @@ demo use invented numbers only).
       `greenbooks-sync.sh`; link from /soldi. Investments = money put in, not market value.
       Follow-ups [sonnet]: one generic year chunker for both links; a SyncCard on Patrimonio; a demo
       goal in demoMoney.ts.
+- [x] MO18 Gestione = reconciliation, done 2026-12-04 (not pushed; check + build + e2e green, eyeballed
+      on the iPhone viewport). Owner: Gestione realigns GreenBooks to the real balances; own colour;
+      net over the year vs money out, green <= 1%, amber <= 2%, red beyond (real history: 2024 0,3%,
+      2025 0,9%, 2026 0,1%; 2023 4%); counted in kept, never in income/spend/categories. Matched by
+      name (`ADJUST_CATEGORY` in `moneyStats.ts`, CSV kind stays `auto`): `Totals.adjust`, `keptOf`
+      adds it, `adjustStatus`; block `MoneyAdjust.tsx` (violet, level in words, months as diverging
+      bars), "Gestione" column in the month table, left out of movers and habit money categories.
+      Demo rows in demoMoney.ts. Tests: money.test.ts Gestione block, e2e `money.spec.ts` Gestione.
 
 ## Siti 🌐 (owner, 2026-11-26)
 

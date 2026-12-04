@@ -44,6 +44,8 @@ export async function seedDemoMoney(): Promise<void> {
       add(month, 'Regali', 'auto', m === 12 && y % 2 === 1 ? 60000 : -3000, null)
       if (m === 8) add(month, 'Viaggi', 'oneoff', -(150000 + wobble(i, 30000)), null)
       if (m === 3 && y % 2 === 0) add(month, 'Computer', 'oneoff', -120000, null)
+      // Gestione: the reconciliation line, swings both ways and mostly cancels out.
+      if (m % 2 === 1) add(month, 'Gestione', 'auto', wobble(i * 3, 15000), null)
       if (m === 5) add(month, 'Prestiti *Debiti', 'pass', -50000, null)
       if (m === 7) add(month, 'Prestiti *Debiti', 'pass', 50000, null)
     }

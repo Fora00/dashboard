@@ -17,6 +17,11 @@ export { MONTHS_IT }
 // period being totalled: a year's tiles look at the year, a month's bar at the
 // month. So gifts can be income the year more came in than went out, and spend
 // the next. A total of exactly 0 counts as spend. Kept never depends on it.
+//
+// The `Gestione` category (ADJUST_CATEGORY) is the owner's reconciliation line:
+// what GreenBooks needed to match the real balances. It is real money, so it
+// counts in kept, but it is neither income nor spend: it has its own `adjust`
+// total and never shows among the categories.
 
 export interface Line {
   month: string
@@ -26,6 +31,10 @@ export interface Line {
   budget: number | null
 }
 
+/** The reconciliation category (by name, whatever its CSV kind). */
+export const ADJUST_CATEGORY = 'Gestione'
+export const isAdjust = (l: Pick<Line, 'category'>) => l.category === ADJUST_CATEGORY
+
 export interface Totals {
   income: number
   /** Recurring spend (kind spend, and auto categories that net out), positive = money out. */
@@ -34,14 +43,17 @@ export interface Totals {
   oneoff: number
   /** Net of the pass rows (loans/refunds), signed. Not in kept. */
   pass: number
+  /** Net of the Gestione rows (reconciliation), signed. In kept. */
+  adjust: number
 }
 
-export const emptyTotals = (): Totals => ({ income: 0, spend: 0, oneoff: 0, pass: 0 })
+export const emptyTotals = (): Totals => ({ income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 })
 
 /** Net signed total per auto category over `lines`. */
 export function autoNets(lines: readonly Line[]): Map<string, number> {
   const nets = new Map<string, number>()
-  for (const l of lines) if (l.kind === 'auto') nets.set(l.category, (nets.get(l.category) ?? 0) + l.amount)
+  for (const l of lines)
+    if (l.kind === 'auto' && !isAdjust(l)) nets.set(l.category, (nets.get(l.category) ?? 0) + l.amount)
   return nets
 }
 
@@ -53,6 +65,10 @@ export function totalsOf(lines: readonly Line[]): Totals {
   const nets = autoNets(lines)
   const t = emptyTotals()
   for (const l of lines) {
+    if (isAdjust(l)) {
+      t.adjust += l.amount
+      continue
+    }
     const kind = l.kind === 'auto' ? autoKind(nets.get(l.category)!) : l.kind
     if (kind === 'income') t.income += l.amount
     else if (kind === 'spend') t.spend -= l.amount
@@ -64,8 +80,25 @@ export function totalsOf(lines: readonly Line[]): Totals {
 
 /** All money out (recurring + one-off). */
 export const outOf = (t: Totals) => t.spend + t.oneoff
-/** Messo da parte: income minus all money out. */
-export const keptOf = (t: Totals) => t.income - outOf(t)
+/** Messo da parte: income minus all money out, plus the reconciliation. */
+export const keptOf = (t: Totals) => t.income - outOf(t) + t.adjust
+
+/** Under this share of the money out, Gestione is the noise of manual entry. */
+export const ADJUST_OK = 0.01
+/** Over this share it is worth a look; in between, keep an eye on it. */
+export const ADJUST_WATCH = 0.02
+export type AdjustLevel = 'ok' | 'watch' | 'off'
+
+/**
+ * How far off the bookkeeping is over a period: |net Gestione| against all the
+ * money out of the same period. null when nothing went out.
+ */
+export function adjustStatus(t: Totals): { share: number; level: AdjustLevel } | null {
+  const out = outOf(t)
+  if (out <= 0) return null
+  const share = Math.abs(t.adjust) / out
+  return { share, level: share <= ADJUST_OK ? 'ok' : share <= ADJUST_WATCH ? 'watch' : 'off' }
+}
 
 /** Every field times `k`, rounded to the cent (the historic average scaled to a period). */
 export function scaleTotals(t: Totals, k: number): Totals {
@@ -74,6 +107,7 @@ export function scaleTotals(t: Totals, k: number): Totals {
     spend: Math.round(t.spend * k),
     oneoff: Math.round(t.oneoff * k),
     pass: Math.round(t.pass * k),
+    adjust: Math.round(t.adjust * k),
   }
 }
 
@@ -171,7 +205,7 @@ export function categoryRows(
     return r
   }
   for (const l of current) {
-    if (kindOf(l) !== kind) continue
+    if (isAdjust(l) || kindOf(l) !== kind) continue
     const r = get(l.category)
     r.value += sign * l.amount
     r.rowMonths++
@@ -184,6 +218,7 @@ export function categoryRows(
   if (cmp !== null) {
     // Same placement rule as the period: the period's total first, the comparison's when absent.
     for (const l of cmp.lines) {
+      if (isAdjust(l)) continue
       const k = l.kind !== 'auto' ? l.kind : autoKind(nets.get(l.category) ?? compareNets.get(l.category)!)
       if (k === kind) get(l.category).compare += sign * l.amount
     }

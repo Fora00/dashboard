@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { INPUT } from '../../components/field'
 import { db, type HabitMoneyLimit } from '../../lib/db'
+import { ADJUST_CATEGORY } from '../money/moneyStats'
 import { MAX_MONEY_CATEGORY_LENGTH, MAX_MONEY_LIMITS, MAX_MONEY_MONTHLY_CENTS } from '../../lib/habitCaps'
 
 /** Cents as the euro amount typed in the field ("" for none). */
@@ -20,7 +21,13 @@ export function MoneyLimitsEditor({
 }) {
   const categories = useLiveQuery(async () => {
     const rows = await db.moneyTotals.toArray()
-    return [...new Set(rows.filter((r) => r.kind !== 'income' && r.kind !== 'pass').map((r) => r.category))].sort()
+    return [
+      ...new Set(
+        rows
+          .filter((r) => r.kind !== 'income' && r.kind !== 'pass' && r.category !== ADJUST_CATEGORY)
+          .map((r) => r.category),
+      ),
+    ].sort()
   }, [])
   const rows = value.length ? value : [{ category: '', monthly: null }]
   const patch = (i: number, p: Partial<HabitMoneyLimit>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
