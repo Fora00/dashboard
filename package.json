@@ -30,6 +30,7 @@
     "sites:link": "node --disable-warning=ExperimentalWarning scripts/sites-link.ts",
     "import:open": "node --disable-warning=ExperimentalWarning scripts/import-open.ts",
     "sync": "node --disable-warning=ExperimentalWarning scripts/sync.ts",
+    "things:close": "node --disable-warning=ExperimentalWarning scripts/things-close.ts",
     "db:types": "node scripts/db-types.mjs",
     "backup:cloud": "node --disable-warning=ExperimentalWarning scripts/cloud-backup.ts",
     "e2e": "playwright test"
