@@ -35,7 +35,7 @@ test('engines can be scored, led and audited, and the export has no free text', 
   await expect(sheet).toBeHidden()
 
   await page.reload()
-  await page.getByRole('button', { name: 'Rivedi il mese', exact: true }).click()
+  // The open month is in the URL (?month=), so the reload lands back on the month review.
   await expect(page.getByTestId('engine-score-mind')).toHaveText('6')
   await expect(page.getByRole('button', { name: 'Lead: Mind' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Lead: Money' })).toHaveAttribute('aria-pressed', 'false')
