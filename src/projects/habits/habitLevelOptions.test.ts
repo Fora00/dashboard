@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import '../../test/fakeDb'
-import { dayLevelOfState, levelOptions, parseAmount } from './habitLevelOptions'
+import { dayLevelOfState, extraTapLabel, levelOptions, parseAmount } from './habitLevelOptions'
 
 describe('levelOptions', () => {
   it('shows each level with its exact value', () => {
@@ -48,5 +48,21 @@ describe('dayLevelOfState', () => {
     expect(dayLevelOfState('over')).toBe('over')
     expect(dayLevelOfState('skip')).toBe('skip')
     expect(dayLevelOfState(null)).toBeNull()
+  })
+})
+
+describe('extraTapLabel', () => {
+  it('offers one more tap once the day is done, on every habit to do', () => {
+    expect(extraTapLabel({ perDay: 3 }, 2)).toBeNull()
+    expect(extraTapLabel({ perDay: 3 }, 3)).toBe('⚡ +1')
+    expect(extraTapLabel({ perDay: 3 }, 6)).toBe('⚡ +1 · 6/3')
+    expect(extraTapLabel({}, 0)).toBeNull()
+    expect(extraTapLabel({}, 1)).toBe('⚡ +1')
+    expect(extraTapLabel({ perDay: 1 }, 2)).toBe('⚡ +1 · 2/1')
+  })
+
+  it('never on a "don\'t" habit or a measured one', () => {
+    expect(extraTapLabel({ direction: 'avoid' }, 1)).toBeNull()
+    expect(extraTapLabel({ measure: 'meal-diary' }, 1)).toBeNull()
   })
 })

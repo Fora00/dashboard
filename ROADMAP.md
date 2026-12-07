@@ -2080,6 +2080,15 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
     (like money / app limits / meal diary): which sources first is asked when reached (Life health numbers
     depend on EA1b).
 
+- [ ] HB6 Over: think it through [orchestrator first, then a builder] (owner, 2026-12-07). Done so far: the hold
+  sheet's "⚡ +1" (once the day is done, each tap adds one; past Pieno = Over) is on every habit to do, not only
+  multi-tap ones (`extraTapLabel` in `habitLevelOptions.ts`; not on "don't" or measured habits). Open:
+  1. Two Over paths collide on a once-a-day habit: the Over card with an amount ("45 min") vs ⚡ +1 (a count).
+     +1 replaces a written amount with taps, and the exports then say "Over (> 20 min)", not how much.
+  2. Owner's idea: an Over without an amount just adds the Pieno unit (each ⚡ +1 = one more unit / one more
+     Pieno?): decide which, and what the amount means then ("Over (2 × 20 min)"? "Over (40 min)"?).
+  3. Then align the tile, recap, calendar, exports and HB5a (`tuneLevels` reads Over amounts) to the one rule.
+  Ask the owner (plain words) before building.
 **Life**
 - [x] LF1 Timeline page DONE 2026-12-02 (`/life/timeline`, `life/timeline/`, Timeline button on Life; e2e
   life-timeline; follow-ups [sonnet, XS]: EA1b rows as fallback for weeks without a plan, route in

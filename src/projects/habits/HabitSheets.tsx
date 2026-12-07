@@ -6,12 +6,13 @@ import { Sheet } from '../../components/Sheet'
 import { setArchived, setDayCount, setDayState, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { HabitLevelChoices } from './HabitLevelChoices'
+import { extraTapLabel } from './habitLevelOptions'
 import { HabitQuickSheet } from './HabitQuickSheet'
 import { habitPath } from './habitRoute'
 import { NO_SHEET, type HabitSheet, type HabitSheetAction } from './useHabitSheets'
 import type { HabitDaysData } from './habitDaysData'
 import { habitStats, restWarnings, shiftDayKey } from './habitStats'
-import { MISS_REASONS, NEG_OVERSHOOT_ICON, OVERSHOOT_ICON, REST_REASONS, STATE_ICON, slipLimit } from './habitStates'
+import { MISS_REASONS, NEG_OVERSHOOT_ICON, REST_REASONS, STATE_ICON, slipLimit } from './habitStates'
 
 const noStates = new Map<string, HabitDayState>()
 
@@ -202,22 +203,22 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                       {icon} {label}
                     </Button>
                   ))}
-                  {pickHabit.direction !== 'avoid' &&
-                    (() => {
-                      const n = data.counts.get(pickHabit.id)?.get(today) ?? 0
-                      const per = pickHabit.perDay ?? 1
-                      if (per <= 1 || n < per) return null
-                      return (
-                        <Button
-                          variant="ghost"
-                          className="flex-1"
-                          aria-label={`Un tocco in più (${n}/${per})`}
-                          onClick={() => void runSafe(setDayCount, 'Could not save')(pickHabit.id, today, n + 1)}
-                        >
-                          {OVERSHOOT_ICON} +1{n > per ? ` · ${n}/${per}` : ''}
-                        </Button>
-                      )
-                    })()}
+                  {(() => {
+                    // Every habit to do (owner 2026-12-07): once the day is done, ⚡ +1 adds one more, past it = Over.
+                    const n = data.counts.get(pickHabit.id)?.get(today) ?? 0
+                    const label = extraTapLabel(pickHabit, n)
+                    if (label === null) return null
+                    return (
+                      <Button
+                        variant="ghost"
+                        className="flex-1"
+                        aria-label={`Un tocco in più (${n}/${pickHabit.perDay ?? 1})`}
+                        onClick={() => void runSafe(setDayCount, 'Could not save')(pickHabit.id, today, n + 1)}
+                      >
+                        {label}
+                      </Button>
+                    )
+                  })()}
                 </div>
               </>
             ) : (

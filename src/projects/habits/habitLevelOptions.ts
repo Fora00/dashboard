@@ -16,6 +16,7 @@ import {
   minimoDays,
   type HabitLevelKey,
 } from './habitLevels'
+import { OVERSHOOT_ICON } from './habitStates'
 
 export interface LevelOption {
   level: HabitLevelKey
@@ -109,4 +110,18 @@ export function dataLevelNote(habit: Pick<Habit, 'measure'>): string | null {
   if (habit.measure === 'app-limits') return 'Il livello viene dalle “App più usate” della domenica.'
   if (habit.measure === 'money') return 'Il livello viene dalle spese di Soldi.'
   return null
+}
+
+/**
+ * The hold sheet's "⚡ +1" (owner 2026-12-07: every habit's Over works like a
+ * multi-tap one's): once the day is done (its taps reached perDay; a once-a-day
+ * habit done is 1/1), one more tap makes it Over and each further tap adds one.
+ * Returns the button text, or null when it does not apply: a "don't" habit, a
+ * measured one (its ticks come from the data), or a day not done yet.
+ */
+export function extraTapLabel(habit: Pick<Habit, 'direction' | 'measure' | 'perDay'>, count: number): string | null {
+  if (habit.direction === 'avoid' || habit.measure) return null
+  const per = habit.perDay ?? 1
+  if (count < per) return null
+  return `${OVERSHOOT_ICON} +1${count > per ? ` · ${count}/${per}` : ''}`
 }
