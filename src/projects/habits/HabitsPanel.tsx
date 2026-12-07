@@ -24,6 +24,7 @@ import { HabitExpiring } from './HabitExpiring'
 import { HabitCategories } from './HabitCategories'
 import { expiringHabits } from './habitExpiry'
 import { levelsProblem, toForm } from './habitFormDefaults'
+import { HABIT_SORTS, useHabitSort } from './habitSort'
 
 const HABIT_VIEWS = ['today', 'week', 'month', 'board', 'expiring', 'categories'] as const
 const VIEW_LABEL: Record<HabitView, string> = {
@@ -82,6 +83,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
     if (ok) void runSafe(deleteHabit, 'Could not delete habit')(habit)
   }
 
+  const [sort, setSort] = useHabitSort()
   const active = data?.active ?? []
   const archived = data?.archived ?? []
   const expiringCount = expiringHabits(active, today).length
@@ -173,10 +175,21 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
         <div className="space-y-6">
           {active.length > 0 && (
             <section>
-              <SectionTitle>
-                Today · {data.doneToday}/{active.length} done
-              </SectionTitle>
-              <HabitTodayTiles data={data} today={today} habits={active} dispatch={dispatch} />
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <SectionTitle>
+                  Today · {data.doneToday}/{active.length} done
+                </SectionTitle>
+                <SegmentedTabs
+                  label="Ordina"
+                  kind="choice"
+                  variant="joined"
+                  className="flex w-44"
+                  options={HABIT_SORTS.map((o) => ({ id: o.key, label: <span title={o.hint}>{o.label}</span> }))}
+                  value={sort}
+                  onChange={setSort}
+                />
+              </div>
+              <HabitTodayTiles data={data} today={today} habits={active} dispatch={dispatch} sort={sort} />
               <p className="mt-2 text-xs text-slate-500">
                 Tap = Pieno. Hold = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
                 {active.length > MAX_OPEN && ` ${active.length} open: past ${MAX_OPEN} none gets finished. Close one?`}

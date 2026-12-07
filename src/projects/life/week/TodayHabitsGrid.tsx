@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { HabitSheets } from '../../habits/HabitSheets'
 import { HabitTodayTiles } from '../../habits/HabitTodayTiles'
+import { useHabitSort } from '../../habits/habitSort'
 import { useHabitDays } from '../../habits/useHabitDays'
 import { useHabitSheets } from '../../habits/useHabitSheets'
 import { useToday } from '../../../lib/useToday'
@@ -13,6 +14,7 @@ export function TodayHabitsGrid() {
   const today = useToday()
   const data = useHabitDays(today)
   const [sheet, dispatch] = useHabitSheets()
+  const [sort] = useHabitSort()
   if (!data || data.active.length === 0) return null
 
   return (
@@ -28,7 +30,7 @@ export function TodayHabitsGrid() {
           Tutte →
         </Link>
       </div>
-      <HabitTodayTiles data={data} today={today} habits={data.active} dispatch={dispatch} compact />
+      <HabitTodayTiles data={data} today={today} habits={data.active} dispatch={dispatch} compact sort={sort} />
       <HabitSheets data={data} today={today} sheet={sheet} dispatch={dispatch} />
     </div>
   )

@@ -9,6 +9,7 @@ import { tapHabit } from './habitTap'
 import { HabitTile } from './HabitTile'
 import { evidenceLine, latestEvidence } from './habitMeasure'
 import { isMealDiary, isSlipMeasure, mealDiaryLine } from './habitMealDiary'
+import type { HabitSort } from './habitSort'
 import { habitUrgency, orderToday } from './habitUrgency'
 import type { HabitSheetAction } from './useHabitSheets'
 
@@ -19,12 +20,14 @@ interface Props {
   dispatch: Dispatch<HabitSheetAction>
   /** Smaller tiles (Life → Oggi); same behaviour. */
   compact?: boolean
+  /** 'alpha' keeps `habits` as given (alphabetical); 'urgency' puts at-risk first and done today last. */
+  sort: HabitSort
 }
 
 /** Today's tiles with the tap / hold behaviour shared by the Habits page and
  *  Life → Oggi. The sheets (HabitSheets) are rendered by the caller, which
  *  owns the `useHabitSheets` state passed as `dispatch`. */
-export function HabitTodayTiles({ data, today, habits, dispatch, compact }: Props) {
+export function HabitTodayTiles({ data, today, habits, dispatch, compact, sort }: Props) {
   const tap = (habit: Habit) =>
     void runSafe(async () => {
       const next = await tapHabit(habit, {
@@ -36,14 +39,13 @@ export function HabitTodayTiles({ data, today, habits, dispatch, compact }: Prop
       if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
     }, 'Could not save')()
 
-  const rows = orderToday(
-    habits.map((habit) => {
-      const states = data.states.get(habit.id) ?? new Map()
-      const st = states.get(today)
-      const stats = habitStats(habit, states, today)
-      return { habit, states, st, stats, urgency: habitUrgency(habit, stats, st ?? 'open', today) }
-    }),
-  )
+  const all = habits.map((habit) => {
+    const states = data.states.get(habit.id) ?? new Map()
+    const st = states.get(today)
+    const stats = habitStats(habit, states, today)
+    return { habit, states, st, stats, urgency: habitUrgency(habit, stats, st ?? 'open', today) }
+  })
+  const rows = sort === 'urgency' ? orderToday(all) : all
 
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">

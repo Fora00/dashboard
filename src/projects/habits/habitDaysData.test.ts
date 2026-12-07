@@ -46,7 +46,7 @@ describe('deriveHabitDays', () => {
   })
 
   it('splits active, archived and not-yet-started habits, and counts today', () => {
-    expect(data.active.map((h) => h.id)).toEqual(['a', 'b', 'c'])
+    expect(data.active.map((h) => h.id)).toEqual(['c', 'a', 'b']) // alphabetical: No phone, Read, Steps
     expect(data.archived.map((h) => h.id)).toEqual(['d'])
     expect(data.doneToday).toBe(3) // a done, b 3/3, c kept (avoid, no slip today)
   })

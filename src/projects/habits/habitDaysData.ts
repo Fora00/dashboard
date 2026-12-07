@@ -40,8 +40,10 @@ export function deriveHabitDays(
       amounts: maps.amounts.get(h.id)!,
     })
   const wins = new Map(buildLifeboard(habits, boardData).legend.map((l) => [l.habit.id, l.total]))
-  const active = habits.filter((h) => h.archivedAt === undefined && hasStarted(h, today))
-  const archived = habits.filter((h) => h.archivedAt !== undefined)
+  // Alphabetical only (owner, 2026-12-07): no urgency or creation order.
+  const byName = (a: Habit, b: Habit) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' })
+  const active = habits.filter((h) => h.archivedAt === undefined && hasStarted(h, today)).sort(byName)
+  const archived = habits.filter((h) => h.archivedAt !== undefined).sort(byName)
   const doneToday = active.filter((h) => isDoneState(maps.states.get(h.id)?.get(today))).length
   return { ...maps, habits: [...habits], checks: [...checks], boardData, wins, active, archived, doneToday, appsByWeek }
 }
