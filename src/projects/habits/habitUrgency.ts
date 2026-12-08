@@ -1,4 +1,4 @@
-// How urgent a habit is today, for ordering the tiles (Habits page and Life → Oggi). Pure.
+// How urgent a habit is today, for ordering the tiles (Habits page). Pure.
 //
 // Groups: 'risk' (open today and something is at stake), 'open' (the other open ones),
 // 'done' (already done at any level, rest day or missed today: they sink to the bottom).

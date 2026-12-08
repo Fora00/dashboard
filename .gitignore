@@ -40,3 +40,6 @@ public/events.json
 
 test-results
 playwright-report
+
+# Claude Code local instructions (Things ids etc.; the repo is public)
+CLAUDE.local.md

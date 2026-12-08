@@ -1,8 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeDayFocus } from '../../../lib/db'
 import { AddLine } from './AddLine'
-import { TodayHabitsGrid } from './TodayHabitsGrid'
-import { useToday } from '../../../lib/useToday'
 import { addDayFocus, toggleDayFocus, toggleDayFocusCancelled } from '../../../lib/lifeSync'
 import { runSafe } from '../../../lib/runSafe'
 import { LIFE_CAPS, daysBetween, isLateSlot, isUrgentSlot } from '../model'
@@ -71,7 +69,6 @@ function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
 }
 
 export function DayFocusSection({ day, className = 'mb-6' }: { day: string; className?: string }) {
-  const isToday = useToday() === day
   const items = useLiveQuery(() => db.lifeDayFocus.where('day').equals(day).sortBy('slot'), [day])
 
   // Days on the board: how many days (counting today) a line with the same title
@@ -156,7 +153,6 @@ export function DayFocusSection({ day, className = 'mb-6' }: { day: string; clas
             placeholder="Aggiungi (! = urgente, ~ = in ritardo)"
             maxLength={LIFE_CAPS.dayFocusTitle + 1}
           />
-          {isToday && <TodayHabitsGrid />}
         </div>
       </div>
     </section>

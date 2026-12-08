@@ -1,5 +1,5 @@
-// How the today tiles are ordered (Habits page and Life → Oggi), chosen on the
-// Habits page and remembered per device (owner, 2026-12-07). Default: alphabetical.
+// How the today tiles are ordered on the Habits page, chosen there and
+// remembered per device (owner, 2026-12-07). Default: alphabetical.
 
 import { usePersistedState } from '../../lib/safeStorage'
 

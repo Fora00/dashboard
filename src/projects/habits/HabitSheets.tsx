@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import type { HabitDayState } from '../../lib/db'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
-import { setArchived, setDayCount, setDayState, setSlipCount } from '../../lib/habitSync'
+import { addExtraTap, setArchived, setDayState, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { HabitLevelChoices } from './HabitLevelChoices'
 import { extraTapLabel } from './habitLevelOptions'
@@ -213,7 +213,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                         variant="ghost"
                         className="flex-1"
                         aria-label={`Un tocco in più (${n}/${pickHabit.perDay ?? 1})`}
-                        onClick={() => void runSafe(setDayCount, 'Could not save')(pickHabit.id, today, n + 1)}
+                        onClick={() => void runSafe(addExtraTap, 'Could not save')(pickHabit.id, today, n + 1)}
                       >
                         {label}
                       </Button>

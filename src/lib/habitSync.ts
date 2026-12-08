@@ -405,6 +405,7 @@ export async function setDayState(
   state: HabitDayState | null,
   note?: string,
   amount?: number,
+  keepTaps = true,
 ): Promise<void> {
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
   // Picking the same state again keeps the day's reason (a 🏖 Vacation day stays one);
@@ -428,8 +429,9 @@ export async function setDayState(
   if (state === 'over') {
     const amt = cleanLevelValue(amount)
     if (amt !== undefined) check.amount = amt
-    // A multi-tap day keeps its taps (Over comes only once the day is done).
-    const taps = Math.max(0, ...existing.map((c) => c.count ?? 0))
+    // A multi-tap day keeps its taps (Over comes only once the day is done). A typed amount on a
+    // once-a-day habit is the day's total (HB6): earlier ⚡ +1 presses are folded into it, not added on top.
+    const taps = keepTaps ? Math.max(0, ...existing.map((c) => c.count ?? 0)) : 0
     if (taps > 0) check.count = Math.min(99, taps)
   }
   await engine.upsert('habit_checks', check)
@@ -482,7 +484,10 @@ export async function setDayLevel(
   }
   const state: HabitDayState | null =
     level === 'minimo' ? 'floor' : level === 'pieno' ? 'done' : level === 'over' ? 'over' : level
-  await setDayState(habitId, day, state, note, level === 'over' ? amount : undefined)
+  // HB6: a typed amount on a once-a-day habit replaces the ⚡ +1 presses (it is the day's total).
+  const habit = level === 'over' && amount !== undefined ? await db.habits.get(habitId) : undefined
+  const keepTaps = !(habit && (habit.perDay ?? 1) === 1)
+  await setDayState(habitId, day, state, note, level === 'over' ? amount : undefined, keepTaps)
 }
 
 /** Longest range setRestRange accepts, in days (a typo in the year must not write 400 rows). */
@@ -562,6 +567,18 @@ export async function setDayCount(habitId: string, day: string, count: number): 
     createdAt: Date.now(),
     count: Math.min(99, Math.round(count)),
   })
+}
+
+/**
+ * The hold sheet's ⚡ +1 (HB6): the day's taps become `count`. On an Over day the row keeps its status,
+ * typed amount and reason (each press adds one Pieno on top, see habitDayStates); otherwise it is a
+ * plain tap count like setDayCount.
+ */
+export async function addExtraTap(habitId: string, day: string, count: number): Promise<void> {
+  const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
+  const over = existing.find((c) => c.status === 'over')
+  if (!over) return setDayCount(habitId, day, count)
+  await engine.upsert('habit_checks', { ...over, createdAt: Date.now(), count: Math.min(99, Math.round(count)) })
 }
 
 // --- Sync engine ------------------------------------------------------------

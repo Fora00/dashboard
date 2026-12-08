@@ -11,11 +11,15 @@
 //  - levels (HB1, habitLevels.ts): 'floor' = Minimo, done = Pieno, 'over' =
 //    Over (with its amount in `amounts`). A "don't" habit has no Over: a
 //    stored 'over' reads as kept ('done').
+//  - the Over amount of a once-a-day habit with a Pieno amount (HB6, owner
+//    2026-12-08): each ⚡ +1 adds one Pieno, a typed amount is kept and the
+//    presses add to it, and a bare Over counts as one press. "Corsa" with
+//    Pieno 20 min: +1 once = 40 min, a bare Over = 40 min, 45 typed + one = 65.
 
 import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
 import { habitEndDay, habitStartDay } from './habitStore'
 import { shiftDayKey } from './habitStats'
-import { minimoTaps } from './habitLevels'
+import { habitLevelKind, habitLevels, minimoTaps } from './habitLevels'
 
 export { habitEndDay, habitStartDay }
 
@@ -43,6 +47,9 @@ export function habitDayStates(
   const amounts = new Map<string, number>()
   const perDay = habit.perDay ?? 1
   const tapsFloor = minimoTaps(habit)
+  // HB6: one Pieno per press, only where a day has one amount to add up (not multi-tap or weekly habits).
+  const pienoStep =
+    perDay === 1 && habitLevelKind(habit) === 'qty' ? (habitLevels(habit).pieno?.value ?? undefined) : undefined
   for (const c of checks) {
     if (c.habitId !== habit.id) continue
     if (c.note) notes.set(c.day, c.note)
@@ -64,13 +71,19 @@ export function habitDayStates(
       if (n > perDay) {
         states.set(c.day, 'over')
         if (perDay > 1) amounts.set(c.day, n)
+        else if (pienoStep !== undefined) amounts.set(c.day, overAmount(pienoStep * n))
       } else if (n >= perDay) states.set(c.day, 'done')
       else if (tapsFloor !== null && n >= tapsFloor) states.set(c.day, 'floor')
     } else if (c.status === 'over' && habit.direction !== 'avoid') {
       // Past Pieno: done, whatever the taps (a multi-tap day keeps its count for the overshoot).
-      counts.set(c.day, Math.max(c.count ?? perDay, perDay))
+      const typed = c.amount !== undefined && c.amount > 0 ? c.amount : undefined
+      // A bare Over (no amount) is one press past the day (HB6), so the next ⚡ +1 makes it two.
+      const n = Math.max(c.count ?? perDay, typed === undefined && perDay === 1 ? perDay + 1 : perDay)
+      counts.set(c.day, n)
       states.set(c.day, 'over')
-      if (c.amount !== undefined && c.amount > 0) amounts.set(c.day, c.amount)
+      if (pienoStep !== undefined)
+        amounts.set(c.day, overAmount(typed !== undefined ? typed + (n - 1) * pienoStep : n * pienoStep))
+      else if (typed !== undefined) amounts.set(c.day, typed)
     } else if (c.status === 'over') {
       states.set(c.day, 'done') // a "don't" habit has no Over: the day is kept
     } else {
@@ -87,6 +100,11 @@ export function habitDayStates(
     }
   }
   return { states, notes, counts, slips, amounts }
+}
+
+/** An Over amount as stored and shown: at most two decimals (20 × 0.1 km must not read 2.0000000004). */
+function overAmount(x: number): number {
+  return Math.round(x * 100) / 100
 }
 
 /** Days on which any habit has a check: proof the app was used that day. */

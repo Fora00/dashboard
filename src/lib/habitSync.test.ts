@@ -13,6 +13,7 @@ import {
   dedupeChecks,
   MAX_REST_RANGE,
   dayLevelError,
+  addExtraTap,
   setDayCount,
   setDayLevel,
   setDayState,
@@ -486,6 +487,25 @@ describe('levels (HB1)', () => {
     await setDayLevel(multi.id, DAY, 'over', 4)
     // The day keeps its taps.
     expect(await db.habitChecks.get(checkId(multi.id, DAY))).toMatchObject({ status: 'over', amount: 4, count: 3 })
+  })
+
+  it('⚡ +1 on an Over day keeps its amount and reason; a typed amount replaces the presses (HB6)', async () => {
+    const h = await addHabit('Test habit HB6', '🏃', { pieno: { value: 20, unit: 'min' } })
+    await setDayLevel(h.id, DAY, 'over', 45, 'gara')
+    await addExtraTap(h.id, DAY, 2)
+    expect(await db.habitChecks.get(checkId(h.id, DAY))).toMatchObject({
+      status: 'over',
+      amount: 45,
+      count: 2,
+      note: 'gara',
+    })
+    await setDayLevel(h.id, DAY, 'over', 50)
+    expect((await db.habitChecks.get(checkId(h.id, DAY)))?.count).toBeUndefined()
+    // Not an Over day: a plain tap count.
+    await setDayLevel(h.id, DAY, 'pieno')
+    await addExtraTap(h.id, DAY, 2)
+    expect(await db.habitChecks.get(checkId(h.id, DAY))).toMatchObject({ count: 2 })
+    expect((await db.habitChecks.get(checkId(h.id, DAY)))?.status).toBeUndefined()
   })
 
   it('dayLevelError: only Over has rules', () => {

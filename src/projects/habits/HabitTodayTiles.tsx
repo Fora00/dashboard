@@ -18,16 +18,13 @@ interface Props {
   today: string
   habits: readonly Habit[]
   dispatch: Dispatch<HabitSheetAction>
-  /** Smaller tiles (Life → Oggi); same behaviour. */
-  compact?: boolean
   /** 'alpha' keeps `habits` as given (alphabetical); 'urgency' puts at-risk first and done today last. */
   sort: HabitSort
 }
 
-/** Today's tiles with the tap / hold behaviour shared by the Habits page and
- *  Life → Oggi. The sheets (HabitSheets) are rendered by the caller, which
+/** Today's tiles with the tap / hold behaviour of the Habits page. The sheets (HabitSheets) are rendered by the caller, which
  *  owns the `useHabitSheets` state passed as `dispatch`. */
-export function HabitTodayTiles({ data, today, habits, dispatch, compact, sort }: Props) {
+export function HabitTodayTiles({ data, today, habits, dispatch, sort }: Props) {
   const tap = (habit: Habit) =>
     void runSafe(async () => {
       const next = await tapHabit(habit, {
@@ -71,7 +68,6 @@ export function HabitTodayTiles({ data, today, habits, dispatch, compact, sort }
             stats={stats}
             state={st ?? 'open'}
             today={today}
-            compact={compact}
             weekCells={
               stats.target === 7
                 ? Array.from({ length: 7 }, (_, i) => {

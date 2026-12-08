@@ -56,6 +56,49 @@ describe('overshoot', () => {
   })
 })
 
+describe('Over amount of a once-a-day habit with a Pieno (HB6)', () => {
+  const run = habit({ pieno: { value: 20, unit: 'min' } })
+  const read = (c: Partial<HabitCheck>) => habitDayStates(run, [check('2026-10-21', c)], new Set(), '2026-10-23')
+
+  it('each ⚡ +1 adds one Pieno', () => {
+    expect(read({ count: 2 }).amounts.get('2026-10-21')).toBe(40)
+    expect(read({ count: 3 }).amounts.get('2026-10-21')).toBe(60)
+  })
+
+  it('a bare Over counts as one press (40 min, 2 taps), the next press makes it 60', () => {
+    const d = read({ status: 'over' })
+    expect(d.states.get('2026-10-21')).toBe('over')
+    expect(d.amounts.get('2026-10-21')).toBe(40)
+    expect(d.counts.get('2026-10-21')).toBe(2)
+    expect(read({ status: 'over', count: 3 }).amounts.get('2026-10-21')).toBe(60)
+  })
+
+  it('a typed amount is kept and the presses add to it', () => {
+    expect(read({ status: 'over', amount: 45 }).amounts.get('2026-10-21')).toBe(45)
+    expect(read({ status: 'over', amount: 45 }).counts.get('2026-10-21')).toBe(1)
+    expect(read({ status: 'over', amount: 45, count: 2 }).amounts.get('2026-10-21')).toBe(65)
+  })
+
+  it('a decimal Pieno adds up without float noise', () => {
+    const km = habit({ pieno: { value: 0.1, unit: 'km' } })
+    expect(
+      habitDayStates(km, [check('2026-10-21', { count: 3 })], new Set(), '2026-10-23').amounts.get('2026-10-21'),
+    ).toBe(0.3)
+  })
+
+  it('weekly habits keep their typed amount only', () => {
+    const weekly = habit({ target: 3, pieno: { value: 20, unit: 'min' } })
+    const d = habitDayStates(
+      weekly,
+      [check('2026-10-21', { status: 'over', amount: 2 }), check('2026-10-22', { count: 2 })],
+      new Set(),
+      '2026-10-23',
+    )
+    expect(d.amounts.get('2026-10-21')).toBe(2)
+    expect(d.amounts.has('2026-10-22')).toBe(false)
+  })
+})
+
 describe("overshoot of a don't habit", () => {
   it('a plain slip counts 1, extra slips are logged as a count', () => {
     const h = habit({ direction: 'avoid' })

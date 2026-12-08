@@ -18,6 +18,9 @@
 //   things   open Things to-dos tagged 🚨 / 🎯 / 🐌 → today's Oggi lines
 //            (Urgenze / focus / In ritardo; lines already there are skipped
 //            on Importa). Read-only on Things.
+//   check    ~/life/_sync/things-check.py: Things health in one line (dead
+//            aliases, past deadlines, to-dos stuck 7+ days, to-dos left in
+//            completed projects), counts only. Read-only.
 // Picking the focus, the week plan and the habits plan stay with /oggi,
 // /settimana and Claude. Prints only step names and counts, never titles
 // or figures.
@@ -29,7 +32,7 @@ import { encodeDayFocusLink, parseDayFocusJson } from '../src/projects/life/mode
 import { queuePart } from './importQueue.ts'
 import { oggiLines, parseTagged, THINGS_TAGS } from './syncThings.ts'
 
-const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things'] as const
+const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things', 'check'] as const
 type Step = (typeof STEPS)[number]
 
 const args = process.argv.slice(2)
@@ -132,6 +135,7 @@ const ACTIONS: Record<Step, () => boolean> = {
     run(NODE, [...NODE_FLAGS, 'scripts/life-engines-link.ts', '--queue']),
   sites: () => run(NODE, [...NODE_FLAGS, 'scripts/sites-link.ts', '--queue']),
   things: thingsToOggi,
+  check: () => run('python3', [join(LIFE, '_sync/things-check.py')], { cwd: LIFE }),
 }
 
 const failed: Step[] = []

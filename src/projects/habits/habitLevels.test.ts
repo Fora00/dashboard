@@ -138,7 +138,11 @@ describe('day states with Over', () => {
       ['2026-11-04', 'done'],
       ['2026-11-05', 'over'],
     ])
-    expect([...d.amounts]).toEqual([['2026-11-02', 45]])
+    // A bare Over is one press past Pieno (HB6): 2 × 30 min.
+    expect([...d.amounts]).toEqual([
+      ['2026-11-02', 45],
+      ['2026-11-05', 60],
+    ])
   })
 
   it('a multi-tap Over keeps its taps (overshoot) and is done whatever the count', () => {

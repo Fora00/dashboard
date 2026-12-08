@@ -1,10 +1,14 @@
 # Dashboard — agent instructions
 
-Start here: read the top of `ROADMAP.md` (intro, workflow, conventions: up to
-"Archived sections"), then run `npm run roadmap` for the open-task queue and
-read only the section you are working on (`sed -n '<line>,+60p' ROADMAP.md`).
-`ROADMAP.md` is the single source of truth for status; fully-done sections are
-in `docs/ROADMAP_ARCHIVE.md`. `docs/ARCHITECTURE.md` maps the code, the sync
+Start here: the Things project **"🛣️ Roadmap Dashboard"** (its id is in the gitignored `CLAUDE.local.md`: find it by id, the name changes; area
+🔧 Admin) is the source of truth for status and order (from 2026-12-07; read
+it with osascript; tick a to-do when its task is done). Each to-do's notes name
+its `ROADMAP.md` entry: read the top of `ROADMAP.md` (intro, workflow,
+conventions: up to "Archived sections"), then only that entry's section
+(`npm run roadmap` lists lines; `sed -n '<line>,+60p' ROADMAP.md`).
+`ROADMAP.md` keeps the details and briefs; a new task goes in Things first,
+then gets its ROADMAP entry. Fully-done sections are in
+`docs/ROADMAP_ARCHIVE.md`. `docs/ARCHITECTURE.md` maps the code, the sync
 files and who can see which table. `WORKFLOW.md` defines how work is delegated.
 
 Before committing: `npm run check` (lint + typecheck + tests; also runs as the

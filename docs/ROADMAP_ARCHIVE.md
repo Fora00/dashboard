@@ -555,7 +555,7 @@ after the month ends; (c) whys show in the sheet only, never in the export.
 
 ## From Things: project "Dashboard roadmap" (imported 2026-11-18)
 
-Owner's capture list in Things (id `8XD9VzRW5mZaKzQGpCdzXe`). Things is the inbox; once a to-do
+Owner's capture list in Things. Things is the inbox; once a to-do
 is here it is tracked here. Re-read Things before the next import (owner reorganizes it often).
 
 - [x] TH1 **Daily habits: every past day shows its state** [sonnet, S] (Things: "Abitudini **DONE 2026-11-18** inside HB2 (`displayCell`; missed = light rose ✕; legend row "Missed, not marked").

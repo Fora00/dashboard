@@ -1,7 +1,8 @@
 # Dashboard — Roadmap
 
-> **For any AI model or human continuing this project:** this file is the single
-> source of truth for project status. Read it fully before working. When you
+> **For any AI model or human continuing this project:** status and order live
+> in the Things project "🛣️ Roadmap Dashboard" (id in the local `CLAUDE.local.md`, area 🔧 Admin, from
+> 2026-12-07); this file holds the details and briefs each to-do points to. When you
 > finish (or start) a task, update the checkboxes and the notes below, and keep
 > the conventions intact. Commits must **never** list an AI as author or
 > co-author.
@@ -1277,6 +1278,8 @@ sync already ignores stale updates (`ignore_stale_update` triggers on
       account). Fix: Authentication > Sign In / Providers > Email > Confirm email ON. The OTP-code login
       keeps working. Do NOT use `config push` (project rule). Optional second layer: disable signups
       once the people you want have accounts; re-enable only while inviting.
+      2026-12-08: still `mailer_autoconfirm = true` on the hosted project; owner chose to do it
+      **before inviting the next guest** (not urgent while every whitelisted email has an account).
 - [x] **D3 PWA polish** [haiku, XS] — add apple-touch-icon to the manifest,
       → done 2026-10-08 except a dedicated maskable icon (needs a designed asset): apple-touch-icon in the manifest, `engines` node >=22, `.nvmrc`.
       a dedicated maskable icon, `engines`/`.nvmrc` (CI uses Node 22, Mac 24).
@@ -2050,7 +2053,7 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
   with 🌱 ✅ ⚡; week chips 3/3 ✅ · 1/3 🌱 · 1/3 ✕; `habitProgressSplit.ts` 30-day / 4-week split): calendar cells and legend still show ✓ for Pieno, and the ⋯ sheet
   (`HabitQuickSheet`) still has the old ✓/floor choices: move both to ◐ ● ★; calendar and overview show them distinctly; per habit
   the last 30 days split Minimo / Pieno / Over; streak counts all three.
-- [ ] HB5 Smarter habits (owner, 2026-12-02: all four below, one at a time, each one's questions asked
+- [x] HB5 Smarter habits DONE 2026-12-08 for a–c; HB5d moved to its own Things to-do under Idee / dopo (owner, 2026-12-08) (owner, 2026-12-02: all four below, one at a time, each one's questions asked
   when reached). Builds on the rule-based tips (`habitSuggestions.ts`) and Scadenze; no AI, pure rules.
   - [x] HB5a Levels tune themselves DONE 2026-12-02 (`tuneLevels` in `habitSuggestions.ts`, Over amounts from
     `useHabitDays`; no amounts → +25% step; multi-tap raises perDay only; one lever at a time; also fixed
@@ -2079,8 +2082,12 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
     level overrides the data (hand wins) or the data decides (read-only tile like money/app limits). Original: more habits tick themselves from data already in the dashboard
     (like money / app limits / meal diary): which sources first is asked when reached (Life health numbers
     depend on EA1b).
-
-- [ ] HB6 Over: think it through [orchestrator first, then a builder] (owner, 2026-12-07). Done so far: the hold
+- [x] HB6 Over: think it through DONE 2026-12-08. Owner's rule (2026-12-08): each ⚡ +1 adds one Pieno
+  ("Corsa" Pieno 20 min: one press = Over (40 min)); a typed amount is kept and presses add to it (45 + one =
+  65); a bare Over counts as one press (40). Typing an amount replaces earlier presses (it is the day's total).
+  Only once-a-day habits with a Pieno amount (kind qty); multi-tap and weekly unchanged. Derived in
+  `habitDayStates.ts` (so tile, recap, calendar, exports and `tuneLevels` all read it); `addExtraTap` in
+  `habitSync.ts` keeps an Over row's amount and reason. Tests in habitDayStates/habitSync/habitLevels. (owner, 2026-12-07). Done so far: the hold
   sheet's "⚡ +1" (once the day is done, each tap adds one; past Pieno = Over) is on every habit to do, not only
   multi-tap ones (`extraTapLabel` in `habitLevelOptions.ts`; not on "don't" or measured habits). Open:
   1. Two Over paths collide on a once-a-day habit: the Over card with an amount ("45 min") vs ⚡ +1 (a count).
@@ -2089,6 +2096,11 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
      Pieno?): decide which, and what the amount means then ("Over (2 × 20 min)"? "Over (40 min)"?).
   3. Then align the tile, recap, calendar, exports and HB5a (`tuneLevels` reads Over amounts) to the one rule.
   Ask the owner (plain words) before building.
+- [x] HB7 No habits in Oggi's Focus block DONE 2026-12-08 (`TodayHabitsGrid`, its e2e life-oggi-habits and the tiles' `compact` prop removed) [sonnet, XS] (owner, 2026-12-08: "non voglio le abitudini nel
+  blocco Focus di oggi"). Drop `{isToday && <TodayHabitsGrid />}` from `life/week/DayFocusSection.tsx` (its only
+  use): habits stay on the Habits page. Check whether `TodayHabitsGrid` (and the A–Z | Urgenza picker's "also used
+  by Life → Oggi" note) then has other users; delete it if not, and fix any e2e/test that expects tiles in Oggi.
+
 **Life**
 - [x] LF1 Timeline page DONE 2026-12-02 (`/life/timeline`, `life/timeline/`, Timeline button on Life; e2e
   life-timeline; follow-ups [sonnet, XS]: EA1b rows as fallback for weeks without a plan, route in
@@ -2181,6 +2193,12 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       house, optional expiry dates, one-tap "running low → add to shop list"
       writing into `db.shopItems`. Third leg of the shop-list + meal-planner
       triangle. Effort M. *Top pick of this batch.*
+- [ ] **🎲 Games collection** [to define] (noted 2026-12-08; second home/hobby
+      project, decided 2026-12-01 in /month). Nothing decided yet: first a
+      talk with the owner (one question at a time) on what it tracks (board
+      games owned? plays, wishlist, loans?), who it is shared with, and
+      whether it ties into Events (board game nights). Then a brief here and
+      the build via `docs/NEW_PROJECT.md`.
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.
