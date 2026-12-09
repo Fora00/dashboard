@@ -77,6 +77,7 @@ export function WeekGlance({
           <span
             key={s.key}
             style={{ width: `${s.width}%` }}
+            title={`${attentionLabel(s.key)} ${s.share}%`}
             className={`${ATTENTION_COLOR[s.key]} ${lead === s.key ? 'ring-2 ring-inset ring-slate-900 dark:ring-white' : ''}`}
           />
         ))}
