@@ -16,7 +16,8 @@ import {
   weekKey,
   parseDayKey,
 } from '../model'
-import { addDays, mondaysOf, type MonthHabit, type MonthHabitWeek } from '../model'
+import { addDays, monthExportFileName, mondaysOf, type MonthHabit, type MonthHabitWeek } from '../model'
+import { saveTextFile } from '../../../lib/share'
 import { lifeHabitsFor } from './lifeHabits'
 import { buildChartPoints } from './chartPoints'
 import { liveHabitRatiosByWeek } from './liveHabitRatios'
@@ -105,6 +106,7 @@ export function MonthView({
   const liveHabits = habitData?.active.length ?? 0
   const [picked, setPicked] = useState<string | null>(initialMonth ?? null)
   const [copied, flashCopied] = useFlash(2000)
+  const [saved, flashSaved] = useFlash(2000)
 
   const loading = weeks === undefined || entries === undefined
   const thisMonth = monthOf(today)
@@ -138,8 +140,8 @@ export function MonthView({
   const criteria = (recap?.items ?? []).filter((i) => i.criterion && !i.closed)
   const hasLines = LINES.some((l) => lineMean(points, month, l.key) !== null)
 
-  async function exportMonth() {
-    if (!report) return
+  async function buildMonthExport(): Promise<string | null> {
+    if (!report) return null
     const lines = LINES.map((l) => ({
       label: l.label,
       now: lineMean(points, month, l.key),
@@ -156,12 +158,29 @@ export function MonthView({
       db.lifeEngines.where('month').equals(month).toArray(),
       db.lifeEngines.where('month').equals(prev).toArray(),
     ])
-    const md = `${buildMonthMarkdown(report, lines, habits, habitWeeks)}\n${buildEnginesMarkdown(month, engineRows, prevEngineRows, live)}`
+    return `${buildMonthMarkdown(report, lines, habits, habitWeeks)}\n${buildEnginesMarkdown(month, engineRows, prevEngineRows, live)}`
+  }
+
+  async function exportMonth() {
+    const md = await buildMonthExport()
+    if (md === null) return
     try {
       await navigator.clipboard.writeText(md)
       flashCopied()
     } catch {
-      // clipboard unavailable: nothing to fall back to here
+      // clipboard unavailable: "Salva come file" below still works
+    }
+  }
+
+  // OF3: the month as a file (iPhone: AirDrop / Save to Files; desktop: download).
+  async function saveMonthFile() {
+    const md = await buildMonthExport()
+    if (md === null) return
+    try {
+      const outcome = await saveTextFile(md, monthExportFileName(month), { title: `Life month ${month}` })
+      if (outcome !== 'cancelled') flashSaved()
+    } catch {
+      // nothing more to do: the copy button still works
     }
   }
 
@@ -253,9 +272,14 @@ export function MonthView({
               Lancia <span className="font-medium">/month</span> in Claude Code per passare ogni abitudine con i numeri.
               La decisione non si salva qui.
             </p>
-            <Button variant="ghost" onClick={exportMonth}>
-              {copied ? 'Copiato ✓' : 'Esporta il mese per /month'}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" onClick={exportMonth}>
+                {copied ? 'Copiato ✓' : 'Esporta il mese per /month'}
+              </Button>
+              <Button variant="ghost" onClick={saveMonthFile}>
+                {saved ? 'Salvato ✓' : '💾 Salva come file'}
+              </Button>
+            </div>
           </Card>
         </div>
       )}

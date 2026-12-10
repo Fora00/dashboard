@@ -27,6 +27,7 @@ export {
   type LifeHabit,
   type HabitExperiment,
 } from './habits.ts'
+export { weekExportFileName, monthExportFileName } from './exportFiles.ts'
 export { dayKey, isDateKey, parseDayKey, isMondayKey, addDays, weekKey, weekDays, daysBetween } from './dates.ts'
 export { parseWeekJson, parseChoresJson, validatePlan, type ParseResult } from './validate.ts'
 export { SCREEN_IDS, SCREEN_QUESTIONS } from './screenTime.ts'

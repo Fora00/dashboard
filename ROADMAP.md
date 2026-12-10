@@ -2129,6 +2129,119 @@ and Learning content (L16-L22, R4-R7). Owner tasks stay with the owner.
   Undo; re-rank 1.2 s later with Per te on). Device check of fade/re-rank/next morning [owner] [sonnet, S]: 👍/👎 inline on the collapsed card, one tap, with a short
   visible effect (card moves/fades, "ranking aggiornato").
 
+## Offline: collecting data with no connection (owner, 2026-12-10)
+
+Why: the new house has no connectivity. Each device's app already works offline on Dexie, but
+devices stop syncing with each other, and Claude Code (so `/oggi`, `/settimana`, `/month`,
+`/quarter`, `/year`, `/meal-reconcile`) needs the internet. Goal: capture everything offline,
+move it between devices without the internet (AirDrop), analyse later when online. Owner wants
+**as much as possible to work offline**. Agreed habits until then: log on the iPhone only;
+Oggi lines added by hand in the app (`AddLine` in `DayFocusSection`) with `🎯` set in Things on the phone;
+week exports AirDropped to the Mac into `~/life/_sync/inbox/offline/` (private, never uploaded).
+Order: OF5's runbook first (docs only); then OF4, OF11, OF7, OF6; the views OF9, OF10, OF8 after. (OF1–OF3 done or already there, 2026-12-10.)
+
+- [x] **OF1 Backup per device** ALREADY THERE (found 2026-12-10): Settings → Backup has Export backup, Send backup… (share sheet: AirDrop / Files) and Import backup (`src/lib/backup.ts`: every table except outbox, Blob tables and `learningAccess`; file `dashboard-backup-YYYY-MM-DD.json`, `{ format: 'dashboard-backup', version, exportedAt, tables }`). The Mac side files it (`~/life/_sync/dashboard-data.py --file`). Remaining, optional [sonnet, XS]: a link to Settings → Backup from the Life menu, and the format in `docs/HANDOFF-life.md`. Original brief: [opus, S–M] — a "Scarica backup" button (Settings, or the Life
+      menu) that writes this device's owner data as one JSON file (`dashboard-backup_<device>_<YYYY-MM-DD>.json`)
+      and offers it through `src/lib/share.ts` (`shareOrCopy` pattern: iOS share sheet → AirDrop / Save
+      to Files; desktop → download). Tables: every Dexie table in `src/lib/db.ts` that holds the
+      owner's own data (Life, Habits, Meal diary, Oggi, Money, Learning progress…), plus a header
+      (schema version, device label, export time, outbox count from sync health). Skip caches that
+      can be rebuilt (events cache, course chunks) and anything secret (auth session, tokens). Works
+      offline and signed out. The file never goes to Supabase or any server. Acceptance: unit test of the
+      dump (tables listed, secrets absent), e2e: click → a file with the expected keys; `npm run build`.
+      **Also the Mac's copy of the history** (owner, 2026-12-10): the same file, AirDropped to the Mac, is
+      filed raw into `~/life/_sync/dashboard/backup/` (Life roadmap LO2) and read by `life-facts.py` and
+      the launcher's Dati page (LO1), so all past data is viewable offline in `~/life` too. Keep the
+      format stable and documented (`docs/HANDOFF-life.md`, a "Backup file" section: header, one key per
+      table, rows as in Dexie): it is now an interface between the two repos.
+- [x] **OF2 Merging a backup into another device, offline** ALREADY THERE (found 2026-12-10): `restoreBackup` merges by id, newer `updatedAt` wins, synced rows go through the engines' `upsertMany` (so into the outbox), one transaction; tests in `backup.test.ts` / `backup.sync.test.ts`. No preview per table (only "Restored N rows (M already up to date)"); add one only if it is missed. Original brief: [opus, M, after OF1] — "Importa
+      backup" reads an OF1 file and **merges** it into Dexie by primary key: last writer wins on
+      `updatedAt`, soft deletes kept, rows from a different schema version refused with a clear
+      message. Every merged row also goes into the outbox, so it syncs to Supabase once
+      online (go through the same write path `cloudSync.ts` uses; never write around the outbox). A preview
+      first (per table: new / newer / older-skipped), then one tap. This gives phone → Mac (or
+      iPad) "sync" by AirDrop with no internet. Risks: Habits same-day rows on two devices (see H2
+      in the archive: same id rule), Oggi append semantics (merge lines, never replace). Tests: merge
+      matrix (new, newer, older, deleted), outbox populated, idempotent on a second import.
+- [x] **OF3 Month export (and every export) saveable as a file** DONE 2026-12-10: "💾 Salva come file" on the week export (`ExportSection.tsx`) and the month export (`MonthView.tsx`), via `saveTextFile` in `src/lib/share.ts` (share sheet with a file, else download); names from `model/exportFiles.ts` (`2026-W50_07-12_export.md`, `2026-11_month-export.md`, the names ~/life keeps); tests in `share.test.ts`, `exportFiles.test.ts`. No other Life export copies to the clipboard. Not yet tried on a real iPhone (OF5). Original brief: [sonnet, XS] — `MonthView.tsx`
+      "Esporta il mese per /month" only copies; give it the same share button as the week export
+      (reference: `src/projects/life/week/ExportSection.tsx`, `shareOrCopy` + `canShare`), so on the phone
+      it can be AirDropped or saved to Files. Filename hint `YYYY-MM_month-export.md`. Check any other
+      export button in Life (engines, habits) and do the same. e2e/unit as ExportSection's.
+- [ ] **OF4 Commands read the saved exports (catching up after days offline)** [orchestrator, S] —
+      `.claude/commands/settimana.md` and `month.md`: when the clipboard holds no Life export, read
+      the newest matching file in `~/life/_sync/inbox/offline/` (filed there from `~/Downloads` by the
+      Life launcher, see the Life roadmap LO2) (week: `<details>` JSON block; month:
+      `# Life month`), say which file, move it to `processed/` after the run. Several missed weeks: one
+      `/settimana` per week, oldest first. `oggi.md`: a **backfill** note: `life:oggi-link` with a
+      past date to bring in the days logged in Things only (check that the script accepts past dates;
+      if not, allow up to 14 days back [sonnet, XS]). Add a short "Back online" order to `oggi.md`:
+      open the phone app first (outbox flush), then the Mac, Things on both, `~/life/_sync/pull.sh`,
+      `/meal-reconcile N` for the missed days, then the commands oldest first. The `~/life` side
+      (`/quarter`, `/year`, filing AirDropped files, offline `pull.sh`) is on the Life roadmap
+      (Things "🛣️ Roadmap Life", details in `~/life/_sync/offline/ROADMAP.md`, LO1–LO3).
+- [ ] **OF5 Offline runbook + airplane-mode pass** [sonnet docs, XS; then owner] — `docs/OFFLINE.md`
+      (no personal content): what works offline per piece (app per device ✅, sync between devices ❌,
+      Claude Code ❌, Things local ✅ / cross-device ❌, Calendar and GreenBooks stale), the rules (one
+      logging device, AirDrop exports to `~/life/_sync/inbox/offline/`, Oggi by hand), the
+      back-online order (as in OF4), and a phone hotspot for 10 min as the shortcut. Link it from
+      `docs/ARCHITECTURE.md`. Then the owner's pass **before the move**: iPhone in airplane mode for
+      a day (habits, Oggi line, meal entry, Sunday check-in), export week → AirDrop to the Mac with
+      Wi-Fi off; Mac Chrome opens `#/import` from the SW cache offline; back online: the phone's
+      outbox flushes and the Mac pulls the day; nothing duplicated (Sync health clean). Also before
+      the move: Learning → "Scarica per offline" on iPhone and iPad (E4a), and know that Events and
+      Soldi show the last data fetched (stale, not broken).
+
+### Seeing the data offline (the app does the reading Claude does online)
+
+Already there, don't redo: Habits calendar, weekday patterns (`HabitPatternCard`), per-habit recap,
+Life Mese, week glance, timeline. Missing: combining sources, and the `/month` proposals. All of
+these compute on Dexie only (work offline and signed out), show counts and never call a server.
+Below 6–8 weeks of data, label patterns "indizio" (hint), the way `/month` does.
+
+- [ ] **OF6 Month proposals in the app (bozza salire / restare / scendere)** [opus, S–M] — on the
+      Mese page (`src/projects/life/week/MonthView.tsx`), per live habit: done of days with a verdict,
+      the weekly done vs `habitTarget()` for each week of the month (reuse `habitStats.ts`,
+      `useHabitWeekRows`), weeks target hit x of N, **returns** (a done day within a day after a
+      miss), last month for comparison, then a **draft**: up (target hit every week), stay, down
+      (target missed in most weeks), close (no log for 2+ weeks), with one line why and the numbers. A
+      draft only, labelled "bozza, decidi tu": never changes a habit. The month export (`# Life
+      month`) gains a `## Draft proposals` section, so `/month` starts from it (update
+      `.claude/commands/month.md` step 2.2 to read it). No new fields: if a criterion other than the
+      weekly target is ever needed, that is a separate task. Tests: proposal rules (pure function),
+      returns count, partial month ("fino al <data>").
+- [ ] **OF7 Notes for later (Note per dopo)** [sonnet, S] — a quick text box in Life (week page
+      and Mese) to jot something for Sunday or for the month, saved as a new `LifeEntryKind` `'note'`
+      in `life_entries` (reference: the `'idea'` / `'upgrade'` kinds and `UpgradeList.tsx`; check that
+      the Supabase column has no check constraint on `kind`: if it has, this becomes [opus] with a
+      migration). Each note: text, day, target (`settimana` | `mese`), done flag. The week export
+      adds `## Notes for /settimana` (open notes of the week) and the month export
+      `## Notes for /month`; the commands read them and mark nothing (he ticks in the app). Works
+      offline; syncs like the other entries. Tests: export sections, kind filter in `summary.ts`.
+- [ ] **OF8 "Insieme": what goes together** [opus, M, after OF6] — a Life view that puts per day:
+      habits done, Oggi done of planned, the Sunday check-in (energy/mood of the week), meals logged,
+      body days (habits tagged Physical Health), and shows simple pairings with counts, for example "giorni
+      con arrampicata: Oggi completo 7/10 vs 4/12 negli altri" or "settimane con energia ≤ 4: N pasti
+      registrati in meno". Rule: a pairing is shown only with ≥ 8 days on each side, always with both
+      counts, never as "causes"; sorted by the size of the difference; at most 5. Pure functions in
+      `src/projects/life/insieme/` with tests; one page linked from the Life menu and the Mese page.
+      The month export gains `## Insieme` (the top 5 lines).
+- [ ] **OF9 Year in pixels** [sonnet, S] — one grid for the year (rows = weeks, 7 columns), one
+      square per day coloured by how full the day was: share of the day's habits done + Oggi done of
+      planned (0 to 1, 4 levels, empty = nothing logged). Tap a day → that day's week page. Reference:
+      `src/projects/habits/HabitCalendar.tsx` + `habitCalendarData.ts` (same colour scale, dark
+      mode, legend). Mobile: fits an iPhone width (≥ 8px squares, scrolls by year). Tests on the
+      data function.
+- [ ] **OF10 Meal diary without numbers** [sonnet, S] — in the Meal diary (and the Life Food
+      section), the counts that need no AI: days logged of the last 7/30, meals per day, meal times
+      (first and last, late dinners after 21:30), longest gap, and **"N voci da stimare"** (entries with
+      no values: the size of the next `/meal-reconcile`). Reference: `FoodSection.tsx`, `habitMealDiary.ts`.
+      No calorie guesses, no lookups (owner rule: values come only from the reconcile).
+- [ ] **OF11 "Offline da…" indicator** [sonnet, XS] — in the header next to `SyncHealth`: when
+      there are outbox rows not sent for more than 24 h, a small "⏳ N modifiche da sincronizzare · da
+      X giorni" (tap → Sync health). Remember the last successful flush time per device (localStorage).
+      Signed out: hidden. Reference: `src/components/SyncHealth.tsx`. Test: the time/label function.
+
 ## Ideas / later
 
 - [ ] **🤝 Sharing review: what can be shared, and better ways to do it** [opus]

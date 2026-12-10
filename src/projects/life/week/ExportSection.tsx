@@ -4,10 +4,10 @@ import { useHabitDays } from '../../habits/useHabitDays'
 import { useToday } from '../../../lib/useToday'
 import { lifeHabitsFor } from './lifeHabits'
 import type { EventMark, LifeEntry, LifePlan, MealEntry } from '../../../lib/db'
-import { buildExportMarkdown, type LearningWeek } from '../model'
+import { buildExportMarkdown, weekExportFileName, type LearningWeek } from '../model'
 import { categoryLabel } from '../../events/model'
 import { markExported } from '../lateEdit'
-import { shareOrCopy } from '../../../lib/share'
+import { saveTextFile, shareOrCopy } from '../../../lib/share'
 import { useFlash } from '../../../lib/useFlash'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
@@ -42,8 +42,8 @@ export function ExportSection({
   const habitData = useHabitDays(today)
   const habits = () => lifeHabitsFor(habitData, recapPeriod('week', plan.week), today)
 
-  async function doExport() {
-    const md = buildExportMarkdown(
+  const buildMd = () =>
+    buildExportMarkdown(
       plan,
       entries,
       undefined,
@@ -55,6 +55,9 @@ export function ExportSection({
       learning,
       habits(),
     )
+
+  async function doExport() {
+    const md = buildMd()
     if (navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(md)
@@ -70,19 +73,23 @@ export function ExportSection({
     setFallbackText(md)
   }
 
+  // OF3: the week as a file (iPhone: AirDrop / Save to Files; desktop: download),
+  // named like ~/life's saved exports so it can be filed with no connection.
+  const [saved, flashSaved] = useFlash(2000)
+  async function doSaveFile() {
+    try {
+      const outcome = await saveTextFile(buildMd(), weekExportFileName(plan.week), { title: `Week of ${plan.week}` })
+      if (outcome !== 'cancelled') {
+        markExported(plan.week)
+        flashSaved()
+      }
+    } catch {
+      // nothing to fall back to: the copy button still works
+    }
+  }
+
   async function doShare() {
-    const md = buildExportMarkdown(
-      plan,
-      entries,
-      undefined,
-      meals,
-      {
-        marks: eventMarks,
-        favouriteCategories: favouriteCategories.map(categoryLabel),
-      },
-      learning,
-      habits(),
-    )
+    const md = buildMd()
     try {
       const outcome = await shareOrCopy(md, { title: `Week of ${plan.week}` })
       if (outcome !== 'cancelled') markExported(plan.week)
@@ -106,12 +113,18 @@ export function ExportSection({
           <Button onClick={() => void doExport()}>
             {copied && fallbackText === null ? 'Copiato ✓' : '📋 Esporta la settimana'}
           </Button>
+          <Button variant="ghost" onClick={() => void doSaveFile()}>
+            {saved ? 'Salvato ✓' : '💾 Salva come file'}
+          </Button>
           {canShare && (
             <Button variant="ghost" onClick={() => void doShare()}>
               Condividi
             </Button>
           )}
         </div>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Senza rete: salva come file e mandalo al Mac con AirDrop (finisce in Download).
+        </p>
         {canShare && (
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Condividere manda la settimana, cibo ed eventi salvati compresi, fuori dall'app.
