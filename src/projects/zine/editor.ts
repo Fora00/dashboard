@@ -76,6 +76,8 @@ import {
   type TextEffects,
 } from './effects'
 import { insertPlain, readRuns, renderEditable, selectOffsets, selectionOffsets } from './richEdit'
+import { SNAP_PX, aabb, pageTargets, snapAngle, snapMove, snapResize, type Guide, type Targets } from './snap'
+import { isLocked, layerOrder, moveLayer, moveLayerTo } from './layers'
 
 const MM = 96 / 25.4 // px per mm (CSS)
 // Page size in mm depends on the zine's kind (kind.ts): A5 booklet or A4/8 mini.
@@ -169,6 +171,8 @@ interface ElBase {
   w: number
   rot: number
   z: number
+  /** Livelli (T13): not selectable or movable by touching the page, only from the list. Absent = unlocked. */
+  locked?: boolean
 }
 interface TextEl extends ElBase, TextStyle, TextDeform, TextEffects {
   type: 'text'
@@ -221,6 +225,8 @@ interface ZineDoc {
   crooked: boolean
   pageNumbers: boolean
   guides: boolean
+  /** Calamita (T13): snap while moving, resizing and rotating. Absent (old docs) = on. */
+  snap?: boolean
   /** Same on every page, mirrored on the spine side (see margins.ts). */
   margins: Margins
   /** Top, bottom and outer margins move together. */
@@ -245,6 +251,10 @@ type Gesture =
       moved: boolean
       axis: '' | 'x' | 'y' | 'pan'
       target: HTMLElement
+      /** A finger on an element that is not selected (T13): a tap selects it (the top one under the finger). */
+      pick: string
+      /** The elements under the finger, top first (tap again cycles through them). */
+      stack: string[]
     }
   | { kind: 'pinch-view'; d0: number; c0: Pt; vz0: number; u0: Pt }
   | {
@@ -281,6 +291,7 @@ const SIDE_LABEL: Record<MarginSide, string> = { top: 'alto', bottom: 'basso', o
 /* ---------- utils ---------- */
 const uid = () => Math.random().toString(36).slice(2, 10)
 const r1 = (n: number) => Math.round(n * 10) / 10
+const r2 = (n: number) => Math.round(n * 100) / 100
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const seed = () => Math.floor(Math.random() * 1e9)
 function mulberry32(a: number) {
@@ -786,12 +797,14 @@ export function mountZine(root: HTMLElement): () => void {
       </div>
     </main>
     <aside class="z-panel" aria-label="Proprietà"><div class="z-sheet-head z-panel-head"></div><div class="z-panel-body"></div></aside>
+    <aside class="z-lsheet" aria-label="Livelli"><div class="z-sheet-head z-lsheet-head"></div><div class="z-lsheet-body"></div></aside>
     <nav class="z-tools" aria-label="Strumenti zine">
       <button data-act="text" class="${ui.tab}"><b>T</b>Testo</button>
       <button data-act="image" class="${ui.tab}"><b>▣</b>Immagine</button>
       <button data-act="tape" class="${ui.tab}"><b>▱</b>Nastro</button>
       <button data-act="box" class="${ui.tab}"><b>■</b>Blocco</button>
       <button data-act="props" class="${ui.tab}"><b>✎</b>Modifica</button>
+      <button data-act="layers" class="${ui.tab}"><b>☰</b>Livelli</button>
       <button data-act="pages" class="${ui.tab}"><b>▤</b>Pagine</button>
     </nav>
     <dialog class="z-dlg ${ui.dialog}">
@@ -863,6 +876,9 @@ export function mountZine(root: HTMLElement): () => void {
     panelSheet = q('.z-panel'),
     panel = q('.z-panel-body'),
     panelHead = q('.z-panel-head'),
+    layersSheet = q('.z-lsheet'),
+    layersHead = q('.z-lsheet-head'),
+    layersBody = q('.z-lsheet-body'),
     pagerLabel = q('.z-pager-label'),
     menu = q('.z-menu'),
     moreBtn = q('.z-more'),
@@ -894,7 +910,9 @@ export function mountZine(root: HTMLElement): () => void {
     liveTimer: ReturnType<typeof setTimeout> | null = null
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let navTimer: ReturnType<typeof setTimeout> | undefined
-  let lastTap: { id: string; t: number } | null = null
+  // Last tap on an element (touch/pen): double tap on a text = write; a tap again on the same spot (page mm)
+  // selects the next element down the stack under it (T13).
+  let lastTap: { id: string; t: number; pi: number; x: number; y: number } | null = null
   let pdfBusy = false
   // Deform handles (T11b) instead of resize on the selected text; editor state, not saved in the doc.
   let deformOn = false
@@ -912,12 +930,16 @@ export function mountZine(root: HTMLElement): () => void {
     snap: ZineDoc
     moved: boolean
     pointerType: string
+    /** Calamita: the lines this element may snap to on its page (null = off). */
+    targets: Targets | null
+    /** The elements under the press, top first (tap again cycles). */
+    stack: string[]
   } | null = null
 
   /* Responsive mode (set on the root as data-mode): 'desktop' = the original three columns; 'tablet' =
      compact bars + bottom sheets, spread view; 'phone' = same, one page at a time. */
   let mode: Mode = 'desktop'
-  let sheet: 'none' | 'panel' | 'nav' = 'none'
+  let sheet: 'none' | 'panel' | 'nav' | 'layers' = 'none'
   let sheetSize: 'half' | 'full' = 'half'
   // Page-area view (compact modes): zoom on top of the fit scale, and pan in screen px.
   let vz = 1,
@@ -1240,6 +1262,7 @@ export function mountZine(root: HTMLElement): () => void {
     d.style.height = el.type === 'text' ? '' : el.h + 'mm'
     d.style.transform = `rotate(${el.rot || 0}deg)`
     d.style.zIndex = String(el.z || 1)
+    if (selFrame && el.id === sel && d.isConnected) placeFrame(d)
     const t = d.querySelector<HTMLElement>('.txt')
     if (t && el.type === 'text') {
       Object.assign(t.style, deformCss(el, el.w, el.size))
@@ -1253,6 +1276,7 @@ export function mountZine(root: HTMLElement): () => void {
       class:
         `el el-${el.type}` +
         (edit && el.id === sel ? ' selected' : '') +
+        (edit && isLocked(el) ? ' locked' : '') +
         (el.type === 'image' && el.multiply ? ' blend' : ''),
       'data-id': el.id,
     })
@@ -1305,18 +1329,92 @@ export function mountZine(root: HTMLElement): () => void {
       d.style.opacity = String(el.opacity)
     }
     applyElStyle(d, el)
-    if (edit && el.id === sel)
-      d.append(
-        ...(el.type === 'text' && deformOn
-          ? [
-              h('div', { class: 'handle deform sx', title: 'Larghezza' }),
-              h('div', { class: 'handle deform sy', title: 'Altezza' }),
-              h('div', { class: 'handle deform skew', title: 'Inclinazione' }),
-            ]
-          : [h('div', { class: 'handle resize' })]),
-        h('div', { class: 'handle rotate' }),
-      )
     return d
+  }
+
+  /* ---------- selection frame (T13) ---------- */
+  // The outline and handles of the selected element live in a layer over its page (same crooked transform),
+  // outside the page's overflow clip and above every element: handles at the page edge or under a higher
+  // element stay visible and reachable. The frame lets presses through; only its handles take them.
+  let selFrame: HTMLElement | null = null
+  function syncSel() {
+    spreadEl.querySelector(':scope > .z-sellayer')?.remove()
+    selFrame = null
+    const node = selNode()
+    const found = node && findEl(node.dataset.id ?? '')
+    const pageD = node?.closest<HTMLElement>('.page'),
+      inner = node?.parentElement
+    if (!node || !found || !pageD || !inner || editing) return
+    const el = found.el
+    const handles = isLocked(el)
+      ? [h('span', { class: 'z-lockbadge', title: 'Bloccato: si sposta solo da Livelli' }, '🔒')]
+      : [
+          ...(el.type === 'text' && deformOn
+            ? [
+                h('div', { class: 'handle deform sx', title: 'Larghezza' }),
+                h('div', { class: 'handle deform sy', title: 'Altezza' }),
+                h('div', { class: 'handle deform skew', title: 'Inclinazione' }),
+              ]
+            : [h('div', { class: 'handle resize', title: 'Ridimensiona' })]),
+          h('div', { class: 'handle rotate', title: 'Ruota' }),
+        ]
+    selFrame = h('div', { class: 'z-selframe' + (isLocked(el) ? ' locked' : ''), 'data-id': el.id }, handles)
+    const layer = h('div', { class: 'z-sellayer' }, selFrame)
+    Object.assign(layer.style, {
+      left: pageD.offsetLeft + 'px',
+      top: pageD.offsetTop + 'px',
+      width: pageD.offsetWidth + 'px',
+      height: pageD.offsetHeight + 'px',
+      transform: inner.style.transform,
+    })
+    spreadEl.append(layer)
+    placeFrame(node)
+    flipRotate()
+  }
+  function placeFrame(node: HTMLElement) {
+    if (!selFrame) return
+    Object.assign(selFrame.style, {
+      left: node.offsetLeft + 'px',
+      top: node.offsetTop + 'px',
+      width: node.offsetWidth + 'px',
+      height: node.offsetHeight + 'px',
+      transform: node.style.transform,
+    })
+  }
+  // Touch: the rotate handle sits on a stem above the element; when that is off the page area (element at
+  // the top of the screen) it goes below instead.
+  function flipRotate() {
+    const rot = selFrame?.querySelector<HTMLElement>('.handle.rotate')
+    if (!selFrame || !rot) return
+    selFrame.classList.remove('flip')
+    const r = rot.getBoundingClientRect(),
+      st = stage.getBoundingClientRect()
+    if (r.top < st.top + 2 || r.bottom > st.bottom - 2) selFrame.classList.add('flip')
+  }
+  // Calamita: thin pink lines over the page for what snapped.
+  function showSnap(guides: readonly Guide[]) {
+    const layer = selFrame?.parentElement
+    if (!layer) return
+    for (const g of layer.querySelectorAll('.z-snapline')) g.remove()
+    for (const g of guides)
+      layer.append(
+        h('div', {
+          class: `z-snapline ${g.axis}`,
+          style: g.axis === 'x' ? { left: g.at + 'mm' } : { top: g.at + 'mm' },
+        }),
+      )
+  }
+  const snapOn = () => zine.snap !== false
+  // The lines an element may snap to on page pi: page edges and centre, margin guides, the other elements.
+  function snapTargets(pi: number, skip: string): Targets {
+    const pageD = spreadEl.querySelector<HTMLElement>(`.page[data-pi="${pi}"]`)
+    const others = [...(pageD?.querySelectorAll<HTMLElement>('.page-inner > .el') ?? [])].flatMap((n) => {
+      const f = n.dataset.id !== skip && findEl(n.dataset.id ?? '')
+      if (!f) return []
+      const hh = 'h' in f.el ? f.el.h : n.offsetHeight / MM
+      return [aabb({ x: f.el.x, y: f.el.y, w: f.el.w, h: hh }, f.el.rot || 0)]
+    })
+    return pageTargets(pageSizeOf(zine), pageBox(zine.margins, pi), others)
   }
 
   function renderPage(pi: number, { edit = false, creep = 0 } = {}) {
@@ -1441,7 +1539,7 @@ export function mountZine(root: HTMLElement): () => void {
   function ensureVisible(r: DOMRect | undefined) {
     if (!r || !compact()) return
     const st = stage.getBoundingClientRect()
-    const box = sheet === 'panel' ? panelSheet : sheet === 'nav' ? navSheet : null
+    const box = sheet === 'panel' ? panelSheet : sheet === 'nav' ? navSheet : sheet === 'layers' ? layersSheet : null
     const top = st.top + 8,
       bottom = (box ? st.bottom - box.offsetHeight : st.bottom - 48) - 8
     let d = 0
@@ -1521,7 +1619,7 @@ export function mountZine(root: HTMLElement): () => void {
     // Thumbnails rendered while the sheet was hidden could not measure their curved texts.
     if (s === 'nav') requestAnimationFrame(() => layoutEffects(nav))
   }
-  const toggleSheet = (s: 'panel' | 'nav') => setSheet(sheet === s ? 'none' : s, 'half')
+  const toggleSheet = (s: 'panel' | 'nav' | 'layers') => setSheet(sheet === s ? 'none' : s, 'half')
 
   function pageLabel(pi: number) {
     return pi === 0 ? 'Copertina' : pi === N() - 1 ? 'Retro' : `Pagina ${pi + 1}`
@@ -1543,6 +1641,7 @@ export function mountZine(root: HTMLElement): () => void {
     }
     layoutStage()
     layoutEffects(spreadEl)
+    syncSel()
     spreadLabelEl.textContent = `${spreadLabel(cur)} · ${cur + 1}/${spreads().length} · PagSu/PagGiù per sfogliare`
     pagerLabel.textContent =
       mode === 'phone'
@@ -1773,6 +1872,159 @@ export function mountZine(root: HTMLElement): () => void {
       ),
     )
 
+  /* ---------- Livelli (T13) ---------- */
+  const LAYER_ICON = { text: 'T', image: '▣', tape: '▱', box: '■' } as const
+  const layerName = (el: El) =>
+    el.type === 'text'
+      ? el.text.replace(/\s+/g, ' ').trim() || 'Testo vuoto'
+      : { image: 'Immagine', tape: 'Nastro', box: 'Blocco' }[el.type]
+  let layersOpen = true
+  // Desktop side panel: a collapsible section at the top.
+  function layersSection() {
+    const n = pageAt(selPage).els.length
+    const d = h(
+      'details',
+      { class: 'z-layers-sec', open: layersOpen },
+      h('summary', { class: ui.heading }, `Livelli · ${pageLabel(selPage)} (${n})`),
+      ...layersList(),
+    )
+    d.addEventListener('toggle', () => {
+      layersOpen = d.open
+    })
+    return d
+  }
+  // Compact: the Livelli sheet.
+  function renderLayers() {
+    if (!compact()) return
+    layersHead.replaceChildren(
+      h('span', { class: 'z-sheet-title' }, `Livelli · ${pageLabel(selPage)}`),
+      h('button', { class: ui.icon, 'data-act': 'sheet-close', 'aria-label': 'Chiudi' }, '✕'),
+    )
+    layersBody.replaceChildren(...layersList())
+  }
+  function selectLayer(id: string) {
+    if (editing) (document.activeElement as HTMLElement | null)?.blur()
+    sel = id
+    renderStage()
+    renderPanel()
+    requestAnimationFrame(() => ensureSelVisible())
+  }
+  function layerStep(id: string, delta: number) {
+    const els = pageAt(selPage).els
+    const probe = structuredClone(els)
+    if (moveLayer(probe, id, delta))
+      change(() => {
+        moveLayer(els, id, delta)
+      })
+  }
+  function toggleLock(el: El) {
+    change(() => {
+      if (isLocked(el)) delete el.locked
+      else el.locked = true
+    })
+  }
+  function layersList(): Node[] {
+    const top = layerOrder(pageAt(selPage).els)
+    if (!top.length) return [h('p', { class: ui.hint }, 'Nessun elemento su questa pagina.')]
+    const list = h(
+      'ol',
+      { class: 'z-layers', 'aria-label': `Livelli, ${pageLabel(selPage)}` },
+      top.map((el, i) => {
+        const locked = isLocked(el)
+        return h(
+          'li',
+          { class: 'z-layer' + (el.id === sel ? ' on' : '') + (locked ? ' locked' : ''), 'data-id': el.id },
+          h(
+            'span',
+            { class: 'z-lgrip', role: 'img', 'aria-label': 'Trascina per cambiare livello', title: 'Trascina' },
+            '⠿',
+          ),
+          h(
+            'button',
+            { class: 'z-lpick', 'aria-pressed': String(el.id === sel), onclick: () => selectLayer(el.id) },
+            h('span', { class: 'z-licon', 'aria-hidden': 'true' }, LAYER_ICON[el.type]),
+            h('span', { class: 'z-lname' }, layerName(el)),
+          ),
+          h(
+            'button',
+            { class: ui.icon, 'aria-label': 'Su', title: 'Su', disabled: i === 0, onclick: () => layerStep(el.id, -1) },
+            '↑',
+          ),
+          h(
+            'button',
+            {
+              class: ui.icon,
+              'aria-label': 'Giù',
+              title: 'Giù',
+              disabled: i === top.length - 1,
+              onclick: () => layerStep(el.id, 1),
+            },
+            '↓',
+          ),
+          h(
+            'button',
+            {
+              class: `${ui.icon} z-llock`,
+              'aria-label': 'Blocca',
+              'aria-pressed': String(locked),
+              title: locked ? 'Bloccato: tocca per sbloccare' : 'Blocca',
+              onclick: () => toggleLock(el),
+            },
+            locked ? '🔒' : '🔓',
+          ),
+        )
+      }),
+    )
+    dragLayers(list)
+    return [
+      list,
+      h('p', { class: ui.hint }, 'In alto = sopra. Un elemento bloccato si seleziona e si sposta solo da qui.'),
+    ]
+  }
+  // Drag a row by its grip to another place in the list (pointer capture on the grip, so the sheet still
+  // scrolls with a finger on the rest of the row).
+  function dragLayers(list: HTMLElement) {
+    for (const grip of list.querySelectorAll<HTMLElement>('.z-lgrip')) {
+      const row = grip.parentElement!
+      let sy = 0,
+        to = -1
+      const rows = () => [...list.querySelectorAll<HTMLElement>('.z-layer')]
+      grip.addEventListener('pointerdown', (e) => {
+        e.preventDefault()
+        grip.setPointerCapture(e.pointerId)
+        sy = e.clientY
+        to = rows().indexOf(row)
+        row.classList.add('dragging')
+      })
+      grip.addEventListener('pointermove', (e) => {
+        if (!row.classList.contains('dragging')) return
+        row.style.translate = `0 ${e.clientY - sy}px`
+        const all = rows(),
+          from = all.indexOf(row)
+        // Target slot: how many other rows' middles the pointer is below.
+        to = all.filter((r) => r !== row && e.clientY > r.getBoundingClientRect().top + r.offsetHeight / 2).length
+        all.forEach((r, i) => {
+          r.classList.toggle('drop-before', r !== row && to !== from && i === (to > from ? -1 : to))
+          r.classList.toggle('drop-after', r !== row && to !== from && to > from && i === to)
+        })
+      })
+      const end = (e: PointerEvent) => {
+        if (!row.classList.contains('dragging')) return
+        row.classList.remove('dragging')
+        row.style.translate = ''
+        for (const r of rows()) r.classList.remove('drop-before', 'drop-after')
+        const id = row.dataset.id ?? ''
+        const els = pageAt(selPage).els
+        if (e.type === 'pointerup' && moveLayerTo(structuredClone(els), id, to))
+          change(() => {
+            moveLayerTo(els, id, to)
+          })
+      }
+      grip.addEventListener('pointerup', end)
+      grip.addEventListener('pointercancel', end)
+    }
+  }
+
   // Sheet header (compact): title, the element's quick actions, close. Hidden on desktop.
   function renderPanelHead(found: { el: El; pi: number } | null | '' | undefined) {
     const close = h('button', { class: ui.icon, 'data-act': 'sheet-close', 'aria-label': 'Chiudi' }, '✕')
@@ -1796,9 +2048,12 @@ export function mountZine(root: HTMLElement): () => void {
   }
 
   function renderPanel() {
+    renderLayers()
     panel.innerHTML = ''
     const found = sel && findEl(sel)
     renderPanelHead(found)
+    // Desktop: Livelli is a section at the top of the side panel; compact: its own sheet (bottom bar).
+    if (!compact()) panel.append(layersSection())
     if (found) {
       panel.append(...elementPanel(found.el, found.pi))
       return
@@ -1851,6 +2106,11 @@ export function mountZine(root: HTMLElement): () => void {
       check('guide margini (non stampate)', zine.guides, (v) =>
         change(() => {
           zine.guides = v
+        }),
+      ),
+      check('Calamita: aggancia a bordi, centro, margini e altri elementi', snapOn(), (v) =>
+        change(() => {
+          zine.snap = v
         }),
       ),
       h(
@@ -1968,13 +2228,14 @@ export function mountZine(root: HTMLElement): () => void {
           },
           'Svuota',
         ),
+        compact() && h('button', { class: ui.btn, 'data-act': 'layers-open' }, 'Livelli'),
       ),
       ...(compact()
         ? [
             h(
               'p',
               { class: ui.hint },
-              'Tocca un elemento per le sue proprietà, doppio tocco su un testo per scriverlo. Con due dita su un elemento lo scali e lo ruoti. Sulla pagina vuota: scorri per sfogliare, pizzica per ingrandire. Trascina le guide azzurre per spostare i margini.',
+              'Tocca un elemento per selezionarlo, poi trascinalo; tocca di nuovo lo stesso punto per prendere quello sotto. Doppio tocco su un testo per scriverlo. Con due dita su un elemento selezionato lo scali e lo ruoti. Altrove: scorri per sfogliare, pizzica per ingrandire. Trascina le guide azzurre per spostare i margini. Livelli: ordine, selezione e blocco.',
             ),
           ]
         : [
@@ -1986,7 +2247,7 @@ export function mountZine(root: HTMLElement): () => void {
             h(
               'p',
               { class: ui.hint },
-              'Scorciatoie: Canc elimina · frecce spostano (Shift = 5mm) · Cmd/Ctrl+D duplica · Shift mentre ridimensioni un testo = scala il font · Shift mentre ruoti = scatti di 15°.',
+              'Scorciatoie: Canc elimina · frecce spostano (Shift = 5mm) · Cmd/Ctrl+D duplica · Shift mentre ridimensioni un testo = scala il font · Shift mentre ruoti = scatti di 15° · Alt mentre trascini = senza calamita.',
             ),
           ]),
     )
@@ -2455,6 +2716,12 @@ export function mountZine(root: HTMLElement): () => void {
           },
           'Sullo sfondo',
         ),
+        compact() && h('button', { class: ui.btn, 'data-act': 'layers-open' }, 'Livelli'),
+        h(
+          'button',
+          { class: ui.toggle(isLocked(el)), 'aria-pressed': String(isLocked(el)), onclick: () => toggleLock(el) },
+          isLocked(el) ? '🔒 Bloccato' : 'Blocca',
+        ),
       ),
       h(
         'div',
@@ -2831,6 +3098,8 @@ export function mountZine(root: HTMLElement): () => void {
       })
     }
     editing = true
+    // No handles while writing (the box grows with the text); render() on blur puts them back.
+    syncSel()
     editNode = elD
     editT = t
     editEl = el
@@ -3079,6 +3348,8 @@ export function mountZine(root: HTMLElement): () => void {
         },
         props: () => toggleSheet('panel'),
         pages: () => toggleSheet('nav'),
+        layers: () => toggleSheet('layers'),
+        'layers-open': () => setSheet('layers'),
         prev: () => void goPage(-1),
         next: () => void goPage(1),
         'sheet-close': () => setSheet('none'),
@@ -3113,7 +3384,7 @@ export function mountZine(root: HTMLElement): () => void {
     { signal, capture: true },
   )
   // Sheet header: tap = half/full, drag down = smaller/close, drag up = full.
-  for (const box of [panelSheet, navSheet])
+  for (const box of [panelSheet, navSheet, layersSheet])
     box.querySelector('.z-sheet-head')!.addEventListener(
       'pointerdown',
       (e) => {
@@ -3239,6 +3510,8 @@ export function mountZine(root: HTMLElement): () => void {
         dy = e.clientY - g.sy
       if (!g.moved && Math.hypot(dx, dy) < 8) return
       g.moved = true
+      // Desktop layout with a finger: the page does not swipe or pan; a moved press just selects nothing.
+      if (!compact()) return
       if (!g.axis) g.axis = vz > 1 ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
       if (g.axis === 'x') spreadWrap.style.translate = `${dx}px 0`
       else {
@@ -3269,7 +3542,8 @@ export function mountZine(root: HTMLElement): () => void {
       if ((el.type === 'image' || el.type === 'tape' || el.type === 'box') && 'h' in s)
         hmm = el.h = Math.max(2, r1(s.h * k))
       if (el.type === 'text' && s.type === 'text') el.size = r1(clamp(s.size * k, 1, 80))
-      el.rot = Math.round((s.rot || 0) + p.a - g.a0)
+      const rot = (s.rot || 0) + p.a - g.a0
+      el.rot = Math.round(snapOn() ? snapAngle(rot) : rot)
       el.x = r1(cx - el.w / 2)
       el.y = r1(cy - hmm / 2)
       applyElStyle(g.node, el)
@@ -3301,6 +3575,7 @@ export function mountZine(root: HTMLElement): () => void {
   // Tap on empty space (touch): what a press there does with a mouse, deferred to the lift so a swipe or a
   // pinch does not deselect.
   function tapEmpty(tgt: HTMLElement) {
+    lastTap = null
     if (editing) (document.activeElement as HTMLElement | null)?.blur()
     const pageD = tgt.closest<HTMLElement>('.z-spread .page')
     if (sheet === 'panel') setSheet('none')
@@ -3345,7 +3620,10 @@ export function mountZine(root: HTMLElement): () => void {
       const dx = e.clientX - g.sx
       spreadWrap.style.translate = ''
       if (!g.moved) {
-        if (e.type === 'pointerup') tapEmpty(g.target)
+        if (e.type === 'pointerup') {
+          if (g.pick) pickTap(g)
+          else tapEmpty(g.target)
+        }
       } else if (g.axis === 'x') {
         if (Math.abs(dx) < 60 || !goPage(dx < 0 ? 1 : -1)) {
           // Snap back: let the translate glide to 0.
@@ -3368,6 +3646,111 @@ export function mountZine(root: HTMLElement): () => void {
     gesture = touches.size ? { kind: 'dead' } : null
   }
 
+  // The selected element's handle under a press: the nearest centre within reach. A finger gets 24px around
+  // each dot (48px target), so on a small element the overlapping targets go to the closer handle.
+  function handleAt(x: number, y: number, fine: boolean) {
+    if (!selFrame) return null
+    let best: HTMLElement | null = null,
+      bd = Infinity
+    for (const hd of selFrame.querySelectorAll<HTMLElement>('.handle')) {
+      const r = hd.getBoundingClientRect()
+      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2))
+      if (d <= (fine ? r.width / 2 + 3 : 24) && d < bd) {
+        best = hd
+        bd = d
+      }
+    }
+    return best
+  }
+  // The unlocked elements of a page under a point, top first. An element smaller than the minimum hit box
+  // (44px for a finger) counts as that big around its centre.
+  function stackAt(x: number, y: number, pageD: HTMLElement, fine: boolean): HTMLElement[] {
+    const min = fine ? 16 : 44
+    const under = new Set(document.elementsFromPoint(x, y).map((n) => n.closest('.el')))
+    const nodes = [...pageD.querySelectorAll<HTMLElement>('.page-inner > .el')].reverse()
+    return nodes.filter((n) => {
+      if (n.classList.contains('locked')) return false
+      if (under.has(n)) return true
+      const r = n.getBoundingClientRect()
+      const ex = Math.max(0, (min - r.width) / 2),
+        ey = Math.max(0, (min - r.height) / 2)
+      return (ex > 0 || ey > 0) && x >= r.left - ex && x <= r.right + ex && y >= r.top - ey && y <= r.bottom + ey
+    })
+  }
+  const ids = (nodes: HTMLElement[]) => nodes.map((n) => n.dataset.id ?? '')
+  // A screen point in page pi's mm (unrotated; good enough to tell "the same spot").
+  function spotOf(pi: number, x: number, y: number) {
+    const r = spreadEl.querySelector(`.page[data-pi="${pi}"]`)?.getBoundingClientRect()
+    const k = scale * MM
+    return { pi, x: r ? (x - r.left) / k : 0, y: r ? (y - r.top) / k : 0 }
+  }
+  // A tap (touch/pen, no move) on the selected element: double tap on a text writes it; a tap again on the
+  // same spot selects the next element down the stack under the finger; otherwise (compact) the properties.
+  function tapped(el: El, pi: number, x: number, y: number, stack: string[], fresh: boolean) {
+    const now = Date.now()
+    const spot = spotOf(pi, x, y)
+    const same =
+      !fresh &&
+      lastTap?.id === el.id &&
+      lastTap.pi === pi &&
+      Math.hypot(lastTap.x - spot.x, lastTap.y - spot.y) < 12 / (scale * MM)
+    if (!fresh && el.type === 'text' && lastTap?.id === el.id && now - lastTap.t < 450) {
+      lastTap = null
+      clearTimeout(sheetTimer)
+      const elD = spreadEl.querySelector<HTMLElement>(`.el[data-id="${el.id}"]`)
+      if (elD) editText(elD)
+      return
+    }
+    if (same && stack.length > 1) {
+      const next = stack[(stack.indexOf(el.id) + 1) % stack.length]!
+      lastTap = { id: next, t: now, ...spot }
+      sel = next
+      renderStage()
+      renderPanel()
+      return
+    }
+    lastTap = { id: el.id, t: now, ...spot }
+    // Compact: a tap on an element opens its properties, after the double-tap window so the sheet (and the
+    // pan that keeps the element visible) does not move the target under a second tap.
+    if (compact() && sheet !== 'panel' && sheet !== 'layers') {
+      clearTimeout(sheetTimer)
+      sheetTimer = setTimeout(() => sheet !== 'layers' && setSheet('panel'), el.type === 'text' ? 460 : 60)
+    }
+  }
+  // Touch: the first tap on an element that is not selected only selects it (it moves once selected).
+  function pickTap(g: Extract<Gesture, { kind: 'view' }>) {
+    const f = findEl(g.pick)
+    if (!f) return tapEmpty(g.target)
+    if (editing) (document.activeElement as HTMLElement | null)?.blur()
+    sel = f.el.id
+    selPage = f.pi
+    renderStage()
+    renderPanel()
+    tapped(f.el, f.pi, g.sx, g.sy, g.stack, true)
+  }
+  function startDrag(e: PointerEvent, el: El, pi: number, mode: NonNullable<typeof drag>['mode'], stack: string[]) {
+    const node = spreadEl.querySelector<HTMLElement>(`.el[data-id="${el.id}"]`)
+    if (!node) return
+    const r = node.getBoundingClientRect()
+    drag = {
+      el,
+      node,
+      mode,
+      hmm: node.offsetHeight / MM,
+      sx: e.clientX,
+      sy: e.clientY,
+      start: { ...el },
+      cx: r.left + r.width / 2,
+      cy: r.top + r.height / 2,
+      snap: structuredClone(zine),
+      moved: false,
+      pointerType: e.pointerType,
+      targets: snapOn() ? snapTargets(pi, el.id) : null,
+      stack,
+    }
+    e.preventDefault()
+  }
+
   stage.addEventListener(
     'pointerdown',
     (e) => {
@@ -3375,7 +3758,9 @@ export function mountZine(root: HTMLElement): () => void {
       if (tgt.closest('[contenteditable]')) return
       if (e.button > 0) return
       if (tgt.closest('.z-pager')) return
-      if (e.pointerType === 'touch') {
+      const touch = e.pointerType === 'touch',
+        fine = e.pointerType === 'mouse'
+      if (touch) {
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
         if (touches.size > 1) {
           if (touches.size === 2) startPinch()
@@ -3384,22 +3769,24 @@ export function mountZine(root: HTMLElement): () => void {
         }
         if (gesture) gesture = null
       }
-      // Margin guides: the knob grabs unless the selected element (or its handles) is under the finger; the
-      // rest of the edge strip also lets any element under it win.
+      // The selected element's handles first: they sit above everything, the nearest one within reach wins.
+      const hd = handleAt(e.clientX, e.clientY, fine)
+      const hf = hd && sel ? findEl(sel) : null
+      if (hd && hf) {
+        if (editing) (document.activeElement as HTMLElement | null)?.blur()
+        const mode = (['rotate', 'sx', 'sy', 'skew'] as const).find((c) => hd.classList.contains(c)) ?? 'resize'
+        return startDrag(e, hf.el, hf.pi, mode, [hf.el.id])
+      }
+      // Margin guides: the knob grabs unless the selected element is under the finger; the rest of the edge
+      // strip also lets any element under it win.
       const grip = tgt.closest<HTMLElement>('.z-spread .gh')
       if (grip) {
         const knob = !!tgt.closest('.gh-knob')
-        const under = document
-          .elementsFromPoint(e.clientX, e.clientY)
-          .find(
-            (n) =>
-              n instanceof HTMLElement &&
-              !n.closest('.guides') &&
-              (n.classList.contains('handle') || !!n.closest(knob ? '.el.selected' : '.el')),
-          ) as HTMLElement | undefined
+        const pageD = grip.closest<HTMLElement>('.page')!
+        const st = stackAt(e.clientX, e.clientY, pageD, fine)
+        const under = knob ? st.find((n) => n.dataset.id === sel) : st[0]
         if (under) tgt = under
         else {
-          const pageD = grip.closest<HTMLElement>('.page')!
           const edge = grip.dataset.edge as Edge
           const side = sideOf(edge, +(pageD.dataset.pi ?? 0))
           if (editing) (document.activeElement as HTMLElement | null)?.blur()
@@ -3423,8 +3810,12 @@ export function mountZine(root: HTMLElement): () => void {
         }
       }
       const pageD = tgt.closest<HTMLElement>('.z-spread .page')
-      // Compact + finger on empty space: a view gesture, resolved on lift (tap / swipe / pan / pinch).
-      if (e.pointerType === 'touch' && compact() && !tgt.closest('.z-spread .el')) {
+      const stack = pageD ? stackAt(e.clientX, e.clientY, pageD, fine) : []
+      const selHit = stack.find((n) => n.dataset.id === sel)
+      // A finger on empty space or on an element that is not selected: a view gesture, resolved on lift (tap
+      // = select the top element or the empty page; swipe / pan / pinch move the view). A selected element
+      // under the finger moves, even under a higher one.
+      if (touch && !selHit) {
         gesture = {
           kind: 'view',
           id: e.pointerId,
@@ -3435,6 +3826,8 @@ export function mountZine(root: HTMLElement): () => void {
           moved: false,
           axis: '',
           target: tgt,
+          pick: stack[0]?.dataset.id ?? '',
+          stack: ids(stack),
         }
         e.preventDefault()
         return
@@ -3448,7 +3841,7 @@ export function mountZine(root: HTMLElement): () => void {
       }
       if (editing) (document.activeElement as HTMLElement | null)?.blur()
       const pi = +(pageD.dataset.pi ?? 0)
-      const elD = tgt.closest<HTMLElement>('.el')
+      const elD = touch ? selHit : stack[0]
       if (!elD) {
         const changed = sel || selPage !== pi
         selPage = pi
@@ -3460,33 +3853,14 @@ export function mountZine(root: HTMLElement): () => void {
         return
       }
       const id = elD.dataset.id ?? ''
-      const isHandle = tgt.classList.contains('handle')
-      const handleMode = (['rotate', 'sx', 'sy', 'skew'] as const).find((c) => tgt.classList.contains(c)) ?? 'resize'
       if (sel !== id || selPage !== pi) {
         sel = id
         selPage = pi
         renderStage()
         renderPanel()
       }
-      const node = spreadEl.querySelector<HTMLElement>(`.el[data-id="${id}"]`)
       const found = findEl(id)
-      if (!node || !found) return
-      const r = node.getBoundingClientRect()
-      drag = {
-        el: found.el,
-        node,
-        mode: isHandle ? handleMode : 'move',
-        hmm: node.offsetHeight / MM,
-        sx: e.clientX,
-        sy: e.clientY,
-        start: { ...found.el },
-        cx: r.left + r.width / 2,
-        cy: r.top + r.height / 2,
-        snap: structuredClone(zine),
-        moved: false,
-        pointerType: e.pointerType,
-      }
-      e.preventDefault()
+      if (found) startDrag(e, found.el, pi, 'move', ids(stack))
     },
     { signal },
   )
@@ -3509,9 +3883,21 @@ export function mountZine(root: HTMLElement): () => void {
       dy = (e.clientY - drag.sy) * k
     const el = drag.el,
       s = drag.start
+    // Calamita (Alt/Option held = free); within SNAP_PX screen px.
+    const tg = e.altKey ? null : drag.targets,
+      tol = SNAP_PX * k
+    let guides: Guide[] = []
     if (drag.mode === 'move') {
-      el.x = r1(s.x + dx)
-      el.y = r1(s.y + dy)
+      let nx = s.x + dx,
+        ny = s.y + dy
+      if (tg) {
+        const r = snapMove(aabb({ x: nx, y: ny, w: s.w, h: drag.hmm }, s.rot || 0), tg, tol)
+        nx += r.dx
+        ny += r.dy
+        guides = r.guides
+      }
+      el.x = guides.some((g) => g.axis === 'x') ? r2(nx) : r1(nx)
+      el.y = guides.some((g) => g.axis === 'y') ? r2(ny) : r1(ny)
     } else if (drag.mode === 'resize') {
       const a = (-(s.rot || 0) * Math.PI) / 180
       const lx = dx * Math.cos(a) - dy * Math.sin(a),
@@ -3520,6 +3906,20 @@ export function mountZine(root: HTMLElement): () => void {
       if (el.type === 'image' && s.type === 'image') el.h = r1((el.w * s.h) / s.w)
       else if (el.type === 'tape' || el.type === 'box') el.h = Math.max(2, r1((s as TapeEl | BoxEl).h + ly))
       else if (el.type === 'text' && s.type === 'text' && e.shiftKey) el.size = r1(clamp((s.size * el.w) / s.w, 1, 80))
+      // Snap the moving edges of an unrotated box (a text's size follows its width only with Shift: no snap).
+      const straight = Math.abs((((s.rot || 0) % 360) + 360) % 360) < 0.5
+      if (tg && straight && !(el.type === 'text' && e.shiftKey)) {
+        const hh = 'h' in el ? el.h : drag.hmm
+        const r = snapResize({ x: s.x, y: s.y, w: el.w, h: hh }, tg, tol, {
+          bottom: el.type === 'tape' || el.type === 'box',
+          ratio: el.type === 'image' && s.type === 'image' ? s.h / s.w : undefined,
+        })
+        guides = r.guides
+        if (guides.length) {
+          el.w = Math.max(3, r2(r.w))
+          if (el.type !== 'text') el.h = Math.max(2, r2(r.h))
+        }
+      }
     } else if (drag.mode === 'sx' || drag.mode === 'sy' || drag.mode === 'skew') {
       if (el.type !== 'text' || s.type !== 'text') return
       // Element frame (undo the rotation), as for resize.
@@ -3530,10 +3930,15 @@ export function mountZine(root: HTMLElement): () => void {
       else if (drag.mode === 'sy') stretch(el, s, 'y', Math.max(1, drag.hmm + ly) / Math.max(1, drag.hmm))
       else setSkew(el, skewFromDrag(s.skewX ?? 0, lx, drag.hmm, e.shiftKey))
     } else {
-      const ang = (Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx) * 180) / Math.PI + 45 // maniglia in alto a destra
-      el.rot = e.shiftKey ? Math.round(ang / 15) * 15 : Math.round(ang)
+      // The pointer's turn around the centre since the press, wherever the handle sits (corner with a mouse,
+      // on a stem with a finger): no jump at the start.
+      const deg = (x: number, y: number) => (Math.atan2(y - drag!.cy, x - drag!.cx) * 180) / Math.PI
+      let ang = (s.rot || 0) + deg(e.clientX, e.clientY) - deg(drag.sx, drag.sy)
+      ang = ((((ang + 180) % 360) + 360) % 360) - 180
+      el.rot = e.shiftKey ? Math.round(ang / 15) * 15 : Math.round(tg ? snapAngle(ang) : ang)
     }
     applyElStyle(drag.node, el)
+    showSnap(guides)
   })
   const endDrag = (e: PointerEvent) => {
     touches.delete(e.pointerId)
@@ -3550,31 +3955,20 @@ export function mountZine(root: HTMLElement): () => void {
     const d = drag
     drag = null
     if (!d) return
+    showSnap([])
     if (d.moved) {
+      lastTap = null
       pushHistory(d.snap)
       save()
+      flipRotate()
       renderPanel()
       renderNavSoon()
       return
     }
-    // Touch/pen: a double tap on a text starts editing (iPad has no reliable dblclick). On pointerup so iOS
-    // treats the focus as user-initiated and shows the keyboard.
+    // Touch/pen: taps are handled on pointerup so iOS treats a text's focus as user-initiated (keyboard).
     if (e.type !== 'pointerup' || d.pointerType === 'mouse') return
-    const now = Date.now()
-    if (d.el.type === 'text' && lastTap?.id === d.el.id && now - lastTap.t < 450) {
-      lastTap = null
-      clearTimeout(sheetTimer)
-      const elD = spreadEl.querySelector<HTMLElement>(`.el[data-id="${d.el.id}"]`)
-      if (elD) editText(elD)
-    } else {
-      lastTap = { id: d.el.id, t: now }
-      // Compact: a tap on an element opens its properties, after the double-tap window so the sheet (and
-      // the pan that keeps the element visible) does not move the target under a second tap.
-      if (compact() && sheet !== 'panel') {
-        clearTimeout(sheetTimer)
-        sheetTimer = setTimeout(() => setSheet('panel'), d.el.type === 'text' ? 460 : 60)
-      }
-    }
+    const f = findEl(d.el.id)
+    if (f) tapped(d.el, f.pi, e.clientX, e.clientY, d.stack, false)
   }
   on(window, 'pointerup', endDrag)
   on(window, 'pointercancel', endDrag)

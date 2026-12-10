@@ -27,9 +27,10 @@ test('zine text deform: handle drag and slider persist across reload, reset', as
     await page.getByRole('button', { name: 'Chiudi' }).first().click()
     await expect(panel).toBeHidden()
   }
-  const sy = title.locator('.handle.sy')
+  // Handles live in the selection frame over the page (T13), not inside the element.
+  const sy = page.locator('.z-selframe .handle.sy')
   await expect(sy).toBeVisible()
-  await expect(title.locator('.handle.resize')).toHaveCount(0)
+  await expect(page.locator('.z-selframe .handle.resize')).toHaveCount(0)
 
   // Wait for the view to stop moving (sheet closing, pan), then drag the bottom handle 30px down.
   let b = (await sy.boundingBox())!

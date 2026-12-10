@@ -38,7 +38,9 @@
   grid-template-areas: 'bar bar bar' 'nav stage panel';
   margin: -1.5rem -1rem -4rem;
   height: max(440px, calc(100dvh - var(--zine-top, 0px) - env(safe-area-inset-bottom)));
-  overflow: hidden;
+  /* clip, not hidden: a hidden overflow still scrolls from script (focus or scrollIntoView of a control in a
+     sheet sliding in), which shifted the whole editor up with no way back (T13). */
+  overflow: clip;
   @apply bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
 }
 @media (max-width: 1100px) {
@@ -89,7 +91,7 @@
 .zine-app .z-stage {
   grid-area: stage;
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   background-image: radial-gradient(--alpha(var(--color-slate-900) / 10%) 1px, transparent 1px);
   background-size: 14px 14px;
 }
@@ -107,6 +109,110 @@
   left: 0;
   right: 0;
   text-align: center;
+}
+
+/* Livelli (T13): its own bottom sheet in the compact layouts, a section of the side panel on desktop. */
+.zine-app .z-lsheet {
+  display: none;
+}
+.zine-app.z-compact .z-lsheet {
+  display: flex;
+}
+.zine-app .z-layers-sec {
+  margin-bottom: 14px;
+}
+.zine-app .z-layers-sec > summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+}
+.zine-app .z-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.zine-app .z-layer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.zine-app .z-layer.on {
+  background: var(--accent-soft);
+}
+.zine-app .z-layer.dragging {
+  position: relative;
+  z-index: 2;
+  @apply bg-white shadow-md dark:bg-slate-800;
+}
+.zine-app .z-layer.drop-before {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+.zine-app .z-layer.drop-after {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.zine-app .z-lgrip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 44px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  @apply text-lg text-slate-400 dark:text-slate-500;
+}
+.zine-app .z-lpick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 8px;
+  text-align: left;
+  @apply text-sm;
+}
+.zine-app .z-licon {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  font-weight: 700;
+  @apply text-slate-500 dark:text-slate-400;
+}
+.zine-app .z-lname {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.zine-app .z-layer.locked .z-lname {
+  opacity: 0.6;
+}
+.zine-app .z-llock[aria-pressed='false'] {
+  opacity: 0.45;
+}
+/* Mouse: narrower row buttons, so the names in the 290px side panel have room. */
+@media (pointer: fine) {
+  .zine-app .z-layer > button:not(.z-lpick) {
+    width: 30px;
+  }
+  .zine-app .z-lgrip {
+    width: 22px;
+  }
+}
+@media (pointer: coarse) {
+  .zine-app .z-layer > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* ---------- nav ---------- */
@@ -446,9 +552,55 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-.zine-app .el.selected {
+.zine-app .edit .el.locked {
+  /* Livelli (T13): a locked element lets presses through to what is under it; select it from the list. */
+  pointer-events: none;
+}
+/* While writing there is no frame (editor.ts syncSel): the outline goes on the element. */
+.zine-app .el.selected:has(.txt[contenteditable]) {
   outline: calc(1.5px / var(--scale)) dashed var(--ui-accent);
   outline-offset: calc(2px / var(--scale));
+}
+/* Selection frame (T13): outline + handles in a layer over the page (same crooked transform), above every
+   element and outside the page's clip. Presses go through it; only the handles take them. */
+.zine-app .z-sellayer {
+  position: absolute;
+  z-index: 50;
+  pointer-events: none;
+}
+.zine-app .z-selframe {
+  position: absolute;
+  transform-origin: center;
+  outline: calc(1.5px / var(--scale)) dashed var(--ui-accent);
+  outline-offset: calc(2px / var(--scale));
+}
+.zine-app .z-selframe.locked {
+  outline-style: dotted;
+  outline-color: #64748b;
+}
+.zine-app .z-lockbadge {
+  position: absolute;
+  top: calc(-10px / var(--scale));
+  right: calc(-10px / var(--scale));
+  font-size: calc(14px / var(--scale));
+  line-height: 1;
+}
+/* Calamita guide lines (T13). */
+.zine-app .z-snapline {
+  position: absolute;
+  background: #ff2d87;
+}
+.zine-app .z-snapline.x {
+  top: 0;
+  bottom: 0;
+  width: calc(1px / var(--scale));
+  translate: -50% 0;
+}
+.zine-app .z-snapline.y {
+  left: 0;
+  right: 0;
+  height: calc(1px / var(--scale));
+  translate: 0 -50%;
 }
 .zine-app .handle {
   position: absolute;
@@ -458,6 +610,9 @@
   background: var(--ui-accent);
   border: calc(2px / var(--scale)) solid #fff;
   border-radius: 50%;
+  box-shadow: 0 0 0 calc(1px / var(--scale)) #0003;
+  pointer-events: auto;
+  touch-action: none;
 }
 .zine-app .handle.resize {
   right: calc(-7px / var(--scale));
@@ -493,7 +648,10 @@
   rotate: 45deg;
 }
 @media (pointer: coarse) {
-  /* Bigger, and centred 6px outside the corners so the two never overlap on a thin element (tape). */
+  /* Finger: 26px dots centred 6px outside the box, each with a 44px target (::after; editor.ts handleAt
+     also gives the press to the nearest dot within 24px). Rotate sits on a stem above the box, away from
+     the resize corner and from the finger that drags it (below the box when there is no room above:
+     .flip). Deform: stretch on the right and bottom edges, lean on the top-left corner. */
   .zine-app .handle {
     width: calc(26px / var(--scale));
     height: calc(26px / var(--scale));
@@ -503,8 +661,26 @@
     bottom: calc(-19px / var(--scale));
   }
   .zine-app .handle.rotate {
-    right: calc(-19px / var(--scale));
-    top: calc(-19px / var(--scale));
+    right: auto;
+    left: calc(50% - 13px / var(--scale));
+    top: calc(-60px / var(--scale));
+  }
+  .zine-app .z-selframe.flip .handle.rotate {
+    top: auto;
+    bottom: calc(-60px / var(--scale));
+  }
+  .zine-app .z-selframe:has(.rotate)::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: calc(-36px / var(--scale));
+    height: calc(34px / var(--scale));
+    border-left: calc(1.5px / var(--scale)) solid var(--ui-accent);
+    translate: -50% 0;
+  }
+  .zine-app .z-selframe.flip:has(.rotate)::before {
+    top: auto;
+    bottom: calc(-36px / var(--scale));
   }
   .zine-app .handle.sx {
     right: calc(-19px / var(--scale));
@@ -516,9 +692,8 @@
   }
   .zine-app .handle.skew {
     top: calc(-19px / var(--scale));
-    left: calc(50% - 13px / var(--scale));
+    left: calc(-19px / var(--scale));
   }
-  /* ~44px finger target around the 26px dot. */
   .zine-app .handle::after {
     content: '';
     position: absolute;
@@ -930,6 +1105,23 @@
 .zine-app.z-compact.z-kb .z-tools {
   display: none;
 }
+/* Seven tabs (T13 Livelli) on narrow phones (iPhone SE: 375 / 320 px): no gaps, slightly smaller labels. */
+@media (max-width: 400px) {
+  .zine-app.z-compact .z-tools {
+    gap: 0;
+    padding-left: max(2px, env(safe-area-inset-left));
+    padding-right: max(2px, env(safe-area-inset-right));
+  }
+  .zine-app.z-compact .z-tools button {
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 340px) {
+  .zine-app.z-compact .z-tools button {
+    font-size: 9.5px;
+    letter-spacing: -0.2px;
+  }
+}
 /* page indicator + arrows (ui.floating, ui.pill) */
 .zine-app.z-compact .z-pager {
   display: flex;
@@ -950,7 +1142,8 @@
 }
 /* bottom sheets: properties (.z-panel) and pages (.z-nav), over the page area; same look as <Sheet>. */
 .zine-app.z-compact .z-panel,
-.zine-app.z-compact .z-nav {
+.zine-app.z-compact .z-nav,
+.zine-app.z-compact .z-lsheet {
   grid-area: stage;
   align-self: end;
   z-index: 10;
@@ -970,7 +1163,8 @@
   @apply rounded-t-2xl bg-white shadow-xl dark:bg-slate-900;
 }
 .zine-app.z-compact[data-sheet='panel'] .z-panel,
-.zine-app.z-compact[data-sheet='nav'] .z-nav {
+.zine-app.z-compact[data-sheet='nav'] .z-nav,
+.zine-app.z-compact[data-sheet='layers'] .z-lsheet {
   transform: none;
   visibility: visible;
   transition:
@@ -978,7 +1172,8 @@
     height 0.22s ease;
 }
 .zine-app.z-compact[data-sheet-size='full'] .z-panel,
-.zine-app.z-compact[data-sheet-size='full'] .z-nav {
+.zine-app.z-compact[data-sheet-size='full'] .z-nav,
+.zine-app.z-compact[data-sheet-size='full'] .z-lsheet {
   height: calc(100% - 6px);
 }
 .zine-app.z-compact .z-sheet-head {
@@ -1020,7 +1215,8 @@
   @apply text-sm;
 }
 .zine-app.z-compact .z-panel-body,
-.zine-app.z-compact .z-nav-body {
+.zine-app.z-compact .z-nav-body,
+.zine-app.z-compact .z-lsheet-body {
   flex: 1;
   min-height: 0;
   overflow: auto;

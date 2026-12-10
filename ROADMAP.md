@@ -1712,7 +1712,30 @@ questions when we reach them.
   - Phone and iPad layouts from T7 keep working with the smaller page (fit to screen, spreads on iPad).
   - Tests: unit for the mini imposition and the kind default; e2e `zine-mini.spec.ts` (new mini, 8
     pages, Scarica PDF = 1 page with A4-landscape MediaBox), existing zine e2e stay green.
-- [ ] T13 Zine phone: touching and moving elements [opus] (questions when we get there).
+- [x] T13 Zine phone: touching and moving elements [opus, M-L] **DONE 2026-12-10** (`zine/snap.ts`, `zine/layers.ts`,
+      e2e `zine-snap-layers.spec.ts`; handles moved to a selection frame over the page (were clipped at the page
+      edge and covered by higher elements), nearest-handle hit within 24 px, rotate on a stem (flips below near the
+      top), min 44 px hit box, first touch selects / swipe turns pages, tap again cycles, `overflow: clip`; 15° steps
+      snap within 2° only so crooked tilts stay possible; Alt = no snap on desktop; Livelli = 7th tab ☰ + Modifica
+      button + side panel section). Follow-ups: [owner] real iPhone/iPad, mini page, 7-tab bar on an SE; [sonnet,
+      XS each] image thumbnails in Livelli rows, snap while pinch-scaling, snap the deform handles, e2e snap on mini. Owner (2026-12-10): not tried on the phone yet,
+      "se hai dubbi migliora"; wants **Calamita** and **Lista livelli**. Phone first (iPhone SE and 15 sizes), desktop and
+      iPad keep working; both kinds (booklet, mini: the mini page is small, so this matters most there).
+  - Touch audit and fixes: every handle has an invisible hit area of at least 44 px (the dot can stay small) and is not
+    hidden under the finger; tiny elements get a minimum hit box; a tap on the same spot again selects the element
+    underneath (cycle through the stack); on touch an unselected element is only selected by the first touch, it moves
+    only once selected (no accidental moves while swiping pages); keep the existing pinch/rotate.
+  - **Calamita** (snap), default on, toggle in the zine settings: while moving and resizing, edges and centre snap to
+    the page edges, page centre lines, the margin guides and other elements' edges/centres within ~8 screen px; thin
+    pink guide lines show what snapped; rotation snaps to 0/90/180/270 and 15° steps within ~4°. Pure snap maths in
+    its own file with unit tests.
+  - **Livelli**: a list of the current page's elements, top first (icon + text snippet or Immagine/Nastro/Blocco):
+    tap selects, reorder by drag grip and by Su/Giù buttons (z order), **Blocca** per element (`locked?: boolean` on
+    the element; locked = not selectable or movable by touching the page, only from the list). Phone: a "Livelli"
+    bottom sheet reachable from the bottom toolbar or the Modifica sheet; desktop/iPad: a section in the side panel.
+    Undo covers reorder and lock.
+  - Tests: unit (snap, z reorder, lock default); e2e on the iphone project: snap while dragging, tap-again cycles,
+    Livelli reorder + lock; existing zine e2e green.
 - [ ] T14 Zine phone: writing text (keyboard over the page, word selection, style bar) [opus] (questions when we get there).
 - [ ] T15 Zine phone: panels and menus (too many options, small buttons, sheets cover too much) [opus] (questions when we get there).
 - [ ] T16 Zine phone: PDF and print from the iPhone [opus] (questions when we get there).
