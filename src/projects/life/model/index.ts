@@ -28,6 +28,7 @@ export {
   type HabitExperiment,
 } from './habits.ts'
 export { weekExportFileName, monthExportFileName } from './exportFiles.ts'
+export { monthProposals, proposalsMarkdown, VERDICT_IT, type MonthProposal } from './monthProposals.ts'
 export { dayKey, isDateKey, parseDayKey, isMondayKey, addDays, weekKey, weekDays, daysBetween } from './dates.ts'
 export { parseWeekJson, parseChoresJson, validatePlan, type ParseResult } from './validate.ts'
 export { SCREEN_IDS, SCREEN_QUESTIONS } from './screenTime.ts'
@@ -91,6 +92,7 @@ export {
   splitUrgent,
   URGENT_FIRST_SLOT,
 } from './dayFocus.ts'
+export { isNote, openNotes, notesMarkdown } from './notes.ts'
 export { summarizeUpgrades, upgradesForExport, isUpgrade, type UpgradeSummary } from './upgrades.ts'
 export {
   choreEntryId,

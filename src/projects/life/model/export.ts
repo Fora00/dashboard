@@ -11,6 +11,7 @@ import { summarizeMealsWeek } from './meals.ts'
 import { SCREEN_QUESTIONS } from './screenTime.ts'
 import { summarizeWeek } from './summary.ts'
 import { summarizeUpgrades, upgradesForExport } from './upgrades.ts'
+import { notesMarkdown } from './notes.ts'
 
 // --- Export ---------------------------------------------------------------------
 
@@ -112,6 +113,9 @@ export function buildExportMarkdown(
     for (const r of plan.recap) out.push(`- ${recapLine(r)}`)
     out.push('')
   }
+
+  const notes = notesMarkdown(entries, 'settimana')
+  if (notes) out.push(notes)
 
   const upgrades = summarizeUpgrades(entries, plan.week)
   if (upgrades.openCount || upgrades.doneThisWeek.length || upgrades.droppedThisWeek.length) {
@@ -222,7 +226,7 @@ export function buildExportMarkdown(
   // Trackers are retired (2026-12-01): the plan goes out without them, and
   // their +1s, Spock whys and ideas stay stored but are never exported
   // (upgrades, streaks and chores have their own sections or none).
-  const NOT_IN_JSON: readonly LifeEntry['kind'][] = ['tracker', 'why', 'idea', 'upgrade', 'streak', 'chore']
+  const NOT_IN_JSON: readonly LifeEntry['kind'][] = ['tracker', 'why', 'idea', 'upgrade', 'streak', 'chore', 'note']
   const json = {
     plan: { ...plan, trackers: [], sundayCheck: plan.sundayCheck.map(({ tracker: _tracker, ...q }) => q) },
     entries: mine
@@ -327,6 +331,8 @@ function describeRemoved(e: LifeEntry): string {
       return `chore ${e.ref}: ${oneLine(e.value.name)}`
     case 'idea':
       return `idea ${e.ref}: ${oneLine(e.value.text)}`
+    case 'note':
+      return `note for /${e.value.target === 'mese' ? 'month' : 'settimana'}: ${oneLine(e.value.text)}`
     case 'checkin': {
       const parts = [e.value.done ? 'done' : null, e.value.note?.trim() ? oneLine(e.value.note) : null]
       return `check-in ${e.ref}: ${parts.filter(Boolean).join(' — ')}`

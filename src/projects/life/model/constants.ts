@@ -75,6 +75,8 @@ export const LIFE_CAPS = {
   ideaText: 300,
   /** Upgrade list item text (SQL: life_entries_upgrade_value). */
   upgradeText: 200,
+  /** Note for later (OF7; SQL: life_entries_note_value). */
+  noteText: 300,
   /** Streaks snapshot (SQL: life_entries_streak_value): habits per import, name
    *  length, the `days` strip length (exactly), max current/best streak. */
   streaks: 40,

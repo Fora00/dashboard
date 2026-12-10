@@ -25,6 +25,7 @@ export type SectionId =
   | 'food'
   | 'learning'
   | 'upgrades'
+  | 'notes'
   | 'screen'
   | 'export'
 
@@ -39,6 +40,7 @@ interface SectionsState {
   food: boolean
   learning: boolean
   upgrades: boolean
+  notes: boolean
   screen: boolean
   export: boolean
   sundayWeek: string | null
@@ -59,6 +61,7 @@ const DEFAULT_SECTIONS: SectionsState = {
   food: true,
   learning: true,
   upgrades: true,
+  notes: true,
   screen: true,
   export: true,
   sundayWeek: null,
@@ -84,6 +87,7 @@ export function sanitizeSections(raw: unknown): SectionsState {
     food: isBool(r.food) ? r.food : DEFAULT_SECTIONS.food,
     learning: isBool(r.learning) ? r.learning : DEFAULT_SECTIONS.learning,
     upgrades: isBool(r.upgrades) ? r.upgrades : DEFAULT_SECTIONS.upgrades,
+    notes: isBool(r.notes) ? r.notes : DEFAULT_SECTIONS.notes,
     screen: isBool(r.screen) ? r.screen : DEFAULT_SECTIONS.screen,
     export: isBool(r.export) ? r.export : DEFAULT_SECTIONS.export,
     sundayWeek: typeof r.sundayWeek === 'string' ? r.sundayWeek : null,

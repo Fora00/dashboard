@@ -854,6 +854,7 @@ export type LifeEntryKind =
   | 'upgrade'
   | 'streak'
   | 'chore'
+  | 'note'
 
 export type LifeAnswer = number | boolean | string | null
 
@@ -942,6 +943,16 @@ export interface LifeUpgradeEntry extends LifeEntryBase {
   }
 }
 
+export type LifeNoteTarget = 'settimana' | 'mese'
+
+// A note for later (OF7): jotted during the week, read by /settimana (target 'settimana') or
+// /month (target 'mese') through the exports. Random uuid id, ref always 'note'; `week` = the
+// week it was written in, `day` = the day. Not part of a week summary; only the owner ticks it.
+export interface LifeNoteEntry extends LifeEntryBase {
+  kind: 'note'
+  value: { text: string; target: LifeNoteTarget; done: boolean }
+}
+
 /** A Streaks (iOS app) habit as last read from the Mac's backup. Read-only here. */
 export interface LifeStreakValue {
   name: string
@@ -1007,6 +1018,7 @@ export type LifeEntry =
   | LifeUpgradeEntry
   | LifeStreakEntry
   | LifeChoreEntry
+  | LifeNoteEntry
 
 // Remote (Supabase) table name → the LOCAL row shape that travels through the
 // outbox for it. The single source of truth for what the generic sync engine

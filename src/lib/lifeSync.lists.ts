@@ -1,4 +1,12 @@
-import type { LifeIdeaEntry, LifeIdeaStatus, LifeUpgradeEntry, LifeUpgradeSize, LifeUpgradeStatus } from './db'
+import type {
+  LifeIdeaEntry,
+  LifeIdeaStatus,
+  LifeNoteEntry,
+  LifeNoteTarget,
+  LifeUpgradeEntry,
+  LifeUpgradeSize,
+  LifeUpgradeStatus,
+} from './db'
 import { LIFE_CAPS, dayKey } from '../projects/life/model'
 import { sync as engine } from './lifeSync'
 
@@ -118,5 +126,42 @@ export async function updateUpgrade(
 
 /** Delete an upgrade for real. */
 export async function removeUpgrade(id: string): Promise<void> {
+  await engine.remove('life_entries', id)
+}
+
+// --- Notes for later (OF7) -------------------------------------------------
+
+/** Add a note for /settimana or /month. Empty text is ignored (returns null). */
+export async function addNote(week: string, textIn: string, target: LifeNoteTarget): Promise<LifeNoteEntry | null> {
+  const text = textIn.trim()
+  if (!text) return null
+  if (text.length > LIFE_CAPS.noteText) throw new Error(`Keep it under ${LIFE_CAPS.noteText} characters`)
+  const now = Date.now()
+  const entry: LifeNoteEntry = {
+    id: crypto.randomUUID(),
+    week,
+    kind: 'note',
+    ref: 'note',
+    day: dayKey(new Date()),
+    value: { text, target, done: false },
+    createdAt: now,
+    updatedAt: now,
+  }
+  await engine.upsert('life_entries', entry)
+  return entry
+}
+
+/** Tick / untick a note, or move it to the other target. A no-op writes nothing. */
+export async function updateNote(
+  entry: LifeNoteEntry,
+  change: { done?: boolean; target?: LifeNoteTarget },
+): Promise<void> {
+  const value = { ...entry.value, ...change }
+  if (value.done === entry.value.done && value.target === entry.value.target) return
+  await engine.upsert('life_entries', { ...entry, value, updatedAt: Date.now() })
+}
+
+/** Delete a note for real. */
+export async function removeNote(id: string): Promise<void> {
   await engine.remove('life_entries', id)
 }

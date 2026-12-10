@@ -16,8 +16,24 @@ import {
   weekKey,
   parseDayKey,
 } from '../model'
-import { addDays, monthExportFileName, mondaysOf, type MonthHabit, type MonthHabitWeek } from '../model'
+import {
+  addDays,
+  monthExportFileName,
+  monthProposals,
+  mondaysOf,
+  notesMarkdown,
+  proposalsMarkdown,
+  VERDICT_IT,
+  type MonthHabit,
+  type MonthHabitWeek,
+} from '../model'
 import { saveTextFile } from '../../../lib/share'
+import { useUndoSnackbar } from '../../../lib/useUndoSnackbar'
+import { Snackbar } from '../../../components/Snackbar'
+import { NotesForLater } from './NotesForLater'
+import { loadInsieme } from '../insieme/loadInsieme'
+import { insiemeMarkdown } from '../insieme/insiemeData'
+import { Link } from 'react-router-dom'
 import { lifeHabitsFor } from './lifeHabits'
 import { buildChartPoints } from './chartPoints'
 import { liveHabitRatiosByWeek } from './liveHabitRatios'
@@ -103,6 +119,7 @@ export function MonthView({
   const entries = useLiveQuery<LifeEntry[]>(() => db.lifeEntries.toArray(), [])
   const dayFocus = useLiveQuery(() => db.lifeDayFocus.toArray(), [])
   const habitData = useHabitDays(today)
+  const { pending: undoPending, trigger, confirmUndo } = useUndoSnackbar()
   const liveHabits = habitData?.active.length ?? 0
   const [picked, setPicked] = useState<string | null>(initialMonth ?? null)
   const [copied, flashCopied] = useFlash(2000)
@@ -136,9 +153,23 @@ export function MonthView({
         ),
       )
   const prev = addMonths(month, -1)
+  const weekOfToday = weekKey(parseDayKey(today))
   const recap = loading ? undefined : recapMonths(weeks).find((m) => m.month === month)
   const criteria = (recap?.items ?? []).filter((i) => i.criterion && !i.closed)
   const hasLines = LINES.some((l) => lineMean(points, month, l.key) !== null)
+
+  // OF6: the draft per habit (complete weeks of this month vs their weekly target), shown below and exported.
+  function draft(): ReturnType<typeof monthProposals> {
+    if (!habitData) return []
+    const habits = lifeHabitsFor(habitData, recapPeriod('month', `${month}-01`), today)
+    const weeksOf = mondaysOf(month, today).map((week) => ({
+      week,
+      partial: addDays(week, 6) > today,
+      habits: lifeHabitsFor(habitData, recapPeriod('week', week), today),
+    }))
+    return monthProposals(habits, weeksOf, lifeHabitsFor(habitData, recapPeriod('month', `${prev}-01`), today))
+  }
+  const proposals = report ? draft() : []
 
   async function buildMonthExport(): Promise<string | null> {
     if (!report) return null
@@ -158,7 +189,13 @@ export function MonthView({
       db.lifeEngines.where('month').equals(month).toArray(),
       db.lifeEngines.where('month').equals(prev).toArray(),
     ])
-    return `${buildMonthMarkdown(report, lines, habits, habitWeeks)}\n${buildEnginesMarkdown(month, engineRows, prevEngineRows, live)}`
+    const notesMd = notesMarkdown(await db.lifeEntries.filter((e) => e.kind === 'note').toArray(), 'mese')
+    const ins = await loadInsieme(today, report.upTo)
+    const insMd = insiemeMarkdown(ins.pairings, `${ins.from} to ${report.upTo}`)
+    const props = proposalsMarkdown(
+      monthProposals(habits, habitWeeks, lifeHabitsFor(habitData, recapPeriod('month', `${prev}-01`), today)),
+    )
+    return `${buildMonthMarkdown(report, lines, habits, habitWeeks)}${props ? `\n${props}` : ''}${notesMd ? `\n${notesMd}` : ''}${insMd ? `\n${insMd}` : ''}\n${buildEnginesMarkdown(month, engineRows, prevEngineRows, live)}`
   }
 
   async function exportMonth() {
@@ -265,12 +302,42 @@ export function MonthView({
 
           {criteria.length > 0 && <RecapItems week={recap!.week} items={criteria} />}
 
+          <Card className="space-y-2 text-sm">
+            <p className="font-medium text-slate-800 dark:text-slate-100">📝 Note per il mese</p>
+            <NotesForLater week={weekOfToday} target="mese" trigger={trigger} />
+          </Card>
+
           <Card className="space-y-1 text-sm">
             <p className="font-medium text-slate-800 dark:text-slate-100">Salire, restare o scendere?</p>
             <p className="text-slate-600 dark:text-slate-300">
               {criteria.length > 0 ? 'Guarda i criteri qui sopra, poi decidi.' : 'Nessun criterio scritto questo mese.'}{' '}
               Lancia <span className="font-medium">/month</span> in Claude Code per passare ogni abitudine con i numeri.
               La decisione non si salva qui.
+            </p>
+            {proposals.length > 0 && (
+              <div className="space-y-1 pt-1">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Bozza, decidi tu</p>
+                <ul className="space-y-1">
+                  {proposals.map((p) => (
+                    <li key={p.key} className="text-slate-700 dark:text-slate-200">
+                      <span>
+                        {p.emoji} {p.name}:{' '}
+                      </span>
+                      <span className="font-medium">
+                        {VERDICT_IT[p.verdict]}
+                        {p.hint ? ' (indizio)' : ''}
+                      </span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">{p.why}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Cosa va insieme nei tuoi dati:{' '}
+              <Link to="/life/insieme" className="underline underline-offset-2">
+                🔗 Insieme
+              </Link>
             </p>
             <div className="flex flex-wrap gap-2">
               <Button variant="ghost" onClick={exportMonth}>
@@ -283,6 +350,7 @@ export function MonthView({
           </Card>
         </div>
       )}
+      {undoPending && <Snackbar label={undoPending.label} onUndo={confirmUndo} />}
     </div>
   )
 }

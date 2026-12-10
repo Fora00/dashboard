@@ -78,7 +78,7 @@ export function summarizeWeek(
   for (const e of mine) {
     // Trackers and their Spock whys and ideas are retired (2026-12-01): stored, never shown.
     if (e.kind === 'tracker' || e.kind === 'why' || e.kind === 'idea') continue
-    if (e.kind === 'upgrade' || e.kind === 'streak' || e.kind === 'chore') continue
+    if (e.kind === 'upgrade' || e.kind === 'streak' || e.kind === 'chore' || e.kind === 'note') continue
     if (e.kind === 'sunday' && SCREEN_IDS.has(e.ref)) {
       if (e.value.answer !== null) screen.set(e.ref, e.value.answer)
       continue
@@ -165,6 +165,7 @@ function isMeaningful(e: LifeEntry): boolean {
     case 'upgrade':
     case 'streak':
     case 'chore':
+    case 'note':
       return false
   }
 }

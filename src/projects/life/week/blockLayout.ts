@@ -15,6 +15,7 @@ export const BLOCK_IDS = [
   'checkins',
   'sunday',
   'upgrades',
+  'notes',
   'food',
   'learning',
   'screen',
@@ -27,7 +28,7 @@ export type BlockLayout = BlockId[][]
 
 export const DEFAULT_LAYOUT: BlockLayout = [
   ['playbook', 'focus', 'trackers', 'recap', 'rules'],
-  ['things', 'checkins', 'sunday', 'upgrades'],
+  ['things', 'checkins', 'sunday', 'notes', 'upgrades'],
   ['food', 'learning', 'screen', 'export', 'progress'],
 ]
 

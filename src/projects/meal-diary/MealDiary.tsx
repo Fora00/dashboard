@@ -17,6 +17,7 @@ import { MEALS, dayLabel, defaultMeal, groupByDay, mealMeta } from './model'
 import type { NutritionForm } from './nutrition'
 import { NutritionFields } from './NutritionFields'
 import { NutritionTrends } from './NutritionTrends'
+import { MealCountsCard } from './MealCountsCard'
 
 import { DayTotalsLine, MoodPicker, WeighedToggle } from './MealParts'
 import { moodFace } from './mood'
@@ -287,6 +288,7 @@ export function MealDiary() {
         </div>
         {entries !== undefined && (
           <div className="mt-6 lg:sticky lg:top-6 lg:mt-0 lg:order-last">
+            <MealCountsCard entries={entries} now={now} />
             <NutritionTrends entries={entries} now={now} />
           </div>
         )}

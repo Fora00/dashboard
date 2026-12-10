@@ -40,7 +40,7 @@ describe('moves', () => {
   })
   it('moves between columns', () => {
     const l = moveHorizontal(DEFAULT_LAYOUT, 'focus', 1)
-    expect(l[1]).toEqual(['things', 'focus', 'checkins', 'sunday', 'upgrades'])
+    expect(l[1]).toEqual(['things', 'focus', 'checkins', 'sunday', 'notes', 'upgrades'])
     expect(moveHorizontal(DEFAULT_LAYOUT, 'playbook', -1)).toBe(DEFAULT_LAYOUT)
   })
 })

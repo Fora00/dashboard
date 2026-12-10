@@ -83,6 +83,12 @@ export function LifeTimeline() {
         <Button variant="ghost" onClick={() => setReview(monthOf(today))}>
           Rivedi il mese
         </Button>
+        <Button variant="ghost" onClick={() => navigate('/life/anno')}>
+          🟩 Anno in pixel
+        </Button>
+        <Button variant="ghost" onClick={() => navigate('/life/insieme')}>
+          🔗 Insieme
+        </Button>
       </PageHeader>
       {months === undefined ? (
         <SkeletonList rows={6} rowClassName="h-12" />

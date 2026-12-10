@@ -23,6 +23,7 @@ import { ScreenTimeSection } from './ScreenTimeSection'
 import { SundaySection } from './SundaySection'
 import { ThingsSection } from './ThingsSection'
 import { UpgradeList } from './UpgradeList'
+import { NotesForLater } from './NotesForLater'
 import { RecapSection } from './RecapSection'
 import { ProgressAside } from './ProgressAside'
 import { useSections } from './useSections'
@@ -257,6 +258,19 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: We
   if (!readOnly)
     blocks.upgrades = (
       <UpgradeList week={week} open={sections.upgrades} onToggle={() => toggleSection('upgrades')} trigger={trigger} />
+    )
+  // OF7: notes for Sunday, written any day (offline too); they go into the export.
+  if (!readOnly)
+    blocks.notes = (
+      <CollapsibleSection
+        title="📝 Note per dopo"
+        summary="per domenica"
+        open={sections.notes}
+        onToggle={() => toggleSection('notes')}
+        readOnly={false}
+      >
+        <NotesForLater week={week} target="settimana" trigger={trigger} />
+      </CollapsibleSection>
     )
   if (food.days.length > 0)
     blocks.food = (

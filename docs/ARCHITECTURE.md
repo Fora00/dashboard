@@ -259,5 +259,6 @@ below, applied through the shared components in `src/components/`:
 | Touching events (adapters, tags, spot) | `docs/EVENTS.md`; coverage notes in `docs/EVENTS_CENSUS.md` |
 | Touching CI / deploy | `docs/CI.md` |
 | Touching Life | `docs/HANDOFF-life.md` |
+| Going offline / back online | `docs/OFFLINE.md` |
 | Delegating work | `WORKFLOW.md` |
 | Looking for how something old was decided | `docs/ROADMAP_ARCHIVE.md` |

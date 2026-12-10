@@ -2168,7 +2168,7 @@ Order: OF5's runbook first (docs only); then OF4, OF11, OF7, OF6; the views OF9,
       (reference: `src/projects/life/week/ExportSection.tsx`, `shareOrCopy` + `canShare`), so on the phone
       it can be AirDropped or saved to Files. Filename hint `YYYY-MM_month-export.md`. Check any other
       export button in Life (engines, habits) and do the same. e2e/unit as ExportSection's.
-- [ ] **OF4 Commands read the saved exports (catching up after days offline)** [orchestrator, S] —
+- [x] **OF4 Commands read the saved exports (catching up after days offline)** DONE 2026-12-10: `settimana.md` step 1.1 and `month.md` fall back to `~/life/_sync/inbox/offline/` (oldest first, then moved to `~/life/_sync/dashboard/YYYY/`, where ~/life keeps saved exports, instead of `processed/`); `oggi.md` has the backfill (past dates accepted by `life:oggi-link`, checked; a link replaces the day, so the day's hand-added rows go in it too) and the back-online order. Original brief: [orchestrator, S] —
       `.claude/commands/settimana.md` and `month.md`: when the clipboard holds no Life export, read
       the newest matching file in `~/life/_sync/inbox/offline/` (filed there from `~/Downloads` by the
       Life launcher, see the Life roadmap LO2) (week: `<details>` JSON block; month:
@@ -2180,7 +2180,7 @@ Order: OF5's runbook first (docs only); then OF4, OF11, OF7, OF6; the views OF9,
       `/meal-reconcile N` for the missed days, then the commands oldest first. The `~/life` side
       (`/quarter`, `/year`, filing AirDropped files, offline `pull.sh`) is on the Life roadmap
       (Things "🛣️ Roadmap Life", details in `~/life/_sync/offline/ROADMAP.md`, LO1–LO3).
-- [ ] **OF5 Offline runbook + airplane-mode pass** [sonnet docs, XS; then owner] — `docs/OFFLINE.md`
+- [ ] **OF5 Offline runbook + airplane-mode pass** Runbook DONE 2026-12-10 (`docs/OFFLINE.md`, linked from ARCHITECTURE "Which doc for which job"; its last section is the owner's checklist). Open: the owner's airplane-mode pass. Original brief: [sonnet docs, XS; then owner] — `docs/OFFLINE.md`
       (no personal content): what works offline per piece (app per device ✅, sync between devices ❌,
       Claude Code ❌, Things local ✅ / cross-device ❌, Calendar and GreenBooks stale), the rules (one
       logging device, AirDrop exports to `~/life/_sync/inbox/offline/`, Oggi by hand), the
@@ -2199,7 +2199,7 @@ Life Mese, week glance, timeline. Missing: combining sources, and the `/month` p
 these compute on Dexie only (work offline and signed out), show counts and never call a server.
 Below 6–8 weeks of data, label patterns "indizio" (hint), the way `/month` does.
 
-- [ ] **OF6 Month proposals in the app (bozza salire / restare / scendere)** [opus, S–M] — on the
+- [x] **OF6 Month proposals in the app (bozza salire / restare / scendere)** DONE 2026-12-10: `src/projects/life/model/monthProposals.ts` (pure; per live habit over the month's complete weeks: up = target hit every judged week, down = hit in under half, close = nothing logged in the last 2 complete weeks, else stay; `(indizio)` under 2 judged weeks; why line with hits of weeks, done/expected or slips, last month), shown as "Bozza, decidi tu" in the Mese card "Salire, restare o scendere?" and exported as `## Draft proposals` before `## Engines`; `/month` step 4 starts from it; tests `monthProposals.test.ts`. Not done from the brief: **returns** (needs day-level data, not in `LifeHabit`; add with `habitDaysData` if missed). Seen in the dev app with demo data (Mese → "Bozza, decidi tu"); early in a month it says "nessuna settimana completa ancora". Original brief: [opus, S–M] — on the
       Mese page (`src/projects/life/week/MonthView.tsx`), per live habit: done of days with a verdict,
       the weekly done vs `habitTarget()` for each week of the month (reuse `habitStats.ts`,
       `useHabitWeekRows`), weeks target hit x of N, **returns** (a done day within a day after a
@@ -2210,7 +2210,7 @@ Below 6–8 weeks of data, label patterns "indizio" (hint), the way `/month` doe
       `.claude/commands/month.md` step 2.2 to read it). No new fields: if a criterion other than the
       weekly target is ever needed, that is a separate task. Tests: proposal rules (pure function),
       returns count, partial month ("fino al <data>").
-- [ ] **OF7 Notes for later (Note per dopo)** [sonnet, S] — a quick text box in Life (week page
+- [x] **OF7 Notes for later (Note per dopo)** DONE 2026-12-10: kind `'note'` (`LifeNoteEntry`, value `{text ≤300, target settimana|mese, done}`), migration `20261210120000_life_notes.sql` (kind check widened + `life_entries_note_value`; pushed to production 2026-12-10 after a `--linked --dry-run` showing only it; `db:types` unchanged), `addNote/updateNote/removeNote` in `lifeSync.lists.ts`, `model/notes.ts` (+ tests), block "📝 Note per dopo" on the week page (target settimana; new block id `notes`, column 2) and card "📝 Note per il mese" on Mese; week export `## Notes for /settimana`, month export `## Notes for /month`; `settimana.md` / `month.md` read them and tick nothing. Original brief: [sonnet, S] — a quick text box in Life (week page
       and Mese) to jot something for Sunday or for the month, saved as a new `LifeEntryKind` `'note'`
       in `life_entries` (reference: the `'idea'` / `'upgrade'` kinds and `UpgradeList.tsx`; check that
       the Supabase column has no check constraint on `kind`: if it has, this becomes [opus] with a
@@ -2218,7 +2218,7 @@ Below 6–8 weeks of data, label patterns "indizio" (hint), the way `/month` doe
       adds `## Notes for /settimana` (open notes of the week) and the month export
       `## Notes for /month`; the commands read them and mark nothing (he ticks in the app). Works
       offline; syncs like the other entries. Tests: export sections, kind filter in `summary.ts`.
-- [ ] **OF8 "Insieme": what goes together** [opus, M, after OF6] — a Life view that puts per day:
+- [x] **OF8 "Insieme": what goes together** DONE 2026-12-10: `src/projects/life/insieme/` (`insiemeData.ts` pure: per day habits done vs asked, Oggi done/planned, meals, body days (Physical Health habits), the week's Sunday mood (question found by label "Umore"); conditions = each "do" habit, body days, meals logged, weeks with mood ≤ 2; outcomes = Oggi completo, pasti registrati, metà delle abitudini; ≥ 8 days each side, |gap| ≥ 15 points (added: smaller gaps were noise in the demo data), top 5; `loadInsieme.ts` reads Dexie, last 90 days), page `/life/insieme` (button on Timeline, link on Mese), month export `## Insieme`; `/month` reads it as questions only; tests `insiemeData.test.ts`; seen in the dev app. Original brief: [opus, M, after OF6] — a Life view that puts per day:
       habits done, Oggi done of planned, the Sunday check-in (energy/mood of the week), meals logged,
       body days (habits tagged Physical Health), and shows simple pairings with counts, for example "giorni
       con arrampicata: Oggi completo 7/10 vs 4/12 negli altri" or "settimane con energia ≤ 4: N pasti
@@ -2226,18 +2226,18 @@ Below 6–8 weeks of data, label patterns "indizio" (hint), the way `/month` doe
       counts, never as "causes"; sorted by the size of the difference; at most 5. Pure functions in
       `src/projects/life/insieme/` with tests; one page linked from the Life menu and the Mese page.
       The month export gains `## Insieme` (the top 5 lines).
-- [ ] **OF9 Year in pixels** [sonnet, S] — one grid for the year (rows = weeks, 7 columns), one
+- [x] **OF9 Year in pixels** DONE 2026-12-10: route `/life/anno` (`src/projects/life/year/YearPixels.tsx`, button "🟩 Anno in pixel" on the Timeline), data `yearPixelsData.ts` (pure: a day = mean of habits done against what the running "do" habits ask per day (target/7, capped at 1) and Oggi done of planned (slots 0-2, cancelled left out); 4 levels; empty = nothing logged; tap → `/life/timeline?week=`); 14px squares, fits an iPhone width; tests `yearPixelsData.test.ts`; seen at 390px with demo data. Own emerald scale, not the habit calendar's. Original brief: [sonnet, S] — one grid for the year (rows = weeks, 7 columns), one
       square per day coloured by how full the day was: share of the day's habits done + Oggi done of
       planned (0 to 1, 4 levels, empty = nothing logged). Tap a day → that day's week page. Reference:
       `src/projects/habits/HabitCalendar.tsx` + `habitCalendarData.ts` (same colour scale, dark
       mode, legend). Mobile: fits an iPhone width (≥ 8px squares, scrolls by year). Tests on the
       data function.
-- [ ] **OF10 Meal diary without numbers** [sonnet, S] — in the Meal diary (and the Life Food
+- [x] **OF10 Meal diary without numbers** DONE 2026-12-10: `src/projects/meal-diary/mealCounts.ts` (pure: days logged of 7/30, entries per logged day, per meal kind, longest gap, "N voci da stimare" = entries of the last 30 days with no kcal) + `MealCountsCard.tsx` ("In numeri", above Trends in the Meal Diary); tests `mealCounts.test.ts`; seen in the dev app with demo data. Not done: meal times and late dinners (entries carry no eating time, only the meal kind; would need a new field), and the line in Life's Food section. Original brief: [sonnet, S] — in the Meal diary (and the Life Food
       section), the counts that need no AI: days logged of the last 7/30, meals per day, meal times
       (first and last, late dinners after 21:30), longest gap, and **"N voci da stimare"** (entries with
       no values: the size of the next `/meal-reconcile`). Reference: `FoodSection.tsx`, `habitMealDiary.ts`.
       No calorie guesses, no lookups (owner rule: values come only from the reconcile).
-- [ ] **OF11 "Offline da…" indicator** [sonnet, XS] — in the header next to `SyncHealth`: when
+- [x] **OF11 "Offline da…" indicator** DONE 2026-12-10: `src/lib/offlineSince.ts` (pure label + `trackPendingSince`: the first moment the outboxes went non-empty is kept in localStorage `sync.pendingSince`, cleared once all is sent) + `src/components/OfflineSince.tsx` under `SyncHealth` in Layout (signed in only, engines with sync switched off ignored; tap → the project holding the most pending changes); tests `offlineSince.test.ts`. Original brief: [sonnet, XS] — in the header next to `SyncHealth`: when
       there are outbox rows not sent for more than 24 h, a small "⏳ N modifiche da sincronizzare · da
       X giorni" (tap → Sync health). Remember the last successful flush time per device (localStorage).
       Signed out: hidden. Reference: `src/components/SyncHealth.tsx`. Test: the time/label function.

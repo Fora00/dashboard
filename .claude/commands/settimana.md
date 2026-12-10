@@ -20,6 +20,16 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    the clipboard. Read it with `pbpaste`. If it isn't a Life export (it
    carries a `<details>` block with `{ "plan", "entries" }` JSON), ask the
    owner to export first. If they say there's nothing to bring in, skip to 2.
+   **Notes (OF7):** the export's `## Notes for /settimana` lists what he jotted during the week
+   for Sunday: go through them in this run (each one either answered, planned or moved on); tick
+   nothing yourself, he ticks them in the app.
+   **Offline catch-up (OF4):** when the clipboard holds no Life export, look in
+   `~/life/_sync/inbox/offline/` (week exports AirDropped while offline, filed
+   there from `~/Downloads` by `~/life/_sync/dashboard-data.py`). Read the
+   **oldest** `*_export.md` first, say which file, use it as the export, and
+   when the run is done move it where `~/life` keeps saved exports
+   (`~/life/_sync/dashboard/YYYY/`, same name). Several missed weeks: one
+   `/settimana` pass per week, oldest first; only the newest gets a new plan.
    The export also carries the week's **food** when the Meal Diary has entries
    for it: a `## Food` section (average per logged day, per-day totals, what was
    eaten) and a `meals` array in the JSON. Values marked `≈` are estimates. If
