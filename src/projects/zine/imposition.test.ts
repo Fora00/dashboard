@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { imposition, selectSides, slug } from './imposition'
+import { imposition, miniImposition, selectSides, slug } from './imposition'
 import { buildPdf } from './pdfWriter'
 
 const oneBased = (n: number) => imposition(n).map((s) => s.pages.map((p) => p + 1).join('|'))
@@ -16,6 +16,20 @@ describe('imposition', () => {
     expect(p(selectSides(8, 'fronts'))).toEqual(['8|1', '6|3'])
     expect(p(selectSides(8, 'backs'))).toEqual(['2|7', '4|5'])
     expect(p(selectSides(8, 'backs-rev'))).toEqual(['4|5', '2|7'])
+  })
+  it('mini zine: one sheet, bottom row 6 7 8 1 upright, top row 5 4 3 2 turned', () => {
+    const cells = miniImposition()
+    expect(cells).toHaveLength(8)
+    const row = (r: number) =>
+      cells
+        .filter((c) => c.row === r)
+        .sort((a, b) => a.col - b.col)
+        .map((c) => `${c.page + 1}${c.rotated ? '↻' : ''}`)
+    expect(row(1)).toEqual(['6', '7', '8', '1'])
+    expect(row(0)).toEqual(['5↻', '4↻', '3↻', '2↻'])
+    // every page exactly once, every cell exactly once
+    expect(new Set(cells.map((c) => c.page)).size).toBe(8)
+    expect(new Set(cells.map((c) => `${c.col},${c.row}`)).size).toBe(8)
   })
   it('slug', () => {
     expect(slug('La mia zine sporca!')).toBe('la-mia-zine-sporca')

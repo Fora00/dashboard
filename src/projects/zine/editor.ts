@@ -4,9 +4,12 @@
    by hand and drags mutate the nodes directly. Data stays in its own per-device IndexedDB 'zine-sporca'. */
 
 import { ui } from './ui'
-import { selectSides, slug, type PrintOptions } from './imposition'
+import { miniImposition, selectSides, slug, type PrintOptions } from './imposition'
+import { KIND_LABEL, MINI_PAGES, kindOf, pageSizeOf, type ZineKind } from './kind'
 import {
   DEFAULT_MARGINS,
+  MINI_MARGINS,
+  marginLimits,
   marginsOf,
   pageBox,
   setMargin,
@@ -75,8 +78,7 @@ import {
 import { insertPlain, readRuns, renderEditable, selectOffsets, selectionOffsets } from './richEdit'
 
 const MM = 96 / 25.4 // px per mm (CSS)
-const PW = 148,
-  PH = 210 // A5 in mm
+// Page size in mm depends on the zine's kind (kind.ts): A5 booklet or A4/8 mini.
 
 const COLORS: Record<string, string> = {
   red: '#e3342f',
@@ -210,6 +212,8 @@ interface Page {
 }
 interface ZineDoc {
   v: 1
+  /** Booklet (A5, bindable) or mini (one A4 sheet, 8 pages); absent in old docs = booklet (kind.ts). */
+  kind?: ZineKind
   title: string
   ink: string
   paper: string
@@ -426,12 +430,58 @@ function blankZine(): ZineDoc {
     print: { mode: 'booklet', sides: 'all', creep: 0, marks: true, paper: false },
   }
 }
+// Mini zine (T12): 8 pages of 74.25 x 105 mm on one A4 sheet. Same look, everything about half size.
+function blankMini(): ZineDoc {
+  const pages: Page[] = Array.from({ length: MINI_PAGES }, () => ({ bg: 'paper', els: [] }))
+  pages[0]!.els.push(
+    newText({ x: 5, y: 11, w: 64, text: 'LA MIA\nMINI ZINE', font: 'ransom', size: 8, z: 3, rot: -3 }),
+    { id: uid(), type: 'tape', x: 26, y: 7, w: 22, h: 6, rot: -8, z: 4, color: 'masking' },
+    { id: uid(), type: 'box', x: 0, y: 76, w: 74.25, h: 29, rot: 0, z: 1, fill: 'ink', opacity: 1 },
+    newText({
+      x: 6,
+      y: 84,
+      w: 62,
+      text: 'n°1 — un foglio, un taglio, qualche piega',
+      font: 'typewriter',
+      size: 2.8,
+      color: 'paper',
+      z: 2,
+    }),
+  )
+  pages[1]!.els.push(
+    newText({ x: 7, y: 8, w: 60, text: 'CIAO', font: 'impact', size: 7, z: 1 }),
+    newText({
+      x: 7,
+      y: 20,
+      w: 60,
+      text: 'Doppio click (o doppio tocco) per scrivere. Trascina per spostare.\nUn foglio A4: stampa, piega, un taglio al centro e la zine è fatta.',
+      font: 'typewriter',
+      size: 2.8,
+      z: 2,
+    }),
+  )
+  pages[7]!.els.push(
+    newText({ x: 7, y: 90, w: 60, text: 'copia, ruba, ristampa.', font: 'hand', size: 2.6, align: 'center', z: 1 }),
+  )
+  return { ...blankZine(), kind: 'mini', title: 'La mia mini zine', margins: { ...MINI_MARGINS }, pages }
+}
+const blankOf = (kind: ZineKind) => (kind === 'mini' ? blankMini() : blankZine())
 
 /** A saved or opened doc on top of the defaults; docs from before per-side margins carry `margin`/`gutter`. */
 function loadDoc(z: Partial<ZineDoc> & { margin?: number; gutter?: number }): ZineDoc {
-  const doc: ZineDoc & { margin?: number; gutter?: number } = { ...blankZine(), ...z, margins: marginsOf(z) }
+  const kind = kindOf(z)
+  const base = blankOf(kind)
+  const doc: ZineDoc & { margin?: number; gutter?: number } = {
+    ...base,
+    ...z,
+    kind,
+    margins: marginsOf(z, base.margins),
+  }
   delete doc.margin
   delete doc.gutter
+  // A mini zine is always 8 pages.
+  if (kind === 'mini' && doc.pages.length !== MINI_PAGES)
+    doc.pages = Array.from({ length: MINI_PAGES }, (_, i): Page => doc.pages[i] ?? { bg: 'paper', els: [] })
   for (const p of doc.pages)
     for (const el of p.els)
       if (el.type === 'text') {
@@ -747,7 +797,7 @@ export function mountZine(root: HTMLElement): () => void {
     <dialog class="z-dlg ${ui.dialog}">
       <form method="dialog" class="z-form">
         <h2 class="${ui.dialogTitle}">Stampa / PDF</h2>
-        <label class="field"><span class="${ui.label}">Formato</span>
+        <label class="field z-format"><span class="${ui.label}">Formato</span>
           <select name="mode" class="${ui.select}">
             <option value="booklet">Libretto A5 spillato (fogli A4 fronte/retro)</option>
             <option value="single">Pagine A5 singole (copisteria, spirale, cucitura)</option>
@@ -765,8 +815,8 @@ export function mountZine(root: HTMLElement): () => void {
           <label class="field"><span class="${ui.label}">Creep (mm per foglio)</span>
             <input type="number" name="creep" class="${ui.input}" min="0" max="1" step="0.05" value="0">
           </label>
-          <label class="check"><input type="checkbox" name="marks" class="${ui.check}" checked> segni di piega</label>
         </div>
+        <label class="check z-marks"><input type="checkbox" name="marks" class="${ui.check}" checked> <span class="z-marks-label">segni di piega</span></label>
         <label class="field"><span class="${ui.label}">Qualità PDF</span>
           <select name="dpi" class="${ui.select}">
             <option value="200">Leggero (200 dpi)</option>
@@ -780,6 +830,19 @@ export function mountZine(root: HTMLElement): () => void {
           <button value="cancel" class="${ui.btn}">Annulla</button>
           <button value="ok" class="${ui.btn}">Stampa</button>
           <button value="pdf" class="${ui.primary}">Scarica PDF</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="z-newdlg ${ui.dialog}" aria-labelledby="z-new-title">
+      <form method="dialog">
+        <h2 id="z-new-title" class="${ui.dialogTitle}">Nuova zine</h2>
+        <p class="${ui.hint}">Quella attuale verrà sostituita (salvala prima in .json se ti serve).</p>
+        <div class="z-kinds">
+          <button value="booklet" class="${ui.btn} z-kind-btn"><b>Libretto da rilegare</b><span>A5, fogli A4 fronte/retro</span></button>
+          <button value="mini" class="${ui.btn} z-kind-btn"><b>Mini zine</b><span>1 foglio A4, 8 pagine</span></button>
+        </div>
+        <div class="dlg-actions">
+          <button value="cancel" class="${ui.btn}">Annulla</button>
         </div>
       </form>
     </dialog>
@@ -806,6 +869,7 @@ export function mountZine(root: HTMLElement): () => void {
     printDlg = q<HTMLDialogElement>('.z-dlg'),
     printForm = q<HTMLFormElement>('.z-form'),
     progDlg = q<HTMLDialogElement>('.z-progress'),
+    newDlg = q<HTMLDialogElement>('.z-newdlg'),
     fileImg = q<HTMLInputElement>('.z-file-img'),
     fileJson = q<HTMLInputElement>('.z-file-json')
 
@@ -888,6 +952,11 @@ export function mountZine(root: HTMLElement): () => void {
 
   const N = () => zine.pages.length
   const pageAt = (pi: number) => zine.pages[pi]!
+  // Page size of the current zine (mm) and its scale against the A5 page (defaults for new elements).
+  const isMini = () => kindOf(zine) === 'mini'
+  const PW = () => pageSizeOf(zine).w
+  const PH = () => pageSizeOf(zine).h
+  const pk = () => PW() / 148
   function spreads(): (number | null)[][] {
     const s: (number | null)[][] = [[null, 0]]
     for (let p = 1; p < N() - 1; p += 2) s.push([p, p + 1])
@@ -1078,13 +1147,14 @@ export function mountZine(root: HTMLElement): () => void {
       if (disposed) return
       added++
       const ar = img.naturalHeight / img.naturalWidth
-      let w = 110
-      if (w * ar > 170) w = 170 / ar
+      const k = pk()
+      let w = 110 * k
+      if (w * ar > 170 * k) w = (170 * k) / ar
       const el: ImageEl = {
         id: uid(),
         type: 'image',
-        x: r1((PW - w) / 2),
-        y: r1(Math.max(6, (PH - w * ar) / 2)),
+        x: r1((PW() - w) / 2),
+        y: r1(Math.max(6 * k, (PH() - w * ar) / 2)),
         w: r1(w),
         h: r1(w * ar),
         rot: 0,
@@ -1304,6 +1374,7 @@ export function mountZine(root: HTMLElement): () => void {
   // Zine colours as CSS variables on every root that holds pages (editor, print, PDF).
   function setVars() {
     for (const r of [root, printRoot, pdfRoot]) {
+      r.dataset.kind = kindOf(zine)
       r.style.setProperty('--c-ink', zine.ink)
       r.style.setProperty('--paper', zine.paper)
       r.style.setProperty('--dirt', String(zine.dirt))
@@ -1317,7 +1388,7 @@ export function mountZine(root: HTMLElement): () => void {
       container.append(pi == null ? h('div', { class: 'slot' }) : renderPage(pi, { edit }))
   }
 
-  const stageSize = () => ({ sw: (mode === 'phone' ? 1 : 2) * PW * MM, sh: PH * MM })
+  const stageSize = () => ({ sw: (mode === 'phone' ? 1 : 2) * PW() * MM, sh: PH() * MM })
   // Where the spread sits at scale s with no pan (stage coordinates).
   function centerPos(s: number) {
     const { sw, sh } = stageSize()
@@ -1510,22 +1581,18 @@ export function mountZine(root: HTMLElement): () => void {
       h(
         'div',
         { class: 'nav-pages' },
-        h('button', { class: ui.btn, title: 'Togli 4 pagine', onclick: removePages }, '−4'),
+        !isMini() && h('button', { class: ui.btn, title: 'Togli 4 pagine', onclick: removePages }, '−4'),
         h('b', {}, `${N()} pag.`),
-        h('button', { class: ui.btn, title: 'Aggiungi 4 pagine (un foglio A4)', onclick: addPages }, '+4'),
+        !isMini() && h('button', { class: ui.btn, title: 'Aggiungi 4 pagine (un foglio A4)', onclick: addPages }, '+4'),
       ),
-      h(
-        'div',
-        { class: ui.hint, style: { marginBottom: '10px' } },
-        `${N() / 4} fogli A4 · le pagine vanno a multipli di 4`,
-      ),
+      h('div', { class: ui.hint, style: { marginBottom: '10px' } }, pagesHint()),
     )
     const tw = root.classList.contains('z-touch')
       ? 124
       : window.matchMedia('(max-width: 1100px) and (min-width: 761px)').matches
         ? 124
         : 170
-    const s = tw / (2 * PW * MM)
+    const s = tw / (2 * PW() * MM)
     spreads().forEach((_, i) => {
       const sp = h('div', { class: 'spread', style: { transform: `scale(${s})` } })
       sp.style.setProperty('--scale', String(s))
@@ -1541,19 +1608,24 @@ export function mountZine(root: HTMLElement): () => void {
               render()
             },
           },
-          h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH * MM * s + 'px' } }, sp),
+          h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH() * MM * s + 'px' } }, sp),
           h('div', { class: 'thumb-label' }, spreadLabel(i)),
         ),
       )
     })
     layoutEffects(nav)
   }
+  const pagesHint = () =>
+    isMini()
+      ? 'Mini zine: 8 pagine su un foglio A4 · puoi cambiarne l’ordine'
+      : `${N() / 4} fogli A4 · le pagine vanno a multipli di 4`
   function renderNavHead() {
+    const mini = isMini()
     navHead.replaceChildren(
       h('span', { class: 'z-sheet-title' }, 'Pagine'),
-      h('button', { class: ui.btn, 'data-act': 'rm4', 'aria-label': 'Togli 4 pagine' }, '−4'),
+      ...(mini ? [] : [h('button', { class: ui.btn, 'data-act': 'rm4', 'aria-label': 'Togli 4 pagine' }, '−4')]),
       h('b', { class: 'z-count' }, `${N()} pag.`),
-      h('button', { class: ui.btn, 'data-act': 'add4', 'aria-label': 'Aggiungi 4 pagine' }, '+4'),
+      ...(mini ? [] : [h('button', { class: ui.btn, 'data-act': 'add4', 'aria-label': 'Aggiungi 4 pagine' }, '+4')]),
       h('button', { class: ui.icon, 'data-act': 'sheet-close', 'aria-label': 'Chiudi' }, '✕'),
     )
   }
@@ -1619,7 +1691,7 @@ export function mountZine(root: HTMLElement): () => void {
     }
     if (single)
       for (let pi = 0; pi < N(); pi++) {
-        const s = tw / (PW * MM)
+        const s = tw / (PW() * MM)
         const sp = h('div', { class: 'spread', style: { transform: `scale(${s})` } }, renderPage(pi))
         sp.style.setProperty('--scale', String(s))
         grid.append(
@@ -1629,7 +1701,7 @@ export function mountZine(root: HTMLElement): () => void {
             h(
               'button',
               { class: ui.thumb(pi === selPage), onclick: pick(pi, 0) },
-              h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH * MM * s + 'px' } }, sp),
+              h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH() * MM * s + 'px' } }, sp),
               h('div', { class: 'thumb-label' }, pi === 0 ? 'Copertina' : pi === N() - 1 ? 'Retro' : String(pi + 1)),
             ),
             h(
@@ -1642,7 +1714,7 @@ export function mountZine(root: HTMLElement): () => void {
       }
     else
       spreads().forEach((_, i) => {
-        const s = tw / (2 * PW * MM)
+        const s = tw / (2 * PW() * MM)
         const sp = h('div', { class: 'spread', style: { transform: `scale(${s})` } })
         sp.style.setProperty('--scale', String(s))
         renderSpreadInto(sp, i, false)
@@ -1650,13 +1722,13 @@ export function mountZine(root: HTMLElement): () => void {
           h(
             'button',
             { class: ui.thumb(i === cur), onclick: pick(0, i) },
-            h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH * MM * s + 'px' } }, sp),
+            h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH() * MM * s + 'px' } }, sp),
             h('div', { class: 'thumb-label' }, spreadLabel(i)),
           ),
         )
       })
     if (single) dragReorder(grid)
-    nav.append(grid, h('p', { class: ui.hint }, `${N() / 4} fogli A4 · le pagine vanno a multipli di 4`))
+    nav.append(grid, h('p', { class: ui.hint }, pagesHint()))
     layoutEffects(nav)
   }
 
@@ -1736,6 +1808,13 @@ export function mountZine(root: HTMLElement): () => void {
     const dirtLabel = h('span', { class: ui.label }, `Sporcizia fotocopia: ${Math.round(zine.dirt * 100)}%`)
     panel.append(
       h('h3', { class: ui.heading }, 'Zine'),
+      h(
+        'p',
+        { class: `z-kind ${ui.hint}`, style: { marginBottom: '8px' } },
+        'Tipo: ',
+        h('b', {}, KIND_LABEL[kindOf(zine)]),
+        ' · si sceglie con Nuova',
+      ),
       field(
         'Titolo',
         h('input', {
@@ -1792,7 +1871,7 @@ export function mountZine(root: HTMLElement): () => void {
               class: ui.input,
               inputmode: 'decimal',
               min: 0,
-              max: 60,
+              max: marginLimits(pageSizeOf(zine)).maxMargin,
               step: 0.5,
               value: zine.margins[side],
               'data-margin': side,
@@ -1800,7 +1879,7 @@ export function mountZine(root: HTMLElement): () => void {
                 const v = parseFloat(target(e).value.replace(',', '.'))
                 if (isNaN(v)) return render()
                 change(() => {
-                  zine.margins = setMargin(zine.margins, side, v, zine.linkMargins)
+                  zine.margins = setMargin(zine.margins, side, v, zine.linkMargins, pageSizeOf(zine))
                 })
               },
             }),
@@ -2400,12 +2479,15 @@ export function mountZine(root: HTMLElement): () => void {
     const pi = selPage,
       z = nextZ(pi)
     const base = { id: uid(), z, rot: 0 }
+    // Defaults are for the A5 page; a mini page gets them at its scale (smaller text too).
+    const k = pk(),
+      s = (n: number) => r1(n * k)
     const el: El =
       type === 'text'
-        ? newText({ ...base, x: 20, y: 80 })
+        ? newText({ ...base, x: s(20), y: s(80), w: s(108), size: s(6) })
         : type === 'tape'
-          ? { ...base, type, x: 50, y: 40, w: 45, h: 11, rot: -6, color: 'masking' }
-          : { ...base, type: 'box', x: 24, y: 60, w: 100, h: 50, fill: 'ink', opacity: 1 }
+          ? { ...base, type, x: s(50), y: s(40), w: s(45), h: s(11), rot: -6, color: 'masking' }
+          : { ...base, type: 'box', x: s(24), y: s(60), w: s(100), h: s(50), fill: 'ink', opacity: 1 }
     change(() => {
       pageAt(pi).els.push(el)
       sel = el.id
@@ -2424,7 +2506,8 @@ export function mountZine(root: HTMLElement): () => void {
   function duplicate() {
     const f = sel && findEl(sel)
     if (!f) return
-    const c: El = { ...structuredClone(f.el), id: uid(), x: f.el.x + 5, y: f.el.y + 5, z: nextZ(f.pi) }
+    const o = r1(5 * pk())
+    const c: El = { ...structuredClone(f.el), id: uid(), x: f.el.x + o, y: f.el.y + o, z: nextZ(f.pi) }
     change(() => {
       pageAt(f.pi).els.push(c)
       sel = c.id
@@ -2445,8 +2528,8 @@ export function mountZine(root: HTMLElement): () => void {
   function fitImage(el: ImageEl, pi: number, how: 'contain' | 'cover') {
     const ar = el.h / el.w
     const m = how === 'contain' ? pageBox(zine.margins, pi) : { top: 0, bottom: 0, left: 0, right: 0 }
-    const bw = PW - m.left - m.right,
-      bh = PH - m.top - m.bottom
+    const bw = PW() - m.left - m.right,
+      bh = PH() - m.top - m.bottom
     const byHeight = how === 'contain' ? ar > bh / bw : ar < bh / bw
     if (byHeight) {
       el.h = bh
@@ -2479,12 +2562,13 @@ export function mountZine(root: HTMLElement): () => void {
     })
   }
   function addPages() {
+    if (isMini()) return
     change(() => {
       zine.pages.splice(N() - 1, 0, ...Array.from({ length: 4 }, (): Page => ({ bg: 'paper', els: [] })))
     })
   }
   function removePages() {
-    if (N() <= 4) return
+    if (isMini() || N() <= 4) return
     const doomed = zine.pages.slice(N() - 5, N() - 1)
     if (doomed.some((p) => p.els.length) && !confirm(`Le pagine ${N() - 4}–${N() - 1} non sono vuote. Eliminarle?`))
       return
@@ -2509,6 +2593,33 @@ export function mountZine(root: HTMLElement): () => void {
     into.innerHTML = ''
     into.classList.toggle('no-paper', !opt.paper)
     setVars()
+    if (isMini()) {
+      // One A4 landscape sheet: 4 x 2 cells, the top row turned (imposition.ts); marks = folds + the cut.
+      const { w: cw, h: ch } = pageSizeOf(zine)
+      const sheet = h(
+        'div',
+        { class: 'sheet mini' },
+        miniImposition().map((c) =>
+          h(
+            'div',
+            {
+              class: 'cell' + (c.rotated ? ' turned' : ''),
+              style: { left: c.col * cw + 'mm', top: c.row * ch + 'mm' },
+            },
+            renderPage(c.page),
+          ),
+        ),
+      )
+      if (opt.marks)
+        sheet.append(
+          ...[1, 2, 3].map((c) => h('div', { class: 'mfold v', style: { left: c * cw + 'mm' } })),
+          h('div', { class: 'mfold h', style: { left: '0', width: cw + 'mm' } }),
+          h('div', { class: 'mfold h', style: { left: 3 * cw + 'mm', width: cw + 'mm' } }),
+          h('div', { class: 'mcut', style: { left: cw + 'mm', width: 2 * cw + 'mm' } }, h('span', {}, '✂')),
+        )
+      into.append(sheet)
+      return { w: 297, h: 210 }
+    }
     if (opt.mode === 'single') {
       for (let pi = 0; pi < N(); pi++) into.append(h('div', { class: 'sheet a5' }, renderPage(pi)))
       return { w: 148, h: 210 }
@@ -2534,10 +2645,15 @@ export function mountZine(root: HTMLElement): () => void {
   function printInfo() {
     const f = printForm.elements
     const mode = (f.namedItem('mode') as HTMLSelectElement).value,
-      n = N()
-    q('.booklet-only').style.display = mode === 'booklet' ? '' : 'none'
-    q('.z-info').innerHTML =
-      mode === 'booklet'
+      n = N(),
+      mini = isMini()
+    q('.z-format').style.display = mini ? 'none' : ''
+    q('.booklet-only').style.display = !mini && mode === 'booklet' ? '' : 'none'
+    q('.z-marks').style.display = mini || mode === 'booklet' ? '' : 'none'
+    q('.z-marks-label').textContent = mini ? 'segni di piega e di taglio' : 'segni di piega'
+    q('.z-info').innerHTML = mini
+      ? `Mini zine: 8 pagine su <b>1 foglio A4</b>.<br>Stampa: <b>solo fronte</b>, <b>orizzontale</b>, scala <b>100%</b>, margini <b>nessuno</b>.<br>1. Piega in 8 (a metà per il lungo, poi due volte per il corto) e riapri.<br>2. Piega a metà per il corto e taglia dalla piega lungo la linea ✂ (fino all’incrocio).<br>3. Riapri, piega per il lungo con la stampa fuori, spingi i lati verso il centro.<br>4. Chiudi a libretto con la copertina (pagina 1) davanti.<br><b>Scarica PDF</b> fa il foglio già impaginato (A4 orizzontale).`
+      : mode === 'booklet'
         ? `${n} pagine → <b>${n / 4} fogli A4</b> fronte/retro.<br>Stampa: <b>orizzontale</b>, margini <b>nessuno</b>, scala <b>100%</b>, fronte-retro <b>lato corto</b>.<br>Piega a metà, impila i fogli uno dentro l'altro, spilla sul dorso (2 punti).<br><b>Scarica PDF</b> fa un file già impaginato (A4 orizzontale) da stampare dove vuoi.`
         : `${n} pagine A5 singole in ordine, già ruotate e numerate. Perfetto da mandare in copisteria per spirale o brossura: chiedi “imposizione libretto” se vogliono farla loro.`
   }
@@ -2577,7 +2693,7 @@ export function mountZine(root: HTMLElement): () => void {
     if (action === 'pdf') return makePdf(zine.print)
     buildSheets(zine.print, printRoot)
     pageStyle.textContent =
-      zine.print.mode === 'single'
+      zine.print.mode === 'single' && !isMini()
         ? '@page { size: 148mm 210mm; margin: 0; }'
         : '@page { size: 297mm 210mm; margin: 0; }'
     await sheetsReady(printRoot)
@@ -2951,15 +3067,9 @@ export function mountZine(root: HTMLElement): () => void {
         export: () =>
           downloadBlob(slug(zine.title) + '.zine.json', new Blob([JSON.stringify(zine)], { type: 'application/json' })),
         new: () => {
-          if (confirm('Nuova zine? Quella attuale verrà sostituita (salvala prima in .json se ti serve).')) {
-            pushHistory()
-            zine = blankZine()
-            cur = 0
-            selPage = 0
-            sel = null
-            resetView()
-            afterLoad()
-          }
+          if (newDlg.open) return
+          newDlg.returnValue = ''
+          newDlg.showModal()
         },
         menu: () => setMenu(menu.hidden === true),
         settings: () => {
@@ -3016,6 +3126,22 @@ export function mountZine(root: HTMLElement): () => void {
     )
 
   printDlg.addEventListener('close', () => void onPrintClose(), { signal })
+  // Nuova: the dialog's buttons are the kinds (T12); Annulla, Esc or a backdrop close keep the current zine.
+  newDlg.addEventListener(
+    'close',
+    () => {
+      const kind = newDlg.returnValue
+      if (kind !== 'booklet' && kind !== 'mini') return
+      pushHistory()
+      zine = blankOf(kind)
+      cur = 0
+      selPage = 0
+      sel = null
+      resetView()
+      afterLoad()
+    },
+    { signal },
+  )
   fileImg.addEventListener(
     'change',
     () => {
@@ -3033,6 +3159,7 @@ export function mountZine(root: HTMLElement): () => void {
       try {
         const z = JSON.parse(await f.text()) as Partial<ZineDoc>
         if (!Array.isArray(z.pages) || z.pages.length % 4) throw new Error('file non valido')
+        if (kindOf(z) === 'mini' && z.pages.length !== MINI_PAGES) throw new Error('mini zine non di 8 pagine')
         pushHistory()
         zine = loadDoc(z)
         cur = 0
@@ -3101,7 +3228,7 @@ export function mountZine(root: HTMLElement): () => void {
       }
       const k = 1 / (scale * MM)
       const delta = { top: dy, bottom: -dy, left: dx, right: -dx }[g.edge] * k
-      zine.margins = setMargin(g.start, g.side, g.start[g.side] + delta, zine.linkMargins)
+      zine.margins = setMargin(g.start, g.side, g.start[g.side] + delta, zine.linkMargins, pageSizeOf(zine))
       g.grip.dataset.mm = `${String(zine.margins[g.side]).replace('.', ',')} mm`
       updateGuides()
       return
@@ -3132,7 +3259,7 @@ export function mountZine(root: HTMLElement): () => void {
       const p = two()
       if (deformOn && g.el.type === 'text' && g.start.type === 'text') return pinchDeform(g, p)
       // At most ~3 page widths, at least a few mm.
-      const k = clamp(p.d / g.d0, 3 / g.start.w, (3 * PW) / g.start.w),
+      const k = clamp(p.d / g.d0, 3 / g.start.w, (3 * PW()) / g.start.w),
         s = g.start,
         el = g.el
       const cx = s.x + s.w / 2 + (p.c.x - g.c0.x) / (scale * MM),
@@ -3637,6 +3764,7 @@ export function mountZine(root: HTMLElement): () => void {
     ro.disconnect()
     if (printDlg.open) printDlg.close()
     if (progDlg.open) progDlg.close()
+    if (newDlg.open) newDlg.close()
     store.close()
     printRoot.remove()
     pdfRoot.remove()

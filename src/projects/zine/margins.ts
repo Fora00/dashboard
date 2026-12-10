@@ -13,15 +13,33 @@ export type Margins = Record<MarginSide, number>
 export type Edge = 'top' | 'bottom' | 'left' | 'right'
 
 export const DEFAULT_MARGINS: Margins = { top: 8, bottom: 8, outer: 8, spine: 12 }
+/** Mini zine (74.25 x 105 mm pages): about half, the spine is a fold, not a binding. */
+export const MINI_MARGINS: Margins = { top: 4, bottom: 4, outer: 4, spine: 5 }
+
+/** Page size in mm; the default is the A5 booklet page. */
+export interface PageDims {
+  w: number
+  h: number
+}
+const A5: PageDims = { w: PAGE_W, h: PAGE_H }
+/** MIN_LIVE and MAX_MARGIN scaled to the page (A5 = 1), rounded to 0.5 mm. */
+export const marginLimits = (page: PageDims = A5) => {
+  const k = page.w / PAGE_W
+  const half = (n: number) => Math.round(n * k * 2) / 2
+  return { minLive: half(MIN_LIVE), maxMargin: half(MAX_MARGIN) }
+}
 
 /** Spine on the left for this page (cover and odd page numbers sit on the right of the spread). */
 export const spineLeft = (pi: number) => pi % 2 === 0
 
 /** The doc's margins; old docs only have `margin` (top/bottom/outer) and `gutter` (spine). */
-export function marginsOf(z: { margins?: Partial<Margins> | null; margin?: number; gutter?: number }): Margins {
+export function marginsOf(
+  z: { margins?: Partial<Margins> | null; margin?: number; gutter?: number },
+  defaults: Margins = DEFAULT_MARGINS,
+): Margins {
   const m = z.margins
-  const legacy = typeof z.margin === 'number' && isFinite(z.margin) ? z.margin : DEFAULT_MARGINS.top
-  const spine = typeof z.gutter === 'number' && isFinite(z.gutter) ? z.gutter : DEFAULT_MARGINS.spine
+  const legacy = typeof z.margin === 'number' && isFinite(z.margin) ? z.margin : defaults.top
+  const spine = typeof z.gutter === 'number' && isFinite(z.gutter) ? z.gutter : defaults.spine
   const pick = (k: MarginSide, d: number) => {
     const v = m?.[k]
     return typeof v === 'number' && isFinite(v) ? v : d
@@ -51,9 +69,10 @@ const opposite = (s: MarginSide): MarginSide =>
   s === 'top' ? 'bottom' : s === 'bottom' ? 'top' : s === 'outer' ? 'spine' : 'outer'
 
 /** Clamp to 0..max (keeping MIN_LIVE of live area against the opposite margin), rounded to 0.5 mm. */
-export function clampMargin(m: Margins, side: MarginSide, v: number): number {
-  const size = side === 'top' || side === 'bottom' ? PAGE_H : PAGE_W
-  const max = Math.max(0, Math.min(MAX_MARGIN, size - MIN_LIVE - m[opposite(side)]))
+export function clampMargin(m: Margins, side: MarginSide, v: number, page: PageDims = A5): number {
+  const size = side === 'top' || side === 'bottom' ? page.h : page.w
+  const { minLive, maxMargin } = marginLimits(page)
+  const max = Math.max(0, Math.min(maxMargin, size - minLive - m[opposite(side)]))
   const r = Math.round((isFinite(v) ? v : 0) * 2) / 2
   return Math.max(0, Math.min(max, r))
 }
@@ -62,9 +81,13 @@ export function clampMargin(m: Margins, side: MarginSide, v: number): number {
  * Set one margin. `linked`: top, bottom and outer move together (the spine stays its own); each linked
  * value is still clamped against its opposite.
  */
-export function setMargin(m: Margins, side: MarginSide, v: number, linked = false): Margins {
-  if (!linked || side === 'spine') return { ...m, [side]: clampMargin(m, side, v) }
+export function setMargin(m: Margins, side: MarginSide, v: number, linked = false, page: PageDims = A5): Margins {
+  if (!linked || side === 'spine') return { ...m, [side]: clampMargin(m, side, v, page) }
   // Top and bottom are set to the same value, so each only has to leave half the height free.
-  const val = Math.min(clampMargin({ ...m, bottom: (PAGE_H - MIN_LIVE) / 2 }, 'top', v), clampMargin(m, 'outer', v))
+  const { minLive } = marginLimits(page)
+  const val = Math.min(
+    clampMargin({ ...m, bottom: (page.h - minLive) / 2 }, 'top', v, page),
+    clampMargin(m, 'outer', v, page),
+  )
   return { ...m, top: val, bottom: val, outer: val }
 }

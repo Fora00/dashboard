@@ -400,6 +400,22 @@
 .zine-scope .page.inverted .pnum {
   color: var(--paper);
 }
+/* Mini zine (T12): pages at real size, A4 / 8 (the editor sets data-kind on every root that holds pages). */
+.zine-scope[data-kind='mini'] .page,
+.zine-scope[data-kind='mini'] .slot {
+  width: 74.25mm;
+  height: 105mm;
+}
+.zine-scope[data-kind='mini'] .pnum {
+  bottom: 3mm;
+  font-size: 2.4mm;
+}
+.zine-scope[data-kind='mini'] .pnum.l {
+  left: 4mm;
+}
+.zine-scope[data-kind='mini'] .pnum.r {
+  right: 4mm;
+}
 
 /* ---------- elements ---------- */
 .zine-scope .el {
@@ -656,6 +672,27 @@
 }
 
 /* ---------- dialog + progress (look: ui.dialog) ---------- */
+/* Nuova: one big button per kind (title + what it prints). */
+.zine-app .z-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.zine-app .z-kind-btn {
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  min-height: 56px;
+  text-align: left;
+}
+.zine-app .z-kind-btn span {
+  font-weight: 400;
+  opacity: 0.75;
+}
 .zine-app .dlg-actions {
   display: flex;
   justify-content: flex-end;
@@ -742,6 +779,48 @@
 }
 .zine-scope .fold.b {
   bottom: 0;
+}
+/* Mini zine sheet: 4 x 2 cells placed by the editor, top row turned 180°. Folds dashed, the cut solid. */
+.zine-scope .sheet.mini {
+  display: block;
+}
+.zine-scope .sheet.mini .cell {
+  position: absolute;
+  width: 74.25mm;
+  height: 105mm;
+  overflow: hidden;
+}
+.zine-scope .sheet.mini .cell.turned {
+  transform: rotate(180deg);
+}
+.zine-scope .mfold,
+.zine-scope .mcut {
+  position: absolute;
+  pointer-events: none;
+}
+.zine-scope .mfold.v {
+  top: 0;
+  height: 210mm;
+  width: 0;
+  border-left: 0.2mm dashed #999;
+}
+.zine-scope .mfold.h {
+  top: 105mm;
+  height: 0;
+  border-top: 0.2mm dashed #999;
+}
+.zine-scope .mcut {
+  top: 105mm;
+  height: 0;
+  border-top: 0.25mm solid #555;
+}
+.zine-scope .mcut span {
+  position: absolute;
+  left: 1mm;
+  top: -2.6mm;
+  font-size: 4mm;
+  line-height: 1;
+  color: #555;
 }
 
 /* ---------- compact: phone + tablet (editor sets data-mode on the root) ---------- */

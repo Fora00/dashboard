@@ -41,6 +41,26 @@ export function selectSides(n: number, sides: PrintSides): SheetSide[] {
   return out
 }
 
+/** One page cell on the mini zine sheet (A4 landscape, 4 columns x 2 rows). */
+export interface MiniCell {
+  /** Page index, 0-based. */
+  page: number
+  /** Column 0..3 left to right, row 0 = top, 1 = bottom. */
+  col: number
+  row: number
+  /** Turned 180° (top row: it ends up upright on the back of the folded strip). */
+  rotated: boolean
+}
+
+// Mini zine (T12): one A4 landscape sheet. Bottom row left to right 6, 7, 8 (back), 1 (cover) upright; top row
+// left to right 5, 4, 3, 2 turned 180° (1-based). Fold the top row behind, slit the middle two columns along
+// the horizontal fold, push into a cross: spreads 2|3, 4|5, 6|7, back 8 behind cover 1.
+export function miniImposition(): MiniCell[] {
+  const top = [4, 3, 2, 1].map((page, col) => ({ page, col, row: 0, rotated: true }))
+  const bottom = [5, 6, 7, 0].map((page, col) => ({ page, col, row: 1, rotated: false }))
+  return [...top, ...bottom]
+}
+
 export const slug = (s: string) =>
   (s || 'zine')
     .toLowerCase()

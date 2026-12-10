@@ -31,6 +31,14 @@ describe('zine margins', () => {
     expect(clampMargin({ ...m, spine: 60 }, 'outer', 100)).toBe(48)
   })
 
+  it('mini page: limits scale with the page (20 mm live, 30 mm max)', () => {
+    const mini = { w: 74.25, h: 105 }
+    const m = { top: 4, bottom: 4, outer: 4, spine: 5 }
+    expect(clampMargin(m, 'top', 500, mini)).toBe(30)
+    expect(clampMargin({ ...m, spine: 30 }, 'outer', 100, mini)).toBe(24.25)
+    expect(setMargin(m, 'top', 500, true, mini)).toEqual({ top: 30, bottom: 30, outer: 30, spine: 5 })
+  })
+
   it('linked: top, bottom and outer move together, spine stays', () => {
     const m = { top: 8, bottom: 9, outer: 10, spine: 12 }
     expect(setMargin(m, 'top', 20, true)).toEqual({ top: 20, bottom: 20, outer: 20, spine: 12 })

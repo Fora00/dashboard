@@ -1681,6 +1681,42 @@ local part already works for anyone with the link; the cloud part still needs an
       MediaBox; adapt the T2 Playwright scripts (session scratchpad, may be gone: rewrite).
 - [x] T6 Zine "Qualità" option DONE 2026-12-02 (200/250/300 dpi, per-zine `dpi`) [sonnet, XS, optional]: 200 / 300 dpi in the PDF dialog.
 
+**Zine, two kinds + phone (owner, 2026-12-10).** Two versions: the bindable booklet we have (A5 saddle
+stitch, plus single A5 pages for the print shop) and a simple **mini zine** like mydirtyzine (one A4
+sheet, 8 small pages, one cut, folds). Then the phone pass: owner says touching/moving, writing text,
+panels/menus and PDF are all uncomfortable on the iPhone. One task at a time; T13–T16 get their
+questions when we reach them.
+
+- [x] T12 Zine mini (1 A4 sheet, 8 pages) [opus, M] **DONE 2026-12-10** (`zine/kind.ts`, `miniImposition()`,
+      Nuova dialog, mini margins 4/4/4/5 scaled limits, e2e `zine-mini.spec.ts` incl. the whole flow offline and an EXIF-sideways photo landing upright (fixture `e2e/fixtures/sideways-exif6.jpg`); e2e "iphone" is Chromium emulation,
+      no WebKit). Follow-ups: [owner] print at 100%, fold and cut on paper; [owner] real iPhone/iPad fit and pinch on
+      the small page; [sonnet, optional] switch an existing zine's kind. Decision (owner): a **kind of zine** chosen at
+      creation, pages at **real size** in the editor (so text sizes are what gets printed).
+  - Doc: `kind?: 'booklet' | 'mini'` on `ZineDoc` (absent = booklet, old docs and .json load as before).
+    Page size per kind instead of the `PW`/`PH` constants: booklet 148×210, mini 74.25×105 (A4/8, the
+    same √2 ratio). Every PW/PH use in `editor.ts` (stage size, thumbs, image placement, margins box,
+    pinch clamp) and the print/PDF sizes read it.
+  - Mini: always 8 pages (no +4/−4, no page drag beyond reordering the 8); default margins, page
+    numbers and starter content scaled to the small page (own `blankMini()`); fonts default smaller.
+  - **Nuova** (both toolbar and ⋯ menu) asks which kind: "Libretto da rilegare (A5, fogli A4
+    fronte/retro)" or "Mini zine (1 foglio A4, 8 pagine)", in a small dialog with the design-system
+    buttons (`zine/ui.ts`), keeping the replace warning. Settings show the kind read-only.
+  - Imposition (pure, in `imposition.ts`, unit-tested): one landscape A4, 4 columns × 2 rows. Bottom
+    row left→right pages **6, 7, 8 (back), 1 (cover)** upright; top row left→right **5, 4, 3, 2 rotated
+    180°**. (Check: fold top row behind, the back of the strip reads 2 3 4 5; slit the middle two
+    columns on the horizontal fold; spreads 2|3, 4|5, 6|7, back 8 behind cover 1.)
+  - Print + Scarica PDF: mini outputs that single sheet (1 PDF page, A4 landscape, same dpi option);
+    "Lati", creep and single-pages mode hidden for mini; marks = dashed fold lines + a solid **cut**
+    line across the middle two columns (scissors glyph ok). Info text in Italian: stampa solo fronte,
+    orizzontale, scala 100%, margini nessuno; then the fold/cut steps in 4 short lines.
+  - Phone and iPad layouts from T7 keep working with the smaller page (fit to screen, spreads on iPad).
+  - Tests: unit for the mini imposition and the kind default; e2e `zine-mini.spec.ts` (new mini, 8
+    pages, Scarica PDF = 1 page with A4-landscape MediaBox), existing zine e2e stay green.
+- [ ] T13 Zine phone: touching and moving elements [opus] (questions when we get there).
+- [ ] T14 Zine phone: writing text (keyboard over the page, word selection, style bar) [opus] (questions when we get there).
+- [ ] T15 Zine phone: panels and menus (too many options, small buttons, sheets cover too much) [opus] (questions when we get there).
+- [ ] T16 Zine phone: PDF and print from the iPhone [opus] (questions when we get there).
+
 ## Soldi 💶 (owner, 2026-11-24)
 
 A read-only money page fed from `~/life/money/data/monthly-totals.csv` (written by
