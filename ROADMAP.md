@@ -1822,6 +1822,13 @@ questions when we reach them.
     called with one application/pdf File named like the zine; the Stampa (window.print) button is hidden; dialog fits
     320 px with sticky actions; booklet and mini. Desktop zine-pdf/zine-mini e2e stay green.
 
+- [x] T17 Zine phone follow-ups batch [sonnet] **DONE 2026-12-11**: style bar rebuilt only when its state changes (Fatto
+      tap no longer lost); ransom shows typewriter in Testo lungo; last Modifica tab per type kept across reloads
+      (`zine:lastTab`); peek also for colour/number inputs (1.5 s timer, untested on device); Contrasto drag no longer
+      rebuilds the panel (one undo step per drag); Colore cycle skips the paper colour for text; print dialog focuses its
+      title; zine-touch thumbnail drag e2e made robust; e2e for mini writing and quick bar on image/box. Still open:
+      [owner] the real-device pass for T12-T17 (Things to-do); [sonnet, XS] e2e hook for the 150 dpi retry.
+
 ## Soldi 💶 (owner, 2026-11-24)
 
 A read-only money page fed from `~/life/money/data/monthly-totals.csv` (written by

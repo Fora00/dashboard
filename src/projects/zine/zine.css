@@ -1488,3 +1488,7 @@
   border-radius: 9999px;
   @apply border border-slate-900/25 dark:border-white/30;
 }
+
+.zine-app #z-print-title:focus {
+  outline: none;
+}

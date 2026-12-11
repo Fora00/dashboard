@@ -18,6 +18,26 @@ test('zine pages sheet: drag a thumbnail onto another to move the page', async (
     wraps.evaluateAll((els) =>
       els.map((e) => (e.querySelector('.thumb-box')?.textContent ?? '').trim().replace(/\d+$/, '')),
     )
+  // Under load the sheet is still sliding in and the thumbnails still painting: wait until every thumbnail has
+  // its text and the grip and the target hold still, then measure.
+  let prev = ''
+  await expect
+    .poll(
+      async () => {
+        const t = await texts()
+        await page.waitForTimeout(150)
+        const g = JSON.stringify([
+          await wraps.nth(0).locator('.z-grip').boundingBox(),
+          await wraps.nth(2).boundingBox(),
+          t,
+        ])
+        const same = g === prev && t[0] !== ''
+        prev = g
+        return same
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true)
   const before = await texts()
   expect(before[0]).not.toBe('')
 

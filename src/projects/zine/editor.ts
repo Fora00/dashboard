@@ -845,7 +845,7 @@ export function mountZine(root: HTMLElement): () => void {
     </nav>
     <dialog class="z-dlg ${ui.dialog} ${ui.sheetDialog}" aria-labelledby="z-print-title">
       <form method="dialog" class="z-form">
-        <h2 id="z-print-title" class="${ui.dialogTitle}">Stampa / PDF</h2>
+        <h2 id="z-print-title" tabindex="-1" class="${ui.dialogTitle}">Stampa / PDF</h2>
         <label class="field z-format"><span class="${ui.label}">Formato</span>
           <select name="mode" class="${ui.select}">
             <option value="booklet">Libretto A5 spillato (fogli A4 fronte/retro)</option>
@@ -964,7 +964,23 @@ export function mountZine(root: HTMLElement): () => void {
   let deformOn = false
   // Modifica sheet (T15, compact): the last tab per element type; the sheet "peeking" (only the slider being
   // dragged shows, so the page under the sheet is visible) and its fallback timer.
-  const lastTab: Partial<Record<TabKind, PanelTab>> = {}
+  const TAB_KEY = 'zine:lastTab'
+  const lastTab: Partial<Record<TabKind, PanelTab>> = (() => {
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem(TAB_KEY) ?? '{}')
+      return v && typeof v === 'object' && !Array.isArray(v) ? (v as Partial<Record<TabKind, PanelTab>>) : {}
+    } catch {
+      return {}
+    }
+  })()
+  const saveLastTab = () => {
+    try {
+      localStorage.setItem(TAB_KEY, JSON.stringify(lastTab))
+    } catch {
+      /* private mode / quota: the tab is just not remembered */
+    }
+  }
+  let wordBarKey = ''
   let peekTimer: ReturnType<typeof setTimeout> | undefined
   let peekRow: HTMLElement | null = null
   let drag: {
@@ -1574,7 +1590,13 @@ export function mountZine(root: HTMLElement): () => void {
     change(() => {
       if (el.type === 'box') el.fill = nextOf(COLOR_KEYS, el.fill)
       else if (el.type === 'tape') el.color = nextOf(TAPE_KEYS, el.color)
-      else el.color = nextOf(COLOR_KEYS, el.color)
+      else {
+        // Not the colour of the paper: the text would vanish.
+        const paper = colorHex('paper').toLowerCase()
+        let k = nextOf(COLOR_KEYS, el.color)
+        for (let i = 0; i < COLOR_KEYS.length && colorHex(k).toLowerCase() === paper; i++) k = nextOf(COLOR_KEYS, k)
+        el.color = k
+      }
     })
   }
 
@@ -2256,6 +2278,7 @@ export function mountZine(root: HTMLElement): () => void {
     const t = tabOf(kind)
     const pick = (id: PanelTab) => {
       lastTab[kind] = id
+      saveLastTab()
       renderPanel()
       panel.scrollTop = 0
       panelTabs.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus()
@@ -2831,6 +2854,30 @@ export function mountZine(root: HTMLElement): () => void {
         render()
       }
       let ctTimer: ReturnType<typeof setTimeout> | undefined
+      let ctSnap: ZineDoc | null = null
+      // While the slider is dragged the element and the page update but the panel stays (so the sheet's peek
+      // row survives); the full render comes on `change`, with one undo step for the whole drag.
+      const setContrast = async (v: number, full: boolean) => {
+        el.contrast = v
+        await processImage(el)
+        save()
+        if (full) render()
+        else {
+          renderStage()
+          renderNavSoon()
+        }
+      }
+      const contrast = range(el.contrast, -80, 150, 5, (v) => {
+        ctSnap ??= structuredClone(zine)
+        clearTimeout(ctTimer)
+        ctTimer = setTimeout(() => void setContrast(v, false), 150)
+      })
+      contrast.addEventListener('change', () => {
+        clearTimeout(ctTimer)
+        if (ctSnap) pushHistory(ctSnap)
+        ctSnap = null
+        void setContrast(+contrast.value, true)
+      })
       add(
         'effetti',
         field(
@@ -2841,17 +2888,7 @@ export function mountZine(root: HTMLElement): () => void {
             })
           }),
         ),
-        field(
-          'Contrasto',
-          range(el.contrast, -80, 150, 5, (v) => {
-            clearTimeout(ctTimer)
-            ctTimer = setTimeout(() => {
-              void reprocess(() => {
-                el.contrast = v
-              })
-            }, 150)
-          }),
-        ),
+        field('Contrasto', contrast),
         field(
           'Inchiostro',
           swatches(
@@ -3257,6 +3294,8 @@ export function mountZine(root: HTMLElement): () => void {
     printInfo()
     printDlg.returnValue = ''
     printDlg.showModal()
+    // Not the Formato select: no focus ring (or picker) jumping up on a phone.
+    q<HTMLElement>('#z-print-title').focus()
   }
   async function onPrintClose() {
     const action = printDlg.returnValue
@@ -3498,6 +3537,7 @@ export function mountZine(root: HTMLElement): () => void {
       editEl = null
       wordSel = null
       wordBar.hidden = true
+      wordBarKey = ''
       if (document.activeElement === t) t.blur()
       // Back to the view from before writing (compact), gliding.
       if (writeView && compact()) {
@@ -3606,7 +3646,7 @@ export function mountZine(root: HTMLElement): () => void {
     const runs = readRuns(t)
     const ws = wordSel
     const box = h('div', {
-      class: `z-bigtext-edit${el.font === 'ransom' ? '' : ` f-${el.font}`}`,
+      class: `z-bigtext-edit f-${el.font === 'ransom' ? 'typewriter' : el.font}`,
       role: 'textbox',
       'aria-multiline': 'true',
       'aria-label': 'Testo lungo',
@@ -3680,6 +3720,7 @@ export function mountZine(root: HTMLElement): () => void {
       el = editEl
     if (!t || !el) {
       wordBar.hidden = true
+      wordBarKey = ''
       return
     }
     // From the nodes, not the doc: what is typed is only saved when writing ends (or on a bar action).
@@ -3689,6 +3730,10 @@ export function mountZine(root: HTMLElement): () => void {
       under = allHave(runs, a, b, 'underline')
     const color = commonValue(runs, a, b, 'color') ?? el.color
     const font = commonValue(runs, a, b, 'font') ?? el.font
+    // Rebuilt only when what it shows changes: a button replaced between pointerdown and click loses the tap.
+    const key = [bold, under, color, font, barRow, !!bigBox, el.font, el.color, el.id].join('|')
+    if (key === wordBarKey && !wordBar.hidden) return
+    wordBarKey = key
     const btn = (
       label: string,
       aria: string,
@@ -3864,6 +3909,9 @@ export function mountZine(root: HTMLElement): () => void {
     syncQuick()
   }
   const isRange = (t: EventTarget | null): t is HTMLInputElement => t instanceof HTMLInputElement && t.type === 'range'
+  // Colour pickers and number fields peek too while their value changes (no press to wait for: a timer ends it).
+  const isPeeky = (t: EventTarget | null): t is HTMLInputElement =>
+    t instanceof HTMLInputElement && (t.type === 'range' || t.type === 'color' || t.type === 'number')
   for (const box of [panelSheet, navSheet, layersSheet]) {
     box.addEventListener(
       'pointerdown',
@@ -3875,7 +3923,7 @@ export function mountZine(root: HTMLElement): () => void {
     box.addEventListener(
       'input',
       (e) => {
-        if (!compact() || !isRange(e.target)) return
+        if (!compact() || !isPeeky(e.target)) return
         setPeek(e.target.closest<HTMLElement>('.field, label') ?? e.target)
         if (!rangeDown) peekTimer = setTimeout(() => setPeek(null), 1500)
       },
@@ -3884,7 +3932,7 @@ export function mountZine(root: HTMLElement): () => void {
     box.addEventListener(
       'change',
       (e) => {
-        if (isRange(e.target)) setPeek(null)
+        if (isPeeky(e.target)) setPeek(null)
       },
       { signal },
     )
