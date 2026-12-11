@@ -55,4 +55,9 @@ export const ui = {
   dialog:
     'm-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-auto rounded-2xl bg-white p-5 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-slate-900 dark:text-slate-100',
   dialogTitle: 'mb-4 text-base font-semibold',
+  /** Added to a dialog that becomes a bottom sheet on phone/iPad portrait (layout in zine.css). */
+  sheetDialog: '[.z-compact_&]:rounded-b-none',
+  /** Fold-out "how to" (details > summary), a 44 px row. */
+  disclosure: `flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 ${FOCUS_RING_INSET}`,
+  warn: 'text-xs text-amber-700 dark:text-amber-400',
 } as const

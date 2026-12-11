@@ -933,7 +933,58 @@
   margin-top: 14px;
 }
 .zine-app .z-info {
-  margin-top: 8px;
+  margin-top: 4px;
+}
+/* Stampa / PDF (T16): Qualità + its iPhone warning; a short summary line, the how-to folded in a <details>. */
+.zine-app .field-in {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.zine-app .z-sum {
+  margin-top: 6px;
+}
+.zine-app .z-how > summary::-webkit-details-marker {
+  display: none;
+}
+.zine-app .z-chev {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+  font-size: 1.1em;
+  transition: transform 0.15s;
+}
+.zine-app .z-how[open] .z-chev {
+  transform: rotate(90deg);
+}
+/* Phone / iPad portrait: the print dialog and the PDF progress are bottom sheets, full width, scrolling,
+   safe-area padding, the actions stuck to the bottom; controls 44 px. */
+.zine-app.z-compact :is(.z-dlg, .z-progress) {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 36rem;
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+  padding: 16px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  overscroll-behavior: contain;
+}
+.zine-app.z-compact :is(.z-dlg, .z-progress) .dlg-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 12px calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left)));
+  padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  @apply border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900;
+}
+.zine-app.z-compact :is(.z-dlg, .z-progress) .dlg-actions > button {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+.zine-app.z-compact .z-dlg :is(select, input[type='number']) {
+  min-height: 44px;
+}
+.zine-app.z-compact .z-dlg .check {
+  min-height: 44px;
 }
 .zine-app .z-progress p {
   margin: 0 0 10px;

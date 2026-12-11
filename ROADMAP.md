@@ -1791,7 +1791,36 @@ questions when we reach them.
   - Tests: e2e iphone (`e2e/zine-phone-panels.spec.ts`): + Aggiungi adds a text; quick bar Duplica/Elimina/size;
     Modifica tabs switch and remember; slider drag lowers the sheet; existing zine e2e green (update selectors
     that relied on the 7 tabs).
-- [ ] T16 Zine phone: PDF and print from the iPhone [opus] (questions when we get there).
+- [x] T16 Zine phone: PDF and print from the iPhone [opus] **DONE 2026-12-11** (`deliverPdf` rewrite, `isStandalone()`,
+      `pdfRetry.ts`, e2e `zine-phone-pdf.spec.ts`; decisions: Safari tab without Web Share keeps a Scarica button (no auto
+      download); home-screen fallback "Salva .json" still uses a download link (iOS < 15 only); 150 dpi retry also on
+      desktop; desktop dialog now has the summary line + an open-by-default "Come stampare e piegare"). Follow-ups: [owner]
+      real iPhone/iPad, Safari tab and home-screen app: Crea PDF → Stampa o salva… → Stampa at 100% A4 landscape, duplex lato
+      corto, Salva su File, AirDrop, cancel and repeat, mini, 24+ pages at 300 dpi; [sonnet, XS] e2e hook for the 150 dpi
+      retry; focus the dialog title, not the Formato select; `zine-touch` "drag a thumbnail" flaky under full parallel load
+      (15/15 alone). Owner (2026-12-11): "vai avanti fino alla conclusione
+      dei lavori, poi provo tutto": no questions, sensible defaults below. Today: one `<dialog>` with selects (Formato,
+      Lati, Creep, segni, Qualità, carta), Stampa = `window.print()` (unreliable in an iOS home-screen PWA, and AirPrint
+      from a web page may scale), Scarica PDF = render (`pdf.ts`, one canvas per sheet) → share button / `a[download]`
+      (in an iOS standalone PWA a download opens the PDF full-screen with no way back).
+  - **Touch devices: one path through the PDF.** The dialog's main button becomes "Crea PDF" (primary); on the ready
+    screen: "Stampa o salva…" (Web Share with the file: the iOS sheet has Stampa, Salva su File, AirDrop) as primary,
+    "Apri" (object URL in a new tab, only when not standalone) as secondary. The `window.print()` button is hidden on
+    touch devices (kept on desktop). Never use `a[download]` in standalone iOS; if share is unavailable, show the
+    message to update iOS / use the Mac, plus "Salva .json".
+  - **Dialog as a phone sheet** (compact): full width, safe-area padding, scrolls, actions sticky at the bottom,
+    controls ≥ 44 px; the long info text becomes a short line + a "Come stampare e piegare" disclosure.
+  - **iPhone instructions** (touch only, per kind): booklet → "Stampa o salva… → Stampa: Fronte/retro ON (lato corto)
+    if the printer offers it; otherwise Lati = Solo fronti, then Solo retri"; mini → "solo fronte, carta A4"; both
+    note that the PDF is already the right size so AirPrint prints it at 100%.
+  - **Memory:** touch devices default to 200 dpi when the zine has no saved dpi and warn under the 300 dpi option
+    ("può bloccare l'iPhone con molte pagine"); if rendering throws (canvas too large / out of memory) retry the
+    sheet once at 150 dpi and say so in the ready message. Progress text and Annulla stay.
+  - **Resume**: the ready screen stays until closed; the share can be repeated (fresh tap each time); after a
+    successful share the dialog closes.
+  - Tests: e2e iphone (`e2e/zine-phone-pdf.spec.ts`, stub `navigator.share`/`canShare`): Crea PDF → ready → share
+    called with one application/pdf File named like the zine; the Stampa (window.print) button is hidden; dialog fits
+    320 px with sticky actions; booklet and mini. Desktop zine-pdf/zine-mini e2e stay green.
 
 ## Soldi 💶 (owner, 2026-11-24)
 

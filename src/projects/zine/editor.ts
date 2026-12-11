@@ -79,6 +79,7 @@ import { caretOffsetAt, insertPlain, readRuns, renderEditable, selectOffsets, se
 import { panX, panY, recentre, writeZoom } from './writeZoom'
 import { SNAP_PX, aabb, pageTargets, snapAngle, snapMove, snapResize, type Guide, type Targets } from './snap'
 import { isLocked, layerOrder, moveLayer, moveLayerTo } from './layers'
+import { FALLBACK_DPI } from './pdfRetry'
 
 const MM = 96 / 25.4 // px per mm (CSS)
 // Page size in mm depends on the zine's kind (kind.ts): A5 booklet or A4/8 mini.
@@ -184,6 +185,8 @@ const IMG_MODES: Record<string, string> = {
 }
 // Default rasterization resolution for "Scarica PDF" ("Qualità PDF" in the dialog; A4 sheet = 2923 x 2067 px, well under iOS canvas limits).
 const PDF_DPI = 250
+// iPhone/iPad default (T16): lighter on memory when the zine has no saved Qualità.
+const TOUCH_PDF_DPI = 200
 
 /* ---------- types ---------- */
 interface ElBase {
@@ -774,6 +777,10 @@ async function importImage(original: File, max: number) {
 }
 
 const isTouchDevice = () => navigator.maxTouchPoints > 0
+/** Home-screen web app (iOS): there a download opens the file full-screen with no way back (T16). */
+const isStandalone = () =>
+  (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+  window.matchMedia('(display-mode: standalone)').matches
 
 /* ---------- the editor ---------- */
 export function mountZine(root: HTMLElement): () => void {
@@ -836,9 +843,9 @@ export function mountZine(root: HTMLElement): () => void {
         <button data-act="box" role="menuitem" class="${ui.menuItem}"><b aria-hidden="true">■</b>Blocco</button>
       </div>
     </nav>
-    <dialog class="z-dlg ${ui.dialog}">
+    <dialog class="z-dlg ${ui.dialog} ${ui.sheetDialog}" aria-labelledby="z-print-title">
       <form method="dialog" class="z-form">
-        <h2 class="${ui.dialogTitle}">Stampa / PDF</h2>
+        <h2 id="z-print-title" class="${ui.dialogTitle}">Stampa / PDF</h2>
         <label class="field z-format"><span class="${ui.label}">Formato</span>
           <select name="mode" class="${ui.select}">
             <option value="booklet">Libretto A5 spillato (fogli A4 fronte/retro)</option>
@@ -859,19 +866,26 @@ export function mountZine(root: HTMLElement): () => void {
           </label>
         </div>
         <label class="check z-marks"><input type="checkbox" name="marks" class="${ui.check}" checked> <span class="z-marks-label">segni di piega</span></label>
-        <label class="field"><span class="${ui.label}">Qualità PDF</span>
-          <select name="dpi" class="${ui.select}">
-            <option value="200">Leggero (200 dpi)</option>
-            <option value="250">Normale (250 dpi)</option>
-            <option value="300">Alta (300 dpi, file più pesante)</option>
-          </select>
-        </label>
+        <div class="field">
+          <label class="field-in"><span class="${ui.label}">Qualità PDF</span>
+            <select name="dpi" class="${ui.select}">
+              <option value="200">Leggero (200 dpi)</option>
+              <option value="250">Normale (250 dpi)</option>
+              <option value="300">Alta (300 dpi, file più pesante)</option>
+            </select>
+          </label>
+          <span class="z-dpi-warn ${ui.warn}" hidden>Con molte pagine la qualità Alta può bloccare l’iPhone: meglio Leggero o Normale.</span>
+        </div>
         <label class="check"><input type="checkbox" name="paper" class="${ui.check}"> stampa il colore carta (lascia spento se usi carta colorata)</label>
-        <p class="z-info ${ui.info}"></p>
+        <p class="z-sum text-sm"></p>
+        <details class="z-how">
+          <summary class="${ui.disclosure}"><span class="z-chev" aria-hidden="true">›</span>Come stampare e piegare</summary>
+          <p class="z-info ${ui.info}"></p>
+        </details>
         <div class="dlg-actions">
           <button value="cancel" class="${ui.btn}">Annulla</button>
-          <button value="ok" class="${ui.btn}">Stampa</button>
-          <button value="pdf" class="${ui.primary}">Scarica PDF</button>
+          <button value="ok" class="z-print-ok ${ui.btn}">Stampa</button>
+          <button value="pdf" class="z-pdf-btn ${ui.primary}">Scarica PDF</button>
         </div>
       </form>
     </dialog>
@@ -888,7 +902,7 @@ export function mountZine(root: HTMLElement): () => void {
         </div>
       </form>
     </dialog>
-    <dialog class="z-progress ${ui.dialog}" aria-live="polite">
+    <dialog class="z-progress ${ui.dialog} ${ui.sheetDialog}" aria-live="polite">
       <h2 class="${ui.dialogTitle}">PDF</h2>
       <p class="z-progress-msg"></p>
       <progress class="${ui.range}" max="1" value="0"></progress>
@@ -3179,16 +3193,36 @@ export function mountZine(root: HTMLElement): () => void {
     const f = printForm.elements
     const mode = (f.namedItem('mode') as HTMLSelectElement).value,
       n = N(),
-      mini = isMini()
+      mini = isMini(),
+      touch = isTouchDevice(),
+      pdfBtn = touch ? 'Crea PDF' : 'Scarica PDF'
     q('.z-format').style.display = mini ? 'none' : ''
     q('.booklet-only').style.display = !mini && mode === 'booklet' ? '' : 'none'
     q('.z-marks').style.display = mini || mode === 'booklet' ? '' : 'none'
     q('.z-marks-label').textContent = mini ? 'segni di piega e di taglio' : 'segni di piega'
-    q('.z-info').innerHTML = mini
-      ? `Mini zine: 8 pagine su <b>1 foglio A4</b>.<br>Stampa: <b>solo fronte</b>, <b>orizzontale</b>, scala <b>100%</b>, margini <b>nessuno</b>.<br>1. Piega in 8 (a metà per il lungo, poi due volte per il corto) e riapri.<br>2. Piega a metà per il corto e taglia dalla piega lungo la linea ✂ (fino all’incrocio).<br>3. Riapri, piega per il lungo con la stampa fuori, spingi i lati verso il centro.<br>4. Chiudi a libretto con la copertina (pagina 1) davanti.<br><b>Scarica PDF</b> fa il foglio già impaginato (A4 orizzontale).`
+    q('.z-dpi-warn').hidden = !(touch && (f.namedItem('dpi') as HTMLSelectElement).value === '300')
+    q('.z-sum').innerHTML = mini
+      ? 'Mini zine: 8 pagine su <b>1 foglio A4</b>, solo fronte.'
       : mode === 'booklet'
-        ? `${n} pagine → <b>${n / 4} fogli A4</b> fronte/retro.<br>Stampa: <b>orizzontale</b>, margini <b>nessuno</b>, scala <b>100%</b>, fronte-retro <b>lato corto</b>.<br>Piega a metà, impila i fogli uno dentro l'altro, spilla sul dorso (2 punti).<br><b>Scarica PDF</b> fa un file già impaginato (A4 orizzontale) da stampare dove vuoi.`
-        : `${n} pagine A5 singole in ordine, già ruotate e numerate. Perfetto da mandare in copisteria per spirale o brossura: chiedi “imposizione libretto” se vogliono farla loro.`
+        ? `${n} pagine → <b>${n / 4} fogli A4</b> fronte/retro.`
+        : `${n} pagine A5 singole, in ordine.`
+    // iPhone/iPad (T16): the only path is the PDF, then the iOS share sheet (Stampa, Salva su File, AirDrop).
+    const phoneHow = !touch
+      ? ''
+      : `<b>Da iPhone/iPad</b>: ${pdfBtn} → <b>Stampa o salva…</b> → Stampa. ` +
+        (mini
+          ? 'Solo fronte, carta <b>A4</b>.'
+          : mode === 'booklet'
+            ? 'Attiva <b>Fronte/retro</b> (lato corto) se la stampante lo offre; altrimenti scegli Lati = <b>Solo fronti</b>, stampa, rimetti i fogli nel cassetto e crea il PDF con <b>Solo retri</b>.'
+            : 'Oppure Salva su File / AirDrop per mandarlo in copisteria.') +
+        '<br>Il PDF ha già la misura giusta: AirPrint lo stampa al 100%.<br><br>'
+    q('.z-info').innerHTML =
+      phoneHow +
+      (mini
+        ? `Stampa: <b>solo fronte</b>, <b>orizzontale</b>, scala <b>100%</b>, margini <b>nessuno</b>.<br>1. Piega in 8 (a metà per il lungo, poi due volte per il corto) e riapri.<br>2. Piega a metà per il corto e taglia dalla piega lungo la linea ✂ (fino all’incrocio).<br>3. Riapri, piega per il lungo con la stampa fuori, spingi i lati verso il centro.<br>4. Chiudi a libretto con la copertina (pagina 1) davanti.<br><b>${pdfBtn}</b> fa il foglio già impaginato (A4 orizzontale).`
+        : mode === 'booklet'
+          ? `Stampa: <b>orizzontale</b>, margini <b>nessuno</b>, scala <b>100%</b>, fronte-retro <b>lato corto</b>.<br>Piega a metà, impila i fogli uno dentro l'altro, spilla sul dorso (2 punti).<br><b>${pdfBtn}</b> fa un file già impaginato (A4 orizzontale) da stampare dove vuoi.`
+          : `Già ruotate e numerate. Perfetto da mandare in copisteria per spirale o brossura: chiedi “imposizione libretto” se vogliono farla loro.`)
   }
   function readPrintForm(): PrintOptions {
     const f = printForm.elements
@@ -3212,7 +3246,13 @@ export function mountZine(root: HTMLElement): () => void {
     ;(f.namedItem('creep') as HTMLInputElement).value = String(p.creep)
     ;(f.namedItem('marks') as HTMLInputElement).checked = p.marks
     ;(f.namedItem('paper') as HTMLInputElement).checked = p.paper
-    ;(f.namedItem('dpi') as HTMLSelectElement).value = String(p.dpi ?? PDF_DPI)
+    const touch = isTouchDevice()
+    ;(f.namedItem('dpi') as HTMLSelectElement).value = String(p.dpi ?? (touch ? TOUCH_PDF_DPI : PDF_DPI))
+    // iPhone/iPad (T16): no window.print() (unreliable in a home-screen app, AirPrint may scale); one path
+    // through the PDF. The how-to is folded on a phone sheet, open on desktop.
+    q('.z-print-ok').hidden = touch
+    q('.z-pdf-btn').textContent = touch ? 'Crea PDF' : 'Scarica PDF'
+    q<HTMLDetailsElement>('.z-how').open = !compact()
     printForm.oninput = printInfo
     printInfo()
     printDlg.returnValue = ''
@@ -3279,6 +3319,7 @@ export function mountZine(root: HTMLElement): () => void {
       const [{ renderSheetsToPdf }] = await Promise.all([import('./pdf'), sheetsReady(pdfRoot)])
       layoutEffects(pdfRoot)
       const sheets = [...pdfRoot.querySelectorAll<HTMLElement>('.sheet')]
+      let lowered = 0
       const blob = await renderSheetsToPdf(sheets, {
         widthMm: size.w,
         heightMm: size.h,
@@ -3287,12 +3328,14 @@ export function mountZine(root: HTMLElement): () => void {
         onProgress: (done, total) =>
           progress(`Foglio ${Math.min(done + 1, total)} di ${total}…`, done / total, [cancel]),
         isCancelled: () => cancelPdf || disposed,
+        fallbackDpi: FALLBACK_DPI,
+        onLowered: () => lowered++,
       })
       if (!blob || disposed) {
         if (progDlg.open) progDlg.close()
         return
       }
-      await deliverPdf(blob, slug(zine.title) + '.pdf')
+      deliverPdf(blob, slug(zine.title) + '.pdf', lowered)
     } catch (e) {
       console.error('PDF failed', e)
       if (!disposed)
@@ -3304,37 +3347,81 @@ export function mountZine(root: HTMLElement): () => void {
     }
   }
 
-  // iPhone/iPad: Web Share with the file (Salva su File, AirDrop, stampa…). It needs a fresh tap after the
-  // long render, so the share happens on a button. Desktop: plain download.
-  async function deliverPdf(blob: Blob, name: string) {
+  // Desktop: plain download, as always. iPhone/iPad (T16): a ready screen that stays until closed; "Stampa o
+  // salva…" opens the iOS share sheet with the file (Stampa, Salva su File, AirDrop), a fresh tap each time
+  // since the share needs one after the long render; a successful share closes it. Never a[download] in the
+  // home-screen app (the PDF would open full-screen with no way back).
+  function deliverPdf(blob: Blob, name: string, lowered = 0) {
     const file = new File([blob], name, { type: 'application/pdf' })
     const mb = (blob.size / 1024 / 1024).toFixed(1)
-    const canShare = isTouchDevice() && !!navigator.canShare?.({ files: [file] })
-    if (!canShare) {
+    const low = lowered
+      ? ` ${lowered === 1 ? '1 foglio è' : lowered + ' fogli sono'} a ${FALLBACK_DPI} dpi (memoria piena alla qualità scelta).`
+      : ''
+    const ready = `PDF pronto: ${name} (${mb} MB).${low}`
+    if (!isTouchDevice()) {
       downloadBlob(name, blob)
-      progress(`PDF pronto: ${name} (${mb} MB). Controlla i download.`, 1, [closeBtn('OK')])
+      progress(`${ready} Controlla i download.`, 1, [closeBtn('OK')])
       return
     }
-    const share = h(
+    const standalone = isStandalone()
+    const canShare = typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [file] })
+    let url = ''
+    progDlg.addEventListener(
+      'close',
+      () => {
+        const u = url
+        if (u) setTimeout(() => URL.revokeObjectURL(u), 60_000)
+      },
+      { once: true },
+    )
+    const open = h(
       'button',
       {
-        class: ui.primary,
+        class: ui.btn,
         type: 'button',
-
         onclick: () => {
-          navigator
-            .share({ files: [file], title: zine.title })
-            .then(() => progDlg.close())
-            .catch((e: unknown) => {
-              if (e instanceof DOMException && e.name === 'AbortError') return
-              downloadBlob(name, blob)
-            })
+          url ||= URL.createObjectURL(blob)
+          window.open(url, '_blank')
         },
       },
-      'Condividi / salva PDF',
+      'Apri',
     )
-    const dl = h('button', { class: ui.btn, type: 'button', onclick: () => downloadBlob(name, blob) }, 'Scarica')
-    progress(`PDF pronto: ${name} (${mb} MB).`, 1, [closeBtn(), dl, share])
+    if (canShare) {
+      const actions = () => [closeBtn(), ...(standalone ? [] : [open]), share]
+      const share = h(
+        'button',
+        {
+          class: ui.primary,
+          type: 'button',
+          onclick: () => {
+            navigator
+              .share({ files: [file] })
+              .then(() => progDlg.close())
+              .catch((e: unknown) => {
+                if (e instanceof DOMException && e.name === 'AbortError') return
+                progress(`${ready} Condivisione non riuscita, riprova.`, 1, actions())
+              })
+          },
+        },
+        'Stampa o salva…',
+      )
+      progress(`${ready} Tocca Stampa o salva… per stamparlo, salvarlo in File o mandarlo con AirDrop.`, 1, actions())
+      return
+    }
+    if (!standalone) {
+      const dl = h('button', { class: ui.primary, type: 'button', onclick: () => downloadBlob(name, blob) }, 'Scarica')
+      progress(`${ready} Scarica lo mette nei download; Apri lo mostra in una nuova scheda.`, 1, [closeBtn(), open, dl])
+      return
+    }
+    const json = h('button', { class: ui.btn, type: 'button', onclick: exportJson }, 'Salva .json')
+    progress(
+      `PDF pronto, ma da qui iOS non lo passa ad altre app (serve iOS 15 o più recente). Aggiorna iOS, apri la zine in Safari, oppure salvala in .json e crea il PDF dal Mac.`,
+      1,
+      [closeBtn(), json],
+    )
+  }
+  function exportJson() {
+    downloadBlob(slug(zine.title) + '.zine.json', new Blob([JSON.stringify(zine)], { type: 'application/json' }))
   }
 
   /* ---------- text editing ---------- */
@@ -3834,8 +3921,7 @@ export function mountZine(root: HTMLElement): () => void {
         redo,
         print: openPrint,
         open: () => fileJson.click(),
-        export: () =>
-          downloadBlob(slug(zine.title) + '.zine.json', new Blob([JSON.stringify(zine)], { type: 'application/json' })),
+        export: exportJson,
         new: () => {
           if (newDlg.open) return
           newDlg.returnValue = ''

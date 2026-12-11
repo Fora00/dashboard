@@ -6,6 +6,7 @@
 
 import { domToForeignObjectSvg } from 'modern-screenshot'
 import { buildPdf, type PdfPage } from './pdfWriter'
+import { renderWithFallback } from './pdfRetry'
 
 export interface RenderOptions {
   widthMm: number
@@ -14,13 +15,16 @@ export interface RenderOptions {
   title: string
   onProgress: (done: number, total: number) => void
   isCancelled: () => boolean
+  /** A sheet that fails to render (memory) is retried once at this lower dpi (pdfRetry.ts). */
+  fallbackDpi?: number
+  /** Called for each sheet that had to be made at `fallbackDpi`. */
+  onLowered?: (sheet: number) => void
 }
 
 const PX_PER_MM = 96 / 25.4
 
 export async function renderSheetsToPdf(sheets: HTMLElement[], opt: RenderOptions): Promise<Blob | null> {
   const pages: PdfPage[] = []
-  const scale = opt.dpi / 96
   const width = Math.round(opt.widthMm * PX_PER_MM)
   const height = Math.round(opt.heightMm * PX_PER_MM)
   for (let i = 0; i < sheets.length; i++) {
@@ -28,18 +32,26 @@ export async function renderSheetsToPdf(sheets: HTMLElement[], opt: RenderOption
     opt.onProgress(i, sheets.length)
     // Let the progress dialog paint before the (blocking) clone.
     await new Promise((r) => setTimeout(r, 30))
-    const svg = await domToForeignObjectSvg(sheets[i]!, {
-      width,
-      height,
-      // No font.preferredFormat: modern-screenshot 4.7's filter for it reuses a global RegExp and drops the
-      // src of every other @font-face (fonts.css is woff2-only anyway).
-      timeout: 30000,
+    const sheet = sheets[i]!
+    const { value, dpi } = await renderWithFallback(opt.dpi, opt.fallbackDpi, async (dpi) => {
+      const svg = await domToForeignObjectSvg(sheet, {
+        width,
+        height,
+        // No font.preferredFormat: modern-screenshot 4.7's filter for it reuses a global RegExp and drops the
+        // src of every other @font-face (fonts.css is woff2-only anyway).
+        timeout: 30000,
+      })
+      const canvas = await drawSvg(svg, width, height, dpi / 96)
+      try {
+        const jpeg = await toJpeg(canvas)
+        return { jpeg, pxWidth: canvas.width, pxHeight: canvas.height }
+      } finally {
+        // Free the bitmap now (iOS keeps a tight canvas memory budget).
+        canvas.width = canvas.height = 0
+      }
     })
-    const canvas = await drawSvg(svg, width, height, scale)
-    const jpeg = await toJpeg(canvas)
-    pages.push({ widthMm: opt.widthMm, heightMm: opt.heightMm, jpeg, pxWidth: canvas.width, pxHeight: canvas.height })
-    // Free the bitmap now (iOS keeps a tight canvas memory budget).
-    canvas.width = canvas.height = 0
+    if (dpi !== opt.dpi) opt.onLowered?.(i)
+    pages.push({ widthMm: opt.widthMm, heightMm: opt.heightMm, ...value })
   }
   if (opt.isCancelled()) return null
   opt.onProgress(sheets.length, sheets.length)
@@ -68,7 +80,10 @@ async function drawSvg(svg: SVGElement, width: number, height: number, scale: nu
   canvas.width = Math.floor(width * scale)
   canvas.height = Math.floor(height * scale)
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('canvas 2d non disponibile')
+  if (!ctx) {
+    canvas.width = canvas.height = 0
+    throw new Error('canvas 2d non disponibile (memoria)')
+  }
   const draw = () => {
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)

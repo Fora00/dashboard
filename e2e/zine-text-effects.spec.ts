@@ -101,8 +101,9 @@ test('zine text effects: editing falls back to plain text, Scarica PDF renders',
     await page.getByRole('button', { name: 'Altro' }).click()
     await page.getByRole('menuitem', { name: 'Stampa / Scarica PDF' }).click()
   } else await page.locator('.z-print').click()
-  const download = page.waitForEvent('download', { timeout: 90_000 }).catch(() => null)
-  await page.getByRole('button', { name: 'Scarica PDF' }).click()
+  // Touch devices get a ready screen instead of an automatic download (T16).
+  const download = phone() ? null : page.waitForEvent('download', { timeout: 90_000 }).catch(() => null)
+  await page.getByRole('button', { name: /^(Scarica|Crea) PDF$/ }).click()
   await expect(page.getByText(/PDF pronto/)).toBeVisible({ timeout: 90_000 })
   await expect(page.getByText(/Non sono riuscito/)).toHaveCount(0)
   const d = await download

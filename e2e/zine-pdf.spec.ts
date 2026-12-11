@@ -20,7 +20,7 @@ async function downloadPdf(page: Page, opts: { mode?: 'booklet' | 'single'; qual
   if (opts.mode) await dialog.getByLabel('Formato').selectOption(opts.mode)
   if (opts.quality) await dialog.getByLabel('Qualità').selectOption(opts.quality)
   const first = page.waitForEvent('download', { timeout: 120_000 }).catch(() => null)
-  await dialog.getByRole('button', { name: 'Scarica PDF' }).click()
+  await dialog.getByRole('button', { name: /^(Scarica|Crea) PDF$/ }).click()
   const progress = page.locator('dialog.z-progress')
   await expect(progress.getByText(/PDF pronto/)).toBeVisible({ timeout: 120_000 })
   let dl = await Promise.race([first, new Promise<null>((r) => setTimeout(() => r(null), 1500))])
@@ -53,8 +53,9 @@ test('zine PDF: booklet = A4 landscape sheets, one JPEG each', async ({ page }) 
   }
   const widths = imageWidths(pdf)
   expect(widths).toHaveLength(4)
-  // Default 250 dpi on a 297 mm sheet.
-  for (const w of widths) expect(Math.abs(w - (297 / 25.4) * 250)).toBeLessThan(10)
+  // Default 250 dpi on a 297 mm sheet (200 on touch devices, T16).
+  const dpi = phone() ? 200 : 250
+  for (const w of widths) expect(Math.abs(w - (297 / 25.4) * dpi)).toBeLessThan(10)
 })
 
 test('zine PDF: single pages = A5 portrait, one per zine page', async ({ page }) => {
