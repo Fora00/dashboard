@@ -75,7 +75,8 @@ import {
   setVertical,
   type TextEffects,
 } from './effects'
-import { insertPlain, readRuns, renderEditable, selectOffsets, selectionOffsets } from './richEdit'
+import { caretOffsetAt, insertPlain, readRuns, renderEditable, selectOffsets, selectionOffsets } from './richEdit'
+import { panX, panY, recentre, writeZoom } from './writeZoom'
 import { SNAP_PX, aabb, pageTargets, snapAngle, snapMove, snapResize, type Guide, type Targets } from './snap'
 import { isLocked, layerOrder, moveLayer, moveLayerTo } from './layers'
 
@@ -255,6 +256,8 @@ type Gesture =
       pick: string
       /** The elements under the finger, top first (tap again cycles through them). */
       stack: string[]
+      /** Pressed while writing (T14): a tap only ends writing; a drag still pans the view. */
+      endWrite?: boolean
     }
   | { kind: 'pinch-view'; d0: number; c0: Pt; vz0: number; u0: Pt }
   | {
@@ -375,6 +378,8 @@ class KV {
 }
 
 /* ---------- pure-ish model helpers ---------- */
+/** A new text element's words: writing selects them all while they are still untouched (T14). */
+const STARTER_TEXT = 'Scrivi qui'
 function newText(over: Partial<TextEl> = {}): TextEl {
   return {
     id: uid(),
@@ -384,7 +389,7 @@ function newText(over: Partial<TextEl> = {}): TextEl {
     w: 108,
     rot: 0,
     z: 1,
-    text: 'Scrivi qui',
+    text: STARTER_TEXT,
     font: 'typewriter',
     size: 6,
     color: 'ink',
@@ -958,6 +963,11 @@ export function mountZine(root: HTMLElement): () => void {
     wordSel: [number, number] | null = null,
     barPress = false,
     barRow: 'color' | 'font' = 'color'
+  // Writing (T14): how it ends (Fatto, blur, a tap outside), the view from before the zoom (compact), and the
+  // big text box ("Testo lungo") when open.
+  let endWriting: (() => void) | null = null,
+    writeView: { vz: number; vx: number; vy: number } | null = null,
+    bigBox: HTMLElement | null = null
   const wordBar = h('div', { class: 'z-wordbar', role: 'toolbar', 'aria-label': 'Stile parole', hidden: true })
   stage.append(wordBar)
   const compact = () => mode !== 'desktop'
@@ -1541,7 +1551,8 @@ export function mountZine(root: HTMLElement): () => void {
     const st = stage.getBoundingClientRect()
     const box = sheet === 'panel' ? panelSheet : sheet === 'nav' ? navSheet : sheet === 'layers' ? layersSheet : null
     const top = st.top + 8,
-      bottom = (box ? st.bottom - box.offsetHeight : st.bottom - 48) - 8
+      bottom =
+        (box ? st.bottom - box.offsetHeight : wordBar.hidden ? st.bottom - 48 : wordBar.getBoundingClientRect().top) - 8
     let d = 0
     if (r.bottom > bottom) d = bottom - r.bottom
     if (r.top + d < top) d = top - r.top
@@ -3072,7 +3083,20 @@ export function mountZine(root: HTMLElement): () => void {
   }
 
   /* ---------- text editing ---------- */
-  function editText(elD: HTMLElement) {
+  // Typing into a contenteditable: plain text only (plaintext-only, or a paste handler where unsupported).
+  function makeEditable(t: HTMLElement) {
+    t.contentEditable = 'plaintext-only'
+    if (t.contentEditable !== 'plaintext-only') {
+      t.contentEditable = 'true'
+      t.addEventListener('paste', (e) => {
+        e.preventDefault()
+        insertPlain(e.clipboardData?.getData('text/plain') ?? '')
+      })
+    }
+  }
+  /** Writes in a text on the page. `at`: the tapped spot (caret there); none = caret at the end. Untouched
+   *  starter text of a new element is selected whole, so typing replaces it. */
+  function editText(elD: HTMLElement, at?: { x: number; y: number }) {
     if (editing) return
     const found = findEl(elD.dataset.id ?? '')
     if (!found || found.el.type !== 'text') return
@@ -3088,15 +3112,7 @@ export function mountZine(root: HTMLElement): () => void {
     t.style.padding = ''
     // Show what is typed, not the uppercased look (the text is read back from the nodes, not innerText).
     if (el.upper) t.style.textTransform = 'none'
-    t.contentEditable = 'plaintext-only'
-    if (t.contentEditable !== 'plaintext-only') {
-      t.contentEditable = 'true'
-      // Paste is always plain text (plaintext-only does that by itself).
-      t.addEventListener('paste', (e) => {
-        e.preventDefault()
-        insertPlain(e.clipboardData?.getData('text/plain') ?? '')
-      })
-    }
+    makeEditable(t)
     editing = true
     // No handles while writing (the box grows with the text); render() on blur puts them back.
     syncSel()
@@ -3105,36 +3121,176 @@ export function mountZine(root: HTMLElement): () => void {
     editEl = el
     wordSel = null
     barRow = 'color'
-    renderWordBar()
+    const sheetWasOpen = sheet !== 'none'
     // Compact: the keyboard needs the room; the visualViewport handler keeps the text above it.
     if (compact()) setSheet('none')
     t.focus()
-    const rg = document.createRange()
-    rg.selectNodeContents(t)
-    const s = getSelection()
-    s?.removeAllRanges()
-    s?.addRange(rg)
-    setTimeout(ensureSelVisible, 350)
+    const text = plainOf(runsOf(el))
+    if (el.text === STARTER_TEXT && !el.runs) selectOffsets(t, 0, text.length)
+    else {
+      const o = at ? caretOffsetAt(t, at.x, at.y) : null
+      selectOffsets(t, o ?? text.length, o ?? text.length)
+    }
+    wordSel = selectionOffsets(t)
+    renderWordBar()
+    if (compact()) {
+      writeView = { vz, vx, vy: sheetWasOpen && vz === 1 ? 0 : vy }
+      zoomToWrite()
+    }
+    setTimeout(followCaret, 350)
     const onBlur = () => {
       // A press on the style bar takes the focus for a moment; the bar gives it back (applyWord / endBarPress).
-      if (barPress) return
+      // The big text box takes it for good: writing goes on there.
+      if (barPress || bigBox) return
+      stopWriting()
+    }
+    endWriting = () => {
       t.removeEventListener('blur', onBlur)
+      const box = bigBox
+      const runs = readRuns(box ?? t)
+      bigBox = null
+      box?.closest('.z-bigtext')?.remove()
       editing = false
       editNode = null
       editT = null
       editEl = null
       wordSel = null
       wordBar.hidden = true
-      const runs = readRuns(t)
+      if (document.activeElement === t) t.blur()
+      // Back to the view from before writing (compact), gliding.
+      if (writeView && compact()) {
+        ;({ vz, vx, vy } = writeView)
+        spreadWrap.classList.add('z-anim')
+        setTimeout(() => spreadWrap.classList.remove('z-anim'), 240)
+      }
+      writeView = null
+      // The doc may have been replaced meanwhile (undo from the top bar): write into the element as it is now.
+      const cur = findEl(el.id)?.el
       const probe: { text: string; runs?: Run[] } = { text: '' }
       setRuns(probe, runs)
-      if (probe.text !== el.text || JSON.stringify(probe.runs ?? null) !== JSON.stringify(el.runs ?? null))
+      if (
+        cur?.type === 'text' &&
+        (probe.text !== cur.text || JSON.stringify(probe.runs ?? null) !== JSON.stringify(cur.runs ?? null))
+      )
         change(() => {
-          setRuns(el, runs)
+          setRuns(cur, runs)
         })
       else render()
     }
     t.addEventListener('blur', onBlur)
+  }
+  /** Ends writing (Fatto, blur, a tap outside the text): what was typed is one undo step. */
+  function stopWriting() {
+    const end = endWriting
+    endWriting = null
+    barPress = false
+    end?.()
+  }
+
+  // The caret's screen rect in the text being written (the line box when the range has none, e.g. empty line).
+  function caretRect(): DOMRect | null {
+    const t = editT,
+      s = getSelection()
+    if (!t || !s?.rangeCount) return null
+    const r = s.getRangeAt(0).cloneRange()
+    r.collapse(false)
+    if (!t.contains(r.endContainer)) return null
+    const rs = r.getClientRects()
+    if (rs.length) return rs[rs.length - 1]!
+    const n = r.endContainer
+    const box = (n instanceof Element ? n : n.parentElement) ?? t
+    const b = box.getBoundingClientRect()
+    const lh = parseFloat(getComputedStyle(t).fontSize) * scale * 1.2
+    return new DOMRect(b.left, b.top, 1, Math.min(b.height, lh))
+  }
+  // The part of the stage (screen px) where the caret may sit: under the top edge, above the style bar.
+  function writeArea() {
+    const st = stage.getBoundingClientRect()
+    const barTop = wordBar.hidden ? st.bottom - 48 : wordBar.getBoundingClientRect().top
+    return { st, top: st.top + 8, bottom: Math.max(st.top + 40, barTop - 8), left: st.left + 12, right: st.right - 12 }
+  }
+  // Compact, entering a text: zoom so its font reads at ~17 screen px, caret line in the middle of the free area.
+  function zoomToWrite() {
+    const t = editT
+    if (!t || !compact() || bigBox) return
+    const fontPx = parseFloat(getComputedStyle(t).fontSize)
+    const nz = writeZoom(fontPx, baseScale, vz)
+    const wr = spreadWrap.getBoundingClientRect(),
+      tr = t.getBoundingClientRect(),
+      cr = caretRect() ?? tr
+    const a = writeArea()
+    // Unscaled spread coordinates of the caret and the text box.
+    const u = (x: number) => (x - wr.left) / scale,
+      v = (y: number) => (y - wr.top) / scale
+    const s = baseScale * nz,
+      pos = centerPos(s)
+    vz = nz
+    vx = panX(u(tr.left), u(tr.right), u(cr.left), s, pos.left, a.st.width)
+    vy = panY(v(cr.top + cr.height / 2), s, pos.top, a.top - a.st.top, a.bottom - a.st.top)
+    animateView()
+  }
+  // Compact, while writing: keep the caret line in the free area (typing new lines, the keyboard opening).
+  function followCaret() {
+    if (!editing || !compact() || bigBox) return
+    // Mid-glide the caret is not where it will be: look again once the view has landed.
+    if (spreadWrap.classList.contains('z-anim')) {
+      clearTimeout(followTimer)
+      followTimer = setTimeout(followCaret, 260)
+      return
+    }
+    const cr = caretRect()
+    if (!cr) return ensureSelVisible()
+    const a = writeArea()
+    const dy = recentre(cr.top, cr.bottom, a.top, a.bottom),
+      dx = vz > 1 ? recentre(cr.left, cr.right, a.left, a.right) : 0
+    if (!dx && !dy) return
+    vx += dx
+    vy += dy
+    animateView()
+  }
+  let followFrame = 0,
+    followTimer: ReturnType<typeof setTimeout> | undefined
+  const followSoon = () => {
+    cancelAnimationFrame(followFrame)
+    followFrame = requestAnimationFrame(followCaret)
+  }
+
+  /* Casella grande ("Testo lungo"): the text being written, large (~17 px, the element's font, real line
+     breaks) in a sheet over the page area; the style bar acts on it; Fatto writes it back as one step. */
+  function openBig() {
+    const t = editT,
+      el = editEl
+    if (!t || !el || bigBox) return
+    const runs = readRuns(t)
+    const ws = wordSel
+    const box = h('div', {
+      class: `z-bigtext-edit${el.font === 'ransom' ? '' : ` f-${el.font}`}`,
+      role: 'textbox',
+      'aria-multiline': 'true',
+      'aria-label': 'Testo lungo',
+      style: {
+        textAlign: el.align,
+        color: colorVar(el.color === 'paper' ? 'ink' : el.color),
+      },
+    })
+    renderEditable(box, runs, runStyleCss)
+    makeEditable(box)
+    const sheetD = h(
+      'div',
+      { class: 'z-bigtext', role: 'dialog', 'aria-label': 'Testo lungo' },
+      h('div', { class: 'z-bigtext-head' }, h('span', { class: ui.heading }, 'Testo lungo')),
+      box,
+    )
+    stage.append(sheetD)
+    // Set before the focus moves: the page text's blur must not end writing.
+    bigBox = box
+    editT = box
+    box.focus()
+    const n = plainOf(runs).length
+    if (ws) selectOffsets(box, ...ws)
+    else selectOffsets(box, n, n)
+    wordSel = selectionOffsets(box)
+    renderWordBar()
   }
 
   /** The range the bar acts on: the selection, or the word around the cursor. */
@@ -3282,8 +3438,38 @@ export function mountZine(root: HTMLElement): () => void {
               }),
             ),
           )
-    wordBar.replaceChildren(row1, row2)
+    // Pinned at the end of each row, never scrolled away: Fatto ends writing; ⤢ opens the big text box.
+    const done = h(
+      'button',
+      {
+        type: 'button',
+        class: ui.primary + ' z-wordbar-done',
+        onclick: () => stopWriting(),
+      },
+      'Fatto',
+    )
+    const big = bigBox
+      ? null
+      : h(
+          'button',
+          {
+            type: 'button',
+            class: ui.btn + ' z-wordbar-pin',
+            'aria-label': 'Testo lungo',
+            title: 'Testo lungo: scrivi in una casella grande',
+            onclick: () => {
+              barPress = false
+              openBig()
+            },
+          },
+          '⤢',
+        )
+    wordBar.replaceChildren(
+      h('div', { class: 'z-wordbar-line' }, row1, done),
+      h('div', { class: 'z-wordbar-line' }, row2, big),
+    )
     wordBar.hidden = false
+    stage.style.setProperty('--z-wordbar-h', wordBar.offsetHeight + 'px')
   }
   // Keep focus and selection in the text: no focus change on press, and the stage never sees the press.
   wordBar.addEventListener('pointerdown', (e) => {
@@ -3306,6 +3492,7 @@ export function mountZine(root: HTMLElement): () => void {
       const changed = !wordSel || o[0] !== wordSel[0] || o[1] !== wordSel[1]
       wordSel = o
       if (changed) renderWordBar()
+      followSoon()
     },
     { signal: ac.signal },
   )
@@ -3323,6 +3510,8 @@ export function mountZine(root: HTMLElement): () => void {
       const act = btn?.dataset.act
       if (!act || !root.contains(btn)) return
       if (act !== 'menu') setMenu(false)
+      // A bar button while writing (Annulla, a tab): writing ends first, so what was typed is saved.
+      if (editing && act !== 'menu' && act !== 'el-edit') stopWriting()
       const f = () => (sel ? findEl(sel) : null)
       const acts: Record<string, () => void> = {
         text: () => addEl('text'),
@@ -3512,7 +3701,8 @@ export function mountZine(root: HTMLElement): () => void {
       g.moved = true
       // Desktop layout with a finger: the page does not swipe or pan; a moved press just selects nothing.
       if (!compact()) return
-      if (!g.axis) g.axis = vz > 1 ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      // While writing the page never turns: a drag only pans.
+      if (!g.axis) g.axis = vz > 1 || g.endWrite ? 'pan' : Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
       if (g.axis === 'x') spreadWrap.style.translate = `${dx}px 0`
       else {
         if (g.axis === 'pan') vx = g.vx0 + dx
@@ -3522,7 +3712,7 @@ export function mountZine(root: HTMLElement): () => void {
     } else if (g.kind === 'pinch-view' && touches.size >= 2) {
       const p = two()
       const st = stage.getBoundingClientRect()
-      vz = clamp((g.vz0 * p.d) / g.d0, 1, 5)
+      vz = clamp((g.vz0 * p.d) / g.d0, 1, Math.max(5, g.vz0))
       const s = baseScale * vz,
         pos = centerPos(s)
       vx = p.c.x - st.left - g.u0.x * s - pos.left
@@ -3621,7 +3811,8 @@ export function mountZine(root: HTMLElement): () => void {
       spreadWrap.style.translate = ''
       if (!g.moved) {
         if (e.type === 'pointerup') {
-          if (g.pick) pickTap(g)
+          if (g.endWrite) stopWriting()
+          else if (g.pick) pickTap(g)
           else tapEmpty(g.target)
         }
       } else if (g.axis === 'x') {
@@ -3698,7 +3889,7 @@ export function mountZine(root: HTMLElement): () => void {
       lastTap = null
       clearTimeout(sheetTimer)
       const elD = spreadEl.querySelector<HTMLElement>(`.el[data-id="${el.id}"]`)
-      if (elD) editText(elD)
+      if (elD) editText(elD, { x, y })
       return
     }
     if (same && stack.length > 1) {
@@ -3755,7 +3946,7 @@ export function mountZine(root: HTMLElement): () => void {
     'pointerdown',
     (e) => {
       let tgt = e.target as HTMLElement
-      if (tgt.closest('[contenteditable]')) return
+      if (tgt.closest('[contenteditable], .z-bigtext')) return
       if (e.button > 0) return
       if (tgt.closest('.z-pager')) return
       const touch = e.pointerType === 'touch',
@@ -3768,6 +3959,26 @@ export function mountZine(root: HTMLElement): () => void {
           return
         }
         if (gesture) gesture = null
+        // Writing (T14): a finger outside the text only ends writing on lift (a drag pans, two fingers zoom);
+        // it never selects, moves or edits another element.
+        if (editing) {
+          gesture = {
+            kind: 'view',
+            id: e.pointerId,
+            sx: e.clientX,
+            sy: e.clientY,
+            vx0: vx,
+            vy0: vy,
+            moved: false,
+            axis: '',
+            target: tgt,
+            pick: '',
+            stack: [],
+            endWrite: true,
+          }
+          e.preventDefault()
+          return
+        }
       }
       // The selected element's handles first: they sit above everything, the nearest one within reach wins.
       const hd = handleAt(e.clientX, e.clientY, fine)
@@ -3977,7 +4188,7 @@ export function mountZine(root: HTMLElement): () => void {
     'dblclick',
     (e) => {
       const elD = (e.target as HTMLElement).closest<HTMLElement>('.z-spread .el-text')
-      if (elD) editText(elD)
+      if (elD) editText(elD, { x: e.clientX, y: e.clientY })
     },
     { signal },
   )
@@ -4105,7 +4316,7 @@ export function mountZine(root: HTMLElement): () => void {
   // The stage also changes size without a window resize (dashboard sidebar collapsing).
   const ro = new ResizeObserver(() => {
     layoutStage()
-    if (editing) ensureSelVisible()
+    if (editing) followCaret()
   })
   ro.observe(stage)
   window.visualViewport?.addEventListener('resize', relayout, { signal })
@@ -4153,6 +4364,8 @@ export function mountZine(root: HTMLElement): () => void {
     if (liveTimer) clearTimeout(liveTimer)
     clearTimeout(navTimer)
     clearTimeout(sheetTimer)
+    clearTimeout(followTimer)
+    cancelAnimationFrame(followFrame)
     if (vpMeta && vpPrev != null) vpMeta.content = vpPrev
     ac.abort()
     ro.disconnect()

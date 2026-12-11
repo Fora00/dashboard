@@ -1736,7 +1736,30 @@ questions when we reach them.
     Undo covers reorder and lock.
   - Tests: unit (snap, z reorder, lock default); e2e on the iphone project: snap while dragging, tap-again cycles,
     Livelli reorder + lock; existing zine e2e green.
-- [ ] T14 Zine phone: writing text (keyboard over the page, word selection, style bar) [opus] (questions when we get there).
+- [x] T14 Zine phone: writing text (keyboard over the page, word selection, style bar) [opus] **DONE 2026-12-11** (`zine/writeZoom.ts`,
+      `caretOffsetAt()` in richEdit, `stopWriting()`, Testo lungo dialog `openBig`, e2e `zine-phone-text.spec.ts`; tap outside ends
+      writing on touch/pen only, desktop clicks behave as before; zoom only goes in). Follow-ups: [owner] real iPhone (SE too) and iPad,
+      checklist in the T14 report: double tap zoom + caret, follow on new lines, Fatto glide, tap outside, Testo lungo scroll/copy-paste,
+      iPad keyboard-hide key; [sonnet, XS] e2e writing on a mini zine; [sonnet, XS] rebuild the style bar only when its state changes
+      (a Fatto tap mid-typing could be lost); [sonnet, XS] ransom in Testo lungo shows plain font (maybe typewriter). Owner (2026-12-11):
+      not tried yet, "se vedi problemi di base implementa pure"; wants **both**: writing on the page with zoom, and a
+      big text box for long texts. Today: double tap (or Modifica → Scrivi) edits in place, `editText()` selects all,
+      no zoom, ending = blur only, style bar (`renderWordBar`) at the bottom of the stage, `ensureVisible` reserves 48 px.
+  - **Zoom while writing** (compact only): on entering, zoom the view so the text's font is ~17 screen px (at least
+    the current zoom, cap ~6×) and pan so the caret line sits in the free area between the top of the stage and the
+    style bar above the keyboard; follow the caret while typing (new lines) and when the keyboard opens/resizes; on
+    ending, return to the zoom/pan from before. Desktop unchanged.
+  - **Caret, not select-all**: existing text gets the caret at the tapped spot (double tap) or at the end
+    (Scrivi button); select-all only when the text is still the untouched starter text of a new element.
+  - **Fatto**: a clear "Fatto" button on the style bar ends writing (same as blur, one undo step); a tap outside the
+    text while writing only ends writing, never selects/moves another element.
+  - **Style bar never covers the text**: `ensureVisible` uses the real bar height; bar buttons ≥ 40 px, safe areas.
+  - **Casella grande** ("Testo lungo" / ⤢ on the bar): a sheet over the editor with the same runs rendered large
+    (readable ~17 px, real line breaks, the element's font), same style bar acting on it; closing (Fatto) writes the
+    runs back to the element as one undo step; the page updates. Works offline, both kinds, iPad too.
+  - Tests: unit for any pure maths (zoom target); e2e on the iphone project: double tap zooms and places the caret
+    (not select-all), Fatto restores the view, tap outside ends without selecting, casella grande edits and keeps a
+    bold word; existing zine e2e green.
 - [ ] T15 Zine phone: panels and menus (too many options, small buttons, sheets cover too much) [opus] (questions when we get there).
 - [ ] T16 Zine phone: PDF and print from the iPhone [opus] (questions when we get there).
 

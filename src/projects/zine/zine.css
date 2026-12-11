@@ -753,6 +753,63 @@
   width: 40px;
   height: 40px;
 }
+/* T14: each bar row scrolls, with its last button pinned (Fatto, ⤢ Testo lungo) so it never scrolls away. */
+.zine-app .z-wordbar-line {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.zine-app .z-wordbar-line > .z-wordbar-row {
+  flex: 1;
+  min-width: 0;
+}
+.zine-app .z-wordbar-done,
+.zine-app .z-wordbar-pin {
+  flex: none;
+  min-width: 44px;
+  min-height: 40px;
+  justify-content: center;
+}
+/* Casella grande (T14): the text being written, large, in a sheet over the page area; the style bar stays
+   over its bottom, so the text keeps clear of it (--z-wordbar-h, set by the editor). */
+.zine-app .z-bigtext {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  padding: 8px max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  @apply bg-slate-100 dark:bg-slate-950;
+}
+.zine-app .z-bigtext-head {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 4px;
+}
+.zine-app .z-bigtext-edit {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto calc(var(--z-wordbar-h, 110px) + 16px);
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 17px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  outline: none;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  touch-action: pan-y;
+  @apply shadow-sm ring-1 ring-slate-200 dark:ring-slate-800;
+}
 .zine-scope .f-typewriter {
   font-family: 'Special Elite', monospace;
 }
@@ -1138,7 +1195,13 @@
   transition:
     left 0.22s ease,
     top 0.22s ease,
+    width 0.22s ease,
+    height 0.22s ease,
     translate 0.22s ease;
+}
+/* Zoom while writing (T14) glides too: the scale moves with the position. */
+.zine-app.z-compact .z-spreadwrap.z-anim > .z-spread {
+  transition: transform 0.22s ease;
 }
 /* bottom sheets: properties (.z-panel) and pages (.z-nav), over the page area; same look as <Sheet>. */
 .zine-app.z-compact .z-panel,

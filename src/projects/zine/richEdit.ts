@@ -132,3 +132,26 @@ export function insertPlain(text: string) {
   s.removeAllRanges()
   s.addRange(r)
 }
+
+/** Plain-text offset of the caret position under a screen point, when it falls inside root (else null). */
+export function caretOffsetAt(root: HTMLElement, x: number, y: number): number | null {
+  const d = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+    caretRangeFromPoint?: (x: number, y: number) => Range | null
+  }
+  let node: Node | null = null,
+    off = 0
+  const p = d.caretPositionFromPoint?.(x, y)
+  if (p) {
+    node = p.offsetNode
+    off = p.offset
+  } else {
+    const r = d.caretRangeFromPoint?.(x, y)
+    if (r) {
+      node = r.startContainer
+      off = r.startOffset
+    }
+  }
+  if (!node || !root.contains(node)) return null
+  return offsetOf(piecesOf(root), node, off)
+}
