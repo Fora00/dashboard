@@ -189,3 +189,44 @@ test('zine phone PDF: home-screen app without Web Share never downloads, offers 
   await progress.getByRole('button', { name: 'Chiudi' }).click()
   await expect(progress).toBeHidden()
 })
+
+test('zine phone PDF: a sheet that runs out of memory is redone at 150 dpi and the ready screen says so', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await stubShare(page)
+  // Simulate the iPhone canvas budget: no 2d context for a canvas wider than 2000 px. The mini zine's one
+  // A4-landscape sheet is ~2339 px wide at 200 dpi (fails) and ~1754 px at 150 dpi (fits).
+  await page.addInitScript(() => {
+    const proto = HTMLCanvasElement.prototype
+    const orig = Object.getOwnPropertyDescriptor(proto, 'getContext')!.value as (...a: unknown[]) => unknown
+    proto.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      if (this.width > 2000) return null
+      return orig.apply(this, args)
+    } as typeof proto.getContext
+  })
+  await page.goto('#/zine')
+  await expect(page.locator('.z-stage .el-text').first()).toBeVisible()
+  await newMini(page)
+  const dialog = await openPrint(page)
+  await expect(dialog.getByLabel('Qualità')).toHaveValue('200')
+  const { progress } = await createPdf(page)
+  await expect(progress).toContainText('1 foglio è a 150 dpi')
+  // The shared PDF holds the 150 dpi image (297 mm → 1754 px wide).
+  await page.evaluate(() => {
+    const w = window as unknown as { __pdfText: string }
+    const share = navigator.share.bind(navigator)
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (d: ShareData) => {
+        w.__pdfText = new TextDecoder('latin1').decode(await d.files![0]!.arrayBuffer())
+        return share(d)
+      },
+    })
+  })
+  await progress.getByRole('button', { name: 'Stampa o salva…' }).click()
+  await expect(progress).toBeHidden()
+  const text = await page.evaluate(() => (window as unknown as { __pdfText: string }).__pdfText)
+  expect(text.startsWith('%PDF-')).toBe(true)
+  expect(text).toMatch(/\/Width 175\d /)
+})

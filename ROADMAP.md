@@ -1827,7 +1827,7 @@ questions when we reach them.
       (`zine:lastTab`); peek also for colour/number inputs (1.5 s timer, untested on device); Contrasto drag no longer
       rebuilds the panel (one undo step per drag); Colore cycle skips the paper colour for text; print dialog focuses its
       title; zine-touch thumbnail drag e2e made robust; e2e for mini writing and quick bar on image/box. Still open:
-      [owner] the real-device pass for T12-T17 (Things to-do); [sonnet, XS] e2e hook for the 150 dpi retry.
+      [owner] the real-device pass for T12-T17 (Things to-do); 150 dpi retry e2e done 2026-12-11 (`zine-phone-pdf.spec.ts`, canvas >2000 px gets no context, no app hook).
 
 ## Soldi 💶 (owner, 2026-11-24)
 
