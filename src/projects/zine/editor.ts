@@ -402,6 +402,10 @@ class KV {
 }
 
 /* ---------- pure-ish model helpers ---------- */
+const WHITE_PAPER = '#ffffff'
+/** White paper, no grain, no tilt: the default of a new zine. */
+const isCleanWhite = (z: { paper: string; dirt: number; crooked: boolean }) =>
+  z.paper.toLowerCase() === WHITE_PAPER && z.dirt === 0 && !z.crooked
 /** A new text element's words: writing selects them all while they are still untouched (T14). */
 const STARTER_TEXT = 'Scrivi qui'
 function newText(over: Partial<TextEl> = {}): TextEl {
@@ -459,9 +463,10 @@ function blankZine(): ZineDoc {
     v: 1,
     title: 'La mia zine sporca',
     ink: '#151515',
-    paper: '#f3efe4',
-    dirt: 0.25,
-    crooked: true,
+    // Clean white paper by default (owner, 2026-12-11); the photocopy look is one tap away in Zine settings.
+    paper: WHITE_PAPER,
+    dirt: 0,
+    crooked: false,
     pageNumbers: true,
     guides: true,
     margins: { ...DEFAULT_MARGINS },
@@ -2357,6 +2362,21 @@ export function mountZine(root: HTMLElement): () => void {
             save()
           },
         }),
+      ),
+      h(
+        'button',
+        {
+          class: ui.toggle(isCleanWhite(zine)),
+          type: 'button',
+          'aria-pressed': String(isCleanWhite(zine)),
+          onclick: () =>
+            change(() => {
+              zine.paper = WHITE_PAPER
+              zine.dirt = 0
+              zine.crooked = false
+            }),
+        },
+        'Carta bianca pulita',
       ),
       h(
         'label',

@@ -1828,6 +1828,10 @@ questions when we reach them.
       rebuilds the panel (one undo step per drag); Colore cycle skips the paper colour for text; print dialog focuses its
       title; zine-touch thumbnail drag e2e made robust; e2e for mini writing and quick bar on image/box. Still open:
       [owner] the real-device pass for T12-T17 (Things to-do); 150 dpi retry e2e done 2026-12-11 (`zine-phone-pdf.spec.ts`, canvas >2000 px gets no context, no app hook).
+- [x] T18 Zine: clean white paper by default [owner request, 2026-12-11] **DONE 2026-12-11**: new zines (booklet and
+      mini) start with paper #ffffff, Sporcizia 0, copia storta off; "Carta bianca pulita" toggle in Zine settings sets
+      all three (one undo step); saved zines and loaded .json keep their own paper (owner chose new ones only). e2e
+      `zine-white-paper.spec.ts`.
 
 ## Soldi 💶 (owner, 2026-11-24)
 
