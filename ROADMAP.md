@@ -1760,7 +1760,37 @@ questions when we reach them.
   - Tests: unit for any pure maths (zoom target); e2e on the iphone project: double tap zooms and places the caret
     (not select-all), Fatto restores the view, tap outside ends without selecting, casella grande edits and keeps a
     bold word; existing zine e2e green.
-- [ ] T15 Zine phone: panels and menus (too many options, small buttons, sheets cover too much) [opus] (questions when we get there).
+- [x] T15 Zine phone: panels and menus [opus] **DONE 2026-12-11** (`syncQuick`, `PANEL_TABS`/`showSecs`, `setPeek`, e2e
+      `zine-phone-panels.spec.ts`; decisions: in compact a tap selects + shows the quick bar, the sheet opens only from
+      Altro / Modifica; peek fades the sheet except the active slider row instead of moving it; compact sheet head lost ⬆,
+      still in Posizione/Livelli/image quick bar). Follow-ups: [owner] real iPhone SE/15 + iPad: quick bar placement on
+      booklet and mini, A−/A+/Colore undo one step each, slider peek on iOS Safari (pointer events), + Aggiungi on SE;
+      [sonnet, XS each] remember last tab across reloads; peek for colour/number inputs too; Contrasto slider rebuilds the
+      panel mid-drag (peek row lost, pre-existing rebuild); skip paper-matching colour in Colore cycle; e2e quick bar on
+      image/box and iPad portrait. Owner
+      (2026-12-11) chose: **quick bar + tabbed sheet**, **one "+ Aggiungi"**, **sheet lowers itself while changing a
+      value**. Compact modes only (phone + iPad portrait); desktop side panel unchanged.
+  - **Bottom bar = 4 big tabs**: `+ Aggiungi` (small popover/menu above it: Testo, Immagine, Nastro, Blocco, same
+    acts as today), Modifica, Livelli, Pagine. Fits an iPhone SE (320 px) with ≥44 px targets and labels.
+  - **Quick bar on the selected element** (compact): a small floating bar just above the selection frame (below it
+    when there is no room; never off-screen, never under the sheet), hidden while dragging/pinching and while
+    writing. Per type, 4-5 most used actions + `Altro` (opens Modifica): text → Scrivi, size −/+ (or A−/A+),
+    colour swatch cycling the palette, Duplica, Elimina; image → Duplica, Primo piano, Elimina; tape/box →
+    Colore, Duplica, Elimina. Each action is one undo step.
+  - **Modifica sheet with tabs**: a segmented row under the sheet head splitting today's long list (`elementPanel`)
+    into short tabs, e.g. text: **Stile** (font, size, colour, align, Stile parole) · **Testo** (Spaziatura e linee,
+    Deforma) · **Effetti** · **Posizione**; image/tape/box get the tabs that make sense (Stile · Effetti ·
+    Posizione). No selection: the zine/page panel gets tabs **Pagina** · **Zine**. Remembers the last tab per element
+    type. Use the shared design-system tabs component if it fits (`src/components/SegmentedTabs.tsx` is React; the
+    zine is DOM: copy its look via zine/ui.ts classes).
+  - **Sheet lowers itself**: while a slider/colour/number in the sheet is being changed (pointerdown→up on a range,
+    or `input` events), the sheet drops to a low "peek" (only the active control row visible, or ~30% opacity
+    backdrop) and comes back on release; on opening, the page pans so the selected element sits above the sheet
+    (`ensureSelVisible` already exists; check it with the new heights).
+  - Sheet head buttons ≥ 44 px; ⋯ menu items ≥ 44 px.
+  - Tests: e2e iphone (`e2e/zine-phone-panels.spec.ts`): + Aggiungi adds a text; quick bar Duplica/Elimina/size;
+    Modifica tabs switch and remember; slider drag lowers the sheet; existing zine e2e green (update selectors
+    that relied on the 7 tabs).
 - [ ] T16 Zine phone: PDF and print from the iPhone [opus] (questions when we get there).
 
 ## Soldi 💶 (owner, 2026-11-24)

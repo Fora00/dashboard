@@ -27,6 +27,13 @@ export const ui = {
   info: 'rounded-lg bg-slate-100 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   /** Bottom tab bar item (phone): icon above a small label. */
   tab: `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-500 active:bg-slate-100 dark:text-slate-400 dark:active:bg-slate-800 ${FOCUS_RING_INSET}`,
+  /** Tabs of the Modifica sheet (phone/iPad portrait): SegmentedTabs' 'track' look (its TRACK container). */
+  tabsTrack: 'flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800',
+  ptab: (on: boolean) => `${segmentClass('track', on)} min-h-11 px-2`,
+  /** Floating quick bar over the selected element (phone/iPad portrait). */
+  quick:
+    'flex items-stretch rounded-xl border border-slate-200 bg-white p-0.5 shadow-lg dark:border-slate-700 dark:bg-slate-900',
+  quickBtn: `flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[10px] leading-none font-medium text-slate-600 active:bg-slate-200 dark:text-slate-300 dark:active:bg-slate-700 ${FOCUS_RING_INSET}`,
   /** ⋯ menu panel. */
   menu: 'flex-col gap-0.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-800 dark:bg-slate-900',
   /** Round button floating over the page area (phone pager). */

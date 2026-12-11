@@ -14,7 +14,10 @@ async function setup(page: Page) {
   const select = async () => {
     await title.click()
     // Phone: properties live in a bottom sheet.
-    if (phone()) await page.getByRole('button', { name: 'Modifica' }).click()
+    if (phone()) {
+      await page.getByRole('button', { name: 'Modifica' }).click()
+      await page.getByRole('tab', { name: 'Effetti' }).click()
+    }
     await expect(panel.getByText('Effetti', { exact: true })).toBeVisible()
   }
   return { title, txt: title.locator('.txt'), panel, select }
@@ -85,7 +88,8 @@ test('zine text effects: editing falls back to plain text, Scarica PDF renders',
   await expect(txt).toHaveClass(/fx-curve/)
 
   // Editing shows the plain text; leaving it brings the curve back.
-  await panel.getByRole('button', { name: 'Scrivi' }).click()
+  // Phone: Scrivi is in the sheet head (the Effetti tab is open).
+  await (phone() ? page.locator('.z-panel-head') : panel).getByRole('button', { name: 'Scrivi' }).click()
   await expect(txt).toBeFocused()
   await expect(txt).not.toHaveClass(/fx-curve/)
   await expect(txt.locator('.fx-l')).toHaveCount(0)

@@ -9,7 +9,10 @@ test('zine text style: uppercase, outline and shadow persist across reload', asy
   const select = async () => {
     await title.click()
     // Phone: properties live in a bottom sheet.
-    if (test.info().project.name === 'iphone') await page.getByRole('button', { name: 'Modifica' }).click()
+    if (test.info().project.name === 'iphone') {
+      await page.getByRole('button', { name: 'Modifica' }).click()
+      await page.getByRole('tab', { name: 'Testo' }).click()
+    }
   }
   await select()
   const panel = page.locator('.z-panel-body')

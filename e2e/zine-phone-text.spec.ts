@@ -87,7 +87,6 @@ async function selectSmall(page: Page) {
   const [x, y] = await centre(small)
   await f.tap(x, y)
   await expect(small).toHaveClass(/selected/)
-  await page.getByRole('button', { name: 'Chiudi' }).first().click()
   await settle(page)
   return { small, f, bar: page.getByRole('toolbar', { name: 'Stile parole' }) }
 }

@@ -1150,7 +1150,7 @@
     max(6px, env(safe-area-inset-left));
   @apply border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900;
 }
-.zine-app.z-compact .z-tools button {
+.zine-app.z-compact .z-tools > button {
   white-space: nowrap;
   overflow: hidden;
 }
@@ -1162,22 +1162,26 @@
 .zine-app.z-compact.z-kb .z-tools {
   display: none;
 }
-/* Seven tabs (T13 Livelli) on narrow phones (iPhone SE: 375 / 320 px): no gaps, slightly smaller labels. */
-@media (max-width: 400px) {
-  .zine-app.z-compact .z-tools {
-    gap: 0;
-    padding-left: max(2px, env(safe-area-inset-left));
-    padding-right: max(2px, env(safe-area-inset-right));
-  }
-  .zine-app.z-compact .z-tools button {
-    font-size: 10.5px;
-  }
+/* + Aggiungi (T15): Testo, Immagine, Nastro, Blocco in a menu above the tab (look: ui.menu, ui.menuItem). */
+.zine-app .z-addmenu:not([hidden]) {
+  display: flex;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: max(8px, env(safe-area-inset-left));
+  z-index: 30;
+  min-width: 200px;
 }
-@media (max-width: 340px) {
-  .zine-app.z-compact .z-tools button {
-    font-size: 9.5px;
-    letter-spacing: -0.2px;
-  }
+.zine-app .z-addmenu b {
+  width: 28px;
+  margin-right: 8px;
+  font-size: 18px;
+  text-align: center;
+  @apply text-slate-800 dark:text-slate-200;
+}
+/* Compact header: 44 px targets (back, undo, redo, ⋯). */
+.zine-app.z-compact .z-bar > :is(button, a) {
+  min-width: 44px;
+  min-height: 44px;
 }
 /* page indicator + arrows (ui.floating, ui.pill) */
 .zine-app.z-compact .z-pager {
@@ -1287,8 +1291,35 @@
   -webkit-overflow-scrolling: touch;
   padding: 12px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
 }
-.zine-app.z-compact .z-panel-body > h3:first-child {
+/* Modifica sheet tabs (T15; look: ui.tabsTrack, ui.ptab). */
+.zine-app .z-ptabs {
   display: none;
+}
+.zine-app.z-compact .z-ptabs {
+  display: flex;
+  flex: none;
+  margin: 8px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+}
+.zine-app.z-compact .z-ptabs > button {
+  min-height: 44px;
+}
+.zine-app.z-compact .z-ptabs:empty {
+  display: none;
+}
+/* The sheet peeks (T15) while a slider in it is dragged: only that row, as a card; the page shows through. */
+.zine-app.z-compact.z-peek :is(.z-panel, .z-nav, .z-lsheet) {
+  background: transparent;
+  box-shadow: none;
+}
+.zine-app.z-compact.z-peek :is(.z-panel, .z-nav, .z-lsheet) * {
+  visibility: hidden;
+}
+.zine-app.z-compact.z-peek .z-peek-on,
+.zine-app.z-compact.z-peek .z-peek-on * {
+  visibility: visible;
+}
+.zine-app.z-compact.z-peek .z-peek-on {
+  @apply rounded-md bg-white shadow-xl ring-8 ring-white dark:bg-slate-900 dark:ring-slate-900;
 }
 .zine-app.z-compact .z-panel-body > h3:first-child + * {
   margin-top: 0;
@@ -1361,4 +1392,48 @@
   body:has(.zine-app) header.sticky {
     display: none;
   }
+}
+
+/* Quick bar (T15, compact): floats just above the selected element (placed by the editor; look: ui.quick). */
+.zine-app .z-quick {
+  position: absolute;
+  z-index: 6;
+  /* 7 buttons of 44 px + 6 px of frame: fits 320 px (iPhone SE); scrolls sideways if ever not. */
+  max-width: calc(100% - 4px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.zine-app .z-quick[hidden] {
+  display: none;
+}
+.zine-app .z-quick > button {
+  flex: none;
+  white-space: nowrap;
+}
+.zine-app .z-quick .z-qicon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  font-size: 16px;
+  line-height: 1;
+  @apply text-slate-800 dark:text-slate-100;
+}
+.zine-app .z-quick .z-qsize .z-qicon {
+  font-size: 15px;
+  font-weight: 700;
+}
+.zine-app .z-quick .z-qsmall .z-qicon {
+  font-size: 12px;
+}
+.zine-app .z-quick .z-qdel,
+.zine-app .z-quick .z-qdel .z-qicon {
+  @apply text-red-600 dark:text-red-400;
+}
+.zine-app .z-quick .z-qsw {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  @apply border border-slate-900/25 dark:border-white/30;
 }

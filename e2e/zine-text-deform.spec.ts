@@ -14,7 +14,10 @@ test('zine text deform: handle drag and slider persist across reload, reset', as
   const fontSize = async () => parseFloat(await txt.evaluate((n) => getComputedStyle(n).fontSize))
   const openPanel = async () => {
     // Phone: properties live in a bottom sheet.
-    if (phone) await page.getByRole('button', { name: 'Modifica' }).click()
+    if (phone) {
+      await page.getByRole('button', { name: 'Modifica' }).click()
+      await page.getByRole('tab', { name: 'Testo' }).click()
+    }
     await expect(panel.getByText('Deforma', { exact: true })).toBeVisible()
   }
   await title.click()

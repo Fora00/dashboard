@@ -97,6 +97,27 @@ const TAPE: Record<string, string> = {
   pink: 'rgba(255, 120, 180, .7)',
   black: 'rgba(20, 20, 20, .9)',
 }
+const TAPE_KEYS = Object.keys(TAPE)
+/* Modifica sheet tabs (T15, compact only): per element type, and for the zine/page panel (no selection). */
+type PanelTab = 'stile' | 'testo' | 'effetti' | 'pos' | 'pagina' | 'zine'
+type TabKind = 'text' | 'image' | 'tape' | 'box' | 'none'
+/** `last`: at the end of its tab in compact (the text box: long, and writing on the page comes first). */
+type Sec = { tab: PanelTab | null; nodes: Node[]; last?: boolean }
+const PANEL_TABS: Record<TabKind, PanelTab[]> = {
+  text: ['stile', 'testo', 'effetti', 'pos'],
+  image: ['effetti', 'pos'],
+  tape: ['stile', 'pos'],
+  box: ['stile', 'pos'],
+  none: ['pagina', 'zine'],
+}
+const TAB_LABEL: Record<PanelTab, string> = {
+  stile: 'Stile',
+  testo: 'Testo',
+  effetti: 'Effetti',
+  pos: 'Posizione',
+  pagina: 'Pagina',
+  zine: 'Zine',
+}
 const FONTS: Record<string, string> = {
   typewriter: 'Macchina da scrivere',
   mono: 'Courier',
@@ -786,7 +807,7 @@ export function mountZine(root: HTMLElement): () => void {
         <button data-act="open" role="menuitem" class="${ui.menuItem}">Apri .json</button>
         <button data-act="export" role="menuitem" class="${ui.menuItem}">Salva .json</button>
         <button data-act="settings" role="menuitem" class="z-menu-compact ${ui.menuItem}">Impostazioni zine</button>
-        <button data-act="print" role="menuitem" class="${ui.primary} w-full justify-start">Stampa / Scarica PDF</button>
+        <button data-act="print" role="menuitem" class="${ui.primary} min-h-11 w-full justify-start">Stampa / Scarica PDF</button>
       </div>
       <input type="file" class="z-file-img" accept="${IMAGE_ACCEPT}" multiple hidden>
       <input type="file" class="z-file-json" accept="application/json,.json" hidden>
@@ -801,16 +822,19 @@ export function mountZine(root: HTMLElement): () => void {
         <button data-act="next" class="${ui.floating}" aria-label="Pagina successiva">›</button>
       </div>
     </main>
-    <aside class="z-panel" aria-label="Proprietà"><div class="z-sheet-head z-panel-head"></div><div class="z-panel-body"></div></aside>
+    <aside class="z-panel" aria-label="Proprietà"><div class="z-sheet-head z-panel-head"></div><div class="z-ptabs ${ui.tabsTrack}" role="tablist" aria-label="Sezioni"></div><div class="z-panel-body"></div></aside>
     <aside class="z-lsheet" aria-label="Livelli"><div class="z-sheet-head z-lsheet-head"></div><div class="z-lsheet-body"></div></aside>
     <nav class="z-tools" aria-label="Strumenti zine">
-      <button data-act="text" class="${ui.tab}"><b>T</b>Testo</button>
-      <button data-act="image" class="${ui.tab}"><b>▣</b>Immagine</button>
-      <button data-act="tape" class="${ui.tab}"><b>▱</b>Nastro</button>
-      <button data-act="box" class="${ui.tab}"><b>■</b>Blocco</button>
-      <button data-act="props" class="${ui.tab}"><b>✎</b>Modifica</button>
-      <button data-act="layers" class="${ui.tab}"><b>☰</b>Livelli</button>
-      <button data-act="pages" class="${ui.tab}"><b>▤</b>Pagine</button>
+      <button data-act="add-menu" class="z-addbtn ${ui.tab}" aria-haspopup="menu" aria-expanded="false"><b aria-hidden="true">+</b>Aggiungi</button>
+      <button data-act="props" class="${ui.tab}"><b aria-hidden="true">✎</b>Modifica</button>
+      <button data-act="layers" class="${ui.tab}"><b aria-hidden="true">☰</b>Livelli</button>
+      <button data-act="pages" class="${ui.tab}"><b aria-hidden="true">▤</b>Pagine</button>
+      <div class="z-addmenu ${ui.menu}" role="menu" aria-label="Aggiungi" hidden>
+        <button data-act="text" role="menuitem" class="${ui.menuItem}"><b aria-hidden="true">T</b>Testo</button>
+        <button data-act="image" role="menuitem" class="${ui.menuItem}"><b aria-hidden="true">▣</b>Immagine</button>
+        <button data-act="tape" role="menuitem" class="${ui.menuItem}"><b aria-hidden="true">▱</b>Nastro</button>
+        <button data-act="box" role="menuitem" class="${ui.menuItem}"><b aria-hidden="true">■</b>Blocco</button>
+      </div>
     </nav>
     <dialog class="z-dlg ${ui.dialog}">
       <form method="dialog" class="z-form">
@@ -881,12 +905,15 @@ export function mountZine(root: HTMLElement): () => void {
     panelSheet = q('.z-panel'),
     panel = q('.z-panel-body'),
     panelHead = q('.z-panel-head'),
+    panelTabs = q('.z-ptabs'),
     layersSheet = q('.z-lsheet'),
     layersHead = q('.z-lsheet-head'),
     layersBody = q('.z-lsheet-body'),
     pagerLabel = q('.z-pager-label'),
     menu = q('.z-menu'),
     moreBtn = q('.z-more'),
+    addMenu = q('.z-addmenu'),
+    addBtn = q('.z-addbtn'),
     printDlg = q<HTMLDialogElement>('.z-dlg'),
     printForm = q<HTMLFormElement>('.z-form'),
     progDlg = q<HTMLDialogElement>('.z-progress'),
@@ -921,6 +948,11 @@ export function mountZine(root: HTMLElement): () => void {
   let pdfBusy = false
   // Deform handles (T11b) instead of resize on the selected text; editor state, not saved in the doc.
   let deformOn = false
+  // Modifica sheet (T15, compact): the last tab per element type; the sheet "peeking" (only the slider being
+  // dragged shows, so the page under the sheet is visible) and its fallback timer.
+  const lastTab: Partial<Record<TabKind, PanelTab>> = {}
+  let peekTimer: ReturnType<typeof setTimeout> | undefined
+  let peekRow: HTMLElement | null = null
   let drag: {
     el: El
     node: HTMLElement
@@ -954,7 +986,6 @@ export function mountZine(root: HTMLElement): () => void {
   const touches = new Map<number, { x: number; y: number }>()
   let gesture: Gesture | null = null
   let sheetDrag: { sy: number; dy: number; box: HTMLElement; moved: boolean } | null = null
-  let sheetTimer: ReturnType<typeof setTimeout> | undefined
   let editNode: HTMLElement | null = null
   // Per-word style while writing (T11c): the edited .txt and element, the last selection in it (plain-text
   // offsets, kept when a bar button takes the focus) and whether a bar button is being pressed.
@@ -969,7 +1000,10 @@ export function mountZine(root: HTMLElement): () => void {
     writeView: { vz: number; vx: number; vy: number } | null = null,
     bigBox: HTMLElement | null = null
   const wordBar = h('div', { class: 'z-wordbar', role: 'toolbar', 'aria-label': 'Stile parole', hidden: true })
-  stage.append(wordBar)
+  // Quick bar (T15, compact): a few actions floating just above the selected element.
+  const quick = h('div', { class: `z-quick ${ui.quick}`, role: 'toolbar', 'aria-label': 'Azioni rapide', hidden: true })
+  let quickKey = ''
+  stage.append(wordBar, quick)
   const compact = () => mode !== 'desktop'
 
   function save() {
@@ -1215,7 +1249,7 @@ export function mountZine(root: HTMLElement): () => void {
     pushHistory(snap)
     save()
     render()
-    if (compact()) setSheet('panel')
+    if (compact()) requestAnimationFrame(() => ensureSelVisible())
   }
 
   /* ---------- rendering ---------- */
@@ -1348,6 +1382,10 @@ export function mountZine(root: HTMLElement): () => void {
   // element stay visible and reachable. The frame lets presses through; only its handles take them.
   let selFrame: HTMLElement | null = null
   function syncSel() {
+    buildSel()
+    syncQuick()
+  }
+  function buildSel() {
     spreadEl.querySelector(':scope > .z-sellayer')?.remove()
     selFrame = null
     const node = selNode()
@@ -1401,6 +1439,131 @@ export function mountZine(root: HTMLElement): () => void {
       st = stage.getBoundingClientRect()
     if (r.top < st.top + 2 || r.bottom > st.bottom - 2) selFrame.classList.add('flip')
   }
+  /* ---------- quick bar (T15, compact) ---------- */
+  // The selected element's frame with its handles, on screen.
+  function selBox() {
+    if (!selFrame) return null
+    let t = Infinity,
+      b = -Infinity,
+      l = Infinity,
+      r = -Infinity
+    for (const n of [selFrame, ...selFrame.querySelectorAll('.handle, .z-lockbadge')]) {
+      const q = n.getBoundingClientRect()
+      t = Math.min(t, q.top)
+      b = Math.max(b, q.bottom)
+      l = Math.min(l, q.left)
+      r = Math.max(r, q.right)
+    }
+    return new DOMRect(l, t, r - l, b - t)
+  }
+  const QUICK_GAP = 10
+  const quickBtn = (act: string, label: string, icon: Node | string, aria = label, cls = '') =>
+    h(
+      'button',
+      { type: 'button', class: `${ui.quickBtn} ${cls}`, 'data-act': act, 'aria-label': aria, title: aria },
+      h('span', { class: 'z-qicon', 'aria-hidden': 'true' }, icon),
+      label ? h('span', { 'aria-hidden': 'true' }, label) : null,
+    )
+  function quickButtons(el: El): HTMLElement[] {
+    const sw = (bg: string) => h('span', { class: 'z-qsw', style: { background: bg } })
+    const dup = quickBtn('el-dup', 'Duplica', '⧉'),
+      del = quickBtn('el-del', 'Elimina', '✕', 'Elimina', 'z-qdel'),
+      more = quickBtn('q-more', 'Altro', '⋯', 'Altre opzioni')
+    if (el.type === 'text')
+      return [
+        quickBtn('el-edit', 'Scrivi', '✎'),
+        quickBtn('q-smaller', '', 'A−', 'Testo più piccolo', 'z-qsize z-qsmall'),
+        quickBtn('q-bigger', '', 'A+', 'Testo più grande', 'z-qsize'),
+        quickBtn('q-color', 'Colore', sw(colorHex(el.color)), 'Colore (cambia)'),
+        dup,
+        del,
+        more,
+      ]
+    if (el.type === 'image') return [dup, quickBtn('el-front', 'Primo piano', '↑', 'In primo piano'), del, more]
+    const bg = el.type === 'tape' ? (TAPE[el.color] ?? TAPE.masking!) : colorHex(el.fill)
+    return [quickBtn('q-color', 'Colore', sw(bg), 'Colore (cambia)'), dup, del, more]
+  }
+  const sheetBox = () =>
+    sheet === 'panel' ? panelSheet : sheet === 'nav' ? navSheet : sheet === 'layers' ? layersSheet : null
+  let quickTimer: ReturnType<typeof setTimeout> | undefined
+  // Shown in the compact modes when an element is selected and nothing moves: not while writing, dragging,
+  // pinching, panning, the view gliding, a sheet being dragged, full or peeking.
+  function syncQuick() {
+    const f = sel ? findEl(sel) : null
+    const busy =
+      editing ||
+      !!peekRow ||
+      !!sheetDrag ||
+      !!drag?.moved ||
+      (gesture != null && !(gesture.kind === 'view' && !gesture.moved)) ||
+      (sheet !== 'none' && sheetSize === 'full')
+    if (!f || !selFrame || !compact() || busy) {
+      quick.hidden = true
+      return
+    }
+    // Mid-glide the frame is not where it lands: look again once the view has settled.
+    if (spreadWrap.classList.contains('z-anim')) {
+      quick.hidden = true
+      clearTimeout(quickTimer)
+      quickTimer = setTimeout(syncQuick, 260)
+      return
+    }
+    const el = f.el
+    const key = [
+      el.id,
+      el.type,
+      el.type === 'box' ? el.fill : 'color' in el ? el.color : '',
+      zine.ink,
+      zine.paper,
+    ].join('|')
+    if (key !== quickKey) {
+      quickKey = key
+      quick.replaceChildren(...quickButtons(el))
+    }
+    quick.hidden = false
+    const r = selBox()!,
+      st = stage.getBoundingClientRect(),
+      box = sheetBox()
+    // Free area: under the top of the stage, above the open sheet (or the pager).
+    const minY = st.top + 6,
+      maxY = (box ? st.bottom - box.offsetHeight : st.bottom - 52) - 6
+    const qw = quick.offsetWidth,
+      qh = quick.offsetHeight
+    if (r.bottom < minY || r.top > maxY || maxY - minY < qh) {
+      quick.hidden = true
+      return
+    }
+    // Above the frame; below it when there is no room; else over it, inside the free area.
+    let y = r.top - QUICK_GAP - qh
+    if (y < minY) y = r.bottom + QUICK_GAP + qh <= maxY ? r.bottom + QUICK_GAP : clamp(y, minY, maxY - qh)
+    const x = Math.max(st.left + 2, Math.min(r.left + r.width / 2 - qw / 2, st.right - 2 - qw))
+    quick.style.left = Math.round(x - st.left) + 'px'
+    quick.style.top = Math.round(y - st.top) + 'px'
+  }
+  // Quick bar actions: each is one undo step.
+  function quickSize(k: number) {
+    const f = sel ? findEl(sel) : null
+    if (f?.el.type !== 'text') return
+    const el = f.el
+    const v = r1(clamp(el.size * k, 1, 80))
+    if (v !== el.size)
+      change(() => {
+        el.size = v
+      })
+  }
+  const nextOf = (keys: readonly string[], v: string) => keys[(keys.indexOf(v) + 1) % keys.length]!
+  function quickColor() {
+    const f = sel ? findEl(sel) : null
+    if (!f) return
+    const el = f.el
+    if (el.type === 'image') return
+    change(() => {
+      if (el.type === 'box') el.fill = nextOf(COLOR_KEYS, el.fill)
+      else if (el.type === 'tape') el.color = nextOf(TAPE_KEYS, el.color)
+      else el.color = nextOf(COLOR_KEYS, el.color)
+    })
+  }
+
   // Calamita: thin pink lines over the page for what snapped.
   function showSnap(guides: readonly Guide[]) {
     const layer = selFrame?.parentElement
@@ -1534,6 +1697,7 @@ export function mountZine(root: HTMLElement): () => void {
     spreadWrap.style.height = sh * scale + 'px'
     spreadWrap.style.left = pos.left + vx + 'px'
     spreadWrap.style.top = pos.top + vy + 'px'
+    if (compact()) syncQuick()
   }
   function resetView() {
     vz = 1
@@ -1549,7 +1713,7 @@ export function mountZine(root: HTMLElement): () => void {
   function ensureVisible(r: DOMRect | undefined) {
     if (!r || !compact()) return
     const st = stage.getBoundingClientRect()
-    const box = sheet === 'panel' ? panelSheet : sheet === 'nav' ? navSheet : sheet === 'layers' ? layersSheet : null
+    const box = sheetBox()
     const top = st.top + 8,
       bottom =
         (box ? st.bottom - box.offsetHeight : wordBar.hidden ? st.bottom - 48 : wordBar.getBoundingClientRect().top) - 8
@@ -1561,7 +1725,14 @@ export function mountZine(root: HTMLElement): () => void {
     animateView()
   }
   const selNode = () => (sel ? spreadEl.querySelector<HTMLElement>(`.el[data-id="${sel}"]`) : null)
-  const ensureSelVisible = () => ensureVisible((editNode ?? selNode())?.getBoundingClientRect())
+  // Not writing (compact): the frame with its handles and room for the quick bar above it (T15).
+  function ensureSelVisible() {
+    if (editNode || !compact()) return ensureVisible((editNode ?? selNode())?.getBoundingClientRect())
+    const r = selBox() ?? selNode()?.getBoundingClientRect()
+    if (!r) return
+    const room = (quick.offsetHeight || 50) + QUICK_GAP
+    ensureVisible(new DOMRect(r.x, r.y - room, r.width, r.height + room))
+  }
 
   function computeMode(): Mode {
     const w = window.innerWidth,
@@ -1615,7 +1786,6 @@ export function mountZine(root: HTMLElement): () => void {
 
   /* ---------- sheets (compact modes) ---------- */
   function setSheet(s: typeof sheet, size: typeof sheetSize = 'half') {
-    clearTimeout(sheetTimer)
     if (!compact()) s = 'none'
     const was = sheet
     sheet = s
@@ -1627,6 +1797,12 @@ export function mountZine(root: HTMLElement): () => void {
       animateView()
     }
     if (s !== 'none') requestAnimationFrame(() => ensureSelVisible())
+    setAddMenu(false)
+    setPeek(null)
+    // The quick bar keeps clear of the sheet: again once its height has settled.
+    syncQuick()
+    clearTimeout(quickTimer)
+    quickTimer = setTimeout(syncQuick, 260)
     // Thumbnails rendered while the sheet was hidden could not measure their curved texts.
     if (s === 'nav') requestAnimationFrame(() => layoutEffects(nav))
   }
@@ -2036,7 +2212,8 @@ export function mountZine(root: HTMLElement): () => void {
     }
   }
 
-  // Sheet header (compact): title, the element's quick actions, close. Hidden on desktop.
+  // Sheet header (compact): title, Scrivi / Duplica / Elimina, close (In primo piano is in Posizione and the
+  // quick bar since T15, so the title fits an iPhone SE). Hidden on desktop.
   function renderPanelHead(found: { el: El; pi: number } | null | '' | undefined) {
     const close = h('button', { class: ui.icon, 'data-act': 'sheet-close', 'aria-label': 'Chiudi' }, '✕')
     if (!found) {
@@ -2048,31 +2225,82 @@ export function mountZine(root: HTMLElement): () => void {
       h('span', { class: 'z-sheet-title' }, name),
       ...(found.el.type === 'text' ? [h('button', { class: ui.btn, 'data-act': 'el-edit' }, 'Scrivi')] : []),
       h('button', { class: ui.btn, 'data-act': 'el-dup', 'aria-label': 'Duplica', title: 'Duplica' }, '⧉'),
-      h(
-        'button',
-        { class: ui.btn, 'data-act': 'el-front', 'aria-label': 'In primo piano', title: 'In primo piano' },
-        '⬆',
-      ),
       h('button', { class: ui.danger, 'data-act': 'el-del', 'aria-label': 'Elimina', title: 'Elimina' }, 'Elimina'),
       close,
     )
   }
 
+  // Desktop: every section in one list, in order. Compact (T15): a tab row under the sheet head shows one
+  // tab's sections at a time; the last tab is remembered per element type (and for the zine/page panel).
+  function showSecs(kind: TabKind, secs: Sec[]) {
+    if (!compact()) {
+      panelTabs.replaceChildren()
+      panel.append(...secs.flatMap((s) => s.nodes))
+      return
+    }
+    const tabs = PANEL_TABS[kind]
+    const t = tabOf(kind)
+    const pick = (id: PanelTab) => {
+      lastTab[kind] = id
+      renderPanel()
+      panel.scrollTop = 0
+      panelTabs.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus()
+    }
+    panelTabs.replaceChildren(
+      ...tabs.map((id) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            id: `z-ptab-${id}`,
+            class: ui.ptab(id === t),
+            'aria-selected': String(id === t),
+            'aria-controls': 'z-ptab-panel',
+            tabindex: id === t ? 0 : -1,
+            'data-tab': id,
+            onclick: () => pick(id),
+            onkeydown: (e: KeyboardEvent) => {
+              const i = tabs.indexOf(id)
+              const j = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[e.key]
+              if (j == null) return
+              e.preventDefault()
+              pick(tabs[(j + tabs.length) % tabs.length]!)
+            },
+          },
+          TAB_LABEL[id],
+        ),
+      ),
+    )
+    panel.id = 'z-ptab-panel'
+    panel.setAttribute('role', 'tabpanel')
+    panel.setAttribute('aria-labelledby', `z-ptab-${t}`)
+    const mine = secs.filter((s) => s.tab === t)
+    panel.append(...[...mine.filter((s) => !s.last), ...mine.filter((s) => s.last)].flatMap((s) => s.nodes))
+  }
+  const tabOf = (kind: TabKind) => {
+    const t = lastTab[kind]
+    return t && PANEL_TABS[kind].includes(t) ? t : PANEL_TABS[kind][0]!
+  }
+
   function renderPanel() {
     renderLayers()
     panel.innerHTML = ''
+    panel.removeAttribute('role')
+    panel.removeAttribute('aria-labelledby')
+    panel.removeAttribute('id')
     const found = sel && findEl(sel)
     renderPanelHead(found)
     // Desktop: Livelli is a section at the top of the side panel; compact: its own sheet (bottom bar).
     if (!compact()) panel.append(layersSection())
     if (found) {
-      panel.append(...elementPanel(found.el, found.pi))
+      showSecs(found.el.type, elementPanel(found.el, found.pi))
       return
     }
 
     const page = pageAt(selPage)
     const dirtLabel = h('span', { class: ui.label }, `Sporcizia fotocopia: ${Math.round(zine.dirt * 100)}%`)
-    panel.append(
+    const zineSec: Node[] = [
       h('h3', { class: ui.heading }, 'Zine'),
       h(
         'p',
@@ -2186,6 +2414,8 @@ export function mountZine(root: HTMLElement): () => void {
             }),
         }),
       ),
+    ]
+    const pageSec: Node[] = [
       h('h3', { class: ui.heading }, `Pagina ${selPage + 1}`),
       h(
         'div',
@@ -2261,7 +2491,11 @@ export function mountZine(root: HTMLElement): () => void {
               'Scorciatoie: Canc elimina · frecce spostano (Shift = 5mm) · Cmd/Ctrl+D duplica · Shift mentre ridimensioni un testo = scala il font · Shift mentre ruoti = scatti di 15° · Alt mentre trascini = senza calamita.',
             ),
           ]),
-    )
+    ]
+    showSecs('none', [
+      { tab: 'zine', nodes: zineSec },
+      { tab: 'pagina', nodes: pageSec },
+    ])
   }
 
   // Per-word style (T11c): the controls are the bar shown while writing in the text; here the how-to and a reset.
@@ -2466,16 +2700,22 @@ export function mountZine(root: HTMLElement): () => void {
     return out
   }
 
-  function elementPanel(el: El, pi: number): Node[] {
-    const out: Node[] = [
+  // The element's sections, in the desktop order, each tagged with its compact tab (null = desktop only).
+  function elementPanel(el: El, pi: number): Sec[] {
+    const out: Sec[] = []
+    const add = (tab: PanelTab | null, ...nodes: Node[]) => out.push({ tab, nodes })
+    const addLast = (tab: PanelTab, ...nodes: Node[]) => out.push({ tab, nodes, last: true })
+    add(
+      null,
       h(
         'h3',
         { class: ui.heading },
         { text: 'Testo', image: 'Immagine', tape: 'Nastro', box: 'Blocco' }[el.type] + ` · pag. ${pi + 1}`,
       ),
-    ]
+    )
     if (el.type === 'text') {
-      out.push(
+      addLast(
+        'testo',
         field(
           'Testo',
           h('textarea', {
@@ -2488,6 +2728,9 @@ export function mountZine(root: HTMLElement): () => void {
               }),
           }),
         ),
+      )
+      add(
+        'stile',
         field(
           'Font',
           select(el.font, FONTS, (v) =>
@@ -2514,7 +2757,8 @@ export function mountZine(root: HTMLElement): () => void {
         ),
       )
       if (el.font === 'ransom')
-        out.push(
+        add(
+          'stile',
           h(
             'div',
             { class: 'row' },
@@ -2532,7 +2776,8 @@ export function mountZine(root: HTMLElement): () => void {
           ),
         )
       else
-        out.push(
+        add(
+          'stile',
           field(
             'Sfondo',
             select(el.bg, { none: 'Nessuno', strips: 'Strisce ritagliate', block: 'Blocco pieno' }, (v) =>
@@ -2560,7 +2805,9 @@ export function mountZine(root: HTMLElement): () => void {
             ),
           ),
         )
-      out.push(...wordStylePanel(el), ...textStylePanel(el), ...deformPanel(el), ...effectsPanel(el))
+      add('stile', ...wordStylePanel(el))
+      add('testo', ...textStylePanel(el), ...deformPanel(el))
+      add('effetti', ...effectsPanel(el))
     } else if (el.type === 'image') {
       const reprocess = async (fn: () => void) => {
         pushHistory()
@@ -2570,7 +2817,8 @@ export function mountZine(root: HTMLElement): () => void {
         render()
       }
       let ctTimer: ReturnType<typeof setTimeout> | undefined
-      out.push(
+      add(
+        'effetti',
         field(
           'Effetto',
           select(el.mode, IMG_MODES, (v) => {
@@ -2612,6 +2860,9 @@ export function mountZine(root: HTMLElement): () => void {
             el.multiply = v
           }),
         ),
+      )
+      add(
+        'pos',
         h(
           'div',
           { class: 'row' },
@@ -2636,7 +2887,8 @@ export function mountZine(root: HTMLElement): () => void {
         ),
       )
     } else if (el.type === 'tape') {
-      out.push(
+      add(
+        'stile',
         field(
           'Tipo',
           select(el.color, { masking: 'Carta', clear: 'Trasparente', pink: 'Rosa', black: 'Nero (isolante)' }, (v) =>
@@ -2647,7 +2899,8 @@ export function mountZine(root: HTMLElement): () => void {
         ),
       )
     } else {
-      out.push(
+      add(
+        'stile',
         field(
           'Colore',
           swatches(el.fill, COLOR_KEYS, (v) =>
@@ -2674,7 +2927,8 @@ export function mountZine(root: HTMLElement): () => void {
       ...(el.type === 'text' ? [] : ([['h', 'A']] as [string, string][])),
       ['rot', '°'],
     ]
-    out.push(
+    add(
+      'pos',
       h('h3', { class: ui.heading }, 'Posizione'),
       h(
         'div',
@@ -2770,7 +3024,8 @@ export function mountZine(root: HTMLElement): () => void {
       pageAt(pi).els.push(el)
       sel = el.id
     })
-    if (compact()) setSheet('panel')
+    // Compact (T15): the new element with its quick bar, clear of an open sheet.
+    if (compact()) requestAnimationFrame(() => ensureSelVisible())
   }
   function removeSel() {
     const f = sel && findEl(sel)
@@ -3503,6 +3758,62 @@ export function mountZine(root: HTMLElement): () => void {
     menu.hidden = !open
     moreBtn.setAttribute('aria-expanded', String(open))
   }
+  // + Aggiungi (T15, compact): Testo, Immagine, Nastro, Blocco in a small menu above the tab.
+  function setAddMenu(open: boolean) {
+    addMenu.hidden = !open
+    addBtn.setAttribute('aria-expanded', String(open))
+  }
+  // The sheet peeks (T15) while one of its sliders is being dragged: only that slider's row stays, the rest
+  // of the sheet goes see-through so the page under it shows. Ends on release (pointerup or the range's
+  // change); a fallback timer covers a press the browser took over (pointercancel).
+  let rangeDown = false
+  function setPeek(row: HTMLElement | null) {
+    clearTimeout(peekTimer)
+    if (peekRow === row) return
+    peekRow?.classList.remove('z-peek-on')
+    peekRow = row
+    row?.classList.add('z-peek-on')
+    root.classList.toggle('z-peek', !!row)
+    syncQuick()
+  }
+  const isRange = (t: EventTarget | null): t is HTMLInputElement => t instanceof HTMLInputElement && t.type === 'range'
+  for (const box of [panelSheet, navSheet, layersSheet]) {
+    box.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (isRange(e.target)) rangeDown = true
+      },
+      { signal, capture: true },
+    )
+    box.addEventListener(
+      'input',
+      (e) => {
+        if (!compact() || !isRange(e.target)) return
+        setPeek(e.target.closest<HTMLElement>('.field, label') ?? e.target)
+        if (!rangeDown) peekTimer = setTimeout(() => setPeek(null), 1500)
+      },
+      { signal },
+    )
+    box.addEventListener(
+      'change',
+      (e) => {
+        if (isRange(e.target)) setPeek(null)
+      },
+      { signal },
+    )
+  }
+  on(window, 'pointerup', () => {
+    rangeDown = false
+    if (peekRow) setPeek(null)
+  })
+  on(window, 'pointercancel', () => {
+    if (!rangeDown) return
+    rangeDown = false
+    if (peekRow) {
+      clearTimeout(peekTimer)
+      peekTimer = setTimeout(() => setPeek(null), 1500)
+    }
+  })
   root.addEventListener(
     'click',
     (e) => {
@@ -3510,6 +3821,7 @@ export function mountZine(root: HTMLElement): () => void {
       const act = btn?.dataset.act
       if (!act || !root.contains(btn)) return
       if (act !== 'menu') setMenu(false)
+      if (act !== 'add-menu') setAddMenu(false)
       // A bar button while writing (Annulla, a tab): writing ends first, so what was typed is saved.
       if (editing && act !== 'menu' && act !== 'el-edit') stopWriting()
       const f = () => (sel ? findEl(sel) : null)
@@ -3530,8 +3842,10 @@ export function mountZine(root: HTMLElement): () => void {
           newDlg.showModal()
         },
         menu: () => setMenu(menu.hidden === true),
+        'add-menu': () => setAddMenu(addMenu.hidden === true),
         settings: () => {
           sel = null
+          lastTab.none = 'zine'
           render()
           setSheet('panel', 'full')
         },
@@ -3555,6 +3869,10 @@ export function mountZine(root: HTMLElement): () => void {
             })
         },
         'el-del': removeSel,
+        'q-smaller': () => quickSize(1 / 1.15),
+        'q-bigger': () => quickSize(1.15),
+        'q-color': quickColor,
+        'q-more': () => setSheet('panel'),
         'pg-left': () => swapPage(selPage, -1),
         'pg-right': () => swapPage(selPage, 1),
         add4: addPages,
@@ -3569,6 +3887,7 @@ export function mountZine(root: HTMLElement): () => void {
     'pointerdown',
     (e) => {
       if (menu.hidden !== true && !(e.target as HTMLElement).closest('.z-menu, .z-more')) setMenu(false)
+      if (addMenu.hidden !== true && !(e.target as HTMLElement).closest('.z-addmenu, .z-addbtn')) setAddMenu(false)
     },
     { signal, capture: true },
   )
@@ -3580,6 +3899,7 @@ export function mountZine(root: HTMLElement): () => void {
         const pe = e as PointerEvent
         if ((pe.target as HTMLElement).closest('button')) return
         sheetDrag = { sy: pe.clientY, dy: 0, box, moved: false }
+        syncQuick()
         pe.preventDefault()
       },
       { signal },
@@ -3644,6 +3964,10 @@ export function mountZine(root: HTMLElement): () => void {
   // A second finger: pinch the element being dragged, or zoom the page area if the first finger was on
   // empty space.
   function startPinch() {
+    pinchStart()
+    syncQuick()
+  }
+  function pinchStart() {
     const p = two()
     if (gesture?.kind === 'margin') {
       finishMargin(gesture)
@@ -3698,7 +4022,10 @@ export function mountZine(root: HTMLElement): () => void {
       const dx = e.clientX - g.sx,
         dy = e.clientY - g.sy
       if (!g.moved && Math.hypot(dx, dy) < 8) return
-      g.moved = true
+      if (!g.moved) {
+        g.moved = true
+        syncQuick()
+      }
       // Desktop layout with a finger: the page does not swipe or pan; a moved press just selects nothing.
       if (!compact()) return
       // While writing the page never turns: a drag only pans.
@@ -3887,7 +4214,6 @@ export function mountZine(root: HTMLElement): () => void {
       Math.hypot(lastTap.x - spot.x, lastTap.y - spot.y) < 12 / (scale * MM)
     if (!fresh && el.type === 'text' && lastTap?.id === el.id && now - lastTap.t < 450) {
       lastTap = null
-      clearTimeout(sheetTimer)
       const elD = spreadEl.querySelector<HTMLElement>(`.el[data-id="${el.id}"]`)
       if (elD) editText(elD, { x, y })
       return
@@ -3901,12 +4227,8 @@ export function mountZine(root: HTMLElement): () => void {
       return
     }
     lastTap = { id: el.id, t: now, ...spot }
-    // Compact: a tap on an element opens its properties, after the double-tap window so the sheet (and the
-    // pan that keeps the element visible) does not move the target under a second tap.
-    if (compact() && sheet !== 'panel' && sheet !== 'layers') {
-      clearTimeout(sheetTimer)
-      sheetTimer = setTimeout(() => sheet !== 'layers' && setSheet('panel'), el.type === 'text' ? 460 : 60)
-    }
+    // Compact (T15): a tap no longer opens the Modifica sheet; the quick bar over the element has the usual
+    // actions and Altro opens the sheet.
   }
   // Touch: the first tap on an element that is not selected only selects it (it moves once selected).
   function pickTap(g: Extract<Gesture, { kind: 'view' }>) {
@@ -3948,7 +4270,7 @@ export function mountZine(root: HTMLElement): () => void {
       let tgt = e.target as HTMLElement
       if (tgt.closest('[contenteditable], .z-bigtext')) return
       if (e.button > 0) return
-      if (tgt.closest('.z-pager')) return
+      if (tgt.closest('.z-pager, .z-quick')) return
       const touch = e.pointerType === 'touch',
         fine = e.pointerType === 'mouse'
       if (touch) {
@@ -4088,7 +4410,10 @@ export function mountZine(root: HTMLElement): () => void {
     // A finger jitters more than a mouse: bigger dead zone before a tap becomes a drag.
     const dead = drag.pointerType === 'mouse' ? 3 : 8
     if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < dead) return
-    drag.moved = true
+    if (!drag.moved) {
+      drag.moved = true
+      syncQuick()
+    }
     const k = 1 / (scale * MM),
       dx = (e.clientX - drag.sx) * k,
       dy = (e.clientY - drag.sy) * k
@@ -4151,7 +4476,12 @@ export function mountZine(root: HTMLElement): () => void {
     applyElStyle(drag.node, el)
     showSnap(guides)
   })
+  // Every press ends here: the quick bar comes back where the element now is.
   const endDrag = (e: PointerEvent) => {
+    endPress(e)
+    syncQuick()
+  }
+  const endPress = (e: PointerEvent) => {
     touches.delete(e.pointerId)
     if (gesture) return endGesture(e, gesture)
     if (sheetDrag) {
@@ -4363,7 +4693,6 @@ export function mountZine(root: HTMLElement): () => void {
     if (saveTimer) flushSave()
     if (liveTimer) clearTimeout(liveTimer)
     clearTimeout(navTimer)
-    clearTimeout(sheetTimer)
     clearTimeout(followTimer)
     cancelAnimationFrame(followFrame)
     if (vpMeta && vpPrev != null) vpMeta.content = vpPrev

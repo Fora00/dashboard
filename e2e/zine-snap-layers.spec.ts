@@ -72,7 +72,6 @@ test('zine touch: first touch only selects, then the drag snaps to the page cent
   await f.tap(x, y)
   await expect(tape).toHaveClass(/selected/)
   await expect(page.locator('.z-selframe .handle.rotate')).toBeVisible()
-  await page.getByRole('button', { name: 'Chiudi' }).first().click()
   await settle(page)
 
   // Now it moves: aim 3 px right of the page centre line, it lands on it while a pink guide shows.
@@ -102,7 +101,6 @@ test('zine touch: Calamita off in the settings = no snap', async ({ page }) => {
   const f = await fingers(page)
   let [x, y] = await centre(tape)
   await f.tap(x, y)
-  await page.getByRole('button', { name: 'Chiudi' }).first().click()
   await settle(page)
   const pg = (await page.locator('.z-stage .page').first().boundingBox())!
   ;[x, y] = await centre(tape)
@@ -125,7 +123,6 @@ test('zine touch: a tap again on the same spot selects the element underneath, r
   let [x, y] = await centre(tape)
   await f.tap(x, y)
   await expect(tape).toHaveClass(/selected/)
-  await page.getByRole('button', { name: 'Chiudi' }).first().click()
   await settle(page)
   ;[x, y] = await centre(tape)
   const [tx, ty] = await centre(title)
