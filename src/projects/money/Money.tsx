@@ -10,7 +10,14 @@ import {
 } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type MoneyBudget, type MoneyBudgetChoice, type MoneyGoal } from '../../lib/db'
+import {
+  db,
+  type MoneyBalance,
+  type MoneyBudget,
+  type MoneyBudgetChoice,
+  type MoneyGoal,
+  type MoneyTotal,
+} from '../../lib/db'
 import { sync } from '../../lib/moneySync'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
@@ -30,6 +37,8 @@ import { MoneyAdjust } from './MoneyAdjust'
 import { applyBudgets, budgetsCsv, type BudgetConflict, type BudgetedLine } from './moneyBudgets'
 import { MoneyMonthChart, type ChartCompare } from './MoneyMonthChart'
 import { MoneyTrends } from './MoneyTrendView'
+import { MoneyMonth, type MonthTab } from './MoneyMonth'
+import { groupIndex } from './moneyGroups'
 import { ProjectionCard } from './ProjectionCard'
 import { BudgetAlertsNote } from './BudgetAlertsNote'
 import { forecastBudget, forecastLabel, projectYear } from './moneyProjection'
@@ -76,6 +85,11 @@ import {
 // applyBudgets, applied right after the "escludi il mese in corso" filter, so
 // every view below sees the effective budget). Local-first: reads Dexie, works
 // offline and signed out.
+//
+// 12/12/2026: the page opens on one month (MoneyMonth.tsx: ‹ › navigation,
+// tiles, "Quanto mi resta", Spese/Entrate donuts by Need/Want → macro →
+// category). The period views (filters, comparison, Grafici/Tabella/Andamento)
+// that used to open the page now live under the month view's Andamento tab.
 
 type View = 'charts' | 'table' | 'trend'
 
@@ -84,6 +98,7 @@ export function Money() {
   const rules = useLiveQuery(() => db.moneyBudgets.toArray())
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
   const goals = useLiveQuery(() => db.moneyGoals.toArray())
+  const balances = useLiveQuery(() => db.moneyBalances.toArray())
   return (
     <div>
       <PageHeader emoji="💶" title="Soldi" subtitle="Entrate, uscite e messo da parte, da GreenBooks." />
@@ -97,7 +112,8 @@ export function Money() {
       {lines === undefined ||
       rules === undefined ||
       choices === undefined ||
-      goals === undefined ? null : lines.length === 0 ? (
+      goals === undefined ||
+      balances === undefined ? null : lines.length === 0 ? (
         <div className="mt-6">
           <EmptyState
             emoji="💶"
@@ -106,7 +122,7 @@ export function Money() {
           />
         </div>
       ) : (
-        <MoneyBody lines={lines} rules={rules} choices={choices} goals={goals} />
+        <MoneyMonthBody lines={lines} rules={rules} choices={choices} goals={goals} balances={balances} />
       )}
     </div>
   )
@@ -129,6 +145,51 @@ const COMPARE_MODES: { id: CompareMode; label: string }[] = [
   { id: 'avg', label: 'media mensile storica' },
   { id: 'none', label: 'nessuno' },
 ]
+
+/** The month view (default) with the period views under its Andamento tab. */
+function MoneyMonthBody(props: {
+  lines: MoneyTotal[]
+  rules: MoneyBudget[]
+  choices: MoneyBudgetChoice[]
+  goals: MoneyGoal[]
+  balances: MoneyBalance[]
+}) {
+  const { lines, rules, choices, goals, balances } = props
+  const groups = useMemo(() => groupIndex(lines), [lines])
+  const applied = useMemo(() => {
+    const newest = lines.reduce((m, l) => (l.month > m ? l.month : m), '')
+    return applyBudgets(lines, rules, choices, newest).lines
+  }, [lines, rules, choices])
+  // Months to page through: up to this month (the CSV can hold scheduled future rows).
+  const navMonths = useMemo(() => {
+    const all = availableMonths(applied)
+    const cur = currentMonth()
+    const upToNow = all.filter((m) => m <= cur)
+    return upToNow.length ? upToNow : all
+  }, [applied])
+  // The period views start from the newest month up to now: scheduled future rows (a loan instalment in
+  // GreenBooks) would make them open on next year, all zeros.
+  const pastLines = useMemo(() => {
+    const last = navMonths[navMonths.length - 1]!
+    return lines.filter((l) => l.month <= last)
+  }, [lines, navMonths])
+  const [month, setMonth] = useState<string | null>(null)
+  const [tab, setTab] = useState<MonthTab>('spese')
+  const shown = month !== null && navMonths.includes(month) ? month : navMonths[navMonths.length - 1]!
+  return (
+    <MoneyMonth
+      lines={applied}
+      groups={groups}
+      balances={balances}
+      months={navMonths}
+      month={shown}
+      setMonth={setMonth}
+      tab={tab}
+      setTab={setTab}
+      trend={<MoneyBody lines={pastLines} rules={rules} choices={choices} goals={goals} />}
+    />
+  )
+}
 
 function MoneyBody(props: { lines: Line[]; rules: MoneyBudget[]; choices: MoneyBudgetChoice[]; goals: MoneyGoal[] }) {
   const { lines: allLines, rules, choices, goals } = props
@@ -217,9 +278,19 @@ function MoneyView(props: {
   const chartCompare = useMemo<ChartCompare | null>(() => {
     if (!c) return null
     if (c.period === null) {
-      return { label: c.label, flat: true, months: [], values: [scaleTotals(totalsOf(c.lines), 1 / c.covered)] }
+      return {
+        label: c.label,
+        flat: true,
+        months: [],
+        values: [scaleTotals(totalsOf(c.lines), 1 / c.covered)],
+      }
     }
-    return { label: c.label, flat: false, months: monthsIn(c.period), values: monthlyTotals(lines, c.period) }
+    return {
+      label: c.label,
+      flat: false,
+      months: monthsIn(c.period),
+      values: monthlyTotals(lines, c.period),
+    }
   }, [c, lines])
   const rows = useMemo(() => {
     const cl = c ? { lines: c.lines, scale: c.scale } : null

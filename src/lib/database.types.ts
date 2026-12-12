@@ -1140,7 +1140,9 @@ export type Database = {
           category: string
           id: string
           kind: string
+          macro: string | null
           month: string
+          uber: string | null
           updated_at: number
         }
         ComputedFields: never
@@ -1150,7 +1152,9 @@ export type Database = {
           category: string
           id: string
           kind: string
+          macro?: string | null
           month: string
+          uber?: string | null
           updated_at: number
         }
         Update: {
@@ -1159,7 +1163,9 @@ export type Database = {
           category?: string
           id?: string
           kind?: string
+          macro?: string | null
           month?: string
+          uber?: string | null
           updated_at?: number
         }
         Relationships: []

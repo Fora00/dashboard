@@ -2008,6 +2008,18 @@ demo use invented numbers only).
       adds it, `adjustStatus`; block `MoneyAdjust.tsx` (violet, level in words, months as diverging
       bars), "Gestione" column in the month table, left out of movers and habit money categories.
       Demo rows in demoMoney.ts. Tests: money.test.ts Gestione block, e2e `money.spec.ts` Gestione.
+- [x] MO19 Month view + macro categories, done 2026-12-12 (owner: prototype approved in ~/life,
+      `_sync/money-preview.py`; Things "Soldi: nuova UI…" + "Soldi: macro categorie"). The page opens
+      on one month: ‹ › navigation, 3 tiles (entrate, uscite + una tantum, messo da parte + %
+      + patrimonio), "Quanto mi resta" against the effective budgets, tabs Spese (donut Need/Want →
+      macro → category, Altro folds the small ones, category → MO14 page), Entrate (donut per
+      source), Andamento (12 months Need/Want stacked + income tick, one-offs off by default; below,
+      the old period views, filters and tables, unchanged). Categoria < macro < uber: the map lives
+      only in ~/life (`money/data/category-macros.tsv`, `category-groups.tsv`; the repo is public);
+      `life:money-link` attaches macro + uber per row (rows of 7, rows of 5 still accepted; a map
+      change makes `--changed` send the whole history). Migration `20261212120000_money_totals_groups`
+      (macro, uber columns). `moneyGroups.ts` (+ test), `MoneyMonth.tsx`. Spend that is neither
+      Need nor Want (Investimenti, no macro) shows as "Fuori da Need/Want".
 
 ## Siti 🌐 (owner, 2026-11-26)
 

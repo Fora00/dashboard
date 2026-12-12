@@ -210,6 +210,9 @@ export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 // synced table `money_totals` (src/lib/moneySync.ts). kind 'auto' = income or
 // spend by the sign of the category's total over the period shown.
 export type MoneyKind = 'income' | 'spend' | 'oneoff' | 'pass' | 'auto'
+// The month view's top level (moneyGroups.ts): need / want for money out,
+// debiti (loans) and gestioni (reconciliation) never count as spend.
+export type MoneyUber = 'need' | 'want' | 'debiti' | 'gestioni'
 
 export interface MoneyTotal {
   id: string
@@ -218,6 +221,10 @@ export interface MoneyTotal {
   kind: MoneyKind
   amount: number // cents
   budget: number | null // cents
+  // Sent by the link from the map in ~/life (never in GreenBooks or the repo).
+  // Absent on rows imported before 12/12/2026; null = no macro / no uber.
+  macro?: string | null
+  uber?: MoneyUber | null
   updatedAt: number
 }
 

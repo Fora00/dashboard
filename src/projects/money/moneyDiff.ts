@@ -35,8 +35,13 @@ export interface MoneyImportPlan {
   after: Totals
 }
 
+// A link without groups (older format) leaves the stored groups alone; one with groups must match them.
 const same = (a: MoneyTotal, b: Omit<MoneyTotal, 'id' | 'updatedAt'>) =>
-  a.kind === b.kind && a.amount === b.amount && a.budget === b.budget && a.category === b.category
+  a.kind === b.kind &&
+  a.amount === b.amount &&
+  a.budget === b.budget &&
+  a.category === b.category &&
+  (b.macro === undefined || ((a.macro ?? null) === b.macro && (a.uber ?? null) === (b.uber ?? null)))
 
 /** Plan an import. `now` stamps the rows that change (last-writer-wins). Never writes. */
 export function planMoneyImport(payload: MoneyPayload, existing: readonly MoneyTotal[], now: number): MoneyImportPlan {

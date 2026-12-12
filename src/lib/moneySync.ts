@@ -9,6 +9,7 @@ import {
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 import { isMoneyKind, isMonthKey } from '../projects/money/moneyCsv'
+import { isMoneyUber } from '../projects/money/moneyGroups'
 import type { MoneyPayload } from '../projects/money/moneyLink'
 import { planMoneyImport, type MoneyImportPlan } from '../projects/money/moneyDiff'
 import { choiceFor, choicesForSave, planRuleSave, type BudgetConflict } from '../projects/money/moneyBudgets'
@@ -49,13 +50,15 @@ interface MoneyTotalRow {
   kind: string
   amount_cents: number
   budget_cents: number | null
+  macro: string | null
+  uber: string | null
   updated_at: number
 }
 
 const totalsTable: TableSync<MoneyTotal, MoneyTotalRow> = {
   remote: 'money_totals',
   table: () => db.moneyTotals,
-  columns: 'id, month, category, kind, amount_cents, budget_cents, updated_at',
+  columns: 'id, month, category, kind, amount_cents, budget_cents, macro, uber, updated_at',
   realtime: true,
   updatedAt: (t) => t.updatedAt,
   toRow: (t) => ({
@@ -65,6 +68,8 @@ const totalsTable: TableSync<MoneyTotal, MoneyTotalRow> = {
     kind: t.kind,
     amount_cents: t.amount,
     budget_cents: t.budget,
+    macro: t.macro ?? null,
+    uber: t.uber ?? null,
     updated_at: t.updatedAt,
   }),
   fromRow: (r) => {
@@ -77,6 +82,8 @@ const totalsTable: TableSync<MoneyTotal, MoneyTotalRow> = {
       kind: r.kind,
       amount: Number(r.amount_cents),
       budget: r.budget_cents === null || r.budget_cents === undefined ? null : Number(r.budget_cents),
+      macro: typeof r.macro === 'string' ? r.macro : null,
+      uber: isMoneyUber(r.uber) ? r.uber : null,
       updatedAt: Number(r.updated_at),
     }
   },

@@ -1,6 +1,7 @@
 import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { checkLines, isMonthKey, sortLines, validateLine, type MoneyLine } from './moneyCsv.ts'
+import { isMoneyUber, MAX_MACRO_LENGTH } from './moneyGroups.ts'
 
 // Soldi import link: scripts/life-money-link.ts parses monthly-totals.csv and
 // prints `#/soldi/import?d=<base64url(deflate-raw(UTF-8 JSON))>`; /soldi/import
@@ -15,7 +16,9 @@ import { checkLines, isMonthKey, sortLines, validateLine, type MoneyLine } from 
 // category) deleted in GreenBooks disappears from the mirror too.
 //
 // Wire JSON: { v: 1, from: 'YYYY-MM', to: 'YYYY-MM',
-//              rows: [[month, category, kind, amountCents, budgetCents | null], ...] }
+//              rows: [[month, category, kind, amountCents, budgetCents | null, macro | null, uber | null], ...] }
+// (12/12/2026: macro and uber added, from the map in ~/life; rows of 5 from
+// older links are still accepted and import with no group.)
 // Pure apart from CompressionStream/DecompressionStream (browsers and node 22+).
 
 export interface MoneyPayload {
@@ -29,7 +32,9 @@ export const MONEY_LINK_MAX_PARAM = 20_000
 /** Uncompressed JSON cap, so a crafted link can't inflate into something huge. */
 const MAX_JSON_CHARS = 2_000_000
 
-type WireRow = [string, string, string, number, number | null]
+type WireRow =
+  | [string, string, string, number, number | null]
+  | [string, string, string, number, number | null, string | null, string | null]
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream)
@@ -37,7 +42,12 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
 }
 
 export function payloadJson(p: MoneyPayload): string {
-  const rows: WireRow[] = p.lines.map((l) => [l.month, l.category, l.kind, l.amount, l.budget])
+  // Rows carry the groups only when the line has them (the script always attaches them).
+  const rows: WireRow[] = p.lines.map((l) =>
+    l.macro === undefined
+      ? [l.month, l.category, l.kind, l.amount, l.budget]
+      : [l.month, l.category, l.kind, l.amount, l.budget, l.macro, l.uber ?? null],
+  )
   return JSON.stringify({ v: 1, from: p.from, to: p.to, rows })
 }
 
@@ -75,13 +85,25 @@ export function parseMoneyPayloadJson(text: string): PayloadResult {
   if (!Array.isArray(raw.rows)) err('rows must be an array')
   else
     raw.rows.forEach((r, i) => {
-      if (!Array.isArray(r) || r.length !== 5) {
-        err(`rows[${i}] must be [month, category, kind, amount, budget]`)
+      if (!Array.isArray(r) || (r.length !== 5 && r.length !== 7)) {
+        err(`rows[${i}] must be [month, category, kind, amount, budget, macro, uber]`)
         return
       }
-      const [month, category, kind, amount, budget] = r as unknown[]
+      const [month, category, kind, amount, budget, macro = null, uber = null] = r as unknown[]
       const line = validateLine({ month, category, kind, amount, budget }, `rows[${i}]`, err)
       if (!line) return
+      if (macro !== null && (typeof macro !== 'string' || !macro.trim() || macro.trim().length > MAX_MACRO_LENGTH)) {
+        err(`rows[${i}]: macro must be a short text or null`)
+        return
+      }
+      if (uber !== null && !isMoneyUber(uber)) {
+        err(`rows[${i}]: uber ${JSON.stringify(uber)} must be need, want, debiti, gestioni or null`)
+        return
+      }
+      if (r.length === 7) {
+        line.macro = macro === null ? null : (macro as string).trim()
+        line.uber = uber
+      }
       if (isMonthKey(raw.from) && isMonthKey(raw.to) && (line.month < raw.from || line.month > raw.to))
         err(`rows[${i}]: ${line.month} is outside ${raw.from}..${raw.to}`)
       lines.push(line)

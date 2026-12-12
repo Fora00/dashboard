@@ -1,4 +1,4 @@
-import type { MoneyKind } from '../../lib/db'
+import type { MoneyKind, MoneyUber } from '../../lib/db'
 
 // Soldi: the CSV written by ~/life/_sync/money-totals.py at every GreenBooks
 // sync (~/life/money/data/monthly-totals.csv), parsed and validated. Pure: no
@@ -31,6 +31,9 @@ export interface MoneyLine {
   kind: MoneyKind
   amount: number
   budget: number | null
+  /** From the link only (the CSV has no groups): see moneyGroups.ts. */
+  macro?: string | null
+  uber?: MoneyUber | null
 }
 
 export type ParseResult = { ok: true; lines: MoneyLine[] } | { ok: false; errors: string[] }

@@ -1,5 +1,5 @@
 import { deflateRawSync } from 'node:zlib'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // Soldi (MO5): local-first, signed out, against the production build. An empty
 // page, an import link previewed and applied on tap, the page built from it
@@ -12,6 +12,13 @@ type Row = [string, string, 'income' | 'spend' | 'oneoff' | 'pass', number, numb
 /** The `d` param the way scripts/life-money-link.ts builds it: base64url(deflate-raw(JSON)). */
 const link = (from: string, to: string, rows: Row[]) =>
   `#/soldi/import?d=${deflateRawSync(Buffer.from(JSON.stringify({ v: 1, from, to, rows }), 'utf8')).toString('base64url')}`
+
+/** The page opens on the month view (MO19): the period views live under its Andamento tab. */
+const periods = (page: Page) =>
+  page.getByRole('radiogroup', { name: 'Vista del mese' }).getByRole('radio', { name: 'Andamento' }).click()
+/** The period views' own Andamento (MO7), not the month view's tab. */
+const trendView = (page: Page) =>
+  page.getByRole('radiogroup', { name: 'Vista', exact: true }).getByRole('radio', { name: 'Andamento' }).click()
 
 const first = link('2025-01', '2026-02', [
   ['2025-01', 'Stipendio test', 'income', 200000, null],
@@ -52,6 +59,7 @@ test('empty page, import on tap, the page, a replacing import, idempotent', asyn
 
   // The page: newest year to date, compared with the same months of the year before.
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   await expect(page.getByText(/confronto con gen–feb 2025/)).toBeVisible()
   await expect(page.getByRole('region', { name: 'Totali' })).toContainText('entrate')
   // MO11: the year to date gets a year-end projection (data up to February: 10 months estimated).
@@ -75,6 +83,7 @@ test('empty page, import on tap, the page, a replacing import, idempotent', asyn
   await expect(page.getByTestId('money-import-row').filter({ hasText: 'gen 2026' })).toContainText('da svuotare')
   await page.getByRole('button', { name: 'Importa (4 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
 
   // Same link again: nothing to write. January is empty on both sides, so it is not listed.
   await page.goto(second)
@@ -85,6 +94,7 @@ test('empty page, import on tap, the page, a replacing import, idempotent', asyn
 
   // 2025 is outside the second link's range: still there.
   await page.goto('#/soldi')
+  await periods(page)
   await page.getByLabel('Anno').selectOption('2025')
   const spend2025 = page.getByRole('region', { name: 'Uscite per categoria' })
   await expect(spend2025).toContainText('Spesa test')
@@ -96,6 +106,7 @@ test('periods and comparisons (MO6): one month, previous, average, a range acros
   await page.goto(first)
   await page.getByRole('button', { name: 'Importa (12 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   const totals = page.getByRole('region', { name: 'Totali' })
 
   await page.getByLabel('Periodo').selectOption('month')
@@ -127,7 +138,8 @@ test('trend view (MO7): super total, moving average, year on year, movers', asyn
   await page.goto(first)
   await page.getByRole('button', { name: 'Importa (12 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
-  await page.getByRole('radio', { name: 'Andamento' }).click()
+  await periods(page)
+  await trendView(page)
   // The history runs gen 2025 → feb 2026: 14 months, the empty ones included.
   await expect(page.getByRole('region', { name: 'Super totale' })).toContainText('gen 2025 – feb 2026 (14 mesi)')
   await expect(page.getByRole('group', { name: 'Uscite e media mobile a 3 mesi' })).toBeVisible()
@@ -157,6 +169,7 @@ test('dashboard budgets (MO8): set from the sheet, a GreenBooks change conflicts
   await page.goto(first)
   await page.getByRole('button', { name: 'Importa (12 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   const spend = page.getByRole('region', { name: 'Uscite per categoria' })
   const groceries = spend.getByRole('listitem').filter({ hasText: 'Spesa test' })
 
@@ -179,6 +192,7 @@ test('dashboard budgets (MO8): set from the sheet, a GreenBooks change conflicts
   await page.goto(gbChanged)
   await page.getByRole('button', { name: /^Importa/ }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   await expect(groceries).toContainText('⚠ conflitto')
   // Unresolved: GreenBooks is used for February (280 + 320).
   await expect(groceries).toContainText('/ 600 €')
@@ -221,6 +235,7 @@ test('budget alerts on /soldi (MO12): faster than the month’s pace', async ({ 
   await page.goto(first)
   await page.getByRole('button', { name: 'Importa (12 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   const alerts = page.getByTestId('money-alerts')
   // Groceries 250 of 300 (pace 107), gym 50 of 50 (pace 18).
   await expect(alerts).toContainText('Spesa test: 250 € su 300 € al giorno 10 su 28 · troppo veloce')
@@ -233,6 +248,7 @@ test('savings goal (MO13): set from the sheet, in the tile, the projection and p
   await page.goto(first)
   await page.getByRole('button', { name: 'Importa (12 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   const totals = page.getByRole('region', { name: 'Totali' })
   const sheet = page.getByRole('dialog', { name: 'Obiettivo 2026' })
 
@@ -251,7 +267,7 @@ test('savings goal (MO13): set from the sheet, in the tile, the projection and p
   await expect(page.getByTestId('money-projection-goal')).toContainText('obiettivo 90%: a dicembre ≈')
 
   // Andamento: per year, 2026 with its goal, 2025 (no goal before it) without.
-  await page.getByRole('radio', { name: 'Andamento' }).click()
+  await trendView(page)
   const perYear = page.getByRole('table', { name: 'Messo da parte per anno' })
   await expect(perYear.getByRole('row').filter({ hasText: '2026' })).toContainText('90%')
   await expect(perYear.getByRole('row').filter({ hasText: '2025' })).toContainText('—')
@@ -302,6 +318,7 @@ test('category history (MO14): from the row to its page, budget over time, year 
   await page.goto(first)
   await page.getByRole('button', { name: 'Importa (12 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   await page.getByRole('link', { name: 'Storia di Spesa test' }).click()
   await expect(page).toHaveURL(/#\/soldi\/categoria\/Spesa%20test$/)
   await expect(page.getByRole('heading', { name: 'Spesa test' })).toBeVisible()
@@ -341,6 +358,7 @@ test('Gestione: its own block with the level, out of the categories, a column in
   )
   await page.getByRole('button', { name: 'Importa (6 righe)' }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
+  await periods(page)
   const block = page.getByTestId('money-adjust')
   // Net -15 € against 1.000 € out: 1,5%, between the 1% and 2% thresholds.
   await expect(block).toContainText('-15')
@@ -358,4 +376,43 @@ test('Gestione: its own block with the level, out of the categories, a column in
   await expect(
     page.getByRole('region', { name: 'Tabella mesi' }).getByRole('columnheader', { name: 'Gestione' }),
   ).toBeVisible()
+})
+
+test('month view (MO19): opens on the newest month, tiles, Need/Want drill-down, Entrate, Andamento', async ({
+  page,
+}) => {
+  const rows = [
+    ['2026-10', 'Stipendio test', 'income', 200000, null, 'Stipendio', null],
+    ['2026-10', 'Affitto test', 'auto', -60000, null, 'Casa test', 'need'],
+    ['2026-11', 'Stipendio test', 'income', 210000, null, 'Stipendio', null],
+    ['2026-11', 'Affitto test', 'auto', -60000, -60000, 'Casa test', 'need'],
+    ['2026-11', 'Spesa test', 'auto', -20000, -30000, 'Casa test', 'need'],
+    ['2026-11', 'Giochi test', 'auto', -10000, null, 'Svago test', 'want'],
+    ['2026-11', 'Nuova test', 'auto', -1000, null, null, null],
+  ]
+  const d = deflateRawSync(Buffer.from(JSON.stringify({ v: 1, from: '2026-10', to: '2026-11', rows }), 'utf8'))
+  await page.goto(`#/soldi/import?d=${d.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+  await expect(page.getByTestId('money-month-label')).toHaveText('nov 2026')
+  const tiles = page.getByTestId('money-month-tiles')
+  await expect(tiles).toContainText('2100 €')
+  await expect(tiles).toContainText('910 €')
+  // Budgeted categories only: 900 € budget, 800 € spent.
+  await expect(page.getByTestId('money-left')).toContainText('100 €')
+  const spend = page.getByTestId('money-spend')
+  await expect(spend.getByRole('button', { name: /^Need/ })).toBeVisible()
+  await expect(spend.getByRole('button', { name: /Fuori da Need\/Want/ })).toBeVisible()
+  await spend.getByRole('button', { name: /^Need/ }).click()
+  await spend.getByRole('button', { name: /Casa test/ }).click()
+  await expect(spend.getByRole('link', { name: /Affitto test/ })).toBeVisible()
+  await spend.getByRole('button', { name: 'Tutte' }).click()
+  await expect(spend.getByRole('button', { name: /^Want/ })).toBeVisible()
+  await page.getByRole('radiogroup', { name: 'Vista del mese' }).getByRole('radio', { name: 'Entrate' }).click()
+  await expect(page.getByTestId('money-income')).toContainText('Stipendio test')
+  await periods(page)
+  await expect(page.getByTestId('money-needwant')).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Vista', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Mese precedente' }).click()
+  await expect(page.getByTestId('money-month-label')).toHaveText('ott 2026')
 })

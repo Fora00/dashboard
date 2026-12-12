@@ -4,7 +4,8 @@ import type { MoneyLine } from './moneyCsv'
 // link the sync opened, so the GreenBooks sync can open a link only when there
 // is something new, and only from the first changed month. Pure.
 
-const rowKey = (l: MoneyLine) => `${l.category}\u0000${l.kind}\u0000${l.amount}\u0000${l.budget ?? ''}`
+const rowKey = (l: MoneyLine) =>
+  `${l.category}\u0000${l.kind}\u0000${l.amount}\u0000${l.budget ?? ''}\u0000${l.macro ?? ''}\u0000${l.uber ?? ''}`
 
 function byMonth(lines: readonly MoneyLine[]): Map<string, string> {
   const m = new Map<string, string[]>()
