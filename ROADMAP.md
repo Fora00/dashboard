@@ -2020,6 +2020,20 @@ demo use invented numbers only).
       change makes `--changed` send the whole history). Migration `20261212120000_money_totals_groups`
       (macro, uber columns). `moneyGroups.ts` (+ test), `MoneyMonth.tsx`. Spend that is neither
       Need nor Want (Investimenti, no macro) shows as "Fuori da Need/Want".
+- [x] LS1 Measured screen time from ~/life, done 2026-12-12 (owner handoff
+      `~/life/_sync/handoff-dashboard-screentime-2026-12.md`; Things "📱 Tempo schermo da Life").
+      `npm run life:screen-link -- [file] [--since D] [--changed] [--open|--queue]` reads
+      `~/life/_sync/screentime/dashboard.json` (v1; iPad fields optional) → hub kind `screen`
+      (preview: days new/changed + the newest week's totals) → table `life_screen_days`
+      (migration `20261212140000`, owner-only, one row per day, upsert only, Dexie v39). Model
+      `life/model/screenDays.ts` (+ test). Shown: "🖥️ Schermo misurato" in the week's Tempo schermo
+      section and in the month review (bars per day / per week, night, Claude Code per project,
+      categories that moved, top iPhone apps); "Usa i valori misurati" fills the empty Sunday
+      answers (editable); app-limits evidence per measured day (slips on their day in the
+      calendar, weeks without measures keep the Sunday rule); `## Screen (measured)` in the week
+      and month exports. e2e `life-screen.spec.ts`.
+- [ ] LS1b Screen time follow-ups: screenshots at iPhone and desktop width with real data (light +
+      dark, week and month), try it on the real iPhone; the month bars when a week has 1–2 days.
 
 ## Siti 🌐 (owner, 2026-11-26)
 

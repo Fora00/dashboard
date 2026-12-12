@@ -4,13 +4,16 @@ import {
   type LifeEngine,
   type LifeEngineWeek,
   type LifeEntry,
+  type LifeScreenDay,
+  type LifeScreenDayData,
   type LifePlan,
   type LifeWeek,
 } from './db'
 import type { TableSync } from './cloudSync'
 import { isEngineKey, isEngineScore, isMonthKey, normalizeEngineWeek, withCheckinIds } from '../projects/life/model'
+import { normalizeScreenDay } from '../projects/life/model/screenDays'
 
-// Life sync: the table configs (local row <-> remote row) of the five Life
+// Life sync: the table configs (local row <-> remote row) of the six Life
 // tables. The engine that uses them is wired in lifeSync.ts.
 
 interface LifeWeekRow {
@@ -224,6 +227,28 @@ export const engineWeeksTable: TableSync<LifeEngineWeek, LifeEngineWeekRow> = {
       updatedAt: Number(r.updated_at),
     })
     if (!row) throw new Error('life_engine_weeks: bad row')
+    return row
+  },
+}
+
+interface LifeScreenDayRow {
+  id: string
+  data: LifeScreenDayData
+  updated_at: number
+}
+
+/** Measured screen time, one row per day (life_screen_days). */
+export const screenDaysTable: TableSync<LifeScreenDay, LifeScreenDayRow> = {
+  remote: 'life_screen_days',
+  table: () => db.lifeScreenDays,
+  columns: 'id, data, updated_at',
+  realtime: true,
+  updatedAt: (d) => d.updatedAt,
+  toRow: (d) => ({ id: d.id, data: d.data, updated_at: d.updatedAt }),
+  // Re-validated with the import's rules: a malformed remote row is refused.
+  fromRow: (r) => {
+    const row = normalizeScreenDay({ id: r.id, data: r.data, updatedAt: Number(r.updated_at) })
+    if (!row) throw new Error('life_screen_days: bad row')
     return row
   },
 }

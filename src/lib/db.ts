@@ -664,6 +664,45 @@ export interface LifeEngineWeekHealth {
 // the week plans: past weeks have no plan. `id` IS the week's Monday
 // ('YYYY-MM-DD', like LifeWeek.week); re-importing a week replaces its row.
 // Pure helpers and caps: src/projects/life/model/engineHistory.ts.
+// Life screen time (12/12/2026): one measured day from ~/life/_sync/screentime/
+// dashboard.json (Mac + iPhone Screen Time, night, Claude Code sessions), carried
+// by `npm run life:screen-link` into the import hub (#/import?screen=…) and
+// upserted by day, never deleted (the dashboard keeps the history after macOS
+// purges it). Durations in seconds. id = the day 'YYYY-MM-DD'. Pure helpers,
+// caps and the contract: src/projects/life/model/screenDays.ts.
+export interface LifeScreenClaude {
+  active: number
+  messages: number
+  sessions: number
+  night_messages: number
+  projects: Record<string, number>
+}
+
+export interface LifeScreenDayData {
+  /** Today: still growing. */
+  partial: boolean
+  mac: number
+  iphone: number
+  /** Often 0 (barely used); 0 for days imported before the field existed. */
+  ipad: number
+  /** Screen time between 23:00 and 05:59. */
+  night: number
+  claude: LifeScreenClaude
+  categories: Record<string, { mac: number; iphone: number; ipad: number }>
+  apps: {
+    iphone: Record<string, number>
+    ipad: Record<string, number>
+    mac: Record<string, number>
+    web: Record<string, number>
+  }
+}
+
+export interface LifeScreenDay {
+  id: string
+  data: LifeScreenDayData
+  updatedAt: number
+}
+
 export interface LifeEngineWeek {
   id: string
   week: string
@@ -1047,6 +1086,7 @@ export interface OutboxMap {
   life_day_focus: LifeDayFocus
   life_engines: LifeEngine
   life_engine_weeks: LifeEngineWeek
+  life_screen_days: LifeScreenDay
   learning_quiz: LearningQuizAnswer
   learning_cards: LearningCard
   learning_practice: LearningPractice
@@ -1193,6 +1233,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   lifeDayFocus: EntityTable<LifeDayFocus, 'id'>
   lifeEngines: EntityTable<LifeEngine, 'id'>
   lifeEngineWeeks: EntityTable<LifeEngineWeek, 'id'>
+  lifeScreenDays: EntityTable<LifeScreenDay, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1590,6 +1631,12 @@ db.version(37).stores({
 // and empty: rows arrive only through the import hub.
 db.version(38).stores({
   lifeEngineWeeks: 'id',
+})
+
+// v39: lifeScreenDays, measured screen time per day (synced owner-only by lifeSync.ts). Brand-new and empty:
+// rows arrive only through the import hub.
+db.version(39).stores({
+  lifeScreenDays: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

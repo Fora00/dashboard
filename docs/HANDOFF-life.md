@@ -378,6 +378,17 @@ Code: `model/habits.ts` (`toLifeHabit`, line formatters, `isoWeekLabel`,
 `mondaysOf`), `week/lifeHabits.ts` (recap → LifeHabit), `ExportSection.tsx`,
 `MonthView.tsx`. Nothing stored: read live from `habits` / `habit_checks`.
 
+## 2.4b Measured screen time (LS1, 2026-12-12)
+
+`~/life/_sync/screentime.py` measures Mac, iPhone (and iPad) Screen Time, night time and Claude
+Code sessions per day and writes `~/life/_sync/screentime/dashboard.json` (the contract, v1).
+`npm run life:screen-link -- --changed --queue` (from `~/life/_sync/pull.sh`) sends the changed
+days (today and yesterday always) to the import hub (`screen`), which upserts them into
+`life_screen_days` (never deletes). Validation and all reading helpers: `life/model/screenDays.ts`.
+Used by the week's Tempo schermo section (measured view + "Usa i valori misurati" for the
+Sunday answers), the month review, the app-limits habit (evidence per day) and the exports
+(`## Screen (measured)`, totals only). No figures in the repo: tests use invented data.
+
 ## 2.5 History
 
 List of past weeks; tap → read-only view + re-export.

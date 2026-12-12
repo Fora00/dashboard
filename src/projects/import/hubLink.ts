@@ -4,9 +4,10 @@ import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { BALANCES_LINK_MAX_PARAM } from '../money/balancesLink.ts'
 import { MONEY_LINK_MAX_PARAM } from '../money/moneyLink.ts'
 import { SITES_LINK_MAX_PARAM } from '../siti/sitesLink.ts'
+import { SCREEN_LINK_MAX_PARAM } from '../life/model/screenDays.ts'
 
 // Import hub (IM1-IM5): one page,
-// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>,
+// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>&screen=<d>,
 // that previews every queued import at once. Each value is EXACTLY the `d`
 // param of the kind's own page (/life/oggi, /life/import, /habits/import,
 // /siti/import, /soldi/import, /soldi/patrimonio/import): same codec, same
@@ -33,6 +34,9 @@ export const HUB_KINDS = [
   // Long histories are split into contiguous chunks: they repeat, applied in URL order.
   { id: 'money', multiple: true, maxChars: MONEY_LINK_MAX_PARAM },
   { id: 'balances', multiple: true, maxChars: BALANCES_LINK_MAX_PARAM },
+  // Measured screen time (Mac, iPhone, Claude Code) by day: long histories are split by days, applied in URL
+  // order, each part upserting the days it carries.
+  { id: 'screen', multiple: true, maxChars: SCREEN_LINK_MAX_PARAM },
 ] as const
 
 export type HubKindId = (typeof HUB_KINDS)[number]['id']

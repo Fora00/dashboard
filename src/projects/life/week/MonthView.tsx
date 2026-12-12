@@ -41,6 +41,9 @@ import { recapMonths } from './monthRecap'
 import { RecapItems } from './RecapSection'
 import { EnginesSection } from './EnginesSection'
 import { ScreenTimeChart } from './ScreenTimeChart'
+import { ScreenMeasuredView } from '../screen/ScreenMeasuredView'
+import { screenDaysIn, screenExportLines } from '../model/screenDays'
+import { appLimitsOf } from '../../habits/habitMeasure'
 import { dayLabelIt, monthLabelIt } from '../timeline/timeline'
 import { HabitRecap } from '../../habits/HabitRecap'
 import { recapPeriod } from '../../habits/habitRecapData'
@@ -189,13 +192,19 @@ export function MonthView({
       db.lifeEngines.where('month').equals(month).toArray(),
       db.lifeEngines.where('month').equals(prev).toArray(),
     ])
+    const [screenRows, allHabits] = await Promise.all([db.lifeScreenDays.toArray(), db.habits.toArray()])
+    const last = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
+    const screenMd = screenExportLines(
+      screenDaysIn(screenRows, `${month}-01`, `${month}-${String(last).padStart(2, '0')}`),
+      appLimitsOf(allHabits),
+    ).join('\n')
     const notesMd = notesMarkdown(await db.lifeEntries.filter((e) => e.kind === 'note').toArray(), 'mese')
     const ins = await loadInsieme(today, report.upTo)
     const insMd = insiemeMarkdown(ins.pairings, `${ins.from} to ${report.upTo}`)
     const props = proposalsMarkdown(
       monthProposals(habits, habitWeeks, lifeHabitsFor(habitData, recapPeriod('month', `${prev}-01`), today)),
     )
-    return `${buildMonthMarkdown(report, lines, habits, habitWeeks)}${props ? `\n${props}` : ''}${notesMd ? `\n${notesMd}` : ''}${insMd ? `\n${insMd}` : ''}\n${buildEnginesMarkdown(month, engineRows, prevEngineRows, live)}`
+    return `${buildMonthMarkdown(report, lines, habits, habitWeeks)}${props ? `\n${props}` : ''}${screenMd ? `\n${screenMd}` : ''}${notesMd ? `\n${notesMd}` : ''}${insMd ? `\n${insMd}` : ''}\n${buildEnginesMarkdown(month, engineRows, prevEngineRows, live)}`
   }
 
   async function exportMonth() {
@@ -297,6 +306,7 @@ export function MonthView({
           {weeks && entries && (
             <ScreenTimeChart weeks={weeks} entries={entries} currentWeek={weekKey(parseDayKey(today))} />
           )}
+          <ScreenMeasuredView mode="month" month={month} />
 
           <EnginesSection month={month} prevMonth={prev} prevLabel={shortDay(`${prev}-01`).slice(-3)} />
 

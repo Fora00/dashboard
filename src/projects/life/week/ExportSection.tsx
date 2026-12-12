@@ -1,4 +1,9 @@
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../../../lib/db'
+import { addDays } from '../../../lib/dates'
+import { appLimitsOf } from '../../habits/habitMeasure'
+import { screenDaysIn, screenExportLines } from '../model/screenDays'
 import { recapPeriod } from '../../habits/habitRecapData'
 import { useHabitDays } from '../../habits/useHabitDays'
 import { useToday } from '../../../lib/useToday'
@@ -12,6 +17,13 @@ import { useFlash } from '../../../lib/useFlash'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
+
+/** The week markdown with the measured screen block appended before the raw JSON block (or at the end). */
+function withScreen(md: string, screen: string): string {
+  if (!screen) return md
+  const at = md.lastIndexOf('<details>\n<summary>JSON</summary>')
+  return at >= 0 ? `${md.slice(0, at)}${screen}\n${md.slice(at)}` : `${md}\n${screen}`
+}
 
 export function ExportSection({
   plan,
@@ -42,7 +54,13 @@ export function ExportSection({
   const habitData = useHabitDays(today)
   const habits = () => lifeHabitsFor(habitData, recapPeriod('week', plan.week), today)
 
-  const buildMd = () =>
+  // Measured screen time of the week (life_screen_days) and the app limits, for `## Screen (measured)`.
+  const screen = useLiveQuery(async () => {
+    const [rows, habits] = await Promise.all([db.lifeScreenDays.toArray(), db.habits.toArray()])
+    return screenExportLines(screenDaysIn(rows, plan.week, addDays(plan.week, 6)), appLimitsOf(habits)).join('\n')
+  }, [plan.week])
+  const buildMd = () => withScreen(buildMd0(), screen ?? '')
+  const buildMd0 = () =>
     buildExportMarkdown(
       plan,
       entries,

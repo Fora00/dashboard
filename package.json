@@ -23,6 +23,7 @@
     "life:engines-link": "node --disable-warning=ExperimentalWarning scripts/life-engines-link.ts",
     "life:money-link": "node --disable-warning=ExperimentalWarning scripts/life-money-link.ts",
     "life:money-balances-link": "node --disable-warning=ExperimentalWarning scripts/life-money-balances-link.ts",
+    "life:screen-link": "node --disable-warning=ExperimentalWarning scripts/life-screen-link.ts",
     "life:money-budgets": "node --disable-warning=ExperimentalWarning scripts/life-money-budgets.ts",
     "life:oggi-link": "node --disable-warning=ExperimentalWarning scripts/life-oggi-link.ts",
     "life:things-lists": "node --disable-warning=ExperimentalWarning scripts/life-things-lists.ts",

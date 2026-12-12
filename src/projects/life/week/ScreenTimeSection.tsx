@@ -7,13 +7,21 @@ import { describeAnswer } from '../format'
 import { missingApps, SCREEN_QUESTIONS, validateAnswer, type WeekSummary } from '../model'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { AppsInput, DurationInput } from './SundayQuestion'
+import { Button } from '../../../components/Button'
+import { addDays } from '../../../lib/dates'
+import { serializeApps } from '../model/apps'
+import { measuredSundayAnswers, screenDaysIn, screenDuration } from '../model/screenDays'
+import { ScreenMeasuredView } from '../screen/ScreenMeasuredView'
 
 /** Phone screen time for the week (from iOS Screen Time): total, daily
  *  average, the iPhone's categories (fill only the ones it shows) and the
  *  most-used apps. Always available — the
  *  questions are fixed (SCREEN_QUESTIONS), not part of the imported plan.
  *  The apps in the limits of the app-limits habits (habitMeasure.ts) always
- *  get a locked row each, and the section reads incomplete until each has minutes. */
+ *  get a locked row each, and the section reads incomplete until each has minutes.
+ *  When the week has measured screen time (life_screen_days), "Usa i valori
+ *  misurati" fills the empty total, average and apps answers from it (iPhone),
+ *  still editable; answered questions are never overwritten. */
 export function ScreenTimeSection({
   week,
   summary,
@@ -31,6 +39,19 @@ export function ScreenTimeSection({
 }) {
   const habits = useLiveQuery(() => db.habits.toArray(), [])
   const required = limitedApps(habits ?? [])
+  const measuredDays = useLiveQuery(
+    async () => screenDaysIn(await db.lifeScreenDays.toArray(), week, addDays(week, 6)),
+    [week],
+  )
+  const measured = measuredDays ? measuredSundayAnswers(measuredDays, required) : null
+  const empty = (id: string) => (summary.screen.get(id) ?? null) === null
+  const canFill = measured !== null && ['screen-total', 'screen-avg', 'screen-apps'].some(empty)
+  async function fillMeasured() {
+    if (!measured) return
+    if (empty('screen-total')) await setSundayAnswer(week, 'screen-total', measured.total)
+    if (empty('screen-avg')) await setSundayAnswer(week, 'screen-avg', measured.avg)
+    if (empty('screen-apps')) await setSundayAnswer(week, 'screen-apps', serializeApps(measured.apps))
+  }
   const missing = missingApps(summary.screen.get('screen-apps') ?? null, required)
   const answered = SCREEN_QUESTIONS.filter((q) => summary.screen.has(q.id)).length
   const filled = answered === 0 ? 'vuoto' : `${answered} compilat${answered === 1 ? 'o' : 'i'}`
@@ -47,7 +68,29 @@ export function ScreenTimeSection({
       onToggle={onToggle}
       readOnly={readOnly}
     >
-      <Card className="space-y-3">
+      <ScreenMeasuredView mode="week" week={week} />
+      <Card className="mt-3 space-y-3">
+        {measured && (
+          <div
+            className="rounded-lg bg-slate-100 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            data-testid="screen-measured"
+          >
+            <p>
+              Misurato ({measured.days} {measured.days === 1 ? 'giorno' : 'giorni'}, iPhone): totale{' '}
+              {screenDuration(measured.total * 60)}, media {screenDuration(measured.avg * 60)} al giorno.
+            </p>
+            {editable && canFill && (
+              <Button variant="ghost" onClick={() => void fillMeasured()}>
+                Usa i valori misurati
+              </Button>
+            )}
+            {editable && canFill && (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Riempie solo totale, media e app più usate vuoti; poi li correggi qui sotto.
+              </p>
+            )}
+          </div>
+        )}
         {SCREEN_QUESTIONS.map((q) => {
           const value = summary.screen.get(q.id) ?? null
           return (

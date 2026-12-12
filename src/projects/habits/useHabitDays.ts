@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../lib/db'
+import { db, type LifeScreenDayData } from '../../lib/db'
 import { deriveHabitDays, type HabitDaysData } from './habitDaysData'
 import { appsByWeek, withMoney, type AppsByWeek } from './habitMeasure'
 import { moneySnapshot, type MoneySnapshot } from './habitMoney'
@@ -17,17 +17,23 @@ export async function readMoneySnapshot(): Promise<MoneySnapshot> {
   return moneySnapshot(totals, rules, choices)
 }
 
-/** Sunday apps answers by week, plus the Soldi snapshot (`.money`), live (only read when some habit
- *  is measured; Dexie only). */
+/** Measured screen time by day (life_screen_days), for app-limits habits. */
+export async function readScreenDays(): Promise<Map<string, LifeScreenDayData>> {
+  return new Map((await db.lifeScreenDays.toArray()).map((r) => [r.id, r.data]))
+}
+
+/** Sunday apps answers by week, plus the Soldi snapshot (`.money`) and the measured days (`.screen`), live
+ *  (only read when some habit is measured; Dexie only). */
 export function useAppsByWeek(needed: boolean): AppsByWeek | undefined {
   return useLiveQuery(async () => {
     if (!needed) return new Map()
-    const [weeks, entries, money] = await Promise.all([
+    const [weeks, entries, money, screen] = await Promise.all([
       db.lifeWeeks.toArray(),
       db.lifeEntries.filter((e) => e.kind === 'sunday' && e.ref === 'screen-apps').toArray(),
       readMoneySnapshot(),
+      readScreenDays(),
     ])
-    return withMoney(appsByWeek(weeks, entries), money)
+    return withMoney(appsByWeek(weeks, entries), money, screen)
   }, [needed])
 }
 

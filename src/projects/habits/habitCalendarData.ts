@@ -9,6 +9,9 @@
 // renders 'unverified' (neutral) while its week has no apps answer, and stays
 // neutral when the answer proves more extensions than were ticked; only when
 // the data proves no more than the ticks does the normal rendering apply.
+// Measured weeks (screen time by day, habitMeasure.ts) know each day: a
+// derived "kept" day with proven extensions renders as a slip ('fail'), a
+// measured day with none renders normally, an unmeasured day stays neutral.
 
 import type { Habit, HabitDayState } from '../../lib/db'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
@@ -161,12 +164,17 @@ export function calendarMonth({ habit, states, storedDays, slips, apps, month, t
     const wr = weekRow(habit, states, slips, apps, week, today)
     const mw = measured ? (wr?.measured?.weeks[0] ?? null) : null
     const hide = measured && hideDerivedKept(mw)
+    const perDay = mw?.evidence && mw.evidence.kind !== 'money' ? mw.evidence.days : undefined
     const days = row.map((c): CalendarDay | null => {
       if (c === null) return null
       const stored = states.get(c.day)
       const cell = displayCell(habit, c.day, stored, today, bounds)
       const derivedKept = stored === 'done' && !storedDays.has(c.day)
-      const look: CalendarLook = hide && derivedKept ? 'unverified' : baseLook(cell)
+      let look: CalendarLook = hide && derivedKept ? 'unverified' : baseLook(cell)
+      if (perDay && derivedKept) {
+        const ext = perDay[c.day]
+        look = ext === undefined ? 'unverified' : ext > 0 ? 'fail' : baseLook(cell)
+      }
       return { day: c.day, future: c.future, cell, look }
     })
     return { week, days, chip: measured ? weekChip(mw) : plainWeekChip(habit, wr, slips, today) }

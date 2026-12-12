@@ -1,5 +1,12 @@
 import { createCloudSync } from './cloudSync'
-import { dayFocusTable, engineWeeksTable, enginesTable, entriesTable, weeksTable } from './lifeSync.tables'
+import {
+  dayFocusTable,
+  engineWeeksTable,
+  enginesTable,
+  entriesTable,
+  screenDaysTable,
+  weeksTable,
+} from './lifeSync.tables'
 
 // Local-first sync for the Life project (owner-only), built on the generic
 // engine in cloudSync.ts. Copied from src/lib/linksSync.ts — see
@@ -14,6 +21,8 @@ import { dayFocusTable, engineWeeksTable, enginesTable, entriesTable, weeksTable
 //                 `${YYYY-MM}:${engine}`, edited in place, never deleted.
 //   life_engine_weeks  engine history (EA1b): one row per week, id = the week's
 //                 Monday, counts only, upserted by the import hub, never deleted.
+//   life_screen_days  measured screen time: one row per day, id = the day,
+//                 upserted by the import hub (life:screen-link), never deleted.
 //   life_entries  one row per logged thing. Tracker and playbook +1s are append-only rows
 //                 with random ids; focus-done / Sunday answer / task-sent /
 //                 check-in done+note use
@@ -34,13 +43,14 @@ import { dayFocusTable, engineWeeksTable, enginesTable, entriesTable, weeksTable
 //   lifeSync.lists.ts     life_entries free lists (habit ideas, upgrades)
 //   lifeSync.dayFocus.ts  life_day_focus writers ("Focus di oggi")
 //   lifeSync.engines.ts   life_engines + life_engine_weeks writers
+//   lifeSync.screen.ts    life_screen_days writer (the import)
 // The parts import `sync` back from here (a deliberate cycle, used only inside
 // function bodies). The engine stays in this file: engines.test.ts finds every
 // engine through its *Sync.ts wrapper.
 
 const engine = createCloudSync({
   projectId: 'life',
-  tables: [weeksTable, entriesTable, dayFocusTable, enginesTable, engineWeeksTable],
+  tables: [weeksTable, entriesTable, dayFocusTable, enginesTable, engineWeeksTable, screenDaysTable],
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
@@ -50,9 +60,10 @@ export * from './lifeSync.entries'
 export * from './lifeSync.lists'
 export * from './lifeSync.dayFocus'
 export * from './lifeSync.engines'
+export * from './lifeSync.screen'
 
 /** Exported for its tests (row mapping). */
-export { engineWeeksTable }
+export { engineWeeksTable, screenDaysTable }
 
 // --- Sync engine ------------------------------------------------------------
 

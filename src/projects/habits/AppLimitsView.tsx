@@ -54,7 +54,10 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
         </span>
       </summary>
       <div className="space-y-3 px-3 pb-3">
-        <p className="text-xs text-slate-500 dark:text-slate-400">Verifica dalla domenica (“App più usate”).</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Verifica dal tempo schermo misurato, giorno per giorno; per le settimane senza misure, dalla domenica (“App
+          più usate”).
+        </p>
         <ul className="space-y-1 text-sm">
           {(habit.measureLimits ?? []).map((l) => (
             <li key={l.app} className="flex min-h-8 items-center justify-between gap-2">
@@ -66,8 +69,8 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
           ))}
         </ul>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Ogni 15 min oltre il limite settimanale = almeno un’estensione. Conta il più alto tra le spunte e il minimo
-          verificato{allowance ? `; tollerate ${allowance} a settimana` : ''}.
+          Ogni 15 min oltre il limite = almeno un’estensione (misurato: per giorno; domenica: sulla settimana). Conta il
+          più alto tra le spunte e il minimo verificato{allowance ? `; tollerate ${allowance} a settimana` : ''}.
         </p>
         {weeks.length === 0 && <p className="text-sm text-slate-500">Nessuna settimana ancora.</p>}
         <ul className="space-y-2">
@@ -96,6 +99,17 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                 spuntate {w.manual} · verificate ≥{w.evidence ? w.evidence.verified : '?'} · contate{' '}
                 {w.slips ?? `${w.manual} (solo spunte)`}
               </p>
+              {w.evidence && w.evidence.kind !== 'money' && w.evidence.days && (
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400" data-testid="app-limits-measured">
+                  Misurato: {Object.keys(w.evidence.days).length} giorni
+                  {Object.entries(w.evidence.days).some(([, n]) => n > 0)
+                    ? ` · estensioni il ${Object.entries(w.evidence.days)
+                        .filter(([, n]) => n > 0)
+                        .map(([d, n]) => `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))} (+${n})`)
+                        .join(', ')}`
+                    : ''}
+                </p>
+              )}
               {w.evidence && w.evidence.kind !== 'money' ? (
                 <ul className="mt-2 space-y-0.5 text-xs">
                   {w.evidence.apps.map((a) => (

@@ -916,6 +916,25 @@ export type Database = {
         }
         Relationships: []
       }
+      life_screen_days: {
+        Row: {
+          data: NonNullable<Json>
+          id: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          id: string
+          updated_at: number
+        }
+        Update: {
+          data?: NonNullable<Json>
+          id?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       life_weeks: {
         Row: {
           id: string

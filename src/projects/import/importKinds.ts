@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react'
 import { db, type LifeChoreEntry } from '../../lib/db'
-import { applyDayFocusImport, applyEngineHistoryImport, importWeek } from '../../lib/lifeSync'
+import { applyDayFocusImport, applyEngineHistoryImport, applyScreenImport, importWeek } from '../../lib/lifeSync'
+import { decodeScreenParam, planScreenImport, type ScreenFileDay } from '../life/model/screenDays'
+import { ScreenImportPreview } from '../life/screen/ScreenImportPreview'
 import { applyBalancesImport, applyMoneyImport } from '../../lib/moneySync'
 import { habitsImportView, habitsImportWrites } from '../habits/habitsPlan'
 import { applyHabitsImport } from '../habits/habitsPlanApply'
@@ -140,5 +142,19 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     writes: (plan) => plan.upserts.length + plan.deletes.length,
     Preview: BalancesImportPreview,
     apply: applyBalancesImport,
+  }),
+  screen: kind({
+    title: 'Tempo schermo',
+    to: '/life',
+    decode: async (d) => {
+      const r = await decodeScreenParam(d)
+      return r.ok ? { ok: true as const, payload: r.days } : r
+    },
+    load: () => db.lifeScreenDays.toArray(),
+    plan: (days: ScreenFileDay[], stored) => planScreenImport(days, stored, 0),
+    // Upsert by day: only the new and changed days; 0 = already up to date.
+    writes: (plan) => plan.upserts.length,
+    Preview: ScreenImportPreview,
+    apply: applyScreenImport,
   }),
 }
