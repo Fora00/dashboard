@@ -10,7 +10,7 @@ import { AppsInput, DurationInput } from './SundayQuestion'
 import { Button } from '../../../components/Button'
 import { addDays } from '../../../lib/dates'
 import { serializeApps } from '../model/apps'
-import { measuredSundayAnswers, screenDaysIn, screenDuration } from '../model/screenDays'
+import { measuredSundayAnswers, screenDaysIn, screenDuration, SUNDAY_CATEGORY_IDS } from '../model/screenDays'
 import { ScreenMeasuredView } from '../screen/ScreenMeasuredView'
 
 /** Phone screen time for the week (from iOS Screen Time): total, daily
@@ -45,12 +45,13 @@ export function ScreenTimeSection({
   )
   const measured = measuredDays ? measuredSundayAnswers(measuredDays, required) : null
   const empty = (id: string) => (summary.screen.get(id) ?? null) === null
-  const canFill = measured !== null && ['screen-total', 'screen-avg', 'screen-apps'].some(empty)
+  const canFill = measured !== null && ['screen-total', 'screen-avg', 'screen-apps', ...SUNDAY_CATEGORY_IDS].some(empty)
   async function fillMeasured() {
     if (!measured) return
     if (empty('screen-total')) await setSundayAnswer(week, 'screen-total', measured.total)
     if (empty('screen-avg')) await setSundayAnswer(week, 'screen-avg', measured.avg)
     if (empty('screen-apps')) await setSundayAnswer(week, 'screen-apps', serializeApps(measured.apps))
+    for (const id of SUNDAY_CATEGORY_IDS) if (empty(id)) await setSundayAnswer(week, id, measured.categories[id] ?? 0)
   }
   const missing = missingApps(summary.screen.get('screen-apps') ?? null, required)
   const answered = SCREEN_QUESTIONS.filter((q) => summary.screen.has(q.id)).length
@@ -86,7 +87,9 @@ export function ScreenTimeSection({
             )}
             {editable && canFill && (
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Riempie solo totale, media e app più usate vuoti; poi li correggi qui sotto.
+                Riempie solo le risposte vuote (totale, media, categorie, app più usate) con i dati dell’iPhone; le
+                categorie sono approssimate (chat e dating in Social, browser in Utilità, il resto in Altro). Poi le
+                correggi qui sotto.
               </p>
             )}
           </div>

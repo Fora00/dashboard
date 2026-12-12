@@ -170,6 +170,10 @@ describe('stats, Sunday answers, export', () => {
     expect(a).toMatchObject({ total: 240, avg: 120, days: 2 })
     expect(a.apps.find((x) => x.app === 'Fotogram')!.minutes).toBe(60)
     expect(a.apps.find((x) => x.app === 'Altra')!.minutes).toBe(0)
+    // social 3000 s a day on the iPhone, video only on the Mac; every category question answered.
+    expect(a.categories['screen-social']).toBe(100)
+    expect(a.categories['screen-entertainment']).toBe(0)
+    expect(Object.keys(a.categories)).toHaveLength(12)
     expect(measuredSundayAnswers(new Map(), [])).toBeNull()
   })
   it('export block: per-day averages and the limits, totals only', () => {

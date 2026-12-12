@@ -433,14 +433,58 @@ export function screenDuration(s: number): string {
   return h ? `${h}h ${String(r).padStart(2, '0')}` : `${r} min`
 }
 
+/** The Sunday check's category questions (Apple Screen Time's categories, SCREEN_QUESTIONS). */
+export const SUNDAY_CATEGORY_IDS = [
+  'screen-social',
+  'screen-entertainment',
+  'screen-productivity',
+  'screen-creativity',
+  'screen-games',
+  'screen-info',
+  'screen-education',
+  'screen-health',
+  'screen-utilities',
+  'screen-travel',
+  'screen-shopping',
+  'screen-other',
+] as const
+
+/** Life's categories (~/life categories.tsv) → the closest Apple category question; the rest → Altro.
+ *  An approximation: Apple files some apps elsewhere. */
+export const APPLE_CATEGORY_OF: Readonly<Record<string, (typeof SUNDAY_CATEGORY_IDS)[number]>> = {
+  social: 'screen-social',
+  chat: 'screen-social',
+  dating: 'screen-social',
+  video: 'screen-entertainment',
+  lavoro: 'screen-productivity',
+  giochi: 'screen-games',
+  info: 'screen-info',
+  utilità: 'screen-utilities',
+  browser: 'screen-utilities',
+  acquisti: 'screen-shopping',
+}
+
 /** The Sunday answers the measured week suggests: iPhone total and daily average in minutes, the iPhone apps
  *  (top `top` plus every limited app, weekly minutes). null when the week has no measured day. */
 export function measuredSundayAnswers(
   days: ReadonlyMap<string, LifeScreenDayData>,
   limited: readonly string[],
   top = 7,
-): { total: number; avg: number; apps: { app: string; minutes: number }[]; days: number } | null {
+): {
+  total: number
+  avg: number
+  apps: { app: string; minutes: number }[]
+  /** Weekly iPhone minutes per Sunday category question id (APPLE_CATEGORY_OF; 0 when none). */
+  categories: Record<string, number>
+  days: number
+} | null {
   if (days.size === 0) return null
+  const cats: Record<string, number> = Object.fromEntries(SUNDAY_CATEGORY_IDS.map((id) => [id, 0]))
+  for (const d of days.values())
+    for (const [name, v] of Object.entries(d.categories)) {
+      const id = APPLE_CATEGORY_OF[name] ?? 'screen-other'
+      cats[id] = (cats[id] ?? 0) + v.iphone
+    }
   const s = screenStats(days)
   const pick = s.iphoneApps.slice(0, top).map((a) => ({ app: a.app, minutes: minutesOf(a.seconds) }))
   for (const app of limited) {
@@ -453,6 +497,7 @@ export function measuredSundayAnswers(
     total: minutesOf(s.total.iphone),
     avg: minutesOf(s.avg.iphone),
     apps: pick.filter((p) => p.app),
+    categories: Object.fromEntries(Object.entries(cats).map(([id, sec]) => [id, minutesOf(sec)])),
     days: s.days,
   }
 }
