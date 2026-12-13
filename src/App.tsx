@@ -46,6 +46,7 @@ const SitePreview = page(() => import('./projects/siti/SitePreview'), 'SitePrevi
 const ImportHub = page(() => import('./projects/import/ImportHub'), 'ImportHub')
 const Links = page(() => import('./projects/links/Links'), 'Links')
 const Strumenti = page(() => import('./projects/strumenti/Strumenti'), 'Strumenti')
+const Cucina = page(() => import('./projects/cucina/Cucina'), 'Cucina')
 const Zine = page(() => import('./projects/zine/Zine'), 'Zine')
 const LocalTransfer = page(() => import('./projects/local-transfer/LocalTransfer'), 'LocalTransfer')
 const Settings = page(() => import('./projects/settings/Settings'), 'Settings')
@@ -77,6 +78,7 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="/strumenti" element={<Strumenti />} />
           <Route path="/local-transfer" element={<LocalTransfer />} />
+          <Route path="/cucina" element={<Cucina />} />
           <Route path="/zine" element={<Zine />} />
           <Route path="/shop-list" element={<ShopList />} />
           <Route path="/todo" element={<Todo />} />

@@ -2055,7 +2055,11 @@ demo use invented numbers only).
   No real figures, titles or payees in the repo: demo rows only.
 - [ ] MO21 Year view [opus] (Things "Soldi MO21: vista anno"). Like the month view, per year: ‹ ›
       years, tiles, donut Need/Want → macro → category → that year's transactions (reuse MoneyTxList),
-      the year's biggest transactions. Where it lives (tab or toggle mese/anno) to ask.
+      the year's biggest transactions. Owner 2026-12-13: a Mese | Anno switch next to ‹ ›, same tabs
+      (Spese, Entrate, Andamento) for the year; year in progress = Jan→today with the same span of
+      the year before beside it; plus the 10 biggest spend transactions (no debiti/gestione), 12
+      month bars Need/Want (tap → that month), year budget per category (spent vs sum of the
+      monthly budgets).
 - [ ] MO22 Recurring payments [opus] (Things "Soldi MO22: ricorrenti e abbonamenti"). Found from the
       transactions (same normalized title in many months, similar amount): cost per year, price
       changes, new and stopped ones; tap → the transactions. Pure detector + tests on fakes; the owner
@@ -2078,7 +2082,7 @@ demo use invented numbers only).
 - [ ] MO28 Unusual spending [opus] (Things "Soldi MO28: spese insolite"). Flag a transaction well
       above the usual for its category or payee, and categories new or back after months; shown in
       the month view, dismissable. Pure detector + tests on fakes; thresholds to ask.
-- [ ] MO29 Money maintenance [sonnet] (Things "Soldi MO29: manutenzione tecnica"). Batched outbox push
+- [ ] MO29 Money maintenance [opus] (Things "Soldi MO29: manutenzione tecnica"). Batched outbox push
       in cloudSync.ts (the first MO20 import sent ~4.7k single requests); a link to the transactions
       import from /soldi; one shared month chunker for the totals, balances and transactions links; a
       SyncCard on Patrimonio; a demo goal in demoMoney.ts. The batched push touches every engine:
@@ -2097,6 +2101,31 @@ demo use invented numbers only).
       and month exports. e2e `life-screen.spec.ts`.
 - [ ] LS1b Screen time follow-ups: screenshots at iPhone and desktop width with real data (light +
       dark, week and month), try it on the real iPhone; the month bars when a week has 1–2 days.
+
+## Cucina 🍳 (owner, 2026-12-13)
+
+A new project **Cucina** (area `casa`, path `/cucina`, `public: true`: static data, no login, friends
+can open it by link). Later it can host the meal planner, recipe box and pantry from the Ideas
+section. Local-only, no tables, no sync, fully offline.
+
+- [x] CU1 Seasonal fruit and vegetables for Trentino, done 2026-12-13 (sonnet-builder; Things "Cucina CU1: frutta e verdura di
+      stagione"). Owner choices: read-only (no favourites). One page, three views:
+      **Questo mese** (opens on the current month: frutta and verdura in two groups),
+      **Calendario** (product × 12 months grid, in-season cells filled, current month column marked),
+      **Inizia / finisce** (what starts next month, what ends this month). Products typical of or
+      grown in Trentino carry a mark and can be filtered (e.g. apples Val di Non, small berries,
+      cabbage, potatoes, chestnuts, plums, asparagus of Zambana). Data: one typed file
+      `src/projects/cucina/seasonal.ts` (name, kind frutta|verdura, months 1–12, trentino flag, optional
+      short note), ~60–80 products, seasons for an Alpine/Trentino climate (later springs than the
+      Italian average; greenhouse-only months not counted), with the sources it was checked against
+      in a comment at the top. Pure helpers (`inSeason(month)`, `startingNext`, `endingNow`) with
+      tests. Registry entry + route (docs/NEW_PROJECT.md, local-only steps 1–3 and 6, skipping the
+      Dexie table), icon from projectIcons.ts. Reference for a public local-only page: Zine
+      (`src/projects/zine`, registry entry with `public: true`). Mobile-first, dark mode, e2e for the
+      three views with a fixed clock.
+      Done: 68 products (28 frutta, 40 verdura, 25 trentino), "Solo Trentino" filter, ‹ › month
+      stepper, sticky calendar column; sources in seasonal.ts. Owner check left: pears, potatoes,
+      cabbage, soft fruits, apricots, walnuts, borlotti use national calendars shifted for the Alps.
 
 ## Siti 🌐 (owner, 2026-11-26)
 

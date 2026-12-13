@@ -59,6 +59,11 @@
       "color": "#f59e0b",
       "area": "casa"
     },
+    "cucina": {
+      "icon": "carrot",
+      "color": "#f97316",
+      "area": "casa"
+    },
     "meal-diary": {
       "icon": "apple",
       "color": "#ef4444",
