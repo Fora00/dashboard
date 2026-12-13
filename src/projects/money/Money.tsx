@@ -8,7 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   db,
@@ -38,6 +38,8 @@ import { applyBudgets, budgetsCsv, type BudgetConflict, type BudgetedLine } from
 import { MoneyMonthChart, type ChartCompare } from './MoneyMonthChart'
 import { MoneyTrends } from './MoneyTrendView'
 import { MoneyMonth, type MonthTab } from './MoneyMonth'
+import { MoneyYear } from './MoneyYear'
+import { navYears } from './yearView'
 import { groupIndex } from './moneyGroups'
 import { ProjectionCard } from './ProjectionCard'
 import { BudgetAlertsNote } from './BudgetAlertsNote'
@@ -90,6 +92,9 @@ import {
 // tiles, "Quanto mi resta", Spese/Entrate donuts by Need/Want → macro →
 // category). The period views (filters, comparison, Grafici/Tabella/Andamento)
 // that used to open the page now live under the month view's Andamento tab.
+// MO21: a Mese | Anno switch beside the navigation; Anno (MoneyYear.tsx) keeps
+// its mode and year in the URL (#/soldi?vista=anno&anno=2025), so a reload or
+// coming back from a category page keeps them. Mese stays at plain #/soldi.
 
 type View = 'charts' | 'table' | 'trend'
 
@@ -180,7 +185,56 @@ function MoneyMonthBody(props: {
   }, [lines, navMonths])
   const [month, setMonth] = useState<string | null>(null)
   const [tab, setTab] = useState<MonthTab>('spese')
+  const [params, setParams] = useSearchParams()
   const shown = month !== null && navMonths.includes(month) ? month : navMonths[navMonths.length - 1]!
+  const years = useMemo(() => navYears(navMonths), [navMonths])
+  const yearMode = params.get('vista') === 'anno'
+  const asked = Number(params.get('anno'))
+  const year = years.includes(asked) ? asked : Number(shown.slice(0, 4))
+  const toYear = (y: number) => setParams({ vista: 'anno', anno: String(y) }, { replace: true })
+  const toMonth = (m: string | null) => {
+    if (m !== null) setMonth(m)
+    setParams({}, { replace: true })
+  }
+  const switcher = (
+    <SegmentedTabs
+      label="Mostra per"
+      kind="choice"
+      className="flex shrink-0 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+      options={[
+        { id: 'mese', label: 'Mese' },
+        { id: 'anno', label: 'Anno' },
+      ]}
+      value={yearMode ? 'anno' : 'mese'}
+      // Back to Mese from another year: that year's newest month.
+      onChange={(v) =>
+        v === 'anno'
+          ? toYear(Number(shown.slice(0, 4)))
+          : toMonth(
+              year === Number(shown.slice(0, 4)) ? null : (navMonths.filter((m) => m < `${year + 1}`).at(-1) ?? null),
+            )
+      }
+    />
+  )
+  const trend = <MoneyBody lines={pastLines} rules={rules} choices={choices} goals={goals} />
+  if (yearMode)
+    return (
+      <MoneyYear
+        lines={applied}
+        groups={groups}
+        months={navMonths}
+        year={year}
+        setYear={toYear}
+        tab={tab}
+        setTab={setTab}
+        onOpenMonth={(m) => {
+          toMonth(m)
+          window.scrollTo({ top: 0 })
+        }}
+        trend={trend}
+        switcher={switcher}
+      />
+    )
   return (
     <MoneyMonth
       lines={applied}
@@ -191,7 +245,8 @@ function MoneyMonthBody(props: {
       setMonth={setMonth}
       tab={tab}
       setTab={setTab}
-      trend={<MoneyBody lines={pastLines} rules={rules} choices={choices} goals={goals} />}
+      trend={trend}
+      switcher={switcher}
     />
   )
 }

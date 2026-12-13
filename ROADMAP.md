@@ -2053,13 +2053,17 @@ demo use invented numbers only).
   typed by hand and fairly clean (~1.3k distinct after lowercasing), 76 spend titles in >= 6 months
   (streaming, phone, rent, fuel…), notes on ~12% of rows, 12 accounts but two hold most rows.
   No real figures, titles or payees in the repo: demo rows only.
-- [ ] MO21 Year view [opus] (Things "Soldi MO21: vista anno"). Like the month view, per year: ‹ ›
+- [x] MO21 Year view, done 2026-12-13 (opus-builder; Things "Soldi MO21: vista anno"). Like the month view, per year: ‹ ›
       years, tiles, donut Need/Want → macro → category → that year's transactions (reuse MoneyTxList),
       the year's biggest transactions. Owner 2026-12-13: a Mese | Anno switch next to ‹ ›, same tabs
       (Spese, Entrate, Andamento) for the year; year in progress = Jan→today with the same span of
       the year before beside it; plus the 10 biggest spend transactions (no debiti/gestione), 12
       month bars Need/Want (tap → that month), year budget per category (spent vs sum of the
       monthly budgets).
+      Done: `yearView.ts` (+ test), `MoneyYear.tsx`; URL `#/soldi?vista=anno&anno=YYYY`; year budget
+      card above the tabs (only months with a budget count); top 10 also skips kind pass and future
+      dates; bars under Andamento. Open: long year lists (cap?), bars ~27px wide on iPhone, month
+      not kept in the URL in Mese mode.
 - [ ] MO22 Recurring payments [opus] (Things "Soldi MO22: ricorrenti e abbonamenti"). Found from the
       transactions (same normalized title in many months, similar amount): cost per year, price
       changes, new and stopped ones; tap → the transactions. Pure detector + tests on fakes; the owner

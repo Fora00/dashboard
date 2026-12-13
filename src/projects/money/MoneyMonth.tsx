@@ -10,6 +10,8 @@ import { foldSmall, spendTree, type Group, type SpendNode } from './moneyGroups'
 import { MONTHS_IT, addMonths, currentMonth, monthLabel } from './moneyPeriod'
 import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from './moneyStats'
 import { MoneyTxList } from './MoneyTxList'
+import { scopeLabel, type TxScope } from './txView'
+import { needWantBars } from './yearView'
 
 // Soldi month view (12/12/2026), the page's default: one month at a time with
 // ‹ › navigation, three tiles (entrate, uscite, messo da parte + patrimonio),
@@ -21,11 +23,13 @@ import { MoneyTxList } from './MoneyTxList'
 // MO20: a category row (Spese at the category level, Entrate) opens that
 // month's transactions for it inline (MoneyTxList.tsx, one open at a time);
 // its history page (MO14) is the chart button at the row's end.
+// MO21: the tabs' parts (SpendTab, IncomeTab, NeedWantChart, Tile, NavButton)
+// are shared with the year view (MoneyYear.tsx), which passes a year scope.
 
 export type MonthTab = 'spese' | 'entrate' | 'andamento'
 
 // Categorical slots (dataviz reference palette), light and dark steps; Need = slot 1, Want = slot 2.
-const PALETTE =
+export const PALETTE =
   '[--s1:#257de0] [--s2:#f47230] [--s3:#00b894] [--s4:#f2a600] [--s5:#ee7fac] [--s6:#008a17] [--s7:#6a4ce2] [--s8:#ec4647] [--sx:#94a3b8] ' +
   'dark:[--s1:#338ced] dark:[--s2:#e76624] dark:[--s3:#00a888] dark:[--s4:#d28e05] dark:[--s5:#e24d8b] dark:[--s6:#0aac23] dark:[--s7:#9887ef] dark:[--s8:#eb6263] dark:[--sx:#64748b]'
 const SLOTS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)']
@@ -34,7 +38,7 @@ const UBER_COLOR: Record<string, string> = {
   want: 'var(--s2)',
   none: 'var(--sx)',
 }
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
+export const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 
 interface Props {
   lines: readonly BudgetedLine[]
@@ -47,6 +51,8 @@ interface Props {
   setTab: (t: MonthTab) => void
   /** The Andamento tab's lower part: the period views (filters, comparison, tables). */
   trend: ReactNode
+  /** The Mese | Anno switch, beside the navigation (MO21). */
+  switcher?: ReactNode
 }
 
 export function MoneyMonth(props: Props) {
@@ -68,26 +74,30 @@ export function MoneyMonth(props: Props) {
     return ls.length ? totalsOf(ls) : null
   }, [lines, month])
   const bal = useMemo(() => (balances.length ? monthSummary(balances, month) : null), [balances, month])
+  const last12 = useMemo(() => Array.from({ length: 12 }, (_, k) => addMonths(month, k - 11)), [month])
 
   return (
     <div className={`mt-6 space-y-4 ${PALETTE}`} data-testid="money-month">
-      <nav
-        aria-label="Mese mostrato"
-        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-800/50"
-      >
-        <NavButton label="Mese precedente" disabled={i <= 0} onClick={() => setMonth(months[i - 1]!)}>
-          ‹
-        </NavButton>
-        <div className="text-center">
-          <div className="text-base font-semibold" data-testid="money-month-label">
-            {monthLabel(month)}
+      <div className="flex items-center gap-2">
+        {props.switcher}
+        <nav
+          aria-label="Mese mostrato"
+          className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-800/50"
+        >
+          <NavButton label="Mese precedente" disabled={i <= 0} onClick={() => setMonth(months[i - 1]!)}>
+            ‹
+          </NavButton>
+          <div className="text-center">
+            <div className="text-base font-semibold" data-testid="money-month-label">
+              {monthLabel(month)}
+            </div>
+            <div className={MUTED}>{month === currentMonth() ? 'mese in corso' : 'mese chiuso'}</div>
           </div>
-          <div className={MUTED}>{month === currentMonth() ? 'mese in corso' : 'mese chiuso'}</div>
-        </div>
-        <NavButton label="Mese successivo" disabled={i >= months.length - 1} onClick={() => setMonth(months[i + 1]!)}>
-          ›
-        </NavButton>
-      </nav>
+          <NavButton label="Mese successivo" disabled={i >= months.length - 1} onClick={() => setMonth(months[i + 1]!)}>
+            ›
+          </NavButton>
+        </nav>
+      </div>
 
       <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
       <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} />
@@ -103,12 +113,20 @@ export function MoneyMonth(props: Props) {
         value={tab}
         onChange={setTab}
       />
-      {tab === 'spese' && <SpendTab key={month} rows={[...rows.spend, ...rows.oneoff]} groups={groups} month={month} />}
-      {tab === 'entrate' && <IncomeTab key={month} rows={rows.income} month={month} />}
+      {tab === 'spese' && (
+        <SpendTab key={month} rows={[...rows.spend, ...rows.oneoff]} groups={groups} scope={{ month }} />
+      )}
+      {tab === 'entrate' && <IncomeTab key={month} rows={rows.income} scope={{ month }} />}
       {tab === 'andamento' && (
         <>
           <Card>
-            <NeedWantChart lines={lines} groups={groups} month={month} />
+            <NeedWantChart
+              lines={lines}
+              groups={groups}
+              months={last12}
+              title="Ultimi 12 mesi"
+              testId="money-needwant"
+            />
           </Card>
           {props.trend}
         </>
@@ -117,7 +135,7 @@ export function MoneyMonth(props: Props) {
   )
 }
 
-function NavButton(props: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
+export function NavButton(props: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -179,7 +197,13 @@ function Tiles(props: {
   )
 }
 
-function Tile(props: { label: string; value: string; sub: string | null; tone?: 'good' | 'bad'; extra?: ReactNode }) {
+export function Tile(props: {
+  label: string
+  value: string
+  sub: ReactNode
+  tone?: 'good' | 'bad'
+  extra?: ReactNode
+}) {
   const tone =
     props.tone === 'bad'
       ? 'text-red-600 dark:text-red-400'
@@ -190,7 +214,9 @@ function Tile(props: { label: string; value: string; sub: string | null; tone?: 
     <div className="min-w-0 rounded-xl bg-slate-100 p-2.5 dark:bg-slate-800">
       <div className={MUTED}>{props.label}</div>
       <div className={`truncate text-lg font-semibold tabular-nums sm:text-xl ${tone}`}>{props.value}</div>
-      {props.sub && <div className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">{props.sub}</div>}
+      {props.sub ? (
+        <div className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">{props.sub}</div>
+      ) : null}
       {props.extra}
     </div>
   )
@@ -416,7 +442,7 @@ const ROW = `flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text
  */
 function CategoryRow(props: {
   category: string
-  month: string
+  scope: TxScope
   open: boolean
   onToggle: () => void
   children: ReactNode
@@ -446,19 +472,19 @@ function CategoryRow(props: {
           </svg>
         </Link>
       </div>
-      {props.open && <MoneyTxList id={listId} month={props.month} category={props.category} />}
+      {props.open && <MoneyTxList id={listId} scope={props.scope} category={props.category} />}
     </>
   )
 }
 
-function SpendTab({
+export function SpendTab({
   rows,
   groups,
-  month,
+  scope,
 }: {
   rows: readonly CategoryRow[]
   groups: ReadonlyMap<string, Group>
-  month: string
+  scope: TxScope
 }) {
   const tree = useMemo(() => spendTree(rows, groups), [rows, groups])
   const [path, setPath] = useState<string[]>([])
@@ -477,7 +503,7 @@ function SpendTab({
   if (tree.length === 0)
     return (
       <Card>
-        <p className={MUTED}>Nessuna spesa in {monthLabel(month)}.</p>
+        <p className={MUTED}>Nessuna spesa in {scopeLabel(scope)}.</p>
       </Card>
     )
   const slices = colorize(foldSmall(level), depth)
@@ -536,7 +562,7 @@ function SpendTab({
             ) : depth >= 2 ? (
               <CategoryRow
                 category={s.node.id}
-                month={month}
+                scope={scope}
                 open={openCat === s.node.id}
                 onToggle={() => setOpenCat(openCat === s.node.id ? null : s.node.id)}
               >
@@ -559,13 +585,13 @@ function SpendTab({
       <p className={`mt-2 ${MUTED}`}>
         {depth < 2
           ? 'Tocca una fetta o una riga per scendere di livello.'
-          : 'Tocca una categoria per le sue transazioni del mese; il grafico in fondo alla riga apre il suo storico.'}
+          : `Tocca una categoria per le sue transazioni ${'month' in scope ? 'del mese' : "dell'anno"}; il grafico in fondo alla riga apre il suo storico.`}
       </p>
     </Card>
   )
 }
 
-function IncomeTab({ rows, month }: { rows: readonly CategoryRow[]; month: string }) {
+export function IncomeTab({ rows, scope }: { rows: readonly CategoryRow[]; scope: TxScope }) {
   const [active, setActive] = useState<number | null>(null)
   const [openCat, setOpenCat] = useState<string | null>(null)
   const nodes: SpendNode[] = rows
@@ -581,7 +607,7 @@ function IncomeTab({ rows, month }: { rows: readonly CategoryRow[]; month: strin
   if (nodes.length === 0)
     return (
       <Card>
-        <p className={MUTED}>Nessuna entrata in {monthLabel(month)}.</p>
+        <p className={MUTED}>Nessuna entrata in {scopeLabel(scope)}.</p>
       </Card>
     )
   const slices = colorize(foldSmall(nodes), 1)
@@ -601,7 +627,7 @@ function IncomeTab({ rows, month }: { rows: readonly CategoryRow[]; month: strin
             ) : (
               <CategoryRow
                 category={s.node.id}
-                month={month}
+                scope={scope}
                 open={openCat === s.node.id}
                 onToggle={() => setOpenCat(openCat === s.node.id ? null : s.node.id)}
               >
@@ -612,11 +638,12 @@ function IncomeTab({ rows, month }: { rows: readonly CategoryRow[]; month: strin
         />
       </div>
       <p className={`mt-2 ${MUTED}`}>
-        Tocca una categoria per le sue transazioni del mese; il grafico in fondo alla riga apre il suo storico.
+        Tocca una categoria per le sue transazioni {'month' in scope ? 'del mese' : "dell'anno"}; il grafico in fondo
+        alla riga apre il suo storico.
       </p>
       <p className={`mt-2 ${MUTED}`}>
-        Una categoria che nel mese incassa più di quanto spende (es. Dudexpress) conta qui; nei mesi in cui spende, è
-        tra le spese.
+        Una categoria che {'month' in scope ? 'nel mese' : "nell'anno"} incassa più di quanto spende (es. Dudexpress)
+        conta qui; {'month' in scope ? 'nei mesi' : 'negli anni'} in cui spende, è tra le spese.
       </p>
     </Card>
   )
@@ -624,48 +651,29 @@ function IncomeTab({ rows, month }: { rows: readonly CategoryRow[]; month: strin
 
 // --- Andamento: 12 months Need / Want ---------------------------------------------------
 
-function NeedWantChart({
+export function NeedWantChart({
   lines,
   groups,
-  month,
+  months,
+  title,
+  testId,
+  onPick,
+  canPick,
 }: {
   lines: readonly BudgetedLine[]
   groups: ReadonlyMap<string, Group>
-  month: string
+  months: readonly string[]
+  title: string
+  testId: string
+  /** MO21: tapping a bar (a month with data, see canPick) opens that month. */
+  onPick?: (month: string) => void
+  canPick?: (month: string) => boolean
 }) {
   const [withOneoff, setWithOneoff] = useState(false)
-  const data = useMemo(() => {
-    const out: {
-      m: string
-      need: number
-      want: number
-      none: number
-      one: number
-      inc: number
-    }[] = []
-    for (let k = 11; k >= 0; k--) {
-      const m = addMonths(month, -k)
-      const ls = lines.filter((l) => l.month === m)
-      const acc = {
-        m,
-        need: 0,
-        want: 0,
-        none: 0,
-        one: 0,
-        inc: totalsOf(ls).income,
-      }
-      for (const r of categoryRows(ls, 'spend', null)) {
-        if (r.value <= 0) continue
-        const u = groups.get(r.category)?.uber
-        if (u === 'need') acc.need += r.value
-        else if (u === 'want') acc.want += r.value
-        else acc.none += r.value
-      }
-      if (withOneoff) for (const r of categoryRows(ls, 'oneoff', null)) if (r.value > 0) acc.one += r.value
-      out.push(acc)
-    }
-    return out
-  }, [lines, groups, month, withOneoff])
+  const data = useMemo(
+    () => needWantBars(lines, groups, months, withOneoff).map((b) => ({ ...b, m: b.month, inc: b.income })),
+    [lines, groups, months, withOneoff],
+  )
   const W = 700
   const H = 240
   const L = 44
@@ -687,9 +695,9 @@ function NeedWantChart({
     ['one', 'url(#money-hatch)', 'Una tantum'],
   ] as const
   return (
-    <div data-testid="money-needwant">
+    <div data-testid={testId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Ultimi 12 mesi</h2>
+        <h2 className="text-sm font-semibold">{title}</h2>
         <label className="flex min-h-10 items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           <input
             type="checkbox"
@@ -703,8 +711,8 @@ function NeedWantChart({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="mt-1 block h-auto w-full"
-        role="img"
-        aria-label="Uscite Need e Want ed entrate, ultimi 12 mesi"
+        role={onPick ? 'group' : 'img'}
+        aria-label={`Uscite Need e Want ed entrate, ${title.toLowerCase()}`}
       >
         <defs>
           <pattern id="money-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -749,6 +757,27 @@ function NeedWantChart({
               <text x={x + barW / 2} y={H - 6} textAnchor="middle" className="fill-slate-500 text-[11px]">
                 {short(d.m)}
               </text>
+              {onPick && (canPick?.(d.m) ?? true) && (
+                <rect
+                  x={L + i * bw}
+                  y={T}
+                  width={bw}
+                  height={H - T}
+                  fill="transparent"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Apri ${monthLabel(d.m)}`}
+                  className="cursor-pointer outline-none hover:fill-slate-500/10 focus-visible:fill-slate-500/15"
+                  onClick={() => onPick(d.m)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return
+                    e.preventDefault()
+                    onPick(d.m)
+                  }}
+                >
+                  <title>{`${monthLabel(d.m)}: Need ${euro(d.need)}, Want ${euro(d.want)}, entrate ${euro(d.inc)}`}</title>
+                </rect>
+              )}
             </g>
           )
         })}
@@ -780,6 +809,7 @@ function NeedWantChart({
           <span className="h-0.5 w-3 bg-slate-900 dark:bg-slate-100" /> Entrate
         </span>
       </div>
+      {onPick && <p className={`mt-2 ${MUTED}`}>Tocca una barra per aprire quel mese.</p>}
       <p className={`mt-2 ${MUTED}`}>Sotto: periodi, confronto con l'anno prima, tabelle e budget, come prima.</p>
     </div>
   )

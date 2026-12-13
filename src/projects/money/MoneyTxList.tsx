@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
-import { MONTHS_IT, monthLabel } from './moneyPeriod'
+import { MONTHS_IT } from './moneyPeriod'
 import { euroCents } from './moneyStats'
-import { categoryTx } from './txView'
+import { categoryTx, scopeLabel, type TxScope } from './txView'
 
 // MO20: one category's transactions in one month, opened inline under its row
 // in the month view (MoneyMonth.tsx, Spese at the category level and Entrate).
@@ -10,11 +10,20 @@ import { categoryTx } from './txView'
 // one), the signed amount and the account; the header gives the count and the
 // total. Reads Dexie only, so it works offline and signed out. A month with no
 // transactions imported at all says how to import them.
+// MO21: the same list for a whole year (the year view), scope { year }.
 
 const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 
-export function MoneyTxList({ id, month, category }: { id: string; month: string; category: string }) {
-  const monthTx = useLiveQuery(() => db.moneyTransactions.where('month').equals(month).toArray(), [month])
+export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScope; category: string }) {
+  const key = 'month' in scope ? scope.month : String(scope.year)
+  const monthTx = useLiveQuery(
+    () =>
+      'month' in scope
+        ? db.moneyTransactions.where('month').equals(scope.month).toArray()
+        : db.moneyTransactions.where('month').between(`${scope.year}-01`, `${scope.year}-12`, true, true).toArray(),
+    [key],
+  )
+  const label = scopeLabel(scope)
   if (monthTx === undefined) return <div id={id} className="min-h-10" />
   if (monthTx.length === 0)
     return (
@@ -23,7 +32,7 @@ export function MoneyTxList({ id, month, category }: { id: string; month: string
         className={`mx-2 mb-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60 ${MUTED}`}
         data-testid="tx-none"
       >
-        Nessuna transazione importata per {monthLabel(month)}. Sul Mac, in ~/life: _sync/greenbooks-sync.sh (oppure{' '}
+        Nessuna transazione importata per {label}. Sul Mac, in ~/life: _sync/greenbooks-sync.sh (oppure{' '}
         <code>npm run life:money-tx-link -- --open</code> nel dashboard), poi Importa.
       </div>
     )
@@ -37,7 +46,7 @@ export function MoneyTxList({ id, month, category }: { id: string; month: string
         <span className="tabular-nums">totale {signedCents(total)}</span>
       </div>
       {list.length === 0 ? (
-        <p className={`mt-1 ${MUTED}`}>Nessuna transazione di questa categoria in {monthLabel(month)}.</p>
+        <p className={`mt-1 ${MUTED}`}>Nessuna transazione di questa categoria in {label}.</p>
       ) : (
         <ul className="mt-1 divide-y divide-slate-200 dark:divide-slate-700" aria-label={`Transazioni ${category}`}>
           {list.map((t) => (

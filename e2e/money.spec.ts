@@ -504,3 +504,106 @@ test('transactions per category (MO20): import, tap a row to list them, history 
   await income.getByRole('button', { name: /^Stipendio test/ }).click()
   await expect(income.getByTestId('tx-none')).toContainText('npm run life:money-tx-link')
 })
+
+test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, biggest spends, bars, budgets', async ({
+  page,
+}) => {
+  // 13 December 2026: the year in progress runs to today, December 2025 counts up to the 13th.
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12))
+  const mm = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
+  const totals: unknown[][] = []
+  for (let m = 1; m <= 12; m++) {
+    totals.push([mm(2025, m), 'Stipendio test', 'income', 200000, null, 'Lavoro test', null])
+    totals.push([mm(2025, m), 'Affitto test', 'auto', -60000, -60000, 'Casa test', 'need'])
+    totals.push([mm(2025, m), 'Spesa test', 'auto', -30000, null, 'Casa test', 'need'])
+    totals.push([mm(2026, m), 'Stipendio test', 'income', 210000, null, 'Lavoro test', null])
+    totals.push([mm(2026, m), 'Affitto test', 'auto', -60000, -60000, 'Casa test', 'need'])
+    totals.push([mm(2026, m), 'Spesa test', 'auto', -20000, -15000, 'Casa test', 'need'])
+    totals.push([mm(2026, m), 'Giochi test', 'auto', -10000, null, 'Svago test', 'want'])
+  }
+  totals.push(['2026-03', 'Rata test *Debiti', 'pass', -90000, null, 'Prestiti', 'debiti'])
+  totals.push(['2026-08', 'Viaggio test', 'oneoff', -150000, null, 'Viaggi test', 'want'])
+  const d = deflateRawSync(Buffer.from(JSON.stringify({ v: 1, from: '2025-01', to: '2026-12', rows: totals }), 'utf8'))
+  await page.goto(`#/soldi/import?d=${d.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+
+  const txRows = [
+    // December 2025: only what came before the 14th counts against December 2026 so far.
+    ['2025-12-01', 'Conto test', 'Stipendio test', 'Ditta test', '', 200000],
+    ['2025-12-05', 'Conto test', 'Spesa test', 'Negozio test', '', -5000],
+    ['2025-12-20', 'Conto test', 'Spesa test', 'Negozio test', '', -25000],
+    ['2026-02-01', 'Conto test', 'Affitto test', 'Padrone test', '', -60000],
+    ['2026-03-02', 'Conto test', 'Rata test *Debiti', 'Banca test', '', -90000],
+    ['2026-05-04', 'Carta test', 'Spesa test', 'Mercato test', 'nota di prova', -7550],
+    ['2026-08-10', 'Carta test', 'Viaggio test', 'Volo test', '', -150000],
+    ['2026-11-21', 'Carta test', 'Spesa test', 'Negozio test', '', -4000],
+  ]
+  const t = deflateRawSync(
+    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2025-12', to: '2026-12', rows: txRows }), 'utf8'),
+  )
+  await page.goto(`#/soldi/transazioni/import?d=${t.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+  await expect(page.getByTestId('money-month-label')).toHaveText('dic 2026')
+
+  // Anno: the mode and the year go in the URL, so a reload keeps them.
+  const switcher = page.getByRole('radiogroup', { name: 'Mostra per' })
+  await switcher.getByRole('radio', { name: 'Anno' }).click()
+  await expect(page).toHaveURL(/vista=anno&anno=2026/)
+  await page.reload()
+  await expect(page.getByTestId('money-year-label')).toHaveText('2026')
+
+  // Tiles: 12 × 2100 € in, against 11 × 2000 € + the 2000 € of 1 December 2025.
+  const tiles = page.getByTestId('money-year-tiles')
+  await expect(tiles).toContainText('25.200 €')
+  await expect(tiles).toContainText('stesso periodo 2025: 24.000 €')
+  await expect(tiles).toContainText('+1200 €')
+  await expect(page.getByTestId('money-year-partial')).toHaveText('dic 2025 contato fino al 13, dalle transazioni.')
+
+  // Year budgets: groceries over (240 € of 180 €), rent at 100%; the year in progress says up to when.
+  const budgets = page.getByTestId('money-year-budgets')
+  await expect(budgets.getByTestId('money-year-budget-row')).toHaveCount(2)
+  await expect(budgets.getByTestId('money-year-budget-row').first()).toContainText('Spesa test')
+  await expect(budgets.getByTestId('money-year-budget-row').first()).toContainText('133%')
+  await expect(budgets.getByTestId('money-year-budget-row').first()).toContainText('+600 € oltre')
+  await expect(budgets).toContainText('budget sommati da gennaio a dic compreso')
+
+  // Spese: Need → Casa test → a category opens the year's transactions; the history is its own button.
+  const spend = page.getByTestId('money-spend')
+  await spend.getByRole('button', { name: /^Need/ }).click()
+  await spend.getByRole('button', { name: /Casa test/ }).click()
+  await expect(spend).toContainText("le sue transazioni dell'anno")
+  await spend.getByRole('button', { name: /^Spesa test/ }).click()
+  const list = spend.getByTestId('tx-list')
+  await expect(list.getByTestId('tx-row')).toHaveCount(2)
+  await expect(list.getByTestId('tx-row').first()).toContainText('21 nov')
+  await expect(list.getByTestId('tx-row').nth(1)).toContainText('nota di prova')
+  await expect(spend.getByRole('link', { name: 'Storico Spesa test' })).toBeVisible()
+
+  // The biggest spends: the trip first, the loan instalment left out.
+  const top = page.getByTestId('money-year-top')
+  await expect(top.getByTestId('money-year-top-row')).toHaveCount(4)
+  await expect(top.getByTestId('money-year-top-row').first()).toContainText('Volo test')
+  await expect(top.getByTestId('money-year-top-row').first()).toContainText('1500,00')
+  await expect(top).not.toContainText('Banca test')
+  await page.screenshot({ path: test.info().outputPath('year.png'), fullPage: true })
+
+  // Entrate over the year.
+  await page.getByRole('radiogroup', { name: "Vista dell'anno" }).getByRole('radio', { name: 'Entrate' }).click()
+  await expect(page.getByTestId('money-income')).toContainText('Stipendio test')
+
+  // A past year: whole, with the year before missing; no transactions → the muted line.
+  await page.getByRole('button', { name: 'Anno precedente' }).click()
+  await expect(page.getByTestId('money-year-label')).toHaveText('2025')
+  await expect(page).toHaveURL(/anno=2025/)
+  await expect(page.getByTestId('money-year-compare')).toContainText('Nessun dato per il 2024')
+  await page.getByRole('button', { name: 'Anno successivo' }).click()
+
+  // Andamento: 12 bars, a tap opens that month in Mese.
+  await page.getByRole('radiogroup', { name: "Vista dell'anno" }).getByRole('radio', { name: 'Andamento' }).click()
+  await expect(page.getByTestId('money-year-bars')).toBeVisible()
+  await page.getByRole('button', { name: 'Apri mar 2026' }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+  await expect(page.getByTestId('money-month-label')).toHaveText('mar 2026')
+})
