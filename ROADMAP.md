@@ -2069,6 +2069,20 @@ demo use invented numbers only).
       From the month view (Quanto mi resta and the category rows) open and change a category's
       budget (MO8 sheet, MoneyBudgetSheet.tsx); plus the history of a category's budget changes
       (when, from → to; MO8 rules hold the data, GreenBooks budgets per month too).
+- [ ] MO26 Search the transactions [sonnet] (Things "Soldi MO26: cerca nelle transazioni"). One
+      field over all years (title, note, category, account; accents and case ignored): list, total,
+      per year; the same MoneyTxList rows. Handy for people and gifts, often in the titles.
+- [ ] MO27 Cash at month end [opus] (Things "Soldi MO27: cassa a fine mese"). Forecast for the month
+      in progress: spent so far + recurring still due this month (from MO22) + the usual rest (mean
+      of the past months' day-by-day spend). Needs MO22 first.
+- [ ] MO28 Unusual spending [opus] (Things "Soldi MO28: spese insolite"). Flag a transaction well
+      above the usual for its category or payee, and categories new or back after months; shown in
+      the month view, dismissable. Pure detector + tests on fakes; thresholds to ask.
+- [ ] MO29 Money maintenance [sonnet] (Things "Soldi MO29: manutenzione tecnica"). Batched outbox push
+      in cloudSync.ts (the first MO20 import sent ~4.7k single requests); a link to the transactions
+      import from /soldi; one shared month chunker for the totals, balances and transactions links; a
+      SyncCard on Patrimonio; a demo goal in demoMoney.ts. The batched push touches every engine:
+      tests on the outbox first.
 - [x] LS1 Measured screen time from ~/life, done 2026-12-12 (owner handoff
       `~/life/_sync/handoff-dashboard-screentime-2026-12.md`; Things "📱 Tempo schermo da Life").
       `npm run life:screen-link -- [file] [--since D] [--changed] [--open|--queue]` reads
