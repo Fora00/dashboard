@@ -1152,6 +1152,25 @@ export type Database = {
         }
         Relationships: []
       }
+      money_recurring_choices: {
+        Row: {
+          choice: string
+          id: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          choice: string
+          id: string
+          updated_at: number
+        }
+        Update: {
+          choice?: string
+          id?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       money_totals: {
         Row: {
           amount_cents: number

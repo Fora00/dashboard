@@ -2064,10 +2064,18 @@ demo use invented numbers only).
       card above the tabs (only months with a budget count); top 10 also skips kind pass and future
       dates; bars under Andamento. Open: long year lists (cap?), bars ~27px wide on iPhone, month
       not kept in the URL in Mese mode.
-- [ ] MO22 Recurring payments [opus] (Things "Soldi MO22: ricorrenti e abbonamenti"). Found from the
+- [x] MO22 Recurring payments, done 2026-12-13 (opus-builder; Things "Soldi MO22: ricorrenti e abbonamenti"). Found from the
       transactions (same normalized title in many months, similar amount): cost per year, price
       changes, new and stopped ones; tap → the transactions. Pure detector + tests on fakes; the owner
       may confirm/hide a candidate (local + synced choice, to ask).
+      Owner 2026-12-13: own page `/soldi/ricorrenti` (link next to Patrimonio); per candidate "conferma"
+      / "non è ricorrente" (hidden), synced owner-only choices table; shows cost per year (+ total),
+      price changes, new and stopped ones, next expected payment (MO27 reuses it). Also MO21 follow-up:
+      the year transaction list shows the newest 20 + "mostra tutte".
+      Done: `recurring.ts` (+ 19 tests), `MoneyRecurring.tsx`, table `money_recurring_choices`
+      (migration 20261213140000, pushed, db:types run), Dexie v41; year list capped at 20. Real data:
+      21 candidates (9 attivi, 12 spariti). Open [owner]: hide Spariti older than 12 months? "nuovo"
+      = last 3 months ok? cap the payments list on that page too? ARCHITECTURE.md line for the table.
 - [ ] MO23 By payee [opus] (Things "Soldi MO23: per beneficiario"). Group titles (normalized; merges
       to ask), total, count, trend over the period; tap → the transactions.
 - [ ] MO24 Year vs year + calendar [opus] (Things "Soldi MO24: anno contro anno e calendario"). Per

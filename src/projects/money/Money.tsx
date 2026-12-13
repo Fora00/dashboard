@@ -115,6 +115,9 @@ export function Money() {
         <Link to="/soldi/patrimonio" className={PAGE_LINK}>
           Patrimonio: saldi dei conti →
         </Link>
+        <Link to="/soldi/ricorrenti" className={PAGE_LINK}>
+          Ricorrenti →
+        </Link>
         <Link to="/soldi/transazioni/import" className={PAGE_LINK}>
           Importa transazioni →
         </Link>

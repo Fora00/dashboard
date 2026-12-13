@@ -5,6 +5,8 @@ import {
   type MoneyBudgetChoice,
   type MoneyBudgetPick,
   type MoneyGoal,
+  type MoneyRecurringChoice,
+  type MoneyRecurringPick,
   type MoneyTotal,
   type MoneyTransaction,
 } from './db'
@@ -21,6 +23,7 @@ import { planBalancesImport, type BalancesImportPlan } from '../projects/money/b
 import { isDayKey } from '../projects/money/txCsv'
 import type { TxPayload } from '../projects/money/txLink'
 import { planTxImport, type TxImportPlan } from '../projects/money/txDiff'
+import { isRecurringKey, isRecurringPick } from '../projects/money/recurring'
 
 // Local-first sync for Soldi (owner-only), built on the generic engine in
 // cloudSync.ts. Copied from src/lib/mealDiarySync.ts — see docs/NEW_PROJECT.md.
@@ -47,6 +50,10 @@ import { planTxImport, type TxImportPlan } from '../projects/money/txDiff'
 //                         the month, txCsv.ts), signed cents, title and note.
 //                         A mirror of ~/life/money/data/transactions.csv:
 //                         written only by the import link (applyTxImport).
+//   money_recurring_choices  MO22: the owner's choice on one recurring payment
+//                         (found from the transactions by recurring.ts), id =
+//                         its normalized title, choice confirmed | hidden. No
+//                         row = no choice (setRecurringChoice / clearRecurringChoice).
 //
 // Remote access is is_owner() only (see the migration, same model as Life): on
 // a guest's device every push is rejected with 42501 and dead-lettered by the
@@ -290,9 +297,28 @@ const transactionsTable: TableSync<MoneyTransaction, MoneyTransactionRow> = {
   },
 }
 
+interface MoneyRecurringChoiceRow {
+  id: string
+  choice: string
+  updated_at: number
+}
+
+const recurringTable: TableSync<MoneyRecurringChoice, MoneyRecurringChoiceRow> = {
+  remote: 'money_recurring_choices',
+  table: () => db.moneyRecurringChoices,
+  columns: 'id, choice, updated_at',
+  realtime: true,
+  updatedAt: (c) => c.updatedAt,
+  toRow: (c) => ({ id: c.id, choice: c.choice, updated_at: c.updatedAt }),
+  fromRow: (r) => {
+    if (!isRecurringKey(r.id) || !isRecurringPick(r.choice)) throw new Error('money_recurring_choices: bad row')
+    return { id: r.id, choice: r.choice, updatedAt: Number(r.updated_at) }
+  },
+}
+
 const engine = createCloudSync({
   projectId: 'money',
-  tables: [totalsTable, budgetsTable, choicesTable, goalsTable, balancesTable, transactionsTable],
+  tables: [totalsTable, budgetsTable, choicesTable, goalsTable, balancesTable, transactionsTable, recurringTable],
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
@@ -400,6 +426,23 @@ export async function setMoneyGoal(year: number, rateBp: number): Promise<MoneyG
 /** Remove the goal of `year`: it falls back to the latest earlier year's goal, or none. */
 export async function clearMoneyGoal(year: number): Promise<void> {
   await engine.remove('money_goals', String(year))
+}
+
+/**
+ * Remember the owner's choice on a recurring payment (MO22), offline or not:
+ * 'confirmed' keeps it listed, 'hidden' moves it to Nascosti. `key` is the
+ * detector's normalized title (Recurring.key).
+ */
+export async function setRecurringChoice(key: string, choice: MoneyRecurringPick): Promise<MoneyRecurringChoice> {
+  if (!isRecurringKey(key) || !isRecurringPick(choice)) throw new Error('setRecurringChoice: bad key or choice')
+  const row: MoneyRecurringChoice = { id: key, choice, updatedAt: Date.now() }
+  await engine.upsert('money_recurring_choices', row)
+  return row
+}
+
+/** Forget the choice on a recurring payment: it goes back to what the detector says. */
+export async function clearRecurringChoice(key: string): Promise<void> {
+  await engine.remove('money_recurring_choices', key)
 }
 
 // --- Sync engine ------------------------------------------------------------

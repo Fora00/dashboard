@@ -65,7 +65,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 40
+const CURRENT_VERSION = 41
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -121,9 +121,13 @@ const CURRENT_STORES: Record<string, string> = {
   lifeEngineWeeks: 'id',
   lifeScreenDays: 'id',
   moneyTransactions: 'id, month',
+  moneyRecurringChoices: 'id',
 }
 
-const V39_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'moneyTransactions'))
+const V40_STORES = Object.fromEntries(
+  Object.entries(CURRENT_STORES).filter(([name]) => name !== 'moneyRecurringChoices'),
+)
+const V39_STORES = Object.fromEntries(Object.entries(V40_STORES).filter(([name]) => name !== 'moneyTransactions'))
 const V38_STORES = Object.fromEntries(Object.entries(V39_STORES).filter(([name]) => name !== 'lifeScreenDays'))
 const V37_STORES = Object.fromEntries(Object.entries(V38_STORES).filter(([name]) => name !== 'lifeEngineWeeks'))
 const V36_STORES = Object.fromEntries(Object.entries(V37_STORES).filter(([name]) => name !== 'tarotReadings'))
@@ -451,6 +455,7 @@ describe('db upgrade paths', () => {
     expect(await db.lifeEngineWeeks.count()).toBe(0) // v38: Life engine history
     expect(await db.lifeScreenDays.count()).toBe(0) // v39: measured screen time
     expect(await db.moneyTransactions.count()).toBe(0) // v40: Soldi transactions
+    expect(await db.moneyRecurringChoices.count()).toBe(0) // v41: Soldi recurring choices
     expect(await db.learningSketches.count()).toBe(0)
     expect(await db.learningPractice.get('disegno:m1:p1')).toMatchObject({ done: 1 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_practice disegno:m1:p1'])
@@ -759,5 +764,29 @@ describe('db upgrade paths', () => {
       updatedAt: 1,
     })
     expect(await db.moneyTransactions.where('month').equals('2026-12').count()).toBe(1)
+  })
+
+  it('v40 → current: an empty moneyRecurringChoices appears; transactions and the outbox are kept', async () => {
+    await writeOld(40, V40_STORES, async (old) => {
+      await old.table('moneyTransactions').add({
+        id: '2026-12:1',
+        month: '2026-12',
+        date: '2026-12-02',
+        account: 'Conto test',
+        category: 'Abbonamenti test',
+        title: 'Streaming test',
+        note: '',
+        amount: -999,
+        updatedAt: 1,
+      })
+      await old.table('outbox').add({ table: 'money_transactions', op: 'upsert', rowId: '2026-12:1', ts: 1 })
+    })
+    await db.open()
+    expect(db.verno).toBe(CURRENT_VERSION)
+    expect(await db.moneyRecurringChoices.count()).toBe(0)
+    expect(await db.moneyTransactions.get('2026-12:1')).toMatchObject({ amount: -999 })
+    expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['money_transactions 2026-12:1'])
+    await db.moneyRecurringChoices.put({ id: 'streaming test', choice: 'hidden', updatedAt: 1 })
+    expect(await db.moneyRecurringChoices.get('streaming test')).toMatchObject({ choice: 'hidden' })
   })
 })

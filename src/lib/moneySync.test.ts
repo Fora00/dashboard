@@ -4,10 +4,12 @@ import { drain } from '../test/drain'
 import {
   applyMoneyImport,
   clearMoneyGoal,
+  clearRecurringChoice,
   pickMoneyBudget,
   removeMoneyBudget,
   saveMoneyBudget,
   setMoneyGoal,
+  setRecurringChoice,
 } from './moneySync'
 
 // Soldi import writer: local-first (Dexie + outbox, no session needed). Invented figures.
@@ -103,5 +105,29 @@ describe('savings goal (MO13), offline and signed out', () => {
     await expect(setMoneyGoal(2026, 12.5)).rejects.toThrow()
     await expect(setMoneyGoal(26, 3000)).rejects.toThrow()
     expect(await db.moneyGoals.count()).toBe(0)
+  })
+})
+
+describe('recurring choices (MO22), offline and signed out', () => {
+  const queued = async () =>
+    (await db.outbox.toArray()).filter((o) => o.table === 'money_recurring_choices').map((o) => `${o.op} ${o.rowId}`)
+
+  it('hides, confirms and clears a candidate by its key, each queued for sync', async () => {
+    await setRecurringChoice('streaming test', 'hidden')
+    expect(await db.moneyRecurringChoices.get('streaming test')).toMatchObject({ choice: 'hidden' })
+    await setRecurringChoice('streaming test', 'confirmed')
+    expect(await db.moneyRecurringChoices.get('streaming test')).toMatchObject({ choice: 'confirmed' })
+    await clearRecurringChoice('streaming test')
+    expect(await db.moneyRecurringChoices.get('streaming test')).toBeUndefined()
+    const q = await queued()
+    expect(q.at(-1)).toBe('delete streaming test')
+    expect(q.every((e) => e.endsWith(' streaming test'))).toBe(true)
+  })
+
+  it('refuses a key that is not a normalized title or a bad choice, writing nothing', async () => {
+    await expect(setRecurringChoice('Streaming Test', 'hidden')).rejects.toThrow()
+    await expect(setRecurringChoice('', 'hidden')).rejects.toThrow()
+    await expect(setRecurringChoice('streaming test', 'maybe' as 'hidden')).rejects.toThrow()
+    expect(await db.moneyRecurringChoices.count()).toBe(0)
   })
 })

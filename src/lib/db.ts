@@ -306,6 +306,18 @@ export interface MoneyTransaction {
   updatedAt: number
 }
 
+// Soldi (MO22, /soldi/ricorrenti): the owner's choice on one recurring payment
+// found by src/projects/money/recurring.ts. id is the normalized title (the
+// detector's grouping key). 'confirmed' keeps it in the list even when the
+// thresholds would drop it; 'hidden' moves it to "Nascosti". No row = no
+// choice. Owner-only synced table `money_recurring_choices` (moneySync.ts).
+export type MoneyRecurringPick = 'confirmed' | 'hidden'
+export interface MoneyRecurringChoice {
+  id: string
+  choice: MoneyRecurringPick
+  updatedAt: number
+}
+
 // Siti (/siti, SI1): one website the owner publishes. Rows with a `repo` come
 // from GitHub via the import link (npm run sites:link → /siti/import), which
 // refreshes only the GitHub fields; rows without a repo are added by hand.
@@ -1127,6 +1139,7 @@ export interface OutboxMap {
   money_goals: MoneyGoal
   money_balances: MoneyBalance
   money_transactions: MoneyTransaction
+  money_recurring_choices: MoneyRecurringChoice
   sites: Site
   site_notes: SiteNote
   gift_ideas: GiftIdea
@@ -1277,6 +1290,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   moneyGoals: EntityTable<MoneyGoal, 'id'>
   moneyBalances: EntityTable<MoneyBalance, 'id'>
   moneyTransactions: EntityTable<MoneyTransaction, 'id'>
+  moneyRecurringChoices: EntityTable<MoneyRecurringChoice, 'id'>
   sites: EntityTable<Site, 'id'>
   siteNotes: EntityTable<SiteNote, 'id'>
   learningAccess: EntityTable<LearningAccessRow, 'id'>
@@ -1664,6 +1678,12 @@ db.version(39).stores({
 // Brand-new and empty: rows arrive only through the import link.
 db.version(40).stores({
   moneyTransactions: 'id, month',
+})
+
+// v41: moneyRecurringChoices, the owner's confirm/hide on a Soldi recurring payment (MO22, synced owner-only
+// by moneySync.ts). Brand-new and empty.
+db.version(41).stores({
+  moneyRecurringChoices: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

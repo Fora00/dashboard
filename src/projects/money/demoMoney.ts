@@ -19,6 +19,10 @@ import { txRows, type TxLine } from './txCsv'
 // donut, its biggest spends and the same day of the month a year before.
 // MO13 goal: a savings goal set last year (20%) that the current year
 // inherits, so the year views show the goal block ("ereditato dal …").
+// MO22: Abbonamenti is made of invented subscriptions (DEMO_SUBS) so
+// /soldi/ricorrenti finds a few: one with a price change, a new one, one that
+// stopped, and a yearly home insurance; the other categories split their month
+// unevenly across their titles, so they are not taken for subscriptions.
 
 const RECURRING: [string, number, number | null][] = [
   ['Affitto', 70000, 70000],
@@ -26,7 +30,6 @@ const RECURRING: [string, number, number | null][] = [
   ['Ristoranti', 14000, 12000],
   ['Trasporti', 9000, null],
   ['Sport', 6000, 6000],
-  ['Abbonamenti', 3500, 4000],
   ['Svago | Libri', 2500, null],
 ]
 
@@ -42,6 +45,7 @@ const DEMO_GROUPS: Record<string, [string, MoneyUber | null]> = {
   Caffè: ['Uscite', 'want'],
   Sport: ['Tempo libero', 'want'],
   Abbonamenti: ['Tempo libero', 'want'],
+  Assicurazioni: ['Casa', 'need'],
   'Svago | Libri': ['Tempo libero', 'want'],
   Regali: ['Persone', 'want'],
   Viaggi: ['Viaggi', 'want'],
@@ -76,6 +80,9 @@ export async function seedDemoMoney(): Promise<void> {
       RECURRING.forEach(([cat, base, budget], k) => {
         add(month, cat, 'auto', -(base + wobble(i + k, base * 0.25)), budget === null ? null : -budget)
       })
+      const k = (now.getFullYear() - y) * 12 + now.getMonth() + 1 - m
+      add(month, 'Abbonamenti', 'auto', -demoSubs(k, now).reduce((sum, [, , c]) => sum + c, 0), -4000)
+      if (m === now.getMonth() + 1) add(month, 'Assicurazioni', 'auto', -18000, null)
       // A budget that starts mid-year (October of the current year), as in real use.
       const lateBudget = y === now.getFullYear() && m >= 10 ? -2000 : null
       add(month, 'Caffè', 'auto', -(1800 + wobble(i, 300)), lateBudget)
@@ -116,6 +123,23 @@ export async function seedDemoMoney(): Promise<void> {
   await db.moneyGoals.bulkPut(goals)
 }
 
+/**
+ * The invented subscriptions paid `k` months before the current month: [title,
+ * day, cents]. Streaming goes up 3 € five months ago, cloud photos started 3
+ * months ago, the magazine stopped 5 months ago. In the current month only
+ * those already due by today.
+ */
+function demoSubs(k: number, now: Date): [string, number, number][] {
+  const subs: [string, number, number][] = [
+    ['Streaming Demo', 5, k < 5 ? 1299 : 999],
+    ['Musica Demo', 12, 1099],
+    ['Telefono Demo', 20, 899],
+  ]
+  if (k >= 5) subs.push(['Rivista Demo', 15, 450])
+  if (k <= 3) subs.push(['Cloud foto Demo', 2, 299])
+  return k === 0 ? subs.filter(([, day]) => day <= now.getDate()) : subs
+}
+
 /** Invented shop names per demo category; others use the category's own name. */
 const DEMO_TITLES: Record<string, string[]> = {
   Spesa: ['Supermercato Demo', 'Mercato rionale', 'Alimentari Esempio'],
@@ -131,21 +155,40 @@ function demoTransactions(rows: readonly MoneyTotal[], months: readonly string[]
   const out: TxLine[] = []
   for (const r of rows) {
     if (!months.includes(r.month) || r.category === 'Gestione' || r.amount === 0) continue
-    const parts = r.kind === 'income' || Math.abs(r.amount) > 50000 ? 1 : 3
     const [y, m] = r.month.split('-').map(Number) as [number, number]
+    const k = (now.getFullYear() - y) * 12 + now.getMonth() + 1 - m
+    if (r.category === 'Abbonamenti' || r.category === 'Assicurazioni') {
+      const subs: [string, number, number][] =
+        r.category === 'Abbonamenti' ? demoSubs(k, now) : [['Assicurazione casa Demo', 1, -r.amount]]
+      for (const [title, day, cents] of subs)
+        out.push({
+          date: `${r.month}-${String(day).padStart(2, '0')}`,
+          account: 'Carta demo',
+          category: r.category,
+          title,
+          note: '',
+          amount: -cents,
+        })
+      continue
+    }
+    const parts = r.kind === 'income' || Math.abs(r.amount) > 50000 ? 1 : 3
     const isCur = y === now.getFullYear() && m === now.getMonth() + 1
     const lastDay = isCur ? now.getDate() : new Date(y, m, 0).getDate()
     const titles = DEMO_TITLES[r.category] ?? [r.category]
-    const base = Math.trunc(r.amount / parts)
-    for (let k = 0; k < parts; k++) {
-      const day = Math.max(1, Math.min(lastDay, 2 + k * 9 + (r.category.length % 5)))
+    // Uneven shares that rotate month by month: a shop's amount jumps, so it is not a subscription.
+    const share = (i: number) => (parts === 1 ? 1 : [0.5, 0.3, 0.2][(i + k) % 3]!)
+    let given = 0
+    for (let i = 0; i < parts; i++) {
+      const day = Math.max(1, Math.min(lastDay, 2 + i * 9 + (r.category.length % 5)))
+      const amount = i === parts - 1 ? r.amount - given : Math.round(r.amount * share(i))
+      given += amount
       out.push({
         date: `${r.month}-${String(day).padStart(2, '0')}`,
-        account: k % 2 === 0 ? 'Conto demo' : 'Carta demo',
+        account: i % 2 === 0 ? 'Conto demo' : 'Carta demo',
         category: r.category,
-        title: titles[k % titles.length]!,
-        note: k === 0 ? (DEMO_NOTES[r.category] ?? '') : '',
-        amount: k === parts - 1 ? r.amount - base * (parts - 1) : base,
+        title: titles[i % titles.length]!,
+        note: i === 0 ? (DEMO_NOTES[r.category] ?? '') : '',
+        amount,
       })
     }
   }

@@ -607,3 +607,114 @@ test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, bi
   await expect(page).toHaveURL(/#\/soldi$/)
   await expect(page.getByTestId('money-month-label')).toHaveText('mar 2026')
 })
+
+test('recurring payments (MO22): found from the transactions, hide, restore, confirm; year list capped at 20', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12))
+  const mm = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
+  const totals: unknown[][] = []
+  for (let m = 1; m <= 12; m++) {
+    totals.push([mm(2026, m), 'Spesa test', 'auto', -30000, null, 'Casa test', 'need'])
+    totals.push([mm(2026, m), 'Abbonamenti test', 'auto', -1099, null, 'Svago test', 'want'])
+  }
+  const d = deflateRawSync(Buffer.from(JSON.stringify({ v: 1, from: '2026-01', to: '2026-12', rows: totals }), 'utf8'))
+  await page.goto(`#/soldi/import?d=${d.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+
+  const txRows: unknown[][] = []
+  // A monthly subscription since June 2025, 9,99 € then 10,99 € from March 2026.
+  for (let i = 0; i < 19; i++) {
+    const idx = 2025 * 12 + 5 + i
+    const month = mm(Math.floor(idx / 12), (idx % 12) + 1)
+    txRows.push([
+      `${month}-05`,
+      'Carta test',
+      'Abbonamenti test',
+      'Streaming test',
+      '',
+      month >= '2026-03' ? -1099 : -999,
+    ])
+  }
+  // A yearly insurance in March.
+  txRows.push(['2025-03-10', 'Conto test', 'Abbonamenti test', 'Assicurazione test', '', -30000])
+  txRows.push(['2026-03-10', 'Conto test', 'Abbonamenti test', 'Assicurazione test', '', -30000])
+  // Groceries: 25 in 2026, two or three a month, amounts all over the place: never recurring.
+  for (let i = 0; i < 25; i++) {
+    const month = mm(2026, Math.floor(i / 2.1) + 1)
+    txRows.push([
+      `${month}-${String(3 + (i % 3) * 9).padStart(2, '0')}`,
+      'Carta test',
+      'Spesa test',
+      'Negozio test',
+      '',
+      -(1500 + ((i * 3779) % 9000)),
+    ])
+  }
+  const t = deflateRawSync(
+    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2025-03', to: '2026-12', rows: txRows }), 'utf8'),
+  )
+  await page.goto(`#/soldi/transazioni/import?d=${t.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+
+  // From /soldi, next to Patrimonio.
+  await page.getByRole('link', { name: 'Ricorrenti →' }).click()
+  await expect(page).toHaveURL(/#\/soldi\/ricorrenti$/)
+  const active = page.getByTestId('recurring-active')
+  await expect(active.getByTestId('recurring-row')).toHaveCount(2)
+  await expect(page.getByTestId('recurring-total')).toContainText('432 €')
+  const streaming = active.getByTestId('recurring-row').filter({ hasText: 'Streaming test' })
+  await expect(streaming).toContainText('mensile')
+  await expect(streaming.getByTestId('recurring-year')).toHaveText('132 €/anno')
+  await expect(streaming.getByTestId('recurring-next')).toHaveText('prossimo 5 gen 2027')
+  await expect(streaming.getByTestId('recurring-change')).toHaveText('+1,00 € da mar 2026')
+  const insurance = active.getByTestId('recurring-row').filter({ hasText: 'Assicurazione test' })
+  await expect(insurance).toContainText('annuale')
+  await expect(insurance.getByTestId('recurring-next')).toHaveText('prossimo 10 mar 2027')
+  await expect(page.getByText('Negozio test')).toHaveCount(0)
+
+  // Tap: the price history and the payments, newest first.
+  await streaming.getByRole('button', { name: /Streaming test/ }).click()
+  await expect(streaming.getByTestId('recurring-history')).toContainText('mar 2026: 9,99 € → 10,99 €')
+  await expect(streaming.getByTestId('tx-row')).toHaveCount(19)
+  await expect(streaming.getByTestId('tx-row').first()).toContainText('5 dic 2026')
+  await page.screenshot({ path: test.info().outputPath('recurring.png'), fullPage: true })
+
+  // Non è ricorrente → Nascosti, out of the total; restore it.
+  await streaming.getByRole('button', { name: 'Non è ricorrente' }).click()
+  await expect(active.getByTestId('recurring-row')).toHaveCount(1)
+  await expect(page.getByTestId('recurring-total')).toContainText('300 €')
+  const hidden = page.getByTestId('recurring-hidden')
+  await hidden.getByRole('button', { name: 'Nascosti (1)' }).click()
+  await hidden.getByRole('button', { name: /Streaming test/ }).click()
+  await hidden.getByRole('button', { name: 'Ripristina' }).click()
+  await expect(page.getByTestId('recurring-hidden')).toHaveCount(0)
+  await expect(active.getByTestId('recurring-row')).toHaveCount(2)
+
+  // Conferma: a small check, kept after a reload.
+  const again = active.getByTestId('recurring-row').filter({ hasText: 'Streaming test' })
+  await again.getByRole('button', { name: /Streaming test/ }).click()
+  await again.getByRole('button', { name: 'Conferma' }).click()
+  await expect(again.getByLabel('confermato')).toBeVisible()
+  await page.reload()
+  await expect(
+    page
+      .getByTestId('recurring-active')
+      .getByTestId('recurring-row')
+      .filter({ hasText: 'Streaming test' })
+      .getByLabel('confermato'),
+  ).toBeVisible()
+
+  // MO21 follow-up: a year list shows the newest 20, then Mostra tutte.
+  await page.goto('#/soldi?vista=anno&anno=2026')
+  const spend = page.getByTestId('money-spend')
+  await spend.getByRole('button', { name: /^Need/ }).click()
+  await spend.getByRole('button', { name: /Casa test/ }).click()
+  await spend.getByRole('button', { name: /^Spesa test/ }).click()
+  await expect(spend.getByTestId('tx-list-head')).toContainText('25 transazioni')
+  await expect(spend.getByTestId('tx-row')).toHaveCount(20)
+  await spend.getByRole('button', { name: 'Mostra tutte (25)' }).click()
+  await expect(spend.getByTestId('tx-row')).toHaveCount(25)
+})

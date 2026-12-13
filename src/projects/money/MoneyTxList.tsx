@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../lib/db'
+import { db, type MoneyTransaction } from '../../lib/db'
 import { MONTHS_IT } from './moneyPeriod'
 import { euroCents } from './moneyStats'
 import { categoryTx, scopeLabel, type TxScope } from './txView'
@@ -10,7 +11,12 @@ import { categoryTx, scopeLabel, type TxScope } from './txView'
 // one), the signed amount and the account; the header gives the count and the
 // total. Reads Dexie only, so it works offline and signed out. A month with no
 // transactions imported at all says how to import them.
-// MO21: the same list for a whole year (the year view), scope { year }.
+// MO21: the same list for a whole year (the year view), scope { year }; a
+// year shows the newest YEAR_CAP rows, then "Mostra tutte (n)" (MO22).
+// TxRows is the row markup alone, also used by the recurring payments page.
+
+/** Rows a year list shows before "Mostra tutte". */
+const YEAR_CAP = 20
 
 const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 
@@ -24,6 +30,8 @@ export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScop
     [key],
   )
   const label = scopeLabel(scope)
+  const [showAll, setShowAll] = useState(false)
+  const cap = 'month' in scope ? Infinity : YEAR_CAP
   if (monthTx === undefined) return <div id={id} className="min-h-10" />
   if (monthTx.length === 0)
     return (
@@ -48,27 +56,57 @@ export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScop
       {list.length === 0 ? (
         <p className={`mt-1 ${MUTED}`}>Nessuna transazione di questa categoria in {label}.</p>
       ) : (
-        <ul className="mt-1 divide-y divide-slate-200 dark:divide-slate-700" aria-label={`Transazioni ${category}`}>
-          {list.map((t) => (
-            <li key={t.id} className="flex items-start gap-2 py-1.5" data-testid="tx-row">
-              <span className={`w-12 shrink-0 pt-0.5 tabular-nums ${MUTED}`}>{dayLabel(t.date)}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm break-words">{t.title || '—'}</span>
-                {t.note && <span className={`block break-words ${MUTED}`}>{t.note}</span>}
-              </span>
-              <span className="shrink-0 text-right">
-                <span
-                  className={`block text-sm tabular-nums ${t.amount > 0 ? 'text-emerald-700 dark:text-emerald-400' : ''}`}
-                >
-                  {signedCents(t.amount)}
-                </span>
-                <span className={`block ${MUTED}`}>{t.account}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <TxRows list={showAll ? list : list.slice(0, cap)} label={`Transazioni ${category}`} />
+          {list.length > cap && !showAll && (
+            <button
+              type="button"
+              className="mt-1 min-h-10 w-full rounded-lg text-sm font-medium text-slate-600 underline underline-offset-2 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+              onClick={() => setShowAll(true)}
+            >
+              Mostra tutte ({list.length})
+            </button>
+          )}
+        </>
       )}
     </div>
+  )
+}
+
+/** The transaction rows (newest first as given): day, title, note, signed amount, account. */
+export function TxRows({
+  list,
+  label,
+  withYear = false,
+}: {
+  list: readonly MoneyTransaction[]
+  label: string
+  /** Lists spanning years (the recurring payments) show the year too. */
+  withYear?: boolean
+}) {
+  return (
+    <ul className="mt-1 divide-y divide-slate-200 dark:divide-slate-700" aria-label={label}>
+      {list.map((t) => (
+        <li key={t.id} className="flex items-start gap-2 py-1.5" data-testid="tx-row">
+          <span className={`${withYear ? 'w-20' : 'w-12'} shrink-0 pt-0.5 tabular-nums ${MUTED}`}>
+            {dayLabel(t.date)}
+            {withYear && ` ${t.date.slice(0, 4)}`}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm break-words">{t.title || '—'}</span>
+            {t.note && <span className={`block break-words ${MUTED}`}>{t.note}</span>}
+          </span>
+          <span className="shrink-0 text-right">
+            <span
+              className={`block text-sm tabular-nums ${t.amount > 0 ? 'text-emerald-700 dark:text-emerald-400' : ''}`}
+            >
+              {signedCents(t.amount)}
+            </span>
+            <span className={`block ${MUTED}`}>{t.account}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
