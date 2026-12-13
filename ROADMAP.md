@@ -2048,15 +2048,27 @@ demo use invented numbers only).
       3 links. Follow-ups [sonnet]: batched outbox push in cloudSync.ts (first import ~4.7k requests);
       link to the import page from /soldi; search in the list; the list on the MO14 page; one shared
       month chunker for the three money links.
-- [ ] MO21 Richer year views from the transactions [opus] (owner 2026-12-13; Things "Soldi: viste
-      annuali più complesse (MO21)"). Now that MO20 brings single transactions (money_transactions),
-      the year can say more than category totals. To plan with the owner before building (option
-      pickers, one view at a time). Candidates: a year view like the month one (‹ › years, tiles,
-      donut Need/Want → macro → category → transactions); biggest transactions of the year; where
-      the money goes by payee (grouped titles); recurring payments found from the transactions
-      (subscriptions, fixed costs, price changes); spending by account; a calendar heatmap of
-      spending per day; year vs year per category with the transactions behind the difference.
-      No real figures, titles or payees in the repo: demo rows only.
+- MO21–MO25 Soldi from the transactions (owner 2026-12-13, planned together; one at a time, in this
+  order; each opens with option-picker questions, then a brief). Data seen 2026-12-13: titles are
+  typed by hand and fairly clean (~1.3k distinct after lowercasing), 76 spend titles in >= 6 months
+  (streaming, phone, rent, fuel…), notes on ~12% of rows, 12 accounts but two hold most rows.
+  No real figures, titles or payees in the repo: demo rows only.
+- [ ] MO21 Year view [opus] (Things "Soldi MO21: vista anno"). Like the month view, per year: ‹ ›
+      years, tiles, donut Need/Want → macro → category → that year's transactions (reuse MoneyTxList),
+      the year's biggest transactions. Where it lives (tab or toggle mese/anno) to ask.
+- [ ] MO22 Recurring payments [opus] (Things "Soldi MO22: ricorrenti e abbonamenti"). Found from the
+      transactions (same normalized title in many months, similar amount): cost per year, price
+      changes, new and stopped ones; tap → the transactions. Pure detector + tests on fakes; the owner
+      may confirm/hide a candidate (local + synced choice, to ask).
+- [ ] MO23 By payee [opus] (Things "Soldi MO23: per beneficiario"). Group titles (normalized; merges
+      to ask), total, count, trend over the period; tap → the transactions.
+- [ ] MO24 Year vs year + calendar [opus] (Things "Soldi MO24: anno contro anno e calendario"). Per
+      category the difference between two years with the transactions that explain it; a calendar
+      heatmap of spending per day.
+- [ ] MO25 Budget access + history [opus] (Things "Soldi MO25: budget dalla vista mese + storico").
+      From the month view (Quanto mi resta and the category rows) open and change a category's
+      budget (MO8 sheet, MoneyBudgetSheet.tsx); plus the history of a category's budget changes
+      (when, from → to; MO8 rules hold the data, GreenBooks budgets per month too).
 - [x] LS1 Measured screen time from ~/life, done 2026-12-12 (owner handoff
       `~/life/_sync/handoff-dashboard-screentime-2026-12.md`; Things "📱 Tempo schermo da Life").
       `npm run life:screen-link -- [file] [--since D] [--changed] [--open|--queue]` reads
