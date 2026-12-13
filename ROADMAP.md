@@ -2048,6 +2048,15 @@ demo use invented numbers only).
       3 links. Follow-ups [sonnet]: batched outbox push in cloudSync.ts (first import ~4.7k requests);
       link to the import page from /soldi; search in the list; the list on the MO14 page; one shared
       month chunker for the three money links.
+- [ ] MO21 Richer year views from the transactions [opus] (owner 2026-12-13; Things "Soldi: viste
+      annuali più complesse (MO21)"). Now that MO20 brings single transactions (money_transactions),
+      the year can say more than category totals. To plan with the owner before building (option
+      pickers, one view at a time). Candidates: a year view like the month one (‹ › years, tiles,
+      donut Need/Want → macro → category → transactions); biggest transactions of the year; where
+      the money goes by payee (grouped titles); recurring payments found from the transactions
+      (subscriptions, fixed costs, price changes); spending by account; a calendar heatmap of
+      spending per day; year vs year per category with the transactions behind the difference.
+      No real figures, titles or payees in the repo: demo rows only.
 - [x] LS1 Measured screen time from ~/life, done 2026-12-12 (owner handoff
       `~/life/_sync/handoff-dashboard-screentime-2026-12.md`; Things "📱 Tempo schermo da Life").
       `npm run life:screen-link -- [file] [--since D] [--changed] [--open|--queue]` reads
