@@ -65,7 +65,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 39
+const CURRENT_VERSION = 40
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -120,9 +120,11 @@ const CURRENT_STORES: Record<string, string> = {
   tarotReadings: 'id, createdAt',
   lifeEngineWeeks: 'id',
   lifeScreenDays: 'id',
+  moneyTransactions: 'id, month',
 }
 
-const V38_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'lifeScreenDays'))
+const V39_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'moneyTransactions'))
+const V38_STORES = Object.fromEntries(Object.entries(V39_STORES).filter(([name]) => name !== 'lifeScreenDays'))
 const V37_STORES = Object.fromEntries(Object.entries(V38_STORES).filter(([name]) => name !== 'lifeEngineWeeks'))
 const V36_STORES = Object.fromEntries(Object.entries(V37_STORES).filter(([name]) => name !== 'tarotReadings'))
 const V34_STORES = Object.fromEntries(
@@ -448,6 +450,7 @@ describe('db upgrade paths', () => {
     expect(await db.tarotReadings.count()).toBe(0) // v37: Tarocchi
     expect(await db.lifeEngineWeeks.count()).toBe(0) // v38: Life engine history
     expect(await db.lifeScreenDays.count()).toBe(0) // v39: measured screen time
+    expect(await db.moneyTransactions.count()).toBe(0) // v40: Soldi transactions
     expect(await db.learningSketches.count()).toBe(0)
     expect(await db.learningPractice.get('disegno:m1:p1')).toMatchObject({ done: 1 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_practice disegno:m1:p1'])
@@ -732,5 +735,29 @@ describe('db upgrade paths', () => {
     expect(await db.lifeScreenDays.count()).toBe(0)
     expect(await db.lifeEngineWeeks.get('2026-11-23')).toBeDefined()
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['life_engine_weeks 2026-11-23'])
+  })
+
+  it('v39 → current: an empty moneyTransactions appears; screen days and the outbox are kept', async () => {
+    await writeOld(39, V39_STORES, async (old) => {
+      await old.table('lifeScreenDays').add({ id: '2026-12-01', updatedAt: 1 })
+      await old.table('outbox').add({ table: 'life_screen_days', op: 'upsert', rowId: '2026-12-01', ts: 1 })
+    })
+    await db.open()
+    expect(db.verno).toBe(CURRENT_VERSION)
+    expect(await db.moneyTransactions.count()).toBe(0)
+    expect(await db.lifeScreenDays.get('2026-12-01')).toBeDefined()
+    expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['life_screen_days 2026-12-01'])
+    await db.moneyTransactions.put({
+      id: '2026-12:1',
+      month: '2026-12',
+      date: '2026-12-02',
+      account: 'Conto test',
+      category: 'Spesa test',
+      title: 'Negozio test',
+      note: '',
+      amount: -1250,
+      updatedAt: 1,
+    })
+    expect(await db.moneyTransactions.where('month').equals('2026-12').count()).toBe(1)
   })
 })

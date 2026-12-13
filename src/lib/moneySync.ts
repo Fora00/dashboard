@@ -6,6 +6,7 @@ import {
   type MoneyBudgetPick,
   type MoneyGoal,
   type MoneyTotal,
+  type MoneyTransaction,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 import { isMoneyKind, isMonthKey } from '../projects/money/moneyCsv'
@@ -17,6 +18,9 @@ import { MAX_RATE_BP } from '../projects/money/moneyGoals'
 import { isBalanceGroup } from '../projects/money/balancesCsv'
 import type { BalancesPayload } from '../projects/money/balancesLink'
 import { planBalancesImport, type BalancesImportPlan } from '../projects/money/balancesDiff'
+import { isDayKey } from '../projects/money/txCsv'
+import type { TxPayload } from '../projects/money/txLink'
+import { planTxImport, type TxImportPlan } from '../projects/money/txDiff'
 
 // Local-first sync for Soldi (owner-only), built on the generic engine in
 // cloudSync.ts. Copied from src/lib/mealDiarySync.ts — see docs/NEW_PROJECT.md.
@@ -38,6 +42,11 @@ import { planBalancesImport, type BalancesImportPlan } from '../projects/money/b
 //                         cents and the account's group. A mirror of
 //                         ~/life/money/data/account-balances.csv: written only
 //                         by the import link (applyBalancesImport).
+//   money_transactions    MO20: one row per GreenBooks transaction (no
+//                         transfers), id `${YYYY-MM}:${n}` (n = position in
+//                         the month, txCsv.ts), signed cents, title and note.
+//                         A mirror of ~/life/money/data/transactions.csv:
+//                         written only by the import link (applyTxImport).
 //
 // Remote access is is_owner() only (see the migration, same model as Life): on
 // a guest's device every push is rejected with 42501 and dead-lettered by the
@@ -229,9 +238,61 @@ const balancesTable: TableSync<MoneyBalance, MoneyBalanceRow> = {
   },
 }
 
+interface MoneyTransactionRow {
+  id: string
+  month: string
+  date: string
+  account: string
+  category: string
+  title: string
+  note: string
+  amount_cents: number
+  updated_at: number
+}
+
+const transactionsTable: TableSync<MoneyTransaction, MoneyTransactionRow> = {
+  remote: 'money_transactions',
+  table: () => db.moneyTransactions,
+  columns: 'id, month, date, account, category, title, note, amount_cents, updated_at',
+  realtime: true,
+  updatedAt: (t) => t.updatedAt,
+  toRow: (t) => ({
+    id: t.id,
+    month: t.month,
+    date: t.date,
+    account: t.account,
+    category: t.category,
+    title: t.title,
+    note: t.note,
+    amount_cents: t.amount,
+    updated_at: t.updatedAt,
+  }),
+  fromRow: (r) => {
+    if (
+      !isMonthKey(r.month) ||
+      !isDayKey(r.date) ||
+      typeof r.account !== 'string' ||
+      typeof r.category !== 'string' ||
+      typeof r.title !== 'string'
+    )
+      throw new Error('money_transactions: bad row')
+    return {
+      id: r.id,
+      month: r.month,
+      date: r.date,
+      account: r.account,
+      category: r.category,
+      title: r.title,
+      note: typeof r.note === 'string' ? r.note : '',
+      amount: Number(r.amount_cents),
+      updatedAt: Number(r.updated_at),
+    }
+  },
+}
+
 const engine = createCloudSync({
   projectId: 'money',
-  tables: [totalsTable, budgetsTable, choicesTable, goalsTable, balancesTable],
+  tables: [totalsTable, budgetsTable, choicesTable, goalsTable, balancesTable, transactionsTable],
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
@@ -262,6 +323,21 @@ export async function applyBalancesImport(payload: BalancesPayload): Promise<Bal
     const plan = planBalancesImport(payload, await db.moneyBalances.toArray(), Date.now())
     await engine.upsertMany('money_balances', plan.upserts)
     await engine.removeMany('money_balances', plan.deletes)
+    return plan
+  })
+}
+
+/**
+ * Apply a transactions import link (MO20) on an explicit tap, exactly like
+ * applyBalancesImport: re-plans against Dexie now, then in one transaction
+ * upserts the new or renumbered rows and deletes the covered months' rows the
+ * payload no longer has. Idempotent: a second run plans nothing.
+ */
+export async function applyTxImport(payload: TxPayload): Promise<TxImportPlan> {
+  return db.transaction('rw', db.moneyTransactions, db.outbox, async () => {
+    const plan = planTxImport(payload, await db.moneyTransactions.toArray(), Date.now())
+    await engine.upsertMany('money_transactions', plan.upserts)
+    await engine.removeMany('money_transactions', plan.deletes)
     return plan
   })
 }

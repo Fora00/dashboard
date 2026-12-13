@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { MoneyBalance } from '../../lib/db'
 import { Card } from '../../components/Card'
@@ -9,6 +9,7 @@ import type { BudgetedLine } from './moneyBudgets'
 import { foldSmall, spendTree, type Group, type SpendNode } from './moneyGroups'
 import { MONTHS_IT, addMonths, currentMonth, monthLabel } from './moneyPeriod'
 import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from './moneyStats'
+import { MoneyTxList } from './MoneyTxList'
 
 // Soldi month view (12/12/2026), the page's default: one month at a time with
 // ‹ › navigation, three tiles (entrate, uscite, messo da parte + patrimonio),
@@ -17,6 +18,9 @@ import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from '.
 // moneyGroups.ts), Entrate (donut per source) and Andamento (12 months
 // Need/Want, then the period views that used to open the page, passed in as
 // `trend`). Local-first: everything comes from the lines on the device.
+// MO20: a category row (Spese at the category level, Entrate) opens that
+// month's transactions for it inline (MoneyTxList.tsx, one open at a time);
+// its history page (MO14) is the chart button at the row's end.
 
 export type MonthTab = 'spese' | 'entrate' | 'andamento'
 
@@ -100,7 +104,7 @@ export function MoneyMonth(props: Props) {
         onChange={setTab}
       />
       {tab === 'spese' && <SpendTab key={month} rows={[...rows.spend, ...rows.oneoff]} groups={groups} month={month} />}
-      {tab === 'entrate' && <IncomeTab rows={rows.income} month={month} />}
+      {tab === 'entrate' && <IncomeTab key={month} rows={rows.income} month={month} />}
       {tab === 'andamento' && (
         <>
           <Card>
@@ -406,6 +410,47 @@ function SliceList({
 
 const ROW = `flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left ${FOCUS_RING}`
 
+/**
+ * A category row (MO20): tapping it opens the month's transactions for it right below (aria-expanded, tap
+ * again closes); the chart button at the end goes to the category's history page (MO14).
+ */
+function CategoryRow(props: {
+  category: string
+  month: string
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const listId = useId()
+  return (
+    <>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-expanded={props.open}
+          aria-controls={props.open ? listId : undefined}
+          onClick={props.onToggle}
+          className={`${ROW} min-w-0 flex-1`}
+        >
+          {props.children}
+        </button>
+        <Link
+          to={`/soldi/categoria/${encodeURIComponent(props.category)}`}
+          aria-label={`Storico ${props.category}`}
+          title={`Storico ${props.category}`}
+          className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${FOCUS_RING}`}
+        >
+          <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
+            <path d="M3 3v14h14" strokeLinecap="round" />
+            <path d="M6 13l3.5-4 3 2.5L17 6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
+      </div>
+      {props.open && <MoneyTxList id={listId} month={props.month} category={props.category} />}
+    </>
+  )
+}
+
 function SpendTab({
   rows,
   groups,
@@ -418,6 +463,7 @@ function SpendTab({
   const tree = useMemo(() => spendTree(rows, groups), [rows, groups])
   const [path, setPath] = useState<string[]>([])
   const [active, setActive] = useState<number | null>(null)
+  const [openCat, setOpenCat] = useState<string | null>(null)
   // Walk the path; a level that no longer exists (other month) falls back to the top.
   let level: SpendNode[] = tree
   const names: string[] = []
@@ -440,6 +486,7 @@ function SpendTab({
   const go = (n: SpendNode) => {
     if (n.id === '__altro__' || depth >= 2) return
     setActive(null)
+    setOpenCat(null)
     setPath([...path.slice(0, depth), n.id])
   }
   return (
@@ -454,7 +501,10 @@ function SpendTab({
             <span key={i} className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setPath(path.slice(0, i))}
+                onClick={() => {
+                  setOpenCat(null)
+                  setPath(path.slice(0, i))
+                }}
                 className={`min-h-9 rounded-full bg-slate-100 px-3 dark:bg-slate-800 ${FOCUS_RING}`}
               >
                 {n}
@@ -481,12 +531,17 @@ function SpendTab({
           active={active}
           onHover={setActive}
           row={(s, _i, body) =>
-            depth >= 2 ? (
-              <Link to={`/soldi/categoria/${encodeURIComponent(s.node.id)}`} className={ROW}>
-                {body}
-              </Link>
-            ) : s.node.id === '__altro__' ? (
+            s.node.id === '__altro__' ? (
               <div className={ROW}>{body}</div>
+            ) : depth >= 2 ? (
+              <CategoryRow
+                category={s.node.id}
+                month={month}
+                open={openCat === s.node.id}
+                onToggle={() => setOpenCat(openCat === s.node.id ? null : s.node.id)}
+              >
+                {body}
+              </CategoryRow>
             ) : (
               <button type="button" onClick={() => go(s.node)} className={ROW}>
                 {body}
@@ -502,7 +557,9 @@ function SpendTab({
         </p>
       )}
       <p className={`mt-2 ${MUTED}`}>
-        {depth < 2 ? 'Tocca una fetta o una riga per scendere di livello.' : 'Tocca una categoria per il suo storico.'}
+        {depth < 2
+          ? 'Tocca una fetta o una riga per scendere di livello.'
+          : 'Tocca una categoria per le sue transazioni del mese; il grafico in fondo alla riga apre il suo storico.'}
       </p>
     </Card>
   )
@@ -510,6 +567,7 @@ function SpendTab({
 
 function IncomeTab({ rows, month }: { rows: readonly CategoryRow[]; month: string }) {
   const [active, setActive] = useState<number | null>(null)
+  const [openCat, setOpenCat] = useState<string | null>(null)
   const nodes: SpendNode[] = rows
     .filter((r) => r.value > 0)
     .map((r) => ({
@@ -541,13 +599,21 @@ function IncomeTab({ rows, month }: { rows: readonly CategoryRow[]; month: strin
             s.node.id === '__altro__' ? (
               <div className={ROW}>{body}</div>
             ) : (
-              <Link to={`/soldi/categoria/${encodeURIComponent(s.node.id)}`} className={ROW}>
+              <CategoryRow
+                category={s.node.id}
+                month={month}
+                open={openCat === s.node.id}
+                onToggle={() => setOpenCat(openCat === s.node.id ? null : s.node.id)}
+              >
                 {body}
-              </Link>
+              </CategoryRow>
             )
           }
         />
       </div>
+      <p className={`mt-2 ${MUTED}`}>
+        Tocca una categoria per le sue transazioni del mese; il grafico in fondo alla riga apre il suo storico.
+      </p>
       <p className={`mt-2 ${MUTED}`}>
         Una categoria che nel mese incassa più di quanto spende (es. Dudexpress) conta qui; nei mesi in cui spende, è
         tra le spese.

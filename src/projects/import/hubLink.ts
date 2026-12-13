@@ -3,14 +3,15 @@ import { DAY_FOCUS_LINK_MAX_PARAM, ENGINES_LINK_MAX_PARAM, WEEK_LINK_MAX_PARAM }
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { BALANCES_LINK_MAX_PARAM } from '../money/balancesLink.ts'
 import { MONEY_LINK_MAX_PARAM } from '../money/moneyLink.ts'
+import { TX_LINK_MAX_PARAM } from '../money/txLink.ts'
 import { SITES_LINK_MAX_PARAM } from '../siti/sitesLink.ts'
 import { SCREEN_LINK_MAX_PARAM } from '../life/model/screenDays.ts'
 
 // Import hub (IM1-IM5): one page,
-// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>&screen=<d>,
+// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>&transactions=<d>&screen=<d>,
 // that previews every queued import at once. Each value is EXACTLY the `d`
 // param of the kind's own page (/life/oggi, /life/import, /habits/import,
-// /siti/import, /soldi/import, /soldi/patrimonio/import): same codec, same
+// /siti/import, /soldi/import, /soldi/patrimonio/import, /soldi/transazioni/import): same codec, same
 // max length. `engines` (EA1b) has no page of its own: the hub is its page. This file is the
 // pure part shared by the page (ImportHub.tsx) and the Mac scripts
 // (scripts/importQueue.ts, scripts/import-open.ts): no React, no Dexie.
@@ -34,6 +35,8 @@ export const HUB_KINDS = [
   // Long histories are split into contiguous chunks: they repeat, applied in URL order.
   { id: 'money', multiple: true, maxChars: MONEY_LINK_MAX_PARAM },
   { id: 'balances', multiple: true, maxChars: BALANCES_LINK_MAX_PARAM },
+  // Single transactions (MO20): split by whole months, each part replacing the months it covers.
+  { id: 'transactions', multiple: true, maxChars: TX_LINK_MAX_PARAM },
   // Measured screen time (Mac, iPhone, Claude Code) by day: long histories are split by days, applied in URL
   // order, each part upserting the days it carries.
   { id: 'screen', multiple: true, maxChars: SCREEN_LINK_MAX_PARAM },

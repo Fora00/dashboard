@@ -1,5 +1,6 @@
 import { db, type MoneyBudget, type MoneyKind, type MoneyTotal } from '../../lib/db'
 import { lineKey } from './moneyCsv'
+import { txRows, type TxLine } from './txCsv'
 
 // Dev-only demo for Soldi (seeded by src/lib/devDemo.ts): invented categories
 // and figures, NOT anyone's real money. Two full years plus the current year
@@ -9,6 +10,10 @@ import { lineKey } from './moneyCsv'
 // dashboard budgets, one where GreenBooks has none ("Trasporti", from June of
 // the current year) and one that disagrees with GreenBooks ("Ristoranti" 150 €
 // against 120 €, from three months ago), so the page shows a "⚠ conflitto".
+// MO20: single transactions for the current month and the two before (the
+// month totals split into a few invented ones, some with a note), so tapping a
+// category in the month view lists them; older months have none and show how
+// to import them.
 
 const RECURRING: [string, number, number | null][] = [
   ['Affitto', 70000, 70000],
@@ -52,6 +57,8 @@ export async function seedDemoMoney(): Promise<void> {
   }
   await db.moneyTotals.bulkPut(rows)
   const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  const txMonths = [0, 1, 2].map((k) => ym(new Date(now.getFullYear(), now.getMonth() - k, 1)))
+  await db.moneyTransactions.bulkPut(txRows(demoTransactions(rows, txMonths, now), 1))
   const budgets: MoneyBudget[] = [
     {
       id: 'demo-trasporti',
@@ -71,4 +78,40 @@ export async function seedDemoMoney(): Promise<void> {
     },
   ]
   await db.moneyBudgets.bulkPut(budgets)
+}
+
+/** Invented shop names per demo category; others use the category's own name. */
+const DEMO_TITLES: Record<string, string[]> = {
+  Spesa: ['Supermercato Demo', 'Mercato rionale', 'Alimentari Esempio'],
+  Ristoranti: ['Trattoria Finta', 'Pizzeria Demo', 'Sushi Esempio'],
+  Trasporti: ['Abbonamento bus', 'Benzina', 'Treno'],
+  Caffè: ['Bar Demo', 'Bar della piazza', 'Caffetteria'],
+  Regali: ['Libreria Demo', 'Negozio di giochi', 'Fiorista'],
+}
+const DEMO_NOTES: Record<string, string> = { Ristoranti: 'cena con amici', Regali: 'compleanno di un amico' }
+
+/** The demo months' totals split into 1-3 transactions each (they add up to the month's total). */
+function demoTransactions(rows: readonly MoneyTotal[], months: readonly string[], now: Date): TxLine[] {
+  const out: TxLine[] = []
+  for (const r of rows) {
+    if (!months.includes(r.month) || r.category === 'Gestione' || r.amount === 0) continue
+    const parts = r.kind === 'income' || Math.abs(r.amount) > 50000 ? 1 : 3
+    const [y, m] = r.month.split('-').map(Number) as [number, number]
+    const isCur = y === now.getFullYear() && m === now.getMonth() + 1
+    const lastDay = isCur ? now.getDate() : new Date(y, m, 0).getDate()
+    const titles = DEMO_TITLES[r.category] ?? [r.category]
+    const base = Math.trunc(r.amount / parts)
+    for (let k = 0; k < parts; k++) {
+      const day = Math.max(1, Math.min(lastDay, 2 + k * 9 + (r.category.length % 5)))
+      out.push({
+        date: `${r.month}-${String(day).padStart(2, '0')}`,
+        account: k % 2 === 0 ? 'Conto demo' : 'Carta demo',
+        category: r.category,
+        title: titles[k % titles.length]!,
+        note: k === 0 ? (DEMO_NOTES[r.category] ?? '') : '',
+        amount: k === parts - 1 ? r.amount - base * (parts - 1) : base,
+      })
+    }
+  }
+  return out
 }

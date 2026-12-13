@@ -245,6 +245,13 @@ export function euro(cents: number): string {
   return EUR.format(Math.round(cents / 100))
 }
 
+const EUR_CENTS = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 })
+
+/** "1.234,50 €" (to the cent: single transactions, MO20). */
+export function euroCents(cents: number): string {
+  return EUR_CENTS.format(cents / 100)
+}
+
 /** Short bar label: "850", "1,2k", "-3,4k" (euros). */
 export function euroShort(cents: number): string {
   const e = Math.round(cents / 100)

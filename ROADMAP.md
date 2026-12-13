@@ -2020,6 +2020,26 @@ demo use invented numbers only).
       change makes `--changed` send the whole history). Migration `20261212120000_money_totals_groups`
       (macro, uber columns). `moneyGroups.ts` (+ test), `MoneyMonth.tsx`. Spend that is neither
       Need nor Want (Investimenti, no macro) shows as "Fuori da Need/Want".
+- [x] MO20 Transactions per category, done 2026-12-13 (opus-builder; owner 2026-12-13; Things "Soldi: lista transazioni per
+      categoria (MO20)"). In the month view, tapping a category (Spese at the category level, Entrate
+      rows) shows that month's transactions for it: date, title, note, amount, account, newest first,
+      with the count and total. The MO14 history page becomes its own button on the row (icon,
+      >= 40px, aria-label "Storico <categoria>"). Owner decided: single transactions go to Supabase
+      (owner-only, like money_totals), note included. Pipeline, copy MO17 (balances):
+      `~/life/_sync/money-transactions.py` (reads `money/data/greenbooks/*.csv` like
+      `money-month.py` `load_tx`, same SKIP and Transfer rule) → `money/data/transactions.csv`
+      (date, account, category, title, note, amount), run by `greenbooks-sync.sh` after
+      money-totals; `npm run life:money-tx-link -- [csv] [--since] [--changed] [--open|--queue]`
+      (each link replaces the months it covers, preview + Importa, chunked by months, prints
+      no figures); table `money_transactions` (id `${month}:${n}`, migration, owner-only RLS, Dexie
+      bump, engine in `engines.ts`). No real data in the repo: demo rows in `demoMoney.ts`, tests
+      and e2e use fakes. A month with no transactions imported says how to import them.
+      Done: txCsv/txLink/txDiff/txView.ts (+ transactions.test.ts), MoneyTxList.tsx (inline, one open),
+      MoneyTxImport.tsx at /soldi/transazioni/import, hub kind `transactions`, Dexie v40, migration
+      `20261213120000_money_transactions` (pushed, db:types run), amounts with euroCents. First run =
+      3 links. Follow-ups [sonnet]: batched outbox push in cloudSync.ts (first import ~4.7k requests);
+      link to the import page from /soldi; search in the list; the list on the MO14 page; one shared
+      month chunker for the three money links.
 - [x] LS1 Measured screen time from ~/life, done 2026-12-12 (owner handoff
       `~/life/_sync/handoff-dashboard-screentime-2026-12.md`; Things "📱 Tempo schermo da Life").
       `npm run life:screen-link -- [file] [--since D] [--changed] [--open|--queue]` reads

@@ -287,6 +287,25 @@ export interface MoneyBalance {
   updatedAt: number
 }
 
+// Soldi (MO20, the month view's category rows): one GreenBooks transaction,
+// mirrored from ~/life/money/data/transactions.csv by the import link
+// (life:money-tx-link). The CSV is the source of truth; the app never edits a
+// row by hand. id is `${month}:${n}`, n = 1-based position in the month by
+// date, account, title, amount (txCsv.ts), so an import replaces each month
+// wholesale. amount is signed integer cents. Transfers are never here.
+// Owner-only synced table `money_transactions` (src/lib/moneySync.ts).
+export interface MoneyTransaction {
+  id: string
+  month: string // YYYY-MM
+  date: string // YYYY-MM-DD
+  account: string
+  category: string
+  title: string
+  note: string // '' when none
+  amount: number // cents, signed
+  updatedAt: number
+}
+
 // Siti (/siti, SI1): one website the owner publishes. Rows with a `repo` come
 // from GitHub via the import link (npm run sites:link → /siti/import), which
 // refreshes only the GitHub fields; rows without a repo are added by hand.
@@ -1107,6 +1126,7 @@ export interface OutboxMap {
   money_budget_choices: MoneyBudgetChoice
   money_goals: MoneyGoal
   money_balances: MoneyBalance
+  money_transactions: MoneyTransaction
   sites: Site
   site_notes: SiteNote
   gift_ideas: GiftIdea
@@ -1256,6 +1276,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   moneyBudgetChoices: EntityTable<MoneyBudgetChoice, 'id'>
   moneyGoals: EntityTable<MoneyGoal, 'id'>
   moneyBalances: EntityTable<MoneyBalance, 'id'>
+  moneyTransactions: EntityTable<MoneyTransaction, 'id'>
   sites: EntityTable<Site, 'id'>
   siteNotes: EntityTable<SiteNote, 'id'>
   learningAccess: EntityTable<LearningAccessRow, 'id'>
@@ -1637,6 +1658,12 @@ db.version(38).stores({
 // rows arrive only through the import hub.
 db.version(39).stores({
   lifeScreenDays: 'id',
+})
+
+// v40: moneyTransactions, the Soldi single transactions per month (MO20, synced owner-only by moneySync.ts).
+// Brand-new and empty: rows arrive only through the import link.
+db.version(40).stores({
+  moneyTransactions: 'id, month',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

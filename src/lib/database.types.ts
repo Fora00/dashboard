@@ -1189,6 +1189,43 @@ export type Database = {
         }
         Relationships: []
       }
+      money_transactions: {
+        Row: {
+          account: string
+          amount_cents: number
+          category: string
+          date: string
+          id: string
+          month: string
+          note: string
+          title: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          account: string
+          amount_cents: number
+          category: string
+          date: string
+          id: string
+          month: string
+          note?: string
+          title: string
+          updated_at: number
+        }
+        Update: {
+          account?: string
+          amount_cents?: number
+          category?: string
+          date?: string
+          id?: string
+          month?: string
+          note?: string
+          title?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       places: {
         Row: {
           created_at: number

@@ -405,7 +405,8 @@ test('month view (MO19): opens on the newest month, tiles, Need/Want drill-down,
   await expect(spend.getByRole('button', { name: /Fuori da Need\/Want/ })).toBeVisible()
   await spend.getByRole('button', { name: /^Need/ }).click()
   await spend.getByRole('button', { name: /Casa test/ }).click()
-  await expect(spend.getByRole('link', { name: /Affitto test/ })).toBeVisible()
+  await expect(spend.getByRole('button', { name: /^Affitto test/ })).toBeVisible()
+  await expect(spend.getByRole('link', { name: 'Storico Affitto test' })).toBeVisible()
   await spend.getByRole('button', { name: 'Tutte' }).click()
   await expect(spend.getByRole('button', { name: /^Want/ })).toBeVisible()
   await page.getByRole('radiogroup', { name: 'Vista del mese' }).getByRole('radio', { name: 'Entrate' }).click()
@@ -415,4 +416,86 @@ test('month view (MO19): opens on the newest month, tiles, Need/Want drill-down,
   await expect(page.getByRole('radiogroup', { name: 'Vista', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Mese precedente' }).click()
   await expect(page.getByTestId('money-month-label')).toHaveText('ott 2026')
+})
+
+test('transactions per category (MO20): import, tap a row to list them, history button, month without any', async ({
+  page,
+}) => {
+  const totals = [
+    ['2026-10', 'Stipendio test', 'income', 200000, null, 'Stipendio', null],
+    ['2026-10', 'Affitto test', 'auto', -60000, null, 'Casa test', 'need'],
+    ['2026-11', 'Stipendio test', 'income', 210000, null, 'Stipendio', null],
+    ['2026-11', 'Affitto test', 'auto', -60000, null, 'Casa test', 'need'],
+    ['2026-11', 'Spesa test', 'auto', -7550, null, 'Casa test', 'need'],
+  ]
+  const d = deflateRawSync(Buffer.from(JSON.stringify({ v: 1, from: '2026-10', to: '2026-11', rows: totals }), 'utf8'))
+  await page.goto(`#/soldi/import?d=${d.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+
+  // November only: October keeps no transactions.
+  const txRows = [
+    ['2026-11-03', 'Conto test', 'Spesa test', 'Negozio test', 'nota di prova', -2550],
+    ['2026-11-20', 'Carta test', 'Spesa test', 'Mercato test', '', -5000],
+    ['2026-11-01', 'Conto test', 'Affitto test', 'Padrone test', '', -60000],
+    ['2026-11-27', 'Conto test', 'Stipendio test', 'Ditta test', '', 210000],
+  ]
+  const t = deflateRawSync(
+    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2026-11', to: '2026-11', rows: txRows }), 'utf8'),
+  )
+  await page.goto(`#/soldi/transazioni/import?d=${t.toString('base64url')}`)
+  await expect(page.getByTestId('tx-import-summary')).toHaveText(
+    'nov 2026 → nov 2026, mesi: 1 nuovi, 0 cambiati, 0 invariati',
+  )
+  await expect(page.getByTestId('tx-import-counts')).toHaveText('Transazioni: 4 nuove, 0 cambiate, 0 tolte')
+  await page.getByRole('button', { name: 'Importa (4 righe)' }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+  await expect(page.getByTestId('money-month-label')).toHaveText('nov 2026')
+
+  const spend = page.getByTestId('money-spend')
+  await spend.getByRole('button', { name: /^Need/ }).click()
+  await spend.getByRole('button', { name: /Casa test/ }).click()
+  await expect(spend).toContainText('le sue transazioni del mese')
+  const row = spend.getByRole('button', { name: /^Spesa test/ })
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  await row.click()
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  const list = spend.getByTestId('tx-list')
+  await expect(list.getByTestId('tx-list-head')).toContainText('2 transazioni')
+  await expect(list.getByTestId('tx-list-head')).toContainText('−75,50')
+  // Newest first, the note under its title, the account, to the cent.
+  await expect(list.getByTestId('tx-row')).toHaveCount(2)
+  await expect(list.getByTestId('tx-row').first()).toContainText('Mercato test')
+  await expect(list.getByTestId('tx-row').first()).toContainText('Carta test')
+  await expect(list.getByTestId('tx-row').nth(1)).toContainText('nota di prova')
+  await expect(list.getByTestId('tx-row').nth(1)).toContainText('−25,50')
+  // Only one open at a time; tapping again closes.
+  await spend.getByRole('button', { name: /^Affitto test/ }).click()
+  await expect(spend.getByTestId('tx-list')).toHaveCount(1)
+  await expect(spend.getByTestId('tx-list')).toContainText('Padrone test')
+  await spend.getByRole('button', { name: /^Affitto test/ }).click()
+  await expect(spend.getByTestId('tx-list')).toHaveCount(0)
+  await row.click()
+  await expect(spend.getByTestId('tx-row')).toHaveCount(2)
+  await page.screenshot({ path: test.info().outputPath('transactions.png'), fullPage: true })
+
+  // The history page is its own button on the row.
+  await spend.getByRole('link', { name: 'Storico Spesa test' }).click()
+  await expect(page).toHaveURL(/#\/soldi\/categoria\/Spesa%20test$/)
+  await page.getByRole('link', { name: '← Soldi' }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+
+  // Entrate rows open the same way.
+  await page.getByRole('radiogroup', { name: 'Vista del mese' }).getByRole('radio', { name: 'Entrate' }).click()
+  const income = page.getByTestId('money-income')
+  await income.getByRole('button', { name: /^Stipendio test/ }).click()
+  await expect(income.getByTestId('tx-list')).toContainText('Ditta test')
+  await expect(income.getByTestId('tx-list')).toContainText('+2100,00')
+  await expect(income.getByRole('link', { name: 'Storico Stipendio test' })).toBeVisible()
+
+  // A month with no transactions imported says how to import them.
+  await page.getByRole('button', { name: 'Mese precedente' }).click()
+  await expect(page.getByTestId('money-month-label')).toHaveText('ott 2026')
+  await income.getByRole('button', { name: /^Stipendio test/ }).click()
+  await expect(income.getByTestId('tx-none')).toContainText('npm run life:money-tx-link')
 })

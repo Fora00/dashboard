@@ -3,7 +3,7 @@ import { db, type LifeChoreEntry } from '../../lib/db'
 import { applyDayFocusImport, applyEngineHistoryImport, applyScreenImport, importWeek } from '../../lib/lifeSync'
 import { decodeScreenParam, planScreenImport, type ScreenFileDay } from '../life/model/screenDays'
 import { ScreenImportPreview } from '../life/screen/ScreenImportPreview'
-import { applyBalancesImport, applyMoneyImport } from '../../lib/moneySync'
+import { applyBalancesImport, applyMoneyImport, applyTxImport } from '../../lib/moneySync'
 import { habitsImportView, habitsImportWrites } from '../habits/habitsPlan'
 import { applyHabitsImport } from '../habits/habitsPlanApply'
 import { HabitsImportPreview } from '../habits/HabitsImportPreview'
@@ -19,6 +19,9 @@ import { BalancesImportPreview } from '../money/BalancesImportPreview'
 import { planMoneyImport } from '../money/moneyDiff'
 import { decodeMoneyParam } from '../money/moneyLink'
 import { MoneyImportPreview } from '../money/MoneyImportPreview'
+import { decodeTxParam } from '../money/txLink'
+import { planTxImport } from '../money/txDiff'
+import { TxImportPreview } from '../money/TxImportPreview'
 import { decodeSitesParam } from '../siti/sitesLink'
 import { planSitesImport } from '../siti/sitesMerge'
 import { SitesImportPreview } from '../siti/SitesImportPreview'
@@ -142,6 +145,16 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     writes: (plan) => plan.upserts.length + plan.deletes.length,
     Preview: BalancesImportPreview,
     apply: applyBalancesImport,
+  }),
+  transactions: kind({
+    title: 'Transazioni',
+    to: '/soldi',
+    decode: decodeTxParam,
+    load: () => db.moneyTransactions.toArray(),
+    plan: (p, stored) => planTxImport(p, stored, 0),
+    writes: (plan) => plan.upserts.length + plan.deletes.length,
+    Preview: TxImportPreview,
+    apply: applyTxImport,
   }),
   screen: kind({
     title: 'Tempo schermo',

@@ -39,6 +39,7 @@ const MoneyImport = page(() => import('./projects/money/MoneyImport'), 'MoneyImp
 const MoneyCategoryPage = page(() => import('./projects/money/MoneyCategoryPage'), 'MoneyCategoryPage')
 const MoneyBalances = page(() => import('./projects/money/MoneyBalances'), 'MoneyBalances')
 const MoneyBalancesImport = page(() => import('./projects/money/MoneyBalancesImport'), 'MoneyBalancesImport')
+const MoneyTxImport = page(() => import('./projects/money/MoneyTxImport'), 'MoneyTxImport')
 const Siti = page(() => import('./projects/siti/Siti'), 'Siti')
 const SitiImport = page(() => import('./projects/siti/SitiImport'), 'SitiImport')
 const SitePreview = page(() => import('./projects/siti/SitePreview'), 'SitePreview')
@@ -109,6 +110,7 @@ export default function App() {
           <Route path="/soldi/categoria/:name" element={<MoneyCategoryPage />} />
           <Route path="/soldi/patrimonio" element={<MoneyBalances />} />
           <Route path="/soldi/patrimonio/import" element={<MoneyBalancesImport />} />
+          <Route path="/soldi/transazioni/import" element={<MoneyTxImport />} />
           <Route path="/siti" element={<Siti />} />
           <Route path="/siti/import" element={<SitiImport />} />
           <Route path="/siti/:id/anteprima" element={<SitePreview />} />

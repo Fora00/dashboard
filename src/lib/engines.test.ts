@@ -139,6 +139,7 @@ describe('engine registry', () => {
         'moneyBudgetChoices',
         'moneyGoals',
         'moneyBalances',
+        'moneyTransactions',
         'sites',
         'siteNotes',
         'customEvents',
