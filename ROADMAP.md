@@ -1610,6 +1610,14 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
 - [ ] F2 Docs: ~~CLAUDE.md "cloudSync (once landed)"; ARCHITECTURE.md `.claude/` + sync.ts~~ DONE 2026-11-30;
       HANDOFF-life.md (decision 6, §2.2, Streaks, nothing on HabitsLive/Engines/ScreenTime);
       ~~COURSES.md "locked until Rifai"; db.ts:41 climbing~~ DONE; learning store comments.
+- [ ] F3 Evaluate branch `worktree-ts-strict-audit` [opus] (owner 2026-12-13; Things "F3 Valutare il
+      branch worktree-ts-strict-audit"). One commit `1ae4a6e` "ts: strict mode + typed supabase
+      client" from 2026-07-05, never merged; it has its own worktree in `.claude/worktrees/`. Main
+      already has `strict` and `noUncheckedIndexedAccess`; what it adds that main lacks is
+      `exactOptionalPropertyTypes` (app + node tsconfig) and small fixes in cloudSync/sync/db/
+      SessionCard; its `database.types.ts` is long superseded by `npm run db:types`. Decide: port
+      `exactOptionalPropertyTypes` onto today's main (count the errors first) or drop it; then remove
+      the worktree and the branch.
 
 ## Strumenti 🧰 (owner, 2026-11-20)
 
