@@ -2,7 +2,8 @@ import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { checkBalanceLines, sortBalanceLines, validateBalanceLine, type BalanceLine } from './balancesCsv.ts'
 import { isMonthKey } from './moneyCsv.ts'
-import { MONEY_LINK_MAX_PARAM, monthsBetween } from './moneyLink.ts'
+import { MONEY_LINK_MAX_PARAM } from './moneyLink.ts'
+import { chunkMonthRange, yearUnits } from './linkChunks.ts'
 
 // Soldi Patrimonio import link (MO17): scripts/life-money-balances-link.ts
 // parses account-balances.csv and prints
@@ -121,7 +122,7 @@ export async function decodeBalancesParam(d: string): Promise<BalancesPayloadRes
  * month) to the last month. One payload when it fits in `maxParam`, else whole
  * years packed greedily, oldest first; ranges are contiguous and year-aligned
  * (clipped to the overall range), so no month falls between two links. Same
- * rules as moneyLink.ts chunkPayloads. Throws when a single year alone is too large.
+ * rules as moneyLink.ts chunkPayloads (linkChunks.ts chunkMonthRange). Throws when a single year alone is too large.
  */
 export async function chunkBalancesPayloads(
   lines: readonly BalanceLine[],
@@ -136,32 +137,16 @@ export async function chunkBalancesPayloads(
     const payload: BalancesPayload = { from: f, to: t, lines: chosen.filter((l) => l.month >= f && l.month <= t) }
     return { payload, param: await encodeBalancesParam(payload) }
   }
-  const whole = await make(from, to)
-  if (whole.param.length <= max) return [whole]
-
-  const years = [...new Set(chosen.map((l) => l.month.slice(0, 4)))]
-  const clipFrom = (y: string) => (`${y}-01` < from ? from : `${y}-01`)
-  const clipTo = (y: string) => (`${y}-12` > to ? to : `${y}-12`)
-  const out: { payload: BalancesPayload; param: string }[] = []
-  let start = 0
-  while (start < years.length) {
-    let best = await make(clipFrom(years[start]!), clipTo(years[start]!))
-    if (best.param.length > max)
-      throw new Error(`${years[start]} alone is too large for a link (${best.param.length} characters, max ${max})`)
-    let end = start
-    while (end + 1 < years.length) {
-      const next = await make(clipFrom(years[start]!), clipTo(years[end + 1]!))
-      if (next.param.length > max) break
-      best = next
-      end++
-    }
-    out.push(best)
-    start = end + 1
-  }
-  // A year with no rows at all between two chunks would leave a gap: stretch each chunk to the next one's start.
-  for (let i = 0; i + 1 < out.length; i++) {
-    const gap = monthsBetween(out[i]!.payload.to, out[i + 1]!.payload.from)
-    if (gap.length > 2) out[i] = await make(out[i]!.payload.from, gap[gap.length - 2]!)
-  }
-  return out
+  return chunkMonthRange({
+    from,
+    to,
+    max,
+    make,
+    units: () =>
+      yearUnits(
+        chosen.map((l) => l.month),
+        from,
+        to,
+      ),
+  })
 }

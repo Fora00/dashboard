@@ -6,6 +6,8 @@ import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionTitle } from '../../components/SectionTitle'
 import { Stat } from '../../components/Stat'
+import { SyncCard } from '../../components/SyncCard'
+import { sync } from '../../lib/moneySync'
 import { SELECT } from '../../components/field'
 import { BalancesChart } from './BalancesChart'
 import { BALANCE_GROUPS } from './balancesCsv'
@@ -37,15 +39,18 @@ export function MoneyBalances() {
         subtitle="Saldi di fine mese dei conti GreenBooks."
         back={{ to: '/soldi', label: 'Soldi' }}
       />
-      {rows === undefined ? null : rows.length === 0 ? (
-        <EmptyState
-          emoji="🏦"
-          title="Ancora nessun saldo"
-          hint="Apri il link stampato da npm run life:money-balances-link (in ~/life) per importare i saldi di fine mese."
-        />
-      ) : (
-        <BalancesBody rows={rows} />
-      )}
+      <SyncCard sync={sync} />
+      <div className="mt-6">
+        {rows === undefined ? null : rows.length === 0 ? (
+          <EmptyState
+            emoji="🏦"
+            title="Ancora nessun saldo"
+            hint="Apri il link stampato da npm run life:money-balances-link (in ~/life) per importare i saldi di fine mese."
+          />
+        ) : (
+          <BalancesBody rows={rows} />
+        )}
+      </div>
     </div>
   )
 }

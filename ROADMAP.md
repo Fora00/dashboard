@@ -2082,11 +2082,16 @@ demo use invented numbers only).
 - [ ] MO28 Unusual spending [opus] (Things "Soldi MO28: spese insolite"). Flag a transaction well
       above the usual for its category or payee, and categories new or back after months; shown in
       the month view, dismissable. Pure detector + tests on fakes; thresholds to ask.
-- [ ] MO29 Money maintenance [opus] (Things "Soldi MO29: manutenzione tecnica"). Batched outbox push
+- [x] MO29 Money maintenance, done 2026-12-13 (opus-builder; Things "Soldi MO29: manutenzione tecnica"). Batched outbox push
       in cloudSync.ts (the first MO20 import sent ~4.7k single requests); a link to the transactions
       import from /soldi; one shared month chunker for the totals, balances and transactions links; a
       SyncCard on Patrimonio; a demo goal in demoMoney.ts. The batched push touches every engine:
       tests on the outbox first.
+      Done: cloudSync `planRuns` batches same-table/op runs (500 rows, 512 KB, 4000-char delete ids;
+      a run also ends on a repeated id or a different column set), a failed batch replays per entry
+      (old rules), unreachable/auth stops; ~10 requests for the 4.7k import. `linkChunks.ts` shared
+      by the three money links (byte-identical output checked). "Importa transazioni →" on /soldi,
+      SyncCard on Patrimonio, demo goal. Follow-up: split a refused batch in halves.
 - [x] LS1 Measured screen time from ~/life, done 2026-12-12 (owner handoff
       `~/life/_sync/handoff-dashboard-screentime-2026-12.md`; Things "📱 Tempo schermo da Life").
       `npm run life:screen-link -- [file] [--since D] [--changed] [--open|--queue]` reads

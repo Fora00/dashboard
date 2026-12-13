@@ -93,6 +93,9 @@ import {
 
 type View = 'charts' | 'table' | 'trend'
 
+const PAGE_LINK =
+  'inline-flex min-h-10 items-center text-sm font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
+
 export function Money() {
   const lines = useLiveQuery(() => db.moneyTotals.toArray())
   const rules = useLiveQuery(() => db.moneyBudgets.toArray())
@@ -103,12 +106,14 @@ export function Money() {
     <div>
       <PageHeader emoji="💶" title="Soldi" subtitle="Entrate, uscite e messo da parte, da GreenBooks." />
       <SyncCard sync={sync} />
-      <Link
-        to="/soldi/patrimonio"
-        className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
-      >
-        Patrimonio: saldi dei conti →
-      </Link>
+      <div className="mt-3 flex flex-wrap gap-x-5">
+        <Link to="/soldi/patrimonio" className={PAGE_LINK}>
+          Patrimonio: saldi dei conti →
+        </Link>
+        <Link to="/soldi/transazioni/import" className={PAGE_LINK}>
+          Importa transazioni →
+        </Link>
+      </div>
       {lines === undefined ||
       rules === undefined ||
       choices === undefined ||

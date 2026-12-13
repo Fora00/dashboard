@@ -1,4 +1,4 @@
-import { db, type MoneyBudget, type MoneyKind, type MoneyTotal } from '../../lib/db'
+import { db, type MoneyBudget, type MoneyGoal, type MoneyKind, type MoneyTotal } from '../../lib/db'
 import { lineKey } from './moneyCsv'
 import { txRows, type TxLine } from './txCsv'
 
@@ -14,6 +14,8 @@ import { txRows, type TxLine } from './txCsv'
 // month totals split into a few invented ones, some with a note), so tapping a
 // category in the month view lists them; older months have none and show how
 // to import them.
+// MO13 goal: a savings goal set last year (20%) that the current year
+// inherits, so the year views show the goal block ("ereditato dal …").
 
 const RECURRING: [string, number, number | null][] = [
   ['Affitto', 70000, 70000],
@@ -78,6 +80,8 @@ export async function seedDemoMoney(): Promise<void> {
     },
   ]
   await db.moneyBudgets.bulkPut(budgets)
+  const goals: MoneyGoal[] = [{ id: String(now.getFullYear() - 1), rateBp: 2000, updatedAt: 1 }]
+  await db.moneyGoals.bulkPut(goals)
 }
 
 /** Invented shop names per demo category; others use the category's own name. */

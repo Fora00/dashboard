@@ -1,7 +1,8 @@
 import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { isMonthKey } from './moneyCsv.ts'
-import { MONEY_LINK_MAX_PARAM, monthsBetween } from './moneyLink.ts'
+import { MONEY_LINK_MAX_PARAM } from './moneyLink.ts'
+import { chunkMonthRange, monthUnits } from './linkChunks.ts'
 import { checkTxLines, sortTxLines, txMonth, validateTxLine, type TxLine } from './txCsv.ts'
 
 // Soldi transactions import link (MO20): scripts/life-money-tx-link.ts parses
@@ -124,7 +125,7 @@ export async function decodeTxParam(d: string): Promise<TxPayloadResult> {
  * to the last month. One payload when it fits in `maxParam`, else whole
  * months packed greedily, oldest first; ranges are contiguous (empty months
  * ride along with their neighbours), so no month falls between two links.
- * Throws when a single month alone is too large.
+ * (linkChunks.ts chunkMonthRange). Throws when a single month alone is too large.
  */
 export async function chunkTxPayloads(
   lines: readonly TxLine[],
@@ -143,25 +144,5 @@ export async function chunkTxPayloads(
     }
     return { payload, param: await encodeTxParam(payload) }
   }
-  const whole = await make(from, to)
-  if (whole.param.length <= max) return [whole]
-
-  const months = monthsBetween(from, to)
-  const out: { payload: TxPayload; param: string }[] = []
-  let start = 0
-  while (start < months.length) {
-    let best = await make(months[start]!, months[start]!)
-    if (best.param.length > max)
-      throw new Error(`${months[start]} alone is too large for a link (${best.param.length} characters, max ${max})`)
-    let end = start
-    while (end + 1 < months.length) {
-      const next = await make(months[start]!, months[end + 1]!)
-      if (next.param.length > max) break
-      best = next
-      end++
-    }
-    out.push(best)
-    start = end + 1
-  }
-  return out
+  return chunkMonthRange({ from, to, max, make, units: () => monthUnits(from, to) })
 }

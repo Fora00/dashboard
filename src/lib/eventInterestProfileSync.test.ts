@@ -24,7 +24,7 @@ const { eventInterestProfileTable, saveSeed, setPin, sync } = await import('./ev
 
 const settle = () =>
   drain(async () => `${fake.calls.length}|${JSON.stringify(await db.outbox.toArray())}|${sync.getStatus().syncing}`)
-const pushed = () => fake.calls.filter((c) => c.op !== 'select' && c.table === 'event_interest_profile')
+const pushed = () => fake.rowCalls().filter((c) => c.op !== 'select' && c.table === 'event_interest_profile')
 const remote = () =>
   (fake.remote.event_interest_profile ?? []) as { id: string; seed: number | null; pin: string | null }[]
 const local = async () =>

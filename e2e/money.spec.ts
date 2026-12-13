@@ -433,6 +433,11 @@ test('transactions per category (MO20): import, tap a row to list them, history 
   await page.getByRole('button', { name: /^Importa \(/ }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
 
+  // MO29: /soldi links to the transactions import page, which says none are in yet.
+  await page.getByRole('link', { name: 'Importa transazioni →' }).click()
+  await expect(page).toHaveURL(/#\/soldi\/transazioni\/import$/)
+  await expect(page.getByTestId('tx-import-stored')).toHaveText('Ancora nessuna transazione importata.')
+
   // November only: October keeps no transactions.
   const txRows = [
     ['2026-11-03', 'Conto test', 'Spesa test', 'Negozio test', 'nota di prova', -2550],

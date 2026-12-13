@@ -1,5 +1,6 @@
 // A scriptable stand-in for the slice of the Supabase client that
-// src/lib/cloudSync.ts uses (auth.getSession, from().upsert/delete/select,
+// src/lib/cloudSync.ts uses (auth.getSession, from().upsert (one row or an
+// array)/delete().eq|in/select,
 // channel()/removeChannel). Not a general mock: extend it when the engine
 // starts using more of the client.
 //
@@ -33,7 +34,8 @@ export type FakeOp = 'upsert' | 'delete' | 'select'
 export interface FakeCall {
   table: string
   op: FakeOp
-  /** upsert: the row; delete: the id; select: the column list. */
+  /** upsert: the row (an array when batched); delete: the id (an array when
+   *  batched with .in()); select: the column list. */
   arg: unknown
 }
 
@@ -57,6 +59,18 @@ export function createFakeSupabase() {
     if (network === 'down') return NETWORK_ERROR
     return takeFailure(op, table) ?? rejecter?.(table, op, id) ?? null
   }
+  /** One request touching `ids`: a network failure, a queued failNext, or the
+   *  first row the rejecter refuses (one bad row fails the whole statement). */
+  function failureOf(op: FakeOp, table: string, ids: string[]): FakeError | null {
+    if (network === 'down') return NETWORK_ERROR
+    const queued = takeFailure(op, table)
+    if (queued) return queued
+    for (const id of ids) {
+      const e = rejecter?.(table, op, id)
+      if (e) return e
+    }
+    return null
+  }
   const fail = (e: FakeError) => ({ error: { message: e.message, code: e.code ?? '' }, status: e.status ?? 400 })
 
   function takeFailure(op: FakeOp, table: string): FakeError | null {
@@ -74,25 +88,40 @@ export function createFakeSupabase() {
     },
     from(table: string) {
       return {
-        upsert: async (row: { id: string }) => {
-          calls.push({ table, op: 'upsert', arg: row })
-          const error = failure('upsert', table, row.id)
+        // One call per request: a batched upsert(rows[]) / delete().in('id', ids)
+        // is ONE call whose arg is the array. All or nothing like one SQL
+        // statement: any rejected row fails the whole request.
+        upsert: async (rowOrRows: { id: string } | { id: string }[]) => {
+          calls.push({ table, op: 'upsert', arg: rowOrRows })
+          const rows = Array.isArray(rowOrRows) ? rowOrRows : [rowOrRows]
+          const error = failureOf(
+            'upsert',
+            table,
+            rows.map((r) => r.id),
+          )
           if (error) return fail(error)
-          const rows = (remote[table] ??= [])
-          const i = rows.findIndex((r) => r.id === row.id)
-          if (i >= 0) rows[i] = row
-          else rows.push(row)
+          const stored = (remote[table] ??= [])
+          for (const row of rows) {
+            const i = stored.findIndex((r) => r.id === row.id)
+            if (i >= 0) stored[i] = row
+            else stored.push(row)
+          }
           return { error: null, status: 201 }
         },
-        delete: () => ({
-          eq: async (_col: string, id: string) => {
-            calls.push({ table, op: 'delete', arg: id })
-            const error = failure('delete', table, id)
+        delete: () => {
+          const del = async (arg: string | string[]) => {
+            calls.push({ table, op: 'delete', arg })
+            const ids = Array.isArray(arg) ? arg : [arg]
+            const error = failureOf('delete', table, ids)
             if (error) return fail(error)
-            remote[table] = (remote[table] ?? []).filter((r) => r.id !== id)
+            remote[table] = (remote[table] ?? []).filter((r) => !ids.includes(r.id))
             return { error: null, status: 204 }
-          },
-        }),
+          }
+          return {
+            eq: (_col: string, id: string) => del(id),
+            in: (_col: string, ids: string[]) => del([...ids]),
+          }
+        },
         // A PostgREST-like query builder: chain .gt(col, v) / .order(col) /
         // .range(from, to) / .limit(n), then await it. Like the real server, a response never carries more
         // than `limits.maxRows` rows (PostgREST max_rows), so an unpaged select
@@ -180,6 +209,14 @@ export function createFakeSupabase() {
     selectOverride,
     /** Mutable server limits (maxRows = PostgREST max_rows, default 1000). */
     limits,
+    /** `calls` with every batched request expanded into one call per row
+     *  (upsert: each row; delete: each id), in order: the per-row view for
+     *  tests that check what reached the server, not how many requests. */
+    rowCalls(): FakeCall[] {
+      return calls.flatMap((c) =>
+        c.op !== 'select' && Array.isArray(c.arg) ? c.arg.map((arg: unknown) => ({ ...c, arg })) : [c],
+      )
+    },
     /** Deliver a realtime postgres_changes payload to the engine's handler(s) for `table`. */
     emit(table: string, payload: { eventType: string; new: unknown; old: unknown }) {
       for (const cb of handlers[table] ?? []) cb(payload)

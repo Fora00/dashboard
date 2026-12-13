@@ -15,7 +15,7 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
 | `src/lib/authStore.ts` | Auth state: one `onAuthStateChange` listener, one `is_owner` per user change (falls back to `ownerCache`); `useAuth`/`useOwner` are thin `useSyncExternalStore` wrappers. `syncSwitch.ts` keeps its own owner check (throws instead of guessing) on the same cache |
 | `src/components/OtpLoginForm.tsx` | The one email → code sign-in form (SyncCard, JoinProject, JoinArea; invite pages redeem in `beforeSend`). Emails normalised by `lib/email.ts` (also inside `requestLoginCode`/`verifyLoginCode`), errors through `lib/friendlyError.ts` |
 | `src/lib/sync.ts` | The Supabase client (null when env vars are missing or in plain `npm run dev`) and OTP auth helpers |
-| `src/lib/cloudSync.ts` | Generic sync engine: Dexie outbox, flush on reconnect/foreground, pull remote as truth, realtime |
+| `src/lib/cloudSync.ts` | Generic sync engine: Dexie outbox, flush on reconnect/foreground (consecutive same-table same-op entries batched, up to 500 rows a request; a refused batch replays per entry), pull remote as truth, realtime |
 | `src/lib/*Sync.ts` | Per-project glue on top of the engine (below) |
 | `src/lib/engines.ts` | THE list of sync engines (label, path, engine, `privateScope`, optional `start`): `App.tsx` starts them (`startAllSync`, plus Local Transfer's uploader), and syncHealth, Settings (data view, sync switches), `enginesFor`/`switchableProjectIds`, `backup.ts`, `privateData.ts` and the invite-join kick all derive from it. A new `*Sync.ts` adds one line here; `engines.test.ts` checks it against the registry, the wrappers and `delete_my_cloud_copy` |
 | `src/lib/syncHealth.ts` | Watches every engine in `engines.ts`; drives the global `SyncHealth` strip in Layout |

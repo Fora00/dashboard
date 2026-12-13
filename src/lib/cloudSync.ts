@@ -33,6 +33,10 @@ import { supabase } from './sync'
 //     id, so a row deleted between pages can't shift another out of view) and
 //     aborts if the session ended or changed user while its selects ran.
 //   * Realtime events apply under the same lock, never inside a pull.
+//   * Push is batched (MO29): consecutive outbox entries of one table and op
+//     go out as one request (planRuns: <= 500 rows, a repeated row id or a
+//     different column set ends the run). A refused batch is replayed entry
+//     by entry, so every per-row rule above still holds.
 //
 // Sync switch (SY1): every engine except `alwaysOn` ones asks the registered
 // SyncGate (src/lib/syncSwitch.ts: the user's per-project choice in
@@ -310,6 +314,108 @@ function shieldKey(table: OutboxTable, rowId: string): string {
   return `${table}\u0000${rowId}`
 }
 
+/** Most rows in one batched push request. */
+export const BATCH_MAX_ROWS = 500
+/** Rough cap on one batched upsert body (JSON characters). */
+export const BATCH_MAX_BODY = 512 * 1024
+/** Cap on the ids of one batched delete (they go in the URL). */
+export const BATCH_MAX_URL_IDS = 4000
+
+/** A run of outbox entries pushed as one request. `rows` (upserts only) are
+ *  the mapped remote rows, one per entry, without undefined-valued keys. */
+export interface PlannedRun {
+  op: 'upsert' | 'delete'
+  entries: OutboxEntry[]
+  rows: Record<string, unknown>[]
+}
+
+/** The keys a row sends (undefined values are dropped by JSON, so a single
+ *  upsert never names them): a run only joins rows that send the same ones. */
+function rowShape(row: Record<string, unknown>): string {
+  return Object.keys(row)
+    .filter((k) => row[k] !== undefined)
+    .sort()
+    .join('\u0000')
+}
+
+function stripUndefined(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(row)) if (v !== undefined) out[k] = v
+  return out
+}
+
+/** Split outbox entries (already in seq order, already filtered to the ones to
+ *  push) into runs that can each go out as one request, without changing the
+ *  per-row order. A run ends when the table or op changes, when a rowId
+ *  repeats (Postgres refuses a multi-row upsert touching one key twice, and
+ *  the later write must land after the earlier one), when an upsert's row
+ *  sends different columns than the run's (so no column is ever defaulted or
+ *  nulled), or at the caps (BATCH_MAX_ROWS, BATCH_MAX_BODY, BATCH_MAX_URL_IDS).
+ *  An entry that cannot batch (an upsert whose row `toRow` gives null, an
+ *  upsert without payload, an id that would need escaping in the URL) is a
+ *  run of its own. Pure: exported for tests. */
+export function planRuns(
+  entries: OutboxEntry[],
+  toRow: (entry: OutboxEntry) => Record<string, unknown> | null,
+): PlannedRun[] {
+  const runs: PlannedRun[] = []
+  let cur: PlannedRun | null = null
+  let ids = new Set<string>()
+  let shape = ''
+  let size = 0
+  const close = () => {
+    if (cur) runs.push(cur)
+    cur = null
+  }
+  for (const entry of entries) {
+    let row: Record<string, unknown> | null = null
+    let solo = false
+    let cost = 0
+    let entryShape = ''
+    if (entry.op === 'upsert') {
+      row = entry.payload ? toRow(entry) : null
+      if (row) {
+        row = stripUndefined(row)
+        entryShape = rowShape(row)
+        try {
+          cost = JSON.stringify(row).length + 1
+        } catch {
+          // Not serializable (a mapper bug): alone, so the per-entry path counts it.
+          row = null
+        }
+      }
+      if (!row) solo = true
+    } else {
+      // A quote or backslash would need escaping inside in.(…): never batch it.
+      solo = /["\\]/.test(entry.rowId)
+      cost = entry.rowId.length + 3
+    }
+    const fits =
+      cur !== null &&
+      !solo &&
+      cur.entries[0]!.table === entry.table &&
+      cur.op === entry.op &&
+      !ids.has(entry.rowId) &&
+      cur.entries.length < BATCH_MAX_ROWS &&
+      (entry.op === 'upsert' ? shape === entryShape && size + cost <= BATCH_MAX_BODY : size + cost <= BATCH_MAX_URL_IDS)
+    if (!fits) {
+      close()
+      cur = { op: entry.op, entries: [], rows: [] }
+      ids = new Set()
+      shape = entryShape
+      size = 0
+    }
+    const run = cur!
+    run.entries.push(entry)
+    if (row) run.rows.push(row)
+    ids.add(entry.rowId)
+    size += cost
+    if (solo) close()
+  }
+  close()
+  return runs
+}
+
 export function createCloudSync(config: SyncConfig): CloudSync {
   const byRemote = new Map<OutboxTable, AnyTableSync>(config.tables.map((t) => [t.remote as OutboxTable, t]))
   const remotes = new Set<OutboxTable>(byRemote.keys())
@@ -456,42 +562,112 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     }
   }
 
-  /** One ordered pass over the outbox. Returns false if it stopped on a
-   *  failure that must wait for a trigger (so the caller must not spin). */
-  async function flushPass(): Promise<boolean> {
-    const entries = await db.outbox.orderBy('seq').toArray()
-    for (const entry of entries) {
-      // Only this project's live entries; dead-letters are tombstones.
-      if (!remotes.has(entry.table) || entry.dead) continue
+  /** One row-level try of `entry`, with the per-entry error handling: a
+   *  23505 on a uniqueViolationIsDone table counts as delivered, poison and
+   *  the MAX_TRIES cap dead-letter it, unreachable/auth and a counted
+   *  transient error stop the pass. Returns false when the pass must stop. */
+  async function flushEntry(entry: OutboxEntry): Promise<boolean> {
+    try {
+      await pushEntry(entry)
+    } catch (err) {
+      // Same logical row already on the server (see uniqueViolationIsDone).
+      if (err instanceof PushError && err.code === '23505' && byRemote.get(entry.table)?.uniqueViolationIsDone) {
+        await db.outbox.delete(entry.seq!)
+        return true
+      }
+      const kind = classify(err)
+      // No server answer / needs re-auth: stop WITHOUT counting a try, so
+      // any number of offline edits can queue up and none is ever falsely
+      // dead-lettered. Order is preserved; retried on the next trigger.
+      if (kind === 'unreachable' || kind === 'auth') return false
+      const tries = (entry.tries ?? 0) + 1
+      if (kind === 'poison' || tries >= MAX_TRIES) {
+        // Dead-letter: keep the entry (never drop it) so its rowId still
+        // shields the local row from pull() deletion. Local data survives.
+        await db.outbox.update(entry.seq!, { dead: 1, tries })
+        // Surface the rejection — otherwise the failure is invisible.
+        await refreshCounts()
+        return true
+      }
+      // Server answered with a transient error (5xx, 429…): count it and
+      // stop, preserving per-row order.
+      await db.outbox.update(entry.seq!, { tries })
+      await refreshCounts()
+      return false
+    }
+    await db.outbox.delete(entry.seq!)
+    return true
+  }
+
+  /** Push a run of ≥ 2 entries (same table, same op, distinct rowIds) as ONE
+   *  request: upsert(rows[]) or delete().in('id', ids). One statement on the
+   *  server, so it is all or nothing; per-row triggers (ignore_stale_update)
+   *  and RLS still apply to every row. */
+  async function pushRun(run: PlannedRun): Promise<void> {
+    if (!supabase) return
+    const table = run.entries[0]!.table
+    if (run.op === 'upsert') {
+      // Every row has the same keys (see planRuns), so the `columns` list
+      // supabase-js derives for an array is exactly each row's own columns:
+      // the statement is the same as N single upserts, nothing defaulted or nulled.
+      const { error, status: http } = await supabase.from(table).upsert(run.rows as never[])
+      if (error) throw new PushError(error, http)
+    } else {
+      const ids = run.entries.map((e) => e.rowId)
+      const { error, status: http } = await supabase.from(table).delete().in('id', ids)
+      if (error) throw new PushError(error, http)
+    }
+  }
+
+  /** Split this pass's entries into runs (see planRuns), with this engine's
+   *  mappers; an upsert whose mapper throws goes alone (the per-entry path
+   *  then counts the failure as before). */
+  function runsOf(entries: OutboxEntry[]): PlannedRun[] {
+    return planRuns(entries, (e) => {
+      const tc = byRemote.get(e.table)
+      if (!tc || !e.payload) return null
       try {
-        await pushEntry(entry)
-      } catch (err) {
-        // Same logical row already on the server (see uniqueViolationIsDone).
-        if (err instanceof PushError && err.code === '23505' && byRemote.get(entry.table)?.uniqueViolationIsDone) {
-          await db.outbox.delete(entry.seq!)
-          continue
+        return tc.toRow(e.payload) as Record<string, unknown>
+      } catch {
+        return null
+      }
+    })
+  }
+
+  /** One ordered pass over the outbox. Returns false if it stopped on a
+   *  failure that must wait for a trigger (so the caller must not spin).
+   *
+   *  Consecutive live entries of this project with the same table and op go
+   *  out as one request (planRuns: capped, a repeated rowId ends the run).
+   *  Entries of other projects and dead-letters are skipped WITHOUT ending a
+   *  run: other engines flush their own entries on their own schedule (there
+   *  was never an order across projects), and a dead entry was skipped before
+   *  batching too, so the live entries around it keep the same relative order.
+   *  If a batch fails: unreachable/auth stops the pass (nothing counted, as
+   *  for one entry); any other error replays that run entry by entry, so
+   *  23505-as-done, dead-lettering and tries behave exactly as before, per row. */
+  async function flushPass(): Promise<boolean> {
+    const entries = (await db.outbox.orderBy('seq').toArray()).filter((e) => remotes.has(e.table) && !e.dead)
+    for (const run of runsOf(entries)) {
+      if (run.entries.length > 1) {
+        let batchErr: unknown = null
+        try {
+          await pushRun(run)
+        } catch (err) {
+          batchErr = err
         }
-        const kind = classify(err)
-        // No server answer / needs re-auth: stop WITHOUT counting a try, so
-        // any number of offline edits can queue up and none is ever falsely
-        // dead-lettered. Order is preserved; retried on the next trigger.
-        if (kind === 'unreachable' || kind === 'auth') return false
-        const tries = (entry.tries ?? 0) + 1
-        if (kind === 'poison' || tries >= MAX_TRIES) {
-          // Dead-letter: keep the entry (never drop it) so its rowId still
-          // shields the local row from pull() deletion. Local data survives.
-          await db.outbox.update(entry.seq!, { dead: 1, tries })
-          // Surface the rejection — otherwise the failure is invisible.
+        if (batchErr === null) {
+          await db.outbox.bulkDelete(run.entries.map((e) => e.seq!))
           await refreshCounts()
           continue
         }
-        // Server answered with a transient error (5xx, 429…): count it and
-        // stop, preserving per-row order.
-        await db.outbox.update(entry.seq!, { tries })
-        await refreshCounts()
-        return false
+        const kind = classify(batchErr)
+        if (kind === 'unreachable' || kind === 'auth') return false
+        // Fall through: replay the run one entry at a time.
       }
-      await db.outbox.delete(entry.seq!)
+      for (const entry of run.entries) {
+        if (!(await flushEntry(entry))) return false
+      }
     }
     return true
   }

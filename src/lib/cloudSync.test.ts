@@ -6,8 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, resetDb } from '../test/fakeDb'
 import { drain, until } from '../test/drain'
 import type { FakeSupabase } from '../test/fakeSupabase'
-import { createCloudSync, type CloudSync, type TableSync } from './cloudSync'
-import type { EventInterest, Todo } from './db'
+import {
+  BATCH_MAX_ROWS,
+  BATCH_MAX_URL_IDS,
+  createCloudSync,
+  planRuns,
+  type CloudSync,
+  type TableSync,
+} from './cloudSync'
+import type { EventInterest, OutboxEntry, Todo } from './db'
 import type { InterestFeatures } from '../projects/events/types'
 
 const fake = await vi.hoisted(async () => {
@@ -92,7 +99,10 @@ const todo = (id: string, text = id, updatedAt = 1): Todo => ({
 })
 const row = (t: Todo) => todosTable.toRow(t)
 const serverRows = () => (fake.remote.todos ?? []) as unknown as TodoRow[]
-const pushed = () => fake.calls.filter((c) => c.op !== 'select')
+/** Per row (a batched request counts once per row it carries). */
+const pushed = () => fake.rowCalls().filter((c) => c.op !== 'select')
+/** Per request. */
+const requests = () => fake.calls.filter((c) => c.op !== 'select')
 
 let eng: CloudSync
 const settle = () =>
@@ -661,5 +671,203 @@ describe('beforeSync (per-user tables, L23)', () => {
     await eng2.syncNow()
     await drain(async () => `${fake.calls.length}|${await db.outbox.count()}|${eng2.getStatus().syncing}`)
     expect(serverRows().map((r) => r.id)).toEqual(['n1'])
+  })
+})
+
+describe('batched push (MO29)', () => {
+  const ids = (c: { arg: unknown }) =>
+    (Array.isArray(c.arg) ? c.arg : [c.arg]).map((a: unknown) => (typeof a === 'string' ? a : (a as { id: string }).id))
+  const describeReq = (c: { op: string; table: string; arg: unknown }) =>
+    `${c.op} ${c.table} ${Array.isArray(c.arg) ? `[${ids(c).join(',')}]` : ids(c)[0]}`
+  const flushOnline = async (e: CloudSync = eng) => {
+    offline(false)
+    fake.calls.length = 0
+    await e.flush()
+    await settle()
+  }
+
+  it('a big run goes out as ceil(n / cap) requests, in order', async () => {
+    offline(true)
+    const n = 2 * BATCH_MAX_ROWS + 3
+    const rows = Array.from({ length: n }, (_, i) => todo(`t${String(i).padStart(5, '0')}`))
+    await eng.upsertMany('todos', rows)
+    await settle()
+    expect(eng.getStatus().pending).toBe(n)
+    await flushOnline()
+    expect(requests().map((c) => ids(c).length)).toEqual([BATCH_MAX_ROWS, BATCH_MAX_ROWS, 3])
+    expect(pushed().map((c) => (c.arg as { id: string }).id)).toEqual(rows.map((r) => r.id))
+    expect(serverRows()).toHaveLength(n)
+    expect(await db.outbox.count()).toBe(0)
+    expect(eng.getStatus()).toMatchObject({ pending: 0, dead: 0, retrying: 0 })
+  })
+
+  it('keeps the order across tables and ops; one entry still goes as a single row', async () => {
+    const two = createCloudSync({ projectId: 'todo', tables: [todosTable, interestTable] })
+    offline(true)
+    await two.upsertMany('todos', [todo('a'), todo('b')])
+    await two.upsertMany('event_interest', [interest('x'), interest('y')])
+    await two.removeMany('todos', ['a', 'b'])
+    await two.upsert('todos', todo('c'))
+    await two.upsert('event_interest', interest('z'))
+    await settle()
+    await flushOnline(two)
+    expect(requests().map(describeReq)).toEqual([
+      'upsert todos [a,b]',
+      'upsert event_interest [x,y]',
+      'delete todos [a,b]',
+      'upsert todos c',
+      'upsert event_interest z',
+    ])
+    expect(serverRows().map((r) => r.id)).toEqual(['c'])
+    expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('a repeated rowId ends the run, so the later write lands last', async () => {
+    offline(true)
+    await eng.upsert('todos', todo('a', 'first'))
+    await eng.upsert('todos', todo('b'))
+    await eng.upsert('todos', todo('a', 'second'))
+    await eng.upsert('todos', todo('c'))
+    await settle()
+    await flushOnline()
+    expect(requests().map(describeReq)).toEqual(['upsert todos [a,b]', 'upsert todos [a,c]'])
+    expect(serverRows().find((r) => r.id === 'a')?.text).toBe('second')
+  })
+
+  it('deletes are batched with .in()', async () => {
+    fake.remote.todos = ['d1', 'd2', 'd3', 'keep'].map((id) => row(todo(id)))
+    offline(true)
+    await eng.removeMany('todos', ['d1', 'd2', 'd3'])
+    await settle()
+    await flushOnline()
+    expect(requests().map(describeReq)).toEqual(['delete todos [d1,d2,d3]'])
+    expect(serverRows().map((r) => r.id)).toEqual(['keep'])
+  })
+
+  it('a poison row inside a batch dead-letters only that row; the rest goes through', async () => {
+    fake.rejectWith((_t, _op, id) => (id === 'bad' ? { code: '42501', message: 'rls', status: 403 } : null))
+    offline(true)
+    await eng.upsertMany('todos', [todo('g1'), todo('bad'), todo('g2')])
+    await settle()
+    await flushOnline()
+    // The batch is refused as a whole, then replayed one entry at a time.
+    expect(requests().map(describeReq)).toEqual([
+      'upsert todos [g1,bad,g2]',
+      'upsert todos g1',
+      'upsert todos bad',
+      'upsert todos g2',
+    ])
+    expect(
+      serverRows()
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(['g1', 'g2'])
+    const left = await db.outbox.toArray()
+    expect(left.map((e) => [e.rowId, e.dead, e.tries])).toEqual([['bad', 1, 1]])
+    expect(eng.getStatus()).toMatchObject({ pending: 0, dead: 1 })
+    expect(await db.todos.get('bad')).toBeDefined()
+  })
+
+  it('23505 on a uniqueViolationIsDone table inside a batch: that row counts as delivered', async () => {
+    const uniq = createCloudSync({ projectId: 'todo', tables: [{ ...todosTable, uniqueViolationIsDone: true }] })
+    fake.rejectWith((_t, _op, id) => (id === 'dup' ? { code: '23505', message: 'dup', status: 409 } : null))
+    offline(true)
+    await uniq.upsertMany('todos', [todo('u1'), todo('dup'), todo('u2')])
+    await settle()
+    await flushOnline(uniq)
+    expect(await db.outbox.count()).toBe(0)
+    expect(uniq.getStatus()).toMatchObject({ pending: 0, dead: 0 })
+  })
+
+  it('unreachable mid-run: stops, nothing dead-lettered, no tries counted', async () => {
+    const n = BATCH_MAX_ROWS + 50
+    const rows = Array.from({ length: n }, (_, i) => todo(`t${String(i).padStart(5, '0')}`))
+    // The second batch's rows get no answer (fetch failure: status 0, no code).
+    const late = new Set(rows.slice(BATCH_MAX_ROWS).map((r) => r.id))
+    fake.rejectWith((_t, _op, id) => (late.has(id) ? { code: '', message: 'Failed to fetch', status: 0 } : null))
+    offline(true)
+    await eng.upsertMany('todos', rows)
+    await settle()
+    await flushOnline()
+    expect(requests().map((c) => ids(c).length)).toEqual([BATCH_MAX_ROWS, 50])
+    const left = await db.outbox.toArray()
+    expect(left).toHaveLength(50)
+    expect(left.every((e) => !e.dead && !e.tries)).toBe(true)
+    expect(eng.getStatus()).toMatchObject({ pending: 50, dead: 0, retrying: 0 })
+
+    fake.rejectWith(null)
+    await flushOnline()
+    expect(await db.outbox.count()).toBe(0)
+    expect(serverRows()).toHaveLength(n)
+  })
+
+  it('a transient 500 on a batch counts one try on the first row and stops, as before', async () => {
+    fake.rejectWith(() => ({ code: 'XX000', message: 'boom', status: 500 }))
+    offline(true)
+    await eng.upsertMany('todos', [todo('f1'), todo('f2'), todo('f3')])
+    await settle()
+    await flushOnline()
+    expect(requests().map(describeReq)).toEqual(['upsert todos [f1,f2,f3]', 'upsert todos f1'])
+    const left = await db.outbox.orderBy('seq').toArray()
+    expect(left.map((e) => [e.rowId, e.tries ?? 0, e.dead ?? 0])).toEqual([
+      ['f1', 1, 0],
+      ['f2', 0, 0],
+      ['f3', 0, 0],
+    ])
+    expect(eng.getStatus()).toMatchObject({ pending: 3, retrying: 1, dead: 0 })
+  })
+
+  it("other projects' entries and dead-letters do not split a run and stay untouched", async () => {
+    offline(true)
+    await eng.upsert('todos', todo('a'))
+    await db.outbox.add({ table: 'event_interest', op: 'upsert', rowId: 'other', payload: interest('other'), ts: 1 })
+    await db.outbox.add({ table: 'todos', op: 'upsert', rowId: 'deadrow', payload: todo('deadrow'), ts: 1, dead: 1 })
+    await eng.upsert('todos', todo('b'))
+    await settle()
+    await flushOnline()
+    expect(requests().map(describeReq)).toEqual(['upsert todos [a,b]'])
+    expect((await db.outbox.toArray()).map((e) => e.rowId).sort()).toEqual(['deadrow', 'other'])
+    expect(eng.getStatus()).toMatchObject({ pending: 0, dead: 1 })
+  })
+})
+
+describe('planRuns', () => {
+  let seq = 0
+  const up = (rowId: string, table: OutboxEntry['table'] = 'todos'): OutboxEntry => ({
+    seq: ++seq,
+    table,
+    op: 'upsert',
+    rowId,
+    payload: todo(rowId),
+    ts: 1,
+  })
+  const del = (rowId: string): OutboxEntry => ({ seq: ++seq, table: 'todos', op: 'delete', rowId, ts: 1 })
+  const sizes = (
+    entries: OutboxEntry[],
+    toRow = (e: OutboxEntry) => ({ id: e.rowId }) as Record<string, unknown> | null,
+  ) => planRuns(entries, toRow).map((r) => r.entries.map((e) => e.rowId).join(','))
+
+  it('rows that send different columns never share a run (nothing defaulted or nulled)', () => {
+    const toRow = (e: OutboxEntry) => (e.rowId === 'b' ? { id: e.rowId, note: 'x' } : { id: e.rowId, note: undefined })
+    expect(sizes([up('a'), up('c'), up('b'), up('d')], toRow)).toEqual(['a,c', 'b', 'd'])
+    // Undefined values are not sent at all.
+    expect(planRuns([up('a'), up('c')], toRow)[0]!.rows).toEqual([{ id: 'a' }, { id: 'c' }])
+  })
+
+  it('an upsert the mapper cannot map goes alone', () => {
+    expect(sizes([up('a'), up('x'), up('b')], (e) => (e.rowId === 'x' ? null : { id: e.rowId }))).toEqual([
+      'a',
+      'x',
+      'b',
+    ])
+  })
+
+  it('delete runs are capped by the id length (URL) and ids needing escapes go alone', () => {
+    const long = 'k'.repeat(1000)
+    const entries = ['1', '2', '3', '4', '5'].map((i) => del(`${long}${i}`))
+    const runs = planRuns(entries, () => null)
+    expect(runs.every((r) => r.entries.reduce((n, e) => n + e.rowId.length + 3, 0) <= BATCH_MAX_URL_IDS)).toBe(true)
+    expect(runs.flatMap((r) => r.entries)).toEqual(entries)
+    expect(sizes([del('a'), del('q"x'), del('b')])).toEqual(['a', 'q"x', 'b'])
   })
 })

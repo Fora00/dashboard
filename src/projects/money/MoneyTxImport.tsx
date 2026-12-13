@@ -75,7 +75,14 @@ export function MoneyTxImport() {
       {session === null && <SignedOutNotice />}
       {!text && !linkErrors && (
         <Card className="text-sm text-slate-600 dark:text-slate-300">
-          Apri questa pagina dal link stampato da <code>npm run life:money-tx-link</code>.
+          Apri questa pagina dal link stampato da <code>npm run life:money-tx-link</code> (in ~/life).
+          {stored !== undefined && (
+            <span className="mt-1 block" data-testid="tx-import-stored">
+              {stored.length === 0
+                ? 'Ancora nessuna transazione importata.'
+                : `Transazioni già importate: ${stored.length}.`}
+            </span>
+          )}
         </Card>
       )}
       {errors && <LinkErrorsCard errors={errors} />}
