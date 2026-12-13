@@ -85,6 +85,7 @@ export {
   freeSlots,
   freeLateSlots,
   freeUrgentSlots,
+  focusStreaks,
   isLateSlot,
   isUrgentSlot,
   LATE_FIRST_SLOT,

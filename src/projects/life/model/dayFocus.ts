@@ -1,4 +1,5 @@
 import { LIFE_CAPS } from './constants.ts'
+import { addDays } from './dates.ts'
 
 // Today's focus ("Focus di oggi"): pure helpers. Lines are free text; the
 // rows live in life_day_focus (see lifeSync.ts). Not part of the week plan,
@@ -66,4 +67,27 @@ export function splitLate(raw: string): { late: boolean; title: string } {
 export function splitUrgent(raw: string): { urgent: boolean; title: string } {
   const t = raw.trim()
   return t.startsWith('!') ? { urgent: true, title: t.replace(/^!+\s*/, '') } : { urgent: false, title: t }
+}
+
+/**
+ * Days on the board per title: how many consecutive days, ending on `day`, a
+ * line with the same (exact) title has been in the daily focus. Counts `day`
+ * itself (titles not on `day` are left out); a day without the title resets the
+ * streak. Rows after `day` are ignored.
+ */
+export function focusStreaks(rows: Iterable<{ day: string; title: string }>, day: string): Map<string, number> {
+  const daysOf = new Map<string, Set<string>>()
+  for (const r of rows) {
+    if (r.day > day) continue
+    const set = daysOf.get(r.title) ?? new Set<string>()
+    set.add(r.day)
+    daysOf.set(r.title, set)
+  }
+  const out = new Map<string, number>()
+  for (const [title, days] of daysOf) {
+    let n = 0
+    while (days.has(addDays(day, -n))) n++
+    if (n > 0) out.set(title, n)
+  }
+  return out
 }

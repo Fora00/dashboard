@@ -3,7 +3,7 @@ import { db, type LifeDayFocus } from '../../../lib/db'
 import { AddLine } from './AddLine'
 import { addDayFocus, toggleDayFocus, toggleDayFocusCancelled } from '../../../lib/lifeSync'
 import { runSafe } from '../../../lib/runSafe'
-import { LIFE_CAPS, daysBetween, isLateSlot, isUrgentSlot } from '../model'
+import { LIFE_CAPS, focusStreaks, isLateSlot, isUrgentSlot } from '../model'
 
 // "Oggi": the current day's lines (up to 3), filled by the /oggi command, here
 // only ticked or cancelled (Things-style: kept, struck through, restorable). Shows only `day`'s list; yesterday's lines are never
@@ -71,23 +71,15 @@ function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
 export function DayFocusSection({ day, className = 'mb-6' }: { day: string; className?: string }) {
   const items = useLiveQuery(() => db.lifeDayFocus.where('day').equals(day).sortBy('slot'), [day])
 
-  // Days on the board: how many days (counting today) a line with the same title
-  // has been in the daily focus, from its first appearance.
-  const ages = useLiveQuery(async () => {
-    const older = await db.lifeDayFocus.where('day').below(day).toArray()
-    const first = new Map<string, string>()
-    for (const r of older) {
-      const f = first.get(r.title)
-      if (f === undefined || r.day < f) first.set(r.title, r.day)
-    }
-    return first
-  }, [day])
+  // Days on the board: how many consecutive days, ending today, a line with the
+  // same title has been in the daily focus (a gap resets it).
+  const ages = useLiveQuery(
+    async () => focusStreaks(await db.lifeDayFocus.where('day').belowOrEqual(day).toArray(), day),
+    [day],
+  )
 
   if (items === undefined) return null
-  const ageOf = (i: LifeDayFocus) => {
-    const f = ages?.get(i.title)
-    return f === undefined ? undefined : daysBetween(f, day) + 1
-  }
+  const ageOf = (i: LifeDayFocus) => ages?.get(i.title)
   const urgent = items.filter((i) => isUrgentSlot(i.slot))
   const late = items.filter((i) => isLateSlot(i.slot))
   const focus = items.filter((i) => !isUrgentSlot(i.slot) && !isLateSlot(i.slot))

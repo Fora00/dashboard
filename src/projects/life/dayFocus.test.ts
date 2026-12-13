@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   LIFE_CAPS,
   dayFocusId,
+  focusStreaks,
   freeLateSlots,
   freeSlots,
   freeUrgentSlots,
@@ -49,5 +50,40 @@ describe('urgent lines', () => {
     expect(splitUrgent('Scrivania')).toEqual({ urgent: false, title: 'Scrivania' })
     expect(splitLate('~ Scrivania')).toEqual({ late: true, title: 'Scrivania' })
     expect(splitLate('Scrivania')).toEqual({ late: false, title: 'Scrivania' })
+  })
+})
+
+describe('focusStreaks', () => {
+  const row = (day: string, title: string) => ({ day, title })
+
+  it('counts consecutive days ending on the given day; a gap resets the streak', () => {
+    const rows = [
+      row('2026-10-26', 'Esempio A'),
+      row('2026-12-07', 'Esempio A'),
+      row('2026-12-12', 'Esempio A'),
+      row('2026-12-13', 'Esempio A'),
+      row('2026-12-10', 'Esempio B'),
+      row('2026-12-11', 'Esempio B'),
+      row('2026-12-12', 'Esempio B'),
+      row('2026-12-13', 'Esempio B'),
+      row('2026-12-13', 'Esempio C'),
+    ]
+    const s = focusStreaks(rows, '2026-12-13')
+    expect(s.get('Esempio A')).toBe(2)
+    expect(s.get('Esempio B')).toBe(4)
+    expect(s.get('Esempio C')).toBe(1)
+  })
+
+  it('matches titles exactly, ignores later days, counts duplicates once, leaves out titles not on the day', () => {
+    const rows = [
+      row('2026-12-12', 'esempio a'),
+      row('2026-12-12', 'Esempio A'),
+      row('2026-12-12', 'Esempio A'),
+      row('2026-12-13', 'Esempio A'),
+      row('2026-12-14', 'Esempio A'),
+    ]
+    const s = focusStreaks(rows, '2026-12-13')
+    expect(s.get('Esempio A')).toBe(2)
+    expect(s.has('esempio a')).toBe(false)
   })
 })
