@@ -161,6 +161,17 @@ describe('stats, Sunday answers, export', () => {
     expect(s.total.claude).toBe(3600)
     expect(s.projects.alfa).toBe(2400)
   })
+  it('a partial day (in progress) stays out of the averages, but in the totals when asked', () => {
+    const withToday = new Map(week)
+    withToday.set('2030-01-09', { ...week.get('2030-01-08')!, partial: true, iphone: 60 })
+    const s = screenStats(withToday)
+    expect(s.days).toBe(2)
+    expect(s.partialDays).toBe(1)
+    expect(s.avg.iphone).toBe(7200)
+    const all = screenStats(withToday, { includePartial: true })
+    expect(all.days).toBe(3)
+    expect(all.total.iphone).toBe(s.total.iphone + 60)
+  })
   it('categories that moved vs the period before', () => {
     const moves = categoryMoves(screenStats(week), screenStats(screenDaysIn(rows, '2029-12-31', '2030-01-06')))
     expect(moves[0]).toMatchObject({ category: 'social', before: 9000, now: 3000 })

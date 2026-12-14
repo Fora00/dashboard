@@ -341,8 +341,10 @@ export function screenDaysIn(rows: readonly LifeScreenDay[], from: string, to: s
 }
 
 export interface ScreenPeriodStats {
-  /** Measured days in the period. */
+  /** Measured whole days in the period (a partial day, still in progress, is left out of every figure). */
   days: number
+  /** Partial days (in progress when exported) that were left out. */
+  partialDays: number
   /** Per-day averages, seconds (over the measured days). */
   avg: { mac: number; iphone: number; ipad: number; night: number; claude: number; messages: number }
   /** Totals, seconds (messages: a count). */
@@ -367,8 +369,18 @@ function addInto(m: Record<string, number>, k: string, v: number) {
   m[k] = (m[k] ?? 0) + v
 }
 
-/** Totals and per-day averages of the measured days in a map (screenDaysIn). */
-export function screenStats(days: ReadonlyMap<string, LifeScreenDayData>): ScreenPeriodStats {
+/**
+ * Totals and per-day averages of the measured days in a map (screenDaysIn).
+ * LS1b: a partial day (the export ran while it was in progress: today) is left
+ * out by default, so half a morning never drags the per-day averages and the
+ * comparisons of the measured view down. The week's totals (Sunday answers,
+ * export) pass `includePartial`: those minutes are real.
+ */
+export function screenStats(
+  all: ReadonlyMap<string, LifeScreenDayData>,
+  opts: { includePartial?: boolean } = {},
+): ScreenPeriodStats {
+  const days = opts.includePartial ? all : new Map([...all].filter(([, d]) => !d.partial))
   const total = { mac: 0, iphone: 0, ipad: 0, night: 0, claude: 0, messages: 0, nightMessages: 0 }
   const projects: Record<string, number> = {}
   const categories: Record<string, number> = {}
@@ -389,6 +401,7 @@ export function screenStats(days: ReadonlyMap<string, LifeScreenDayData>): Scree
   const per = (x: number) => (n ? Math.round(x / n) : 0)
   return {
     days: n,
+    partialDays: all.size - n,
     avg: {
       mac: per(total.mac),
       iphone: per(total.iphone),
@@ -485,7 +498,7 @@ export function measuredSundayAnswers(
       const id = APPLE_CATEGORY_OF[name] ?? 'screen-other'
       cats[id] = (cats[id] ?? 0) + v.iphone
     }
-  const s = screenStats(days)
+  const s = screenStats(days, { includePartial: true })
   const pick = s.iphoneApps.slice(0, top).map((a) => ({ app: a.app, minutes: minutesOf(a.seconds) }))
   for (const app of limited) {
     if (pick.some((p) => p.app.toLowerCase() === app.toLowerCase())) continue
@@ -508,7 +521,7 @@ export function screenExportLines(
   limits: readonly HabitAppLimit[],
 ): string[] {
   if (days.size === 0) return []
-  const s = screenStats(days)
+  const s = screenStats(days, { includePartial: true })
   const out = ['## Screen (measured)', '']
   out.push(`- Days measured: ${s.days}`)
   out.push(

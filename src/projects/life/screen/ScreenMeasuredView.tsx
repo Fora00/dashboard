@@ -12,6 +12,11 @@ import { categoryMoves, screenDaysIn, screenDuration, screenStats } from '../mod
 // apps. Month: one bar per week (per-day averages), the same blocks over the
 // month vs the month before. Local-first: Dexie only. Renders nothing when the
 // period has no measured day.
+// LS1b (2026-12-14, checked on the owner's real data): a partial day (today, in
+// progress) keeps its bar, faded and labelled "in corso", but stays out of every
+// average and comparison (screenStats); the month's week bars count only the
+// days inside the month and say how many when fewer than 7 ("3 gg"), faded
+// under MIN_WEEK_DAYS days so a 1–2 day edge week does not read as a full week.
 
 const DAYS_IT = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
 // Categorical slots (dataviz reference palette), light and dark steps.
@@ -23,6 +28,8 @@ const SERIES = [
   { key: 'ipad', label: 'iPad', color: 'var(--sc-ipad)' },
 ] as const
 const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
+/** A month's edge week with fewer measured days than this is drawn faded. */
+const MIN_WEEK_DAYS = 3
 
 interface Bar {
   key: string
@@ -35,6 +42,10 @@ interface Bar {
   claude: number
   messages: number
   measured: boolean
+  /** Week: the day was still in progress. */
+  partial: boolean
+  /** Month: whole days measured in the week (inside the month), null for a day bar. */
+  days: number | null
 }
 
 function weekBars(days: ReadonlyMap<string, LifeScreenDayData>, monday: string): Bar[] {
@@ -51,13 +62,16 @@ function weekBars(days: ReadonlyMap<string, LifeScreenDayData>, monday: string):
       claude: d?.claude.active ?? 0,
       messages: d?.claude.messages ?? 0,
       measured: !!d,
+      partial: d?.partial ?? false,
+      days: null,
     }
   })
 }
 
-function monthBars(rows: readonly LifeScreenDay[], mondays: readonly string[]): Bar[] {
+function monthBars(rows: readonly LifeScreenDay[], mondays: readonly string[], from: string, to: string): Bar[] {
   return mondays.map((monday) => {
-    const s = screenStats(screenDaysIn(rows, monday, addDays(monday, 6)))
+    const sunday = addDays(monday, 6)
+    const s = screenStats(screenDaysIn(rows, monday < from ? from : monday, sunday > to ? to : sunday))
     return {
       key: monday,
       label: `${Number(monday.slice(8, 10))}/${Number(monday.slice(5, 7))}`,
@@ -68,6 +82,8 @@ function monthBars(rows: readonly LifeScreenDay[], mondays: readonly string[]): 
       claude: s.avg.claude,
       messages: s.avg.messages,
       measured: s.days > 0,
+      partial: false,
+      days: s.days,
     }
   })
 }
@@ -80,11 +96,16 @@ function Bars({ bars, perDayNote }: { bars: readonly Bar[]; perDayNote: boolean 
       <div className="flex items-end gap-1.5" style={{ height: H }} role="img" aria-label="Tempo schermo per giorno">
         {bars.map((b) => {
           const total = b.mac + b.iphone + b.ipad
+          const faded = b.partial || (b.days !== null && b.days < MIN_WEEK_DAYS)
           return (
             <div
               key={b.key}
-              className="flex h-full min-w-0 flex-1 flex-col justify-end"
-              title={b.measured ? `${b.label}: ${screenDuration(total)}` : `${b.label}: non misurato`}
+              className={`flex h-full min-w-0 flex-1 flex-col justify-end ${faded ? 'opacity-45' : ''}`}
+              title={
+                b.measured
+                  ? `${b.label}: ${screenDuration(total)}${b.partial ? ' (in corso)' : ''}`
+                  : `${b.label}: non misurato`
+              }
             >
               {b.measured ? (
                 SERIES.filter((s) => b[s.key] > 0)
@@ -115,13 +136,18 @@ function Bars({ bars, perDayNote }: { bars: readonly Bar[]; perDayNote: boolean 
               {b.measured ? screenDuration(b.mac + b.iphone + b.ipad).replace(' min', 'm') : '–'}
             </div>
             <div title="notte (23–6)">
-              {b.measured && b.night > 0 ? `🌙 ${screenDuration(b.night).replace(' min', 'm')}` : ''}
+              {b.partial
+                ? 'in corso'
+                : b.measured && b.night > 0
+                  ? `🌙 ${screenDuration(b.night).replace(' min', 'm')}`
+                  : ''}
             </div>
+            {b.days !== null && b.measured && b.days < 7 && <div>{b.days} gg</div>}
           </div>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-        {SERIES.filter((s) => bars.some((b) => b[s.key] > 0)).map((s) => (
+        {SERIES.filter((s) => bars.some((b) => b[s.key] >= 30)).map((s) => (
           <span key={s.key} className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm" style={{ background: s.color }} /> {s.label}
           </span>
@@ -163,56 +189,59 @@ export function ScreenMeasuredView(props: { mode: 'week'; week: string } | { mod
       mondays.push(monday)
       monday = addDays(monday, 7)
     }
-    bars = monthBars(rows, mondays)
+    bars = monthBars(rows, mondays, range.from, range.to)
   }
   const projects = Object.entries(s.projects).sort((a, b) => b[1] - a[1])
   return (
     <Card className={`space-y-4 ${PALETTE}`} data-testid="screen-measured-view">
       <div>
         <h3 className="text-sm font-semibold">🖥️ Schermo misurato</h3>
-        <p className={MUTED}>
-          {s.days} {s.days === 1 ? 'giorno misurato' : 'giorni misurati'} · al giorno Mac {screenDuration(s.avg.mac)},
-          iPhone {screenDuration(s.avg.iphone)}
-          {s.total.ipad ? `, iPad ${screenDuration(s.avg.ipad)}` : ''}, notte {screenDuration(s.avg.night)}
+        <p className={MUTED} data-testid="screen-measured-summary">
+          {s.days === 0
+            ? 'Solo la giornata in corso: medie e confronti arrivano quando è finita.'
+            : `${s.days} ${s.days === 1 ? 'giorno misurato' : 'giorni misurati'} · al giorno Mac ${screenDuration(s.avg.mac)}, iPhone ${screenDuration(s.avg.iphone)}${s.avg.ipad >= 30 ? `, iPad ${screenDuration(s.avg.ipad)}` : ''}, notte ${screenDuration(s.avg.night)}${s.partialDays ? ' · oggi in corso, non contato' : ''}`}
         </p>
       </div>
       <Bars bars={bars} perDayNote={props.mode === 'month'} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section aria-label="Claude Code">
-          <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-            Claude Code
-          </h4>
-          <p className="mt-1 text-sm">
-            {screenDuration(s.avg.claude)} attivo e {s.avg.messages} messaggi al giorno
-            {s.total.nightMessages > 0 ? ` · ${s.total.nightMessages} di notte` : ''}
-          </p>
-          {projects.length > 0 && (
+      {s.days > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <section aria-label="Claude Code">
+            <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+              Claude Code
+            </h4>
+            <p className="mt-1 text-sm">
+              {screenDuration(s.avg.claude)} attivo e {Math.round(s.avg.messages)} messaggi al giorno
+              {s.total.nightMessages > 0 ? ` · ${s.total.nightMessages} di notte` : ''}
+            </p>
+            {projects.length > 0 && (
+              <ul className="mt-1 space-y-0.5 text-sm" aria-label="Per progetto, in tutto">
+                <li className={MUTED}>per progetto, in tutto</li>
+                {projects.slice(0, 5).map(([p, sec]) => (
+                  <li key={p} className="flex min-h-7 justify-between gap-2">
+                    <span className="truncate">{p}</span>
+                    <span className="text-slate-500 tabular-nums dark:text-slate-400">{screenDuration(sec)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-label="App iPhone">
+            <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+              App iPhone più usate
+            </h4>
             <ul className="mt-1 space-y-0.5 text-sm">
-              {projects.slice(0, 5).map(([p, sec]) => (
-                <li key={p} className="flex min-h-7 justify-between gap-2">
-                  <span className="truncate">{p}</span>
-                  <span className="text-slate-500 tabular-nums dark:text-slate-400">{screenDuration(sec)}</span>
+              {s.iphoneApps.slice(0, 5).map((a) => (
+                <li key={a.app} className="flex min-h-7 justify-between gap-2">
+                  <span className="truncate">{a.app}</span>
+                  <span className="text-slate-500 tabular-nums dark:text-slate-400">
+                    {screenDuration(a.seconds / s.days)}/giorno
+                  </span>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-        <section aria-label="App iPhone">
-          <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-            App iPhone più usate
-          </h4>
-          <ul className="mt-1 space-y-0.5 text-sm">
-            {s.iphoneApps.slice(0, 5).map((a) => (
-              <li key={a.app} className="flex min-h-7 justify-between gap-2">
-                <span className="truncate">{a.app}</span>
-                <span className="text-slate-500 tabular-nums dark:text-slate-400">
-                  {screenDuration(a.seconds / s.days)}/giorno
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+          </section>
+        </div>
+      )}
       {moves.length > 0 && (
         <section aria-label="Categorie">
           <h4 className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">

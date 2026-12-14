@@ -1827,8 +1827,15 @@ demo use invented numbers only).
       answers (editable); app-limits evidence per measured day (slips on their day in the
       calendar, weeks without measures keep the Sunday rule); `## Screen (measured)` in the week
       and month exports. e2e `life-screen.spec.ts`.
-- [ ] LS1b Screen time follow-ups: screenshots at iPhone and desktop width with real data (light +
-      dark, week and month), try it on the real iPhone; the month bars when a week has 1–2 days.
+- [x] LS1b Screen time follow-ups, done 2026-12-14 (Things "📱 Tempo schermo: prove rimaste"). Looked at
+      the owner's real data (local only, screenshots deleted) at iPhone and desktop width, light and
+      dark, week and month. Fixed: a partial day (today, in progress) dragged every average and the
+      "categorie che si sono mosse" down (social 3h → 21 min ▼): `screenStats` now leaves it out
+      (`partialDays`; `includePartial` for the weekly totals of the Sunday answers and the export),
+      its bar stays, faded, "in corso"; only today → "medie e confronti arrivano quando è finita".
+      Month: week bars count only the days inside the month, "N gg" under weeks with fewer than 7,
+      faded under 3. Small: iPad hidden under 30 s/day (was "iPad 0 min"), messages rounded, Claude
+      projects labelled "per progetto, in tutto". Real-iPhone pass: owner, later (not now).
 
 ## Cucina 🍳 (owner, 2026-12-13)
 
