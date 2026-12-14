@@ -291,3 +291,32 @@ export function parseBudgetsCsv(text: string): BudgetsParse {
   }
   return errors.length ? { ok: false, errors } : { ok: true, rows: sortRows(out) }
 }
+
+export interface BudgetChange {
+  /** The first month at the new value. */
+  month: string
+  /** Monthly budget before / after, positive; null = none. */
+  from: number | null
+  to: number | null
+  /** Where the new value comes from (null when the budget went away). */
+  source: BudgetSource | null
+}
+
+/**
+ * MO25: the history of one category's effective budget (applyBudgets lines):
+ * every month where it differs from the month before, oldest first. The first
+ * month with a budget counts as a change from none.
+ */
+export function budgetChanges(lines: readonly BudgetedLine[], category: string): BudgetChange[] {
+  const byMonth = new Map<string, BudgetedLine>()
+  for (const l of lines) if (l.category === category) byMonth.set(l.month, l)
+  const out: BudgetChange[] = []
+  let prev: number | null = null
+  for (const month of [...byMonth.keys()].sort()) {
+    const l = byMonth.get(month)!
+    const value = l.budget === null ? null : Math.abs(l.budget)
+    if (value !== prev) out.push({ month, from: prev, to: value, source: value === null ? null : l.budgetFrom })
+    prev = value
+  }
+  return out
+}

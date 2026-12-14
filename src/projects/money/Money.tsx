@@ -175,10 +175,13 @@ function MoneyMonthBody(props: {
 }) {
   const { lines, rules, choices, goals, balances } = props
   const groups = useMemo(() => groupIndex(lines), [lines])
-  const applied = useMemo(() => {
+  const appliedAll = useMemo(() => {
     const newest = lines.reduce((m, l) => (l.month > m ? l.month : m), '')
-    return applyBudgets(lines, rules, choices, newest).lines
+    return applyBudgets(lines, rules, choices, newest)
   }, [lines, rules, choices])
+  const applied = appliedAll.lines
+  // MO25: the budget sheet opened from the month view, for the shown month.
+  const [budgetCat, setBudgetCat] = useState<string | null>(null)
   // Months to page through: up to this month (the CSV can hold scheduled future rows).
   const navMonths = useMemo(() => {
     const all = availableMonths(applied)
@@ -246,18 +249,32 @@ function MoneyMonthBody(props: {
       />
     )
   return (
-    <MoneyMonth
-      lines={applied}
-      groups={groups}
-      balances={balances}
-      months={navMonths}
-      month={shown}
-      setMonth={setMonth}
-      tab={tab}
-      setTab={setTab}
-      trend={trend}
-      switcher={switcher}
-    />
+    <>
+      <MoneyMonth
+        lines={applied}
+        groups={groups}
+        balances={balances}
+        months={navMonths}
+        month={shown}
+        setMonth={setMonth}
+        tab={tab}
+        setTab={setTab}
+        trend={trend}
+        switcher={switcher}
+        onBudget={setBudgetCat}
+      />
+      <MoneyBudgetSheet
+        category={budgetCat}
+        onClose={() => setBudgetCat(null)}
+        periodLabel={monthLabel(shown)}
+        gbLines={lines.filter((l) => l.month === shown && l.category === budgetCat)}
+        rules={rules.filter((r) => r.category === budgetCat)}
+        conflicts={(budgetCat === null ? [] : (appliedAll.conflicts.get(budgetCat) ?? [])).filter(
+          (c) => c.month === shown,
+        )}
+        months={navMonths}
+      />
+    </>
   )
 }
 

@@ -12,9 +12,9 @@ import { MoneyBudgetSheet } from './MoneyBudgetSheet'
 import { dateKey, findRecurring } from './findRecurring'
 import { MoneyTrendChart } from './MoneyTrendChart'
 import { MoneyTxList } from './MoneyTxList'
-import { applyBudgets } from './moneyBudgets'
+import { applyBudgets, budgetChanges } from './moneyBudgets'
 import { categoryHistory } from './moneyCategory'
-import { MONTHS_IT, availableMonths, periodLabel, periodLines } from './moneyPeriod'
+import { MONTHS_IT, availableMonths, monthLabel, periodLabel, periodLines } from './moneyPeriod'
 import { euro } from './moneyStats'
 import { WINDOWS, movingAverage, pctLabel, type Window } from './moneyTrends'
 
@@ -27,6 +27,8 @@ import { WINDOWS, movingAverage, pctLabel, type Window } from './moneyTrends'
 // /soldi/ricorrenti filtered on it.
 // MO31: the category's transactions, one year at a time (newest 20, then
 // Mostra tutte), the year picked above the list.
+// MO25: "Cambi del budget": every month the effective budget changed (from →
+// to, GreenBooks or dashboard), newest first.
 
 const short = (m: string) => `${MONTHS_IT[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`
 
@@ -83,6 +85,7 @@ export function MoneyCategoryPage() {
   const ytd = { from: `${year}-01`, to: data.newest }
   const hasBudget = h.budgets.some((b) => b !== null)
   const budgetedMonths = h.budgets.filter((b) => b !== null).length
+  const changes = budgetChanges(data.applied.lines, category).reverse()
   const txYears = h.years.map((y) => Number(y.year)).sort((a, b) => b - a)
   const shownTxYear = txYear !== null && txYears.includes(txYear) ? txYear : txYears[0]!
 
@@ -159,6 +162,27 @@ export function MoneyCategoryPage() {
                   ? `Mai sopra il budget (${budgetedMonths} ${budgetedMonths === 1 ? 'mese' : 'mesi'} con budget).`
                   : `▲ Sopra il budget in ${h.overMonths.length} ${h.overMonths.length === 1 ? 'mese' : 'mesi'} su ${budgetedMonths}: ${h.overMonths.map(short).join(', ')}.`}
               </p>
+              {changes.length > 0 && (
+                <div className="mt-3" data-testid="money-cat-budget-changes">
+                  <h3 className="text-xs font-medium text-slate-500 dark:text-slate-400">Cambi del budget</h3>
+                  <ul className="mt-1 space-y-0.5 text-sm">
+                    {changes.map((c) => (
+                      <li key={c.month} className="flex flex-wrap justify-between gap-x-2 tabular-nums">
+                        <span>{monthLabel(c.month)}</span>
+                        <span>
+                          {c.from === null ? 'nessuno' : euro(c.from)} → {c.to === null ? 'nessuno' : euro(c.to)}
+                          {c.source && (
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                              {' '}
+                              · {c.source === 'dashboard' ? 'dashboard' : 'GreenBooks'}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </Card>
           </section>
         )}

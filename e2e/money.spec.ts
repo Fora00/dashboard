@@ -643,8 +643,31 @@ test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, bi
   await page.getByTestId('money-year-bars-chips').getByRole('button', { name: 'nov 2026' }).click()
   await expect(page.getByTestId('money-month-label')).toHaveText('nov 2026')
 
+  // MO25: the over-budget chip of Quanto mi resta opens the budget sheet for the shown month.
+  await page
+    .getByTestId('money-left')
+    .getByRole('button', { name: /^Budget Spesa test/ })
+    .click()
+  const sheet = page.getByRole('dialog', { name: 'Budget · Spesa test' })
+  await expect(sheet).toBeVisible()
+  await expect(sheet).toContainText('nov 2026')
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  // …and so does the Budget button of an open category row.
+  const monthSpend = page.getByTestId('money-spend')
+  await page.getByRole('radiogroup', { name: 'Vista del mese' }).getByRole('radio', { name: 'Spese' }).click()
+  await monthSpend.getByRole('button', { name: /^Need/ }).click()
+  await monthSpend.getByRole('button', { name: /Casa test/ }).click()
+  await monthSpend.getByRole('button', { name: /^Spesa test/ }).click()
+  await monthSpend.getByRole('button', { name: 'Budget Spesa test' }).click()
+  await expect(sheet).toBeVisible()
+  await page.keyboard.press('Escape')
+
   // MO31: the category history page lists the category's transactions, newest year first.
   await page.goto('#/soldi/categoria/Spesa%20test')
+  // MO25: the budget changes, newest first: GreenBooks set 150 € from January 2026.
+  await expect(page.getByTestId('money-cat-budget-changes')).toContainText('gen 2026')
+  await expect(page.getByTestId('money-cat-budget-changes')).toContainText('nessuno → 150 € · GreenBooks')
   await expect(page.getByLabel('Anno', { exact: true })).toHaveValue('2026')
   const catTx = page.locator('#money-cat-tx')
   await expect(catTx.getByTestId('tx-row')).toHaveCount(2)

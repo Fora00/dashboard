@@ -2091,10 +2091,11 @@ demo use invented numbers only).
       Andamento tab: spending calendar, a row per month × a cell per day, quantile colour scale
       (owner: big days must not wash out the rest), tap a day → its transactions. Pure
       `yearChanges.ts` + test; UI `MoneyYearExtras.tsx`.
-- [ ] MO25 Budget access + history [opus] (Things "Soldi MO25: budget dalla vista mese + storico").
-      From the month view (Quanto mi resta and the category rows) open and change a category's
-      budget (MO8 sheet, MoneyBudgetSheet.tsx); plus the history of a category's budget changes
-      (when, from → to; MO8 rules hold the data, GreenBooks budgets per month too).
+- [x] MO25 Budget access + history, done 2026-12-14 (Things "Soldi MO25: budget dalla vista mese +
+      storico"). Month view: an open spend category row has "Budget <categoria>", and the
+      over-budget chips of Quanto mi resta are buttons; both open the MO8 sheet for the shown month
+      (Money.tsx). Category page (MO14): "Cambi del budget" under Budget nel tempo, newest first
+      (month, from → to, GreenBooks / dashboard; `budgetChanges` in moneyBudgets.ts + test).
 - [x] MO26 Search the transactions, done 2026-12-14 (Things "Soldi MO26: cerca nelle transazioni").
       /soldi/cerca (link on /soldi), `?q=`: every word over title, note, category, account (accents
       and case ignored), money in and out; count, signed total, per year, rows 20 + Mostra tutte.

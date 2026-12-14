@@ -27,6 +27,8 @@ import { needWantBars } from './yearView'
 // its history page (MO14) is the chart button at the row's end.
 // MO21: the tabs' parts (SpendTab, IncomeTab, NeedWantChart, Tile, NavButton)
 // are shared with the year view (MoneyYear.tsx), which passes a year scope.
+// MO25: an open spend category row has a "Budget" button and the over-budget chips of
+// Quanto mi resta are buttons: both open the MO8 sheet for the shown month (Money.tsx).
 // MO28: "Spese insolite" for the shown month (MoneyUnusual.tsx), under Quanto mi resta.
 // MO27: the month in progress shows "A fine mese" (MoneyForecast.tsx) under the tiles.
 
@@ -57,6 +59,8 @@ interface Props {
   trend: ReactNode
   /** The Mese | Anno switch, beside the navigation (MO21). */
   switcher?: ReactNode
+  /** MO25: open the budget sheet of a category for the shown month. */
+  onBudget?: ((category: string) => void) | undefined
 }
 
 export function MoneyMonth(props: Props) {
@@ -105,7 +109,7 @@ export function MoneyMonth(props: Props) {
 
       <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
       {month === currentMonth() && <ForecastCard lines={lines} month={month} />}
-      <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} />
+      <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} onBudget={props.onBudget} />
       <UnusualCard month={month} />
 
       <SegmentedTabs
@@ -120,7 +124,13 @@ export function MoneyMonth(props: Props) {
         onChange={setTab}
       />
       {tab === 'spese' && (
-        <SpendTab key={month} rows={[...rows.spend, ...rows.oneoff]} groups={groups} scope={{ month }} />
+        <SpendTab
+          key={month}
+          rows={[...rows.spend, ...rows.oneoff]}
+          groups={groups}
+          scope={{ month }}
+          onBudget={props.onBudget}
+        />
       )}
       {tab === 'entrate' && <IncomeTab key={month} rows={rows.income} scope={{ month }} />}
       {tab === 'andamento' && (
@@ -229,7 +239,15 @@ export function Tile(props: {
 }
 
 /** "Quanto mi resta": the month's budgets (dashboard rules or GreenBooks, as applied) against what went out. */
-function LeftCard({ rows, month }: { rows: readonly CategoryRow[]; month: string }) {
+function LeftCard({
+  rows,
+  month,
+  onBudget,
+}: {
+  rows: readonly CategoryRow[]
+  month: string
+  onBudget?: ((category: string) => void) | undefined
+}) {
   const [today] = useState(() => new Date().getDate())
   const budgeted = rows.filter((r) => r.budget !== null && r.budget > 0)
   if (budgeted.length === 0)
@@ -280,14 +298,26 @@ function LeftCard({ rows, month }: { rows: readonly CategoryRow[]; month: string
       </p>
       {(over.length > 0 || near.length > 0) && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {over.slice(0, 4).map((r) => (
-            <span
-              key={r.category}
-              className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/40 dark:text-red-200"
-            >
-              {r.category}: +{euro(r.value - r.budget!)}
-            </span>
-          ))}
+          {over.slice(0, 4).map((r) =>
+            onBudget ? (
+              <button
+                key={r.category}
+                type="button"
+                className="min-h-10 rounded-full bg-red-100 px-3 text-xs text-red-800 underline-offset-2 hover:underline dark:bg-red-900/40 dark:text-red-200"
+                aria-label={`Budget ${r.category}: +${euro(r.value - r.budget!)} oltre`}
+                onClick={() => onBudget(r.category)}
+              >
+                {r.category}: +{euro(r.value - r.budget!)}
+              </button>
+            ) : (
+              <span
+                key={r.category}
+                className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/40 dark:text-red-200"
+              >
+                {r.category}: +{euro(r.value - r.budget!)}
+              </span>
+            ),
+          )}
           {near.slice(0, 3).map((r) => (
             <span key={r.category} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-800">
               {r.category}: {Math.round((r.value / r.budget!) * 100)}%
@@ -451,6 +481,7 @@ function CategoryRow(props: {
   scope: TxScope
   open: boolean
   onToggle: () => void
+  onBudget?: ((category: string) => void) | undefined
   children: ReactNode
 }) {
   const listId = useId()
@@ -478,6 +509,17 @@ function CategoryRow(props: {
           </svg>
         </Link>
       </div>
+      {props.open && props.onBudget && (
+        <div className="mx-2 mb-1 flex justify-end">
+          <button
+            type="button"
+            className="min-h-10 rounded-lg px-3 text-sm font-medium text-slate-600 underline underline-offset-2 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            onClick={() => props.onBudget!(props.category)}
+          >
+            Budget {props.category}
+          </button>
+        </div>
+      )}
       {props.open && <MoneyTxList id={listId} scope={props.scope} category={props.category} />}
     </>
   )
@@ -487,10 +529,13 @@ export function SpendTab({
   rows,
   groups,
   scope,
+  onBudget,
 }: {
   rows: readonly CategoryRow[]
   groups: ReadonlyMap<string, Group>
   scope: TxScope
+  /** MO25: the month view's Budget button in an open category row. */
+  onBudget?: ((category: string) => void) | undefined
 }) {
   const tree = useMemo(() => spendTree(rows, groups), [rows, groups])
   const [path, setPath] = useState<string[]>([])
@@ -571,6 +616,7 @@ export function SpendTab({
                 scope={scope}
                 open={openCat === s.node.id}
                 onToggle={() => setOpenCat(openCat === s.node.id ? null : s.node.id)}
+                onBudget={onBudget}
               >
                 {body}
               </CategoryRow>
