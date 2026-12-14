@@ -139,7 +139,10 @@ export interface LifeHabit {
   /** Measured ("complex") habits: checked against data; `hit` is then the measured verdict (null = unverified). */
   measured?: MeasuredLike
   /** Marked by data alone in this period (habits/habitAutomatic.ts, from 14/12/2026): no hand ticks. */
-  automatic?: 'app-limits' | 'meal-diary'
+  automatic?: 'app-limits' | 'meal-diary' | 'sessions' | 'chat-reach'
+  /** HB-AUTO2, 'chat-reach' only: the people reached over the period (the sum of its days, today's partial
+   *  count included). */
+  reachPeople?: number
   /** HB-AUTO B2: the habit's recorded changes whose day falls in the period (habits/habitVersions.ts), oldest
    *  first; `rebuilt` = reconstructed from Life. Absent when none. */
   changes?: readonly HabitChangeLike[]
@@ -371,14 +374,27 @@ export function weekHabitLine(h: LifeHabit): string {
   if (h.future) parts.push(`${h.future} to come`)
   const reasons = reasonsText(h)
   const m = h.measured?.weeks[0]
-  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.atMinimo ? atMinimoText(h) : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind, h.automatic === 'app-limits')}` : ''}${h.automatic === 'meal-diary' ? '; automatic (diary)' : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}${changesSubLine(h)}`
+  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.atMinimo ? atMinimoText(h) : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind, h.automatic === 'app-limits')}` : ''}${h.automatic === 'meal-diary' ? '; automatic (diary)' : ''}${autoCountText(h, 'week')}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}${changesSubLine(h)}`
 }
 
 /** One habit over a month, for the month export's `## Habits` section. */
 export function monthHabitLine(h: LifeHabit): string {
   const reasons = reasonsText(h)
-  const auto = h.automatic ? `; automatic from 14/12 (${h.automatic === 'meal-diary' ? 'diary' : 'measured days'})` : ''
+  const auto =
+    h.automatic === 'sessions' || h.automatic === 'chat-reach'
+      ? autoCountText(h, 'month')
+      : h.automatic
+        ? `; automatic from 14/12 (${h.automatic === 'meal-diary' ? 'diary' : 'measured days'})`
+        : ''
   return `- ${habitName(h)}: ${doneText(h)} of ${h.expected} expected, ${h.skip} rest, ${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}, ${h.empty} unmarked${h.extra ? (h.avoid ? `, ${h.extra} slips past the limit (negative overshoot)` : `, ${h.extra} extra beyond the goal`) : ''}; ${habitVerdict(h)}${h.measured ? `; ${measuredMonthText(h.measured)}` : ''}${reasons ? `; reasons: ${reasons}` : ''}${auto}${changesSubLine(h)}`
+}
+
+/** HB-AUTO2: "; automatic (Notion sessions)" / "; automatic (chats: 12 people over the week)"; '' otherwise. */
+function autoCountText(h: LifeHabit, period: 'week' | 'month'): string {
+  if (h.automatic === 'sessions') return '; automatic (Notion sessions)'
+  if (h.automatic === 'chat-reach')
+    return `; automatic (chats: ${h.reachPeople ?? 0} ${h.reachPeople === 1 ? 'person' : 'people'} over the ${period})`
+  return ''
 }
 
 /** The measured part of a month line: weeks hit / verified, unverified apart, and the weeks over a limit. */
@@ -457,6 +473,7 @@ export function habitsForJson(habits: readonly LifeHabit[]) {
     extra: h.extra,
     reasons: h.reasons,
     ...(h.automatic ? { automatic: h.automatic } : {}),
+    ...(h.automatic === 'chat-reach' ? { reachPeople: h.reachPeople ?? 0 } : {}),
     ...(h.changes?.length ? { changes: h.changes } : {}),
     ...(h.measured
       ? {

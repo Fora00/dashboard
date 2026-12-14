@@ -15,6 +15,7 @@ import { MoneyLimitsView } from './MoneyLimitsView'
 import { MeasureBadge } from './MeasureBadge'
 import { AutomaticNote } from './AutomaticNote'
 import { isAutomatic } from './habitAutomatic'
+import { autoDaysLine } from './habitAutoDays'
 import { HabitOverview } from './HabitOverview'
 import { HabitDanger } from './HabitDanger'
 import { HabitHistory } from './HabitHistory'
@@ -127,6 +128,11 @@ export function HabitDetail({
       {habit.measure === 'meal-diary' && (
         <p data-testid="habit-meal-diary" className="text-sm text-slate-600 dark:text-slate-300">
           🍽 Diario pasti: {mealDiaryLine(habit)}. Senza voci il giorno resta vuoto (non fatto), niente riposi.
+        </p>
+      )}
+      {(habit.measure === 'sessions' || habit.measure === 'chat-reach') && (
+        <p data-testid="habit-auto-days" className="text-sm text-slate-600 dark:text-slate-300">
+          {autoDaysLine(habit)}
         </p>
       )}
       {habit.measure === 'money' && (

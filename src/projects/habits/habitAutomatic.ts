@@ -4,7 +4,11 @@
 // - 'app-limits' (📵): each complete measured day of iPhone screen time
 //   (life_screen_days) is kept at 0 extensions and slipped at 1 or more, the
 //   count of extensions being its slips (habitAppLimitsDays.ts);
-// - 'meal-diary' (🍽️): the meal diary's entries mark the day (habitMealDiary.ts).
+// - 'meal-diary' (🍽️): the meal diary's entries mark the day (habitMealDiary.ts);
+// - 'sessions' (🧗🏃, HB-AUTO2): the sessions done in Notion that day, per sport
+//   (life_auto_days), mark the day (habitAutoDays.ts);
+// - 'chat-reach' (💬, HB-AUTO2): the people reached in 1:1 chats that day
+//   (life_auto_days) mark the day (habitAutoDays.ts).
 // Money stays a measured habit ticked by hand.
 //
 // Forward only: each automatic measure counts from its own start day
@@ -17,14 +21,25 @@
 
 // HB-AUTO B: a habit's measure can change over time (habitVersions.ts), so
 // isAutomaticOn reads the measure valid on that day.
+//
+// HB-AUTO2 start day: 'sessions' and 'chat-reach' are automatic from
+// 14/12/2026, the day they exist, but each habit counts only from the day it is
+// switched to them: the form records a version (validFrom = that day) whose
+// `before` snapshot still has the old measure, so every earlier day is judged
+// by hand (habitOn). The constant only matters for a habit with no version at
+// all (none can hold these measures: they were added after versions), and
+// keeps such a habit from ever turning its older history automatic.
 
 import type { Habit, HabitMeasure } from '../../lib/db'
 import { everHad, habitOn } from './habitVersions'
+import { addDays } from '../../lib/dates.ts'
 
 /** The first day habits of `measure` are marked by data only; null = never automatic (by hand). */
 export function automaticFrom(measure: HabitMeasure | undefined): string | null {
   // Both switched on on Monday 14/12/2026 (W51).
   if (measure === 'app-limits' || measure === 'meal-diary') return '2026-12-14'
+  // HB-AUTO2: forward only per habit through its versions (see the top of this file).
+  if (measure === 'sessions' || measure === 'chat-reach') return '2026-12-14'
   return null
 }
 
@@ -52,9 +67,23 @@ export function isAutomaticOn(h: Pick<Habit, 'measure'>, day: string): boolean {
 
 /** The line under an automatic habit, in place of the tap controls. */
 export function automaticLine(h: Pick<Habit, 'measure'>): string {
-  return h.measure === 'meal-diary'
-    ? 'Si segna da sola dal diario pasti'
-    : "Si segna da sola dai minuti misurati sull'iPhone"
+  if (h.measure === 'meal-diary') return 'Si segna da sola dal diario pasti'
+  if (h.measure === 'sessions') return 'Si segna da sola dalle sessioni in Notion'
+  if (h.measure === 'chat-reach') return 'Si segna da sola dalle chat (persone che cerchi tu)'
+  return "Si segna da sola dai minuti misurati sull'iPhone"
+}
+
+/** The first day `h` is marked by data alone (its earliest automatic version day), as 'YYYY-MM-DD'; null when
+ *  it never is. Scans from the measure's start: a habit switched later starts on its switch day. */
+export function automaticSince(h: Pick<Habit, 'measure'>, today: string): string | null {
+  let from: string | null = null
+  for (const m of ['app-limits', 'meal-diary', 'sessions', 'chat-reach'] as const) {
+    const f = automaticFrom(m)
+    if (f !== null && (from === null || f < from)) from = f
+  }
+  if (from === null) return null
+  for (let day = from; day <= today; day = addDays(day, 1)) if (isAutomaticOn(h, day)) return day
+  return null
 }
 
 /** Why a hand write on an automatic day is refused (lib/habitSync.ts guard). */

@@ -2,7 +2,7 @@
 // period expected, whether the target was reached, and the reasons given for
 // rest days and misses. Feeds the Week and Month views and, later, /settimana.
 
-import type { Habit, HabitAppLimit, HabitDayState, HabitMeasure, HabitMoneyLimit } from '../../lib/db'
+import type { Habit, HabitAppLimit, HabitDayState, HabitMoneyLimit } from '../../lib/db'
 import {
   evidenceFor,
   isMeasured,
@@ -100,7 +100,7 @@ export interface MeasuredWeek {
 }
 
 export interface MeasuredRecap {
-  kind: Exclude<HabitMeasure, 'meal-diary'>
+  kind: 'app-limits' | 'money'
   /** app-limits: daily minutes per app; money: monthly limit per category (null = Soldi budget). */
   limits: HabitAppLimit[] | HabitMoneyLimit[]
   /** Week: the one week. Month: the weeks starting in the month, up to today, while the habit ran. */

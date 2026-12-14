@@ -126,6 +126,7 @@ describe('engine registry', () => {
         'lifeEngines',
         'lifeEngineWeeks',
         'lifeScreenDays',
+        'lifeAutoDays',
         'learningQuiz',
         'learningCards',
         'learningPractice',

@@ -3,6 +3,7 @@ import { buildRecap, judgedRules, type RecapPeriod } from '../../habits/habitRec
 import { reasonLabel } from '../../habits/habitStates'
 import { toLifeHabit, type LifeHabit } from '../model'
 import { automaticFrom } from '../../habits/habitAutomatic'
+import { reachTotal } from '../../habits/habitAutoDays'
 import { periodChanges } from '../../habits/habitVersions'
 
 /** The live (active) Habits-page habits over a period, as the Life exports carry them: judged by the rules
@@ -26,8 +27,10 @@ export function lifeHabitsFor(data: HabitDaysData | undefined, period: RecapPeri
     // Marked by data alone in (part of) this period: the export says so (habitAutomatic.ts).
     const m = judgedRules(r).measure
     const from = automaticFrom(m)
-    return from !== null && period.to >= from && (m === 'app-limits' || m === 'meal-diary')
-      ? { ...withChanges, automatic: m }
-      : withChanges
+    if (from === null || period.to < from || !m || m === 'money') return withChanges
+    // HB-AUTO2: a chat-reach habit carries the people reached over the period.
+    if (m === 'chat-reach')
+      return { ...withChanges, automatic: m, reachPeople: reachTotal(data.autoDays, period.from, period.to) }
+    return { ...withChanges, automatic: m }
   })
 }

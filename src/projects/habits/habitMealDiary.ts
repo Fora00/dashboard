@@ -8,7 +8,8 @@
 // counts them exactly like a tap. They are never stored or synced.
 //
 // Rules:
-// - Levels (HB1c extension, owner 2026-12-02): Pieno = measureMealMin entries
+// - Levels (HB1c extension, owner 2026-12-02; the rule is habitCountDays.ts,
+//   shared with the HB-AUTO2 measures): Pieno = measureMealMin entries
 //   (a plain done tick); more than Pieno = Over ⚡ (amount = the entries);
 //   fewer but at least the habit's Minimo in entries (habitLevels.ts
 //   minimoMeal) = Minimo 🌱 ('floor'); below the Minimo nothing.
@@ -30,6 +31,7 @@ import { cleanMealMin } from '../../lib/habitCaps'
 import { habitEndDay, habitStartDay } from './habitStore'
 import { minimoMeal } from './habitLevels'
 import { everHad, habitOn } from './habitVersions'
+import { countCheckId, countDayCheck } from './habitCountDays'
 
 /** True for a habit ticked by the meal diary. */
 export function isMealDiary(h: Pick<Habit, 'measure'>): boolean {
@@ -55,7 +57,7 @@ export function mealDayCounts(entries: Iterable<{ day: string }>): Map<string, n
 
 /** The id of an automatic tick (stable, so React keys and dedupes stay calm). */
 export function autoCheckId(habitId: string, day: string): string {
-  return `auto:meal-diary:${habitId}:${day}`
+  return countCheckId('meal-diary', habitId, day)
 }
 
 /**
@@ -84,11 +86,8 @@ export function withMealDiaryChecks(
       if (day < start || day > last || marked.has(`${h.id}|${day}`)) continue
       const rules = habitOn(h, day)
       if (!isMealDiary(rules)) continue
-      const min = mealMinOf(rules)
-      const floor = minimoMeal(rules) ?? min
-      if (n < floor) continue
-      const level: Partial<HabitCheck> = n > min ? { status: 'over', amount: n } : n < min ? { status: 'floor' } : {}
-      auto.push({ id: autoCheckId(h.id, day), habitId: h.id, day, createdAt: 0, auto: 'meal-diary', ...level })
+      const mark = countDayCheck('meal-diary', h.id, day, n, mealMinOf(rules), minimoMeal(rules))
+      if (mark) auto.push(mark)
     }
   }
   return auto.length ? [...checks, ...auto] : (checks as HabitCheck[])

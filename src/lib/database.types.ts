@@ -517,6 +517,7 @@ export type Database = {
           measure_limits: Json | null
           measure_meal_min: number | null
           measure_money: Json | null
+          measure_sport: string | null
           minimo: Json | null
           name: string
           normal: string | null
@@ -546,6 +547,7 @@ export type Database = {
           measure_limits?: Json | null
           measure_meal_min?: number | null
           measure_money?: Json | null
+          measure_sport?: string | null
           minimo?: Json | null
           name: string
           normal?: string | null
@@ -574,6 +576,7 @@ export type Database = {
           measure_limits?: Json | null
           measure_meal_min?: number | null
           measure_money?: Json | null
+          measure_sport?: string | null
           minimo?: Json | null
           name?: string
           normal?: string | null
@@ -819,6 +822,25 @@ export type Database = {
           step?: number
           updated_at?: number
           user_id?: string
+        }
+        Relationships: []
+      }
+      life_auto_days: {
+        Row: {
+          data: NonNullable<Json>
+          id: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          id: string
+          updated_at: number
+        }
+        Update: {
+          data?: NonNullable<Json>
+          id?: string
+          updated_at?: number
         }
         Relationships: []
       }

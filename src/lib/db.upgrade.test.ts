@@ -66,7 +66,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 43
+const CURRENT_VERSION = 44
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -125,11 +125,11 @@ const CURRENT_STORES: Record<string, string> = {
   moneyTransactions: 'id, month',
   moneyRecurringChoices: 'id',
   moneyUnusualDismissals: 'id',
+  lifeAutoDays: 'id',
 }
 
-const V41_STORES = Object.fromEntries(
-  Object.entries(CURRENT_STORES).filter(([name]) => name !== 'moneyUnusualDismissals'),
-)
+const V43_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'lifeAutoDays'))
+const V41_STORES = Object.fromEntries(Object.entries(V43_STORES).filter(([name]) => name !== 'moneyUnusualDismissals'))
 const V40_STORES = Object.fromEntries(Object.entries(V41_STORES).filter(([name]) => name !== 'moneyRecurringChoices'))
 const V39_STORES = Object.fromEntries(Object.entries(V40_STORES).filter(([name]) => name !== 'moneyTransactions'))
 const V38_STORES = Object.fromEntries(Object.entries(V39_STORES).filter(([name]) => name !== 'lifeScreenDays'))
@@ -461,6 +461,7 @@ describe('db upgrade paths', () => {
     expect(await db.moneyTransactions.count()).toBe(0) // v40: Soldi transactions
     expect(await db.moneyRecurringChoices.count()).toBe(0) // v41: Soldi recurring choices
     expect(await db.moneyUnusualDismissals.count()).toBe(0) // v42: Soldi unusual dismissals
+    expect(await db.lifeAutoDays.count()).toBe(0) // v44: automatic habits' per-day counts
     expect(await db.learningSketches.count()).toBe(0)
     expect(await db.learningPractice.get('disegno:m1:p1')).toMatchObject({ done: 1 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_practice disegno:m1:p1'])
@@ -805,5 +806,19 @@ describe('db upgrade paths', () => {
     expect(await db.moneyRecurringChoices.get('streaming test')).toMatchObject({ choice: 'hidden' })
     await db.moneyUnusualDismissals.put({ id: 'cat:2026-12:Corsi test', updatedAt: 1 })
     expect(await db.moneyUnusualDismissals.count()).toBe(1)
+  })
+
+  it('v43 → current: an empty lifeAutoDays appears; habit versions and the outbox are kept', async () => {
+    await writeOld(43, V43_STORES, async (old) => {
+      await old.table('habitVersions').add({ id: 'v1', habitId: 'h1', validFrom: '2026-12-14', updatedAt: 1 })
+      await old.table('outbox').add({ table: 'habit_versions', op: 'upsert', rowId: 'v1', ts: 1 })
+    })
+    await db.open()
+    expect(db.verno).toBe(CURRENT_VERSION)
+    expect(await db.lifeAutoDays.count()).toBe(0)
+    expect(await db.habitVersions.get('v1')).toBeDefined()
+    expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['habit_versions v1'])
+    await db.lifeAutoDays.put({ id: '2026-12-14', data: { climb: 1, reach: 3 }, updatedAt: 1 })
+    expect(await db.lifeAutoDays.get('2026-12-14')).toMatchObject({ data: { climb: 1, reach: 3 } })
   })
 })

@@ -131,8 +131,19 @@ export interface Habit {
   // unmarked; a stored check (rest, missed, done) always wins. The automatic
   // ticks are never stored: see habits/habitMealDiary.ts.
   measureMealMin?: number | undefined
+  // HB-AUTO2 (2026-12-14): 'sessions' = a habit to DO marked by the sessions
+  // the owner logs in Notion (life_auto_days, per day and sport): a day with
+  // >= 1 done session of `measureSport` is done, 2+ is Over. 'chat-reach' = a
+  // habit to DO marked by the people reached in 1:1 chats that day
+  // (life_auto_days): Pieno = measureMealMin people (default 4; the column is
+  // the generic "count a day for Pieno" of a count-based measure), Minimo =
+  // minimo { scope 'taps', unit 'persone' }, more = Over. Both automatic only
+  // (habits/habitAutomatic.ts), see habits/habitAutoDays.ts.
+  measureSport?: HabitSport | undefined
 }
-export type HabitMeasure = 'app-limits' | 'money' | 'meal-diary'
+export type HabitMeasure = 'app-limits' | 'money' | 'meal-diary' | 'sessions' | 'chat-reach'
+/** The sport of a 'sessions' habit (Notion: Arrampicata / Corsa). */
+export type HabitSport = 'climb' | 'run'
 // One spending category of a money habit: its monthly limit in positive cents,
 // or null = the effective Soldi budget of that category and month.
 export interface HabitMoneyLimit {
@@ -196,8 +207,9 @@ export interface HabitCheck {
   count?: number | undefined
   // In memory only, never stored or synced: a 'meal-diary' habit's automatic
   // tick on a day the meal diary has entries (habitMealDiary.ts), or an
-  // 'app-limits' habit's mark on a complete measured day (habitAppLimitsDays.ts).
-  auto?: 'meal-diary' | 'app-limits' | undefined
+  // 'app-limits' habit's mark on a complete measured day (habitAppLimitsDays.ts),
+  // or a 'sessions' / 'chat-reach' habit's mark from life_auto_days (habitAutoDays.ts).
+  auto?: 'meal-diary' | 'app-limits' | 'sessions' | 'chat-reach' | undefined
 }
 
 // HB-AUTO B (2026-12-14): one row per change of a habit's rules, the habit's
@@ -226,6 +238,7 @@ export type HabitRules = Partial<
     | 'measureLimits'
     | 'measureMoney'
     | 'measureMealMin'
+    | 'measureSport'
     | 'minimo'
     | 'pieno'
     | 'floor'
@@ -792,6 +805,26 @@ export interface LifeScreenDay {
   updatedAt: number
 }
 
+// HB-AUTO2 (14/12/2026): per-day counts made on the Mac for the automatic
+// habits, carried by `npm run life:auto-link` into the import hub
+// (#/import?auto-days=…) and upserted by day, merged per source (a link with
+// only the sessions never touches `reach`), never deleted. `climb` / `run` =
+// sessions done that day in Notion (~/life/_sync/notion-sessions), `reach` =
+// people reached in 1:1 chats (~/life/_sync/chats-reach; today still growing).
+// Counts only: never names or text. id = the day 'YYYY-MM-DD'. Pure helpers,
+// caps and the contracts: src/projects/life/model/autoDays.ts.
+export interface LifeAutoDayData {
+  climb?: number | undefined
+  run?: number | undefined
+  reach?: number | undefined
+}
+
+export interface LifeAutoDay {
+  id: string
+  data: LifeAutoDayData
+  updatedAt: number
+}
+
 export interface LifeEngineWeek {
   id: string
   week: string
@@ -1177,6 +1210,7 @@ export interface OutboxMap {
   life_engines: LifeEngine
   life_engine_weeks: LifeEngineWeek
   life_screen_days: LifeScreenDay
+  life_auto_days: LifeAutoDay
   learning_quiz: LearningQuizAnswer
   learning_cards: LearningCard
   learning_practice: LearningPractice
@@ -1328,6 +1362,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   lifeEngines: EntityTable<LifeEngine, 'id'>
   lifeEngineWeeks: EntityTable<LifeEngineWeek, 'id'>
   lifeScreenDays: EntityTable<LifeScreenDay, 'id'>
+  lifeAutoDays: EntityTable<LifeAutoDay, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1758,6 +1793,12 @@ db.version(42).stores({
 // Brand-new and empty: no version = every day judged by the current row, as before.
 db.version(43).stores({
   habitVersions: 'id, habitId, validFrom',
+})
+
+// v44: lifeAutoDays, per-day counts for the automatic habits (Notion sessions, chats reached; HB-AUTO2, synced
+// owner-only by lifeSync.ts). Brand-new and empty: rows arrive only through the import hub.
+db.version(44).stores({
+  lifeAutoDays: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

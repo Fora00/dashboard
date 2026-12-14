@@ -132,7 +132,10 @@ function overAmount(x: number): number {
 /** Days on which any habit has a check: proof the app was used that day. */
 export function activeDaysOf(checks: readonly HabitCheck[]): Set<string> {
   // The app-limits marks come from the iPhone's screen time, not from using the app: they prove nothing.
-  return new Set(checks.filter((c) => c.auto !== 'app-limits').map((c) => c.day))
+  // So do the HB-AUTO2 marks (Notion sessions, chats): data made on the Mac.
+  return new Set(
+    checks.filter((c) => c.auto !== 'app-limits' && c.auto !== 'sessions' && c.auto !== 'chat-reach').map((c) => c.day),
+  )
 }
 
 /** Per habit id: day -> state / reason / taps / slips, for a list of habits. Pure. */

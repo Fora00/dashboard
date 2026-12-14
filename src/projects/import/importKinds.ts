@@ -1,6 +1,14 @@
 import type { ComponentType } from 'react'
 import { db, type LifeChoreEntry } from '../../lib/db'
-import { applyDayFocusImport, applyEngineHistoryImport, applyScreenImport, importWeek } from '../../lib/lifeSync'
+import {
+  applyAutoDaysImport,
+  applyDayFocusImport,
+  applyEngineHistoryImport,
+  applyScreenImport,
+  importWeek,
+} from '../../lib/lifeSync'
+import { decodeAutoParam, planAutoImport, type AutoFileDay } from '../life/model/autoDays'
+import { AutoDaysImportPreview } from '../life/screen/AutoDaysImportPreview'
 import { decodeScreenParam, planScreenImport, type ScreenFileDay } from '../life/model/screenDays'
 import { ScreenImportPreview } from '../life/screen/ScreenImportPreview'
 import { applyBalancesImport, applyMoneyImport, applyTxImport } from '../../lib/moneySync'
@@ -186,5 +194,19 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     writes: (plan) => plan.upserts.length,
     Preview: ScreenImportPreview,
     apply: applyScreenImport,
+  }),
+  'auto-days': kind({
+    title: 'Abitudini automatiche',
+    to: '/habits',
+    decode: async (d) => {
+      const r = await decodeAutoParam(d)
+      return r.ok ? { ok: true as const, payload: r.days } : r
+    },
+    load: () => db.lifeAutoDays.toArray(),
+    plan: (days: AutoFileDay[], stored) => planAutoImport(days, stored, 0),
+    // Upsert by day, merged per key: only the new and changed days; 0 = already up to date.
+    writes: (plan) => plan.upserts.length,
+    Preview: AutoDaysImportPreview,
+    apply: applyAutoDaysImport,
   }),
 }

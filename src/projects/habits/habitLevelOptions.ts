@@ -44,7 +44,7 @@ export function levelOptions(
   const overError = dayLevelError(habit, 'over', dayChecks)
   const kind = habitLevelKind(habit)
   // Measured habits take their level from the data, never by hand (owner 2026-12-02): no cards.
-  if (kind === 'apps' || kind === 'money' || kind === 'meal') return []
+  if (kind === 'apps' || kind === 'money' || kind === 'count') return []
   if (kind === 'week')
     return [
       { level: 'pieno', icon: LEVEL_ICON.pieno, label: DONE_LABEL, detail: '', needsValue: false, error: null },
@@ -109,6 +109,8 @@ export function dataLevelNote(habit: Pick<Habit, 'measure'>): string | null {
   if (habit.measure === 'meal-diary') return 'Il livello viene dal diario pasti (voci del giorno).'
   if (habit.measure === 'app-limits') return 'Il livello viene dai minuti misurati sull’iPhone, giorno per giorno.'
   if (habit.measure === 'money') return 'Il livello viene dalle spese di Soldi.'
+  if (habit.measure === 'sessions') return 'Il livello viene dalle sessioni fatte in Notion.'
+  if (habit.measure === 'chat-reach') return 'Il livello viene dalle persone che cerchi nelle chat.'
   return null
 }
 

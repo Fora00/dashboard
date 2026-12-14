@@ -50,6 +50,7 @@ export const JUDGED_KEYS = [
   'measureLimits',
   'measureMoney',
   'measureMealMin',
+  'measureSport',
   'minimo',
   'pieno',
   'floor',
@@ -109,7 +110,15 @@ export function cleanRules(raw: unknown): HabitRules {
   const grace = int(r.grace, 0, MAX_GRACE)
   if (grace !== undefined) out.grace = grace
   if (r.graceScope === 'day' || r.graceScope === 'week') out.graceScope = r.graceScope
-  if (r.measure === 'app-limits' || r.measure === 'money' || r.measure === 'meal-diary') out.measure = r.measure
+  if (
+    r.measure === 'app-limits' ||
+    r.measure === 'money' ||
+    r.measure === 'meal-diary' ||
+    r.measure === 'sessions' ||
+    r.measure === 'chat-reach'
+  )
+    out.measure = r.measure
+  if (r.measureSport === 'climb' || r.measureSport === 'run') out.measureSport = r.measureSport
   if (r.measureLimits !== undefined) {
     const l = cleanLimits(r.measureLimits)
     if (l.length) out.measureLimits = l
@@ -139,6 +148,8 @@ function measureText(m: HabitRules['measure']): string {
   if (m === 'app-limits') return 'automatica (minuti misurati)'
   if (m === 'meal-diary') return 'automatica (diario pasti)'
   if (m === 'money') return 'verificata con Soldi'
+  if (m === 'sessions') return 'automatica (sessioni Notion)'
+  if (m === 'chat-reach') return 'automatica (chat)'
   return 'a mano'
 }
 
@@ -214,6 +225,18 @@ export function habitChangeLines(before: HabitRules | null | undefined, after: H
     line(out, 'Voci nel diario al giorno', String(b.measureMealMin ?? 1), String(a.measureMealMin ?? 1))
   else if (a.measure === 'meal-diary' && (a.measureMealMin ?? 1) !== 1)
     out.push(`Voci nel diario al giorno: ${DASH} → ${a.measureMealMin}`)
+  // HB-AUTO2: the sport of a sessions habit, the people a day of a chat-reach one (Pieno, in measureMealMin).
+  const sport = (r: HabitRules) =>
+    r.measure === 'sessions'
+      ? r.measureSport === 'run'
+        ? 'corsa'
+        : r.measureSport === 'climb'
+          ? 'arrampicata'
+          : DASH
+      : DASH
+  line(out, 'Sport', sport(b), sport(a))
+  const people = (r: HabitRules) => (r.measure === 'chat-reach' ? String(r.measureMealMin ?? 4) : DASH)
+  line(out, 'Persone al giorno (Pieno)', people(b), people(a))
   line(out, 'Minimo', levelValueText(b.minimo), levelValueText(a.minimo))
   line(out, 'Pieno', levelValueText(b.pieno), levelValueText(a.pieno))
   line(out, 'Minimo (parole)', plain(b.floor), plain(a.floor))

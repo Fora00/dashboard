@@ -3,10 +3,11 @@ import { mealDayCounts } from './habitMealDiary'
 import { everAutomatic } from './habitAutomatic'
 import { attachHistory, everHad } from './habitVersions'
 import { withAutomaticChecks } from './habitAppLimitsDays'
-import { readScreenDays } from './readScreenDays'
+import { readAutoDays, readScreenDays } from './readScreenDays'
+import { isAutoDaysMeasure } from './habitAutoDays'
 
-/** The stored habit checks plus the automatic ones (habitAutomatic.ts): the meal diary's ticks and the
- *  app-limits day marks from the measured screen time, with the hand checks of automatic habits ignored
+/** The stored habit checks plus the automatic ones (habitAutomatic.ts): the meal diary's ticks, the
+ *  app-limits day marks from the measured screen time and the HB-AUTO2 marks (life_auto_days), with the hand checks of automatic habits ignored
  *  from their automatic start (habitAutomatic.ts automaticFrom). Pass habits from readHabits, so each day
  *  reads the rules valid then. From Dexie. The meals table is read through its `day` index only (one key per
  *  entry): never the text. Every reader of habit checks that derives day states goes through here. */
@@ -15,14 +16,16 @@ export async function readHabitChecks(habits: readonly Habit[], today: string): 
   if (!habits.some(everAutomatic)) return checks
   const meals = habits.some((h) => everHad(h, (r) => r.measure === 'meal-diary'))
   const phone = habits.some((h) => everHad(h, (r) => r.measure === 'app-limits'))
-  const [days, screen] = await Promise.all([
+  const auto = habits.some((h) => everHad(h, isAutoDaysMeasure))
+  const [days, screen, autoDays] = await Promise.all([
     meals ? (db.meals.orderBy('day').keys() as Promise<string[]>) : Promise.resolve(undefined),
     phone ? readScreenDays() : Promise.resolve(undefined),
+    auto ? readAutoDays() : Promise.resolve(undefined),
   ])
   return withAutomaticChecks(
     habits,
     checks,
-    { mealCounts: days && mealDayCounts(days.map((day) => ({ day }))), screen },
+    { mealCounts: days && mealDayCounts(days.map((day) => ({ day }))), screen, autoDays },
     today,
   )
 }

@@ -31,6 +31,7 @@ import {
 // Caps and clipEmoji live in habitCaps.ts (pure, shared with the import link
 // script); re-exported so existing imports are untouched.
 import {
+  CHAT_REACH_PIENO,
   MAX_GRACE,
   MAX_NAME_LENGTH,
   MAX_PER_DAY,
@@ -96,6 +97,7 @@ interface HabitRow {
   measure_limits: HabitAppLimit[] | null
   measure_money: HabitMoneyLimit[] | null
   measure_meal_min: number | null
+  measure_sport: string | null
   minimo: HabitLevelTarget | null
   pieno: HabitLevelTarget | null
 }
@@ -115,7 +117,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
   remote: 'habits',
   table: () => db.habits,
   columns:
-    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money, measure_meal_min, minimo, pieno',
+    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money, measure_meal_min, measure_sport, minimo, pieno',
   realtime: true,
   toRow: (h) => ({
     id: h.id,
@@ -142,6 +144,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     measure_limits: h.measureLimits ?? null,
     measure_money: h.measureMoney ?? null,
     measure_meal_min: h.measureMealMin ?? null,
+    measure_sport: h.measureSport ?? null,
     minimo: h.minimo ?? null,
     pieno: h.pieno ?? null,
   }),
@@ -166,7 +169,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     cycleEnd: r.cycle_end ?? undefined,
     verdict: (r.verdict as HabitVerdict | null) ?? undefined,
     engine: isEngineKey(r.engine) ? r.engine : undefined,
-    ...measureOf(r.measure, r.measure_limits, r.measure_money, r.measure_meal_min),
+    ...measureOf(r.measure, r.measure_limits, r.measure_money, r.measure_meal_min, r.measure_sport),
     minimo: cleanLevelTarget(r.minimo),
     pieno: cleanLevelTarget(r.pieno),
   }),
@@ -346,6 +349,7 @@ export type HabitDetails = Partial<
     | 'measureLimits'
     | 'measureMoney'
     | 'measureMealMin'
+    | 'measureSport'
     | 'minimo'
     | 'pieno'
   >
@@ -359,9 +363,25 @@ function measureOf(
   limits: unknown,
   money?: unknown,
   mealMin?: unknown,
-): Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney' | 'measureMealMin'> {
-  const none = { measure: undefined, measureLimits: undefined, measureMoney: undefined, measureMealMin: undefined }
+  sport?: unknown,
+): Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney' | 'measureMealMin' | 'measureSport'> {
+  const none = {
+    measure: undefined,
+    measureLimits: undefined,
+    measureMoney: undefined,
+    measureMealMin: undefined,
+    measureSport: undefined,
+  }
   if (measure === 'meal-diary') return { ...none, measure: 'meal-diary', measureMealMin: cleanMealMin(mealMin) }
+  // HB-AUTO2: Notion sessions need their sport; chats reached keep Pieno in measureMealMin (4 when unset).
+  if (measure === 'sessions')
+    return sport === 'climb' || sport === 'run' ? { ...none, measure: 'sessions', measureSport: sport } : none
+  if (measure === 'chat-reach')
+    return {
+      ...none,
+      measure: 'chat-reach',
+      measureMealMin: cleanMealMin(mealMin == null ? CHAT_REACH_PIENO : mealMin),
+    }
   if (measure === 'app-limits') {
     const clean = cleanLimits(limits)
     return clean.length > 0 ? { ...none, measure: 'app-limits', measureLimits: clean } : none
@@ -374,7 +394,7 @@ function measureOf(
 }
 
 function cleanDetails(d: HabitDetails): HabitDetails {
-  const measured = measureOf(d.measure, d.measureLimits, d.measureMoney, d.measureMealMin)
+  const measured = measureOf(d.measure, d.measureLimits, d.measureMoney, d.measureMealMin, d.measureSport)
   const text = (v: string | undefined) => v?.trim().slice(0, MAX_TEXT_LENGTH) || undefined
   return {
     anchor: text(d.anchor),
@@ -399,7 +419,7 @@ function cleanDetails(d: HabitDetails): HabitDetails {
     ...measured,
     // A habit measured by slips (app limits, money) is always a "don't" habit;
     // a meal-diary one is always a habit to do (any weekly target).
-    ...(measured.measure === 'meal-diary'
+    ...(measured.measure === 'meal-diary' || measured.measure === 'sessions' || measured.measure === 'chat-reach'
       ? { direction: 'do' as const }
       : measured.measure
         ? { direction: 'avoid' as const, target: 7, perDay: 1 }

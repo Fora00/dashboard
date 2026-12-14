@@ -4,6 +4,8 @@ import {
   type LifeEngine,
   type LifeEngineWeek,
   type LifeEntry,
+  type LifeAutoDay,
+  type LifeAutoDayData,
   type LifeScreenDay,
   type LifeScreenDayData,
   type LifePlan,
@@ -12,6 +14,7 @@ import {
 import type { TableSync } from './cloudSync'
 import { isEngineKey, isEngineScore, isMonthKey, normalizeEngineWeek, withCheckinIds } from '../projects/life/model'
 import { normalizeScreenDay } from '../projects/life/model/screenDays'
+import { normalizeAutoDay } from '../projects/life/model/autoDays'
 
 // Life sync: the table configs (local row <-> remote row) of the six Life
 // tables. The engine that uses them is wired in lifeSync.ts.
@@ -249,6 +252,28 @@ export const screenDaysTable: TableSync<LifeScreenDay, LifeScreenDayRow> = {
   fromRow: (r) => {
     const row = normalizeScreenDay({ id: r.id, data: r.data, updatedAt: Number(r.updated_at) })
     if (!row) throw new Error('life_screen_days: bad row')
+    return row
+  },
+}
+
+interface LifeAutoDayRow {
+  id: string
+  data: LifeAutoDayData
+  updated_at: number
+}
+
+/** Per-day counts for the automatic habits (life_auto_days, HB-AUTO2): Notion sessions and chats reached. */
+export const autoDaysTable: TableSync<LifeAutoDay, LifeAutoDayRow> = {
+  remote: 'life_auto_days',
+  table: () => db.lifeAutoDays,
+  columns: 'id, data, updated_at',
+  realtime: true,
+  updatedAt: (d) => d.updatedAt,
+  toRow: (d) => ({ id: d.id, data: d.data, updated_at: d.updatedAt }),
+  // Re-validated with the import's rules: a malformed remote row is refused.
+  fromRow: (r) => {
+    const row = normalizeAutoDay({ id: r.id, data: r.data, updatedAt: Number(r.updated_at) })
+    if (!row) throw new Error('life_auto_days: bad row')
     return row
   },
 }

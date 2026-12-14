@@ -1867,12 +1867,12 @@ demo use invented numbers only).
         history: hub kind `habit-history`, `npm run life:habit-history-link -- file.json [--queue]`.
         Follow-ups [sonnet]: `appLimitsOf` (screen export) and two HabitRecap overshoot decorations
         still read the current row; month line's "automatic from 14/12" → `automaticFromText`.
-- [ ] HB-AUTO2 More automatic habits (owner, 2026-12-14; Things "HB-AUTO2a…", "HB-AUTO2b…" in 🛣️ Roadmap
+- [x] HB-AUTO2 More automatic habits (owner, 2026-12-14; Things "HB-AUTO2a…", "HB-AUTO2b…" in 🛣️ Roadmap
       Dashboard). Same model as HB-AUTO A: a new measure in `isAutomatic()`, synthetic checks in
       memory, forward only from the day each one is switched on. Owner decisions: 🌙 Chiusura serale
       (cleaning), 🍳 Cucino a casa, 📖 Leggere, 🚶 10.000 passi, ⚖️ Annota peso stay **by hand**.
       Data never leaves the Mac except as per-day counts (like `life:screen-link`).
-  - [ ] (a) 🧗 Arrampicata + 🏃 Corsa from Notion [opus]: the owner logs every session in Notion;
+  - [x] (a) 🧗 Arrampicata + 🏃 Corsa from Notion [opus]: the owner logs every session in Notion;
         a row with `Done` ticked on a date = that day done. DBs (in `~/life/_sync/notion/map.md`):
         "Arrampicata" (`quando` date, `Done`, `Type`, `Dove`) and "Corsa" (`Quando`, `done`). Needs a
         ~/life export of per-day counts → import hub → a Dexie table, then the measure. Open questions
@@ -1881,7 +1881,7 @@ demo use invented numbers only).
         included: any row with `Done` + a date); one shared export for both sports (per day and sport,
         sessions done); Notion only (the dashboard's /climbing project does not tick the habit).
         Starts the day it is switched on (its own start day, not 14/12).
-  - [ ] (b) 💬 Scrivere a persone from the chats [opus]: 1:1 chats only, no groups (WhatsApp +
+  - [x] (b) 💬 Scrivere a persone from the chats [opus]: 1:1 chats only, no groups (WhatsApp +
         Telegram on the Mac, `chats-daily.py`). A person counts on a day if **the first message of
         that day in the chat is mine**, or I write **without answering a message of theirs**. Export
         only per-day counts (number of people), never names or text. Open questions when we start:
@@ -1896,6 +1896,18 @@ demo use invented numbers only).
         day, min 2, max 12. **Levels: Minimo 2 people, Pieno 4, more = Over.** Counter (owner-side,
         counts only): `~/life/_sync/chats-reach.py report|export` → `_sync/chats-reach/dashboard.json`
         `{"version":1,"kind":"reach","days":{"YYYY-MM-DD":n}}`.
+  - Built 2026-12-14 [opus-builder, reviewed]: table `life_auto_days` (migration `20261214180000`,
+    owner-only, one row per day `{climb?, run?, reach?}`, merged per key; Dexie v44; added to
+    `delete_my_cloud_copy`) + `habits.measure_sport` and measures `sessions` / `chat-reach`
+    (`20261214180100`); both pushed. `npm run life:auto-link -- --changed --queue` (reads the two
+    ~/life files; hub kind `auto-days`). Shared count rule `habitCountDays.ts` (meal diary,
+    sessions: Pieno 1, 2+ Over; chats: Pieno 4 in `measureMealMin`, Minimo 2). Start day = the
+    version that switches the measure (form edit), so earlier days stay by hand. Form "Verifica":
+    "🧗🏃 sessioni Notion" (sport) and "💬 chat". Daily refresh: `/oggi` step −1b (~/life).
+    **Owner step:** switch 🧗 Arrampicata, 🏃 Corsa, 💬 Scrivere a persone in the form (Verifica).
+    Follow-ups [sonnet]: `e2e/habit-history.spec.ts` iphone flake (goes offline before the lazy
+    HabitPage loads); chat total in exports clipped to the switch day; month line
+    `automaticFromText`; habits-plan docs for the new measures.
 
 ## Cucina 🍳 (owner, 2026-12-13)
 

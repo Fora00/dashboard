@@ -13,7 +13,8 @@
 // habit's rules valid that day (habitVersions.ts habitOn): its measure and its
 // limits, so a limit changed today marks days from today on. Pure.
 
-import type { Habit, HabitCheck, LifeScreenDayData } from '../../lib/db'
+import type { Habit, HabitCheck, LifeAutoDayData, LifeScreenDayData } from '../../lib/db'
+import { autoDaysChecks } from './habitAutoDays'
 import { automaticFrom, everAutomatic, isAutomaticOn } from './habitAutomatic'
 import { everHad, habitOn } from './habitVersions'
 import { withMealDiaryChecks } from './habitMealDiary'
@@ -58,7 +59,8 @@ export function appLimitsDayChecks(
 /**
  * Every check the day states are derived from: the stored ones, minus the hand
  * checks of automatic habits from their automatic start (ignored, never deleted), plus
- * the meal diary's ticks and the app-limits day marks. Before it
+ * the meal diary's ticks, the app-limits day marks and the HB-AUTO2 marks (Notion sessions, chats reached:
+ * habitAutoDays.ts). Before it
  * nothing changes: hand checks count and win over the diary, as recorded.
  */
 export function withAutomaticChecks(
@@ -67,6 +69,7 @@ export function withAutomaticChecks(
   data: {
     mealCounts?: ReadonlyMap<string, number> | undefined
     screen?: ReadonlyMap<string, LifeScreenDayData> | undefined
+    autoDays?: ReadonlyMap<string, LifeAutoDayData> | undefined
   },
   today: string,
 ): HabitCheck[] {
@@ -77,6 +80,9 @@ export function withAutomaticChecks(
     return !h || !isAutomaticOn(h, c.day)
   })
   const withMeals = data.mealCounts ? withMealDiaryChecks(habits, kept, data.mealCounts, today) : kept
-  const marks = data.screen ? appLimitsDayChecks(habits, data.screen, today) : []
+  const marks = [
+    ...(data.screen ? appLimitsDayChecks(habits, data.screen, today) : []),
+    ...(data.autoDays ? autoDaysChecks(habits, data.autoDays, today) : []),
+  ]
   return marks.length ? [...withMeals, ...marks] : withMeals
 }

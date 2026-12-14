@@ -73,6 +73,7 @@ export const DETAIL_KEYS = [
   'measureLimits',
   'measureMoney',
   'measureMealMin',
+  'measureSport',
 ] as const satisfies readonly (keyof Habit)[]
 
 export type DetailKey = (typeof DETAIL_KEYS)[number]
@@ -97,7 +98,8 @@ const ENUMS = {
   graceScope: ['day', 'week'],
   social: ['person', 'alone'],
   verdict: ['up', 'stay', 'down', 'closed'],
-  measure: ['app-limits', 'money', 'meal-diary'],
+  measure: ['app-limits', 'money', 'meal-diary', 'sessions', 'chat-reach'],
+  measureSport: ['climb', 'run'],
 } as const
 const INTS = {
   target: [1, MAX_TARGET],
@@ -206,9 +208,9 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     const money = validateMoney(raw.measureMoney, `${n}.measureMoney`, err)
     if (money !== undefined) item.measureMoney = money
   }
-  if (item.measure === 'meal-diary') {
+  if (item.measure === 'meal-diary' || item.measure === 'sessions' || item.measure === 'chat-reach') {
     if (item.direction === 'avoid')
-      err(`${n}: measure "meal-diary" ticks a habit to do, so direction must be do (or left out)`)
+      err(`${n}: measure "${item.measure}" marks a habit to do, so direction must be do (or left out)`)
   } else if (item.measure && item.direction === 'do')
     err(`${n}: measure "${item.measure}" counts slips, so direction must be avoid (or left out)`)
   return item
@@ -475,6 +477,7 @@ export const FIELD_LABELS: Record<FieldChange['field'], string> = {
   measureLimits: 'App limits (min/day)',
   measureMoney: 'Spending limits (€/month)',
   measureMealMin: 'Meal entries a day (min)',
+  measureSport: 'Sport (Notion sessions)',
 }
 
 /** How a field value reads in the preview ("—" when unset). */
@@ -513,7 +516,7 @@ function planDetails(item: HabitPlanItem): Details {
     const v = item[k]
     if (v !== undefined && v !== null && v !== '') (d as Record<string, unknown>)[k] = v
   }
-  if (d.measure === 'meal-diary') d.direction = 'do'
+  if (d.measure === 'meal-diary' || d.measure === 'sessions' || d.measure === 'chat-reach') d.direction = 'do'
   else if (d.measure) d.direction = 'avoid'
   return d
 }
@@ -540,6 +543,7 @@ function measureErrors(d: Details): string[] {
     d.direction = 'avoid'
     delete d.measureMoney
     delete d.measureMealMin
+    delete d.measureSport
     return []
   }
   if (d.measure === 'money') {
@@ -548,6 +552,7 @@ function measureErrors(d: Details): string[] {
     d.direction = 'avoid'
     delete d.measureLimits
     delete d.measureMealMin
+    delete d.measureSport
     return []
   }
   if (d.measure === 'meal-diary') {
@@ -558,9 +563,22 @@ function measureErrors(d: Details): string[] {
     delete d.measureMoney
     return []
   }
+  if (d.measure === 'sessions' || d.measure === 'chat-reach') {
+    // HB-AUTO2: habits to do, marked from life_auto_days. Sessions need their sport; chat-reach keeps its Pieno
+    // in measureMealMin (people a day).
+    if (d.direction === 'avoid') return [`measure "${d.measure}" marks a habit to do, so direction must be do`]
+    if (d.measure === 'sessions' && !d.measureSport) return ['measure "sessions" needs measureSport ("climb" or "run")']
+    d.direction = 'do'
+    delete d.measureLimits
+    delete d.measureMoney
+    if (d.measure === 'sessions') delete d.measureMealMin
+    else delete d.measureSport
+    return []
+  }
   if (d.measureLimits?.length) return ['measureLimits needs measure "app-limits"']
   if (d.measureMoney?.length) return ['measureMoney needs measure "money"']
   if (d.measureMealMin !== undefined) return ['measureMealMin needs measure "meal-diary"']
+  if (d.measureSport !== undefined) return ['measureSport needs measure "sessions"']
   return []
 }
 

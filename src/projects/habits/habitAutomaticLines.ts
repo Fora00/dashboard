@@ -6,6 +6,8 @@ import type { HabitDaysData } from './habitDaysData'
 import { isAutomaticOn } from './habitAutomatic'
 import { partialDayExtensions } from './habitMeasure'
 import { mealMinOf } from './habitMealDiary'
+import { autoDayCount } from './habitAutoDays'
+import { countUnit, mealPieno, minimoMeal } from './habitLevels'
 import { shiftDayKey } from './habitStats'
 
 const ext = (n: number) => `${n} estension${n === 1 ? 'e' : 'i'}`
@@ -13,7 +15,7 @@ const ext = (n: number) => `${n} estension${n === 1 ? 'e' : 'i'}`
 /** "Oggi finora 3 estensioni · ieri 2 estensioni" / "Oggi: segnata dal diario". Empty string before the switch. */
 export function automaticTodayLine(
   habit: Habit,
-  data: Pick<HabitDaysData, 'states' | 'slips' | 'appsByWeek'>,
+  data: Pick<HabitDaysData, 'states' | 'slips' | 'appsByWeek'> & Partial<Pick<HabitDaysData, 'autoDays'>>,
   today: string,
 ): string {
   if (!isAutomaticOn(habit, today)) return ''
@@ -21,6 +23,18 @@ export function automaticTodayLine(
   if (habit.measure === 'meal-diary') {
     const st = states?.get(today)
     return st ? 'Oggi: segnata dal diario.' : `Oggi: ancora meno di ${mealMinOf(habit)} voci nel diario.`
+  }
+  if (habit.measure === 'sessions') {
+    // HB-AUTO2: today counts as soon as a session is in Notion.
+    const n = autoDayCount(habit, data.autoDays?.get(today))
+    return n > 0 ? `Oggi ${n} ${countUnit('sessions', n)} in Notion.` : 'Oggi: ancora nessuna sessione in Notion.'
+  }
+  if (habit.measure === 'chat-reach') {
+    // HB-AUTO2: today's count is partial (it only grows); the day is marked once it reaches the Minimo.
+    const n = autoDayCount(habit, data.autoDays?.get(today))
+    const min = minimoMeal(habit)
+    const levels = `${min !== null ? `Minimo ${min}, ` : ''}Pieno ${mealPieno(habit)}`
+    return `Oggi finora ${n} ${countUnit('chat-reach', n)} (${levels}).`
   }
   const parts: string[] = []
   const soFar = partialDayExtensions(habit.measureLimits ?? [], data.appsByWeek.screen, today)

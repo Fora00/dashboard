@@ -5,7 +5,8 @@ import { deriveHabitDays, type HabitDaysData } from './habitDaysData'
 import { appsByWeek, withMoney, type AppsByWeek } from './habitMeasure'
 import { moneySnapshot, type MoneySnapshot } from './habitMoney'
 import { readHabitChecks, readHabits } from './readHabitChecks'
-import { readScreenDays } from './readScreenDays'
+import { readAutoDays, readScreenDays } from './readScreenDays'
+import { isAutoDaysMeasure } from './habitAutoDays'
 import { isSlipMeasure } from './habitMealDiary'
 import { everHad } from './habitVersions'
 
@@ -44,8 +45,11 @@ export function useHabitDays(today: string): HabitDaysData | undefined {
   // Stored checks plus the automatic ones (readHabitChecks.ts).
   const checks = useLiveQuery(async () => readHabitChecks(await readHabits(), today), [today])
   const apps = useAppsByWeek(!!habits?.some((h) => everHad(h, isSlipMeasure)))
+  // HB-AUTO2: the per-day counts, for today's count on the tile and the chat totals of the exports.
+  const needAuto = !!habits?.some((h) => everHad(h, isAutoDaysMeasure))
+  const autoDays = useLiveQuery(async () => (needAuto ? readAutoDays() : new Map()), [needAuto])
   return useMemo(
-    () => (habits && checks && apps ? deriveHabitDays(habits, checks, today, apps) : undefined),
-    [habits, checks, apps, today],
+    () => (habits && checks && apps && autoDays ? deriveHabitDays(habits, checks, today, apps, autoDays) : undefined),
+    [habits, checks, apps, autoDays, today],
   )
 }

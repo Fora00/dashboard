@@ -7,9 +7,10 @@ import { MONEY_LINK_MAX_PARAM } from '../money/moneyLink.ts'
 import { TX_LINK_MAX_PARAM } from '../money/txLink.ts'
 import { SITES_LINK_MAX_PARAM } from '../siti/sitesLink.ts'
 import { SCREEN_LINK_MAX_PARAM } from '../life/model/screenDays.ts'
+import { AUTO_LINK_MAX_PARAM } from '../life/model/autoDays.ts'
 
 // Import hub (IM1-IM5): one page,
-// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>&transactions=<d>&screen=<d>,
+// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>&transactions=<d>&screen=<d>&auto-days=<d>,
 // that previews every queued import at once. Each value is EXACTLY the `d`
 // param of the kind's own page (/life/oggi, /life/import, /habits/import,
 // /siti/import, /soldi/import, /soldi/patrimonio/import, /soldi/transazioni/import): same codec, same
@@ -44,6 +45,9 @@ export const HUB_KINDS = [
   // Measured screen time (Mac, iPhone, Claude Code) by day: long histories are split by days, applied in URL
   // order, each part upserting the days it carries.
   { id: 'screen', multiple: true, maxChars: SCREEN_LINK_MAX_PARAM },
+  // HB-AUTO2: per-day counts for the automatic habits (Notion sessions, chats reached), split by days, each part
+  // upserting the days it carries merged per key.
+  { id: 'auto-days', multiple: true, maxChars: AUTO_LINK_MAX_PARAM },
 ] as const
 
 export type HubKindId = (typeof HUB_KINDS)[number]['id']

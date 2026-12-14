@@ -8,12 +8,13 @@ import type {
   HabitMeasure,
   HabitMoneyLimit,
   HabitSocial,
+  HabitSport,
   HabitVerdict,
 } from '../../lib/db'
 import type { EngineKey } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
-import { cleanLevelTarget } from '../../lib/habitCaps'
-import { habitLevelKind, type HabitLevelKind } from './habitLevels'
+import { CHAT_REACH_PIENO, cleanLevelTarget } from '../../lib/habitCaps'
+import { countUnit, habitLevelKind, type HabitLevelKind } from './habitLevels'
 
 /** Everything the habit form edits, as plain strings and numbers. */
 export interface HabitFormValues {
@@ -62,8 +63,11 @@ export interface HabitFormValues {
   measureLimits: HabitAppLimit[]
   /** Spending categories and monthly limits in cents (measure 'money'; null = the Soldi budget); blank rows dropped. */
   measureMoney: HabitMoneyLimit[]
-  /** Entries a day needs in the meal diary (measure 'meal-diary'), 1-10. */
+  /** Pieno of a count-based measure, a count a day: entries in the meal diary (measure 'meal-diary') or people
+   *  reached in the chats (measure 'chat-reach', default 4), 1-10. */
   measureMealMin: number
+  /** HB-AUTO2: the sport of a 'sessions' habit (Notion: Arrampicata / Corsa). */
+  measureSport: HabitSport
   /** HB-AUTO B2: "Nota (perché)" of an edit, kept with the change in the habit's history; never a habit field. */
   changeNote?: string
 }
@@ -88,6 +92,7 @@ export function parseLevelInput(value: string, unit: string): HabitLevelTarget |
 export const TAPS_UNIT = 'tocchi'
 export const DAYS_UNIT = 'giorni'
 export const MEAL_UNIT = 'voci'
+export const PEOPLE_UNIT = 'persone'
 
 type KindInput = Pick<HabitFormValues, 'direction' | 'measure' | 'perDay' | 'target' | 'avoidLimit'>
 
@@ -135,11 +140,19 @@ export function withLevels(v: HabitFormValues): HabitFormValues {
         ...none,
         ...(v.minimoDays >= 1 ? { minimo: { value: v.minimoDays, unit: DAYS_UNIT, scope: 'week' } } : {}),
       }
-    case 'meal':
+    case 'count':
       return {
         ...v,
         ...none,
-        ...(v.minimoMeal >= 1 ? { minimo: { value: v.minimoMeal, unit: MEAL_UNIT, scope: 'taps' } } : {}),
+        ...(v.minimoMeal >= 1 && v.measure !== 'sessions'
+          ? {
+              minimo: {
+                value: v.minimoMeal,
+                unit: v.measure === 'chat-reach' ? PEOPLE_UNIT : MEAL_UNIT,
+                scope: 'taps',
+              },
+            }
+          : {}),
       }
     case 'money':
       return { ...v, ...none, ...(v.minimoPct >= 1 ? { minimo: { value: v.minimoPct, unit: '%', scope: 'pct' } } : {}) }
@@ -190,11 +203,13 @@ export function levelsProblem(
   if (kind === 'apps') return v.grace >= 1 ? null : 'Serve il Minimo: quante estensioni a settimana tengono ancora.'
   if (kind === 'money')
     return v.minimoPct >= 1 ? null : 'Serve il Minimo: fino a quanto oltre il budget (5%, 10% o 20%).'
-  if (kind === 'meal') {
-    const pieno = v.measureMealMin
+  if (kind === 'count') {
+    // Sessions: Pieno is always 1 session, no Minimo.
+    const pieno = v.measure === 'sessions' ? 1 : v.measureMealMin
     if (pieno <= 1) return null
-    if (v.minimoMeal < 1) return `Serve il Minimo: quante voci al giorno bastano (da 1 a ${pieno - 1}).`
-    if (v.minimoMeal >= pieno) return `Il Minimo deve essere sotto le ${pieno} voci del Pieno.`
+    const unit = countUnit(v.measure, 2)
+    if (v.minimoMeal < 1) return `Serve il Minimo: quante ${unit} al giorno bastano (da 1 a ${pieno - 1}).`
+    if (v.minimoMeal >= pieno) return `Il Minimo deve essere sotto le ${pieno} ${unit} del Pieno.`
     return null
   }
   if (kind === 'taps' || kind === 'taps-week') {
@@ -254,7 +269,10 @@ export function toForm(habit: Habit): HabitFormValues {
           ? (habit.minimo.weekDays ?? 0)
           : 0,
     avoidLimit: avoidLimitOf(habit),
-    minimoMeal: habit.measure === 'meal-diary' && habit.minimo?.scope === 'taps' ? habit.minimo.value : 0,
+    minimoMeal:
+      (habit.measure === 'meal-diary' || habit.measure === 'chat-reach') && habit.minimo?.scope === 'taps'
+        ? habit.minimo.value
+        : 0,
     minimoPct: habit.minimo?.scope === 'pct' ? habit.minimo.value : 0,
     target: habit.target ?? 7,
     kind: habit.kind ?? 'forever',
@@ -265,7 +283,8 @@ export function toForm(habit: Habit): HabitFormValues {
     measure: habit.measure,
     measureLimits: habit.measureLimits ?? [],
     measureMoney: habit.measureMoney ?? [],
-    measureMealMin: habit.measureMealMin ?? 1,
+    measureMealMin: habit.measureMealMin ?? (habit.measure === 'chat-reach' ? CHAT_REACH_PIENO : 1),
+    measureSport: habit.measureSport ?? 'climb',
   }
 }
 
@@ -302,6 +321,7 @@ export function newForm(today: string, kind: HabitKind): HabitFormValues {
     measureLimits: [],
     measureMoney: [],
     measureMealMin: 1,
+    measureSport: 'climb',
   }
 }
 

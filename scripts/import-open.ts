@@ -6,7 +6,7 @@
 // Queue with: npm run life:oggi-link -- <day> "…" --queue, npm run life:link
 // -- <week.json> --queue, npm run life:engines-link -- --queue, npm run life:habits-link -- --queue, npm run
 // sites:link -- --queue, npm run life:money-link -- --changed --queue, npm run
-// life:money-balances-link -- --changed --queue, npm run life:money-tx-link -- --changed --queue, npm run life:screen-link -- --changed --queue (see scripts/importQueue.ts). Opens the link in Chrome, then clears the
+// life:money-balances-link -- --changed --queue, npm run life:money-tx-link -- --changed --queue, npm run life:screen-link -- --changed --queue, npm run life:auto-link -- --changed --queue (see scripts/importQueue.ts). Opens the link in Chrome, then clears the
 // parts it sent (only after the open succeeded). --print prints the link
 // instead of opening it, and still clears. Empty queue: "Niente in coda".
 // Prints only kinds and counts, never figures, repo names or personal text.
@@ -27,6 +27,7 @@ const LABEL: Record<HubKindId, string> = {
   balances: 'Patrimonio',
   transactions: 'Transazioni',
   screen: 'Tempo schermo',
+  'auto-days': 'Abitudini automatiche',
 }
 
 const { parts, files, skipped } = readQueue()

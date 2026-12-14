@@ -51,7 +51,7 @@ const climb = habit({ target: 3, minimo: { value: 1, unit: 'giorni', scope: 'wee
 
 describe('habitLevelKind', () => {
   it('picks the kind: measured, avoid, taps, week, quantity', () => {
-    expect(habitLevelKind({ measure: 'meal-diary', target: 3 })).toBe('meal')
+    expect(habitLevelKind({ measure: 'meal-diary', target: 3 })).toBe('count')
     expect(habitLevelKind({ measure: 'app-limits', direction: 'avoid' })).toBe('apps')
     expect(habitLevelKind({ measure: 'money', direction: 'avoid' })).toBe('money')
     expect(habitLevelKind({ direction: 'avoid' })).toBe('slips-week')

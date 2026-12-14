@@ -1,11 +1,18 @@
 import { DATE, INPUT } from '../../components/field'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import type { HabitKind, HabitVerdict } from '../../lib/db'
+import type { HabitKind, HabitMeasure, HabitVerdict } from '../../lib/db'
 import { Button } from '../../components/Button'
 import { cleanLimits, cleanMoneyLimits, MAX_EMOJI_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH } from '../../lib/habitSync'
 import { ENGINES } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
-import { MAX_LEVEL_UNIT_LENGTH, MAX_MEAL_MIN, cleanMealMin } from '../../lib/habitCaps'
+import {
+  CHAT_REACH_MINIMO,
+  CHAT_REACH_PIENO,
+  MAX_LEVEL_UNIT_LENGTH,
+  MAX_MEAL_MIN,
+  cleanMealMin,
+} from '../../lib/habitCaps'
+import { countUnit } from './habitLevels'
 import { AppLimitsEditor } from './AppLimitsEditor'
 import { MAX_VERSION_NOTE_LENGTH } from './habitVersions'
 import { MoneyLimitsEditor } from './MoneyLimitsEditor'
@@ -23,6 +30,9 @@ import {
   type AvoidLimit,
   type HabitFormValues,
 } from './habitFormDefaults'
+
+/** A measure that marks a habit to do (count-based): meal diary, Notion sessions, chats (HB-AUTO2). */
+const isDoMeasure = (m: HabitMeasure | undefined) => m === 'meal-diary' || m === 'sessions' || m === 'chat-reach'
 
 const CHIP = 'min-h-10 rounded-lg border px-3 text-sm'
 const CHIP_ON = 'border-(color:--accent-ring) bg-(color:--accent)/15'
@@ -233,14 +243,15 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                   target: value === 'avoid' ? 7 : prev.target,
                   perDay: value === 'avoid' ? 1 : prev.perDay,
                   grace: value === 'avoid' ? prev.grace : 0,
-                  // A habit measured by slips is a habit to avoid; a meal-diary one is a habit to do.
+                  // A habit measured by slips is a habit to avoid; a count-based one (meal diary, Notion
+                  // sessions, chats) is a habit to do.
                   measure:
                     value === 'avoid'
-                      ? prev.measure === 'meal-diary'
+                      ? isDoMeasure(prev.measure)
                         ? undefined
                         : prev.measure
-                      : prev.measure === 'meal-diary'
-                        ? 'meal-diary'
+                      : isDoMeasure(prev.measure)
+                        ? prev.measure
                         : undefined,
                 }))
               }
@@ -264,6 +275,8 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             [
               [undefined, '✋ a mano'],
               ['meal-diary', '🍽 diario pasti'],
+              ['sessions', '🧗🏃 sessioni Notion'],
+              ['chat-reach', '💬 chat'],
               ['app-limits', '📱 limiti app'],
               ['money', '💶 spese'],
             ] as const
@@ -276,8 +289,14 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
                 setV((prev) => ({
                   ...prev,
                   measure: value,
-                  // Meal diary: a habit to do, any weekly target. App limits and money count slips.
-                  ...(value === 'meal-diary'
+                  // Meal diary, Notion sessions, chats: a habit to do, any weekly target. App limits and money
+                  // count slips. Chats start at Minimo 2 / Pieno 4 people (owner, HB-AUTO2), editable.
+                  ...(value === 'chat-reach' && prev.measure !== 'chat-reach'
+                    ? { measureMealMin: CHAT_REACH_PIENO, minimoMeal: CHAT_REACH_MINIMO }
+                    : value === 'meal-diary' && prev.measure === 'chat-reach'
+                      ? { measureMealMin: 1, minimoMeal: 0 }
+                      : {}),
+                  ...(isDoMeasure(value)
                     ? { direction: 'do' as const, grace: 0 }
                     : value
                       ? { direction: 'avoid' as const, target: 7, perDay: 1 }
@@ -297,7 +316,11 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
               ? 'Abitudine complessa: la domenica le spese di Soldi per categoria (speso finora nel mese) si confrontano con la quota del limite mensile (limite × giorni passati / giorni del mese). Tutte dentro = ok; una oltre = mancata. Le spunte restano come riserva; senza un import recente la settimana resta da verificare.'
               : v.measure === 'meal-diary'
                 ? 'Si segna da sola: niente spunte a mano. Conta le voci del diario pasti di ogni giorno (solo quante, mai cosa). Senza voci il giorno resta vuoto, cioè non fatto; niente riposi.'
-                : 'Conta solo quello che segni.'}
+                : v.measure === 'sessions'
+                  ? 'Si segna da sola dalle sessioni in Notion: niente spunte a mano. Un giorno con una sessione fatta (Done) = fatto, 2 o più = Over; senza sessioni resta vuoto, niente riposi. Conta da oggi: i giorni prima restano come erano.'
+                  : v.measure === 'chat-reach'
+                    ? 'Si segna da sola dalle chat (persone che cerchi tu): niente spunte a mano. Conta le persone a cui scrivi in una chat 1:1 ferma da almeno 24 ore (solo quante, mai chi). Oggi si segna appena arrivi al Minimo. Conta da oggi: i giorni prima restano come erano.'
+                    : 'Conta solo quello che segni.'}
         </span>
         {v.measure === 'meal-diary' && (
           <label className="flex items-center gap-2 text-sm">
@@ -313,12 +336,50 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             />
           </label>
         )}
-        {kind === 'meal' && v.measureMealMin > 1 && (
+        {v.measure === 'sessions' && (
+          <div role="group" aria-label="Sport" className="flex gap-2">
+            {(
+              [
+                ['climb', '🧗 Arrampicata'],
+                ['run', '🏃 Corsa'],
+              ] as const
+            ).map(([sport, label]) => (
+              <button
+                key={sport}
+                type="button"
+                aria-pressed={v.measureSport === sport}
+                onClick={() => set('measureSport', sport)}
+                className={`${CHIP} flex-1 ${v.measureSport === sport ? CHIP_ON : CHIP_OFF}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {v.measure === 'chat-reach' && (
+          <label className="flex items-center gap-2 text-sm">
+            Persone al giorno per il Pieno
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_MEAL_MIN}
+              value={v.measureMealMin}
+              onChange={(e) => set('measureMealMin', cleanMealMin(Number(e.target.value)))}
+              className={`${INPUT} w-20`}
+            />
+          </label>
+        )}
+        {kind === 'count' && v.measure !== 'sessions' && v.measureMealMin > 1 && (
           <MinimoChips
-            label="Minimo di voci"
+            label={v.measure === 'chat-reach' ? 'Minimo di persone' : 'Minimo di voci'}
             max={v.measureMealMin - 1}
             value={v.minimoMeal}
-            unit={(n) => `${n} ${n === 1 ? 'voce' : 'voci'} nel diario`}
+            unit={(n) =>
+              v.measure === 'chat-reach'
+                ? `${n} ${countUnit('chat-reach', n)}`
+                : `${n} ${countUnit(v.measure, n)} nel diario`
+            }
             onPick={(n) => set('minimoMeal', n)}
           />
         )}
@@ -348,7 +409,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             onPick={(n) => set('minimoPct', n)}
           />
         )}
-        {(kind === 'apps' || kind === 'money' || kind === 'meal') && problemNote}
+        {(kind === 'apps' || kind === 'money' || kind === 'count') && problemNote}
       </div>
 
       {presets && (

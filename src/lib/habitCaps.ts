@@ -103,6 +103,11 @@ export function cleanMoneyLimits(raw: unknown): MoneyLimitLike[] {
 // supabase/migrations/20261201140000_habit_measure_meal_diary.sql.
 export const MAX_MEAL_MIN = 10
 
+/** Default levels of a 'chat-reach' habit (HB-AUTO2, owner 2026-12-14): Minimo 2 people, Pieno 4 (stored in
+ *  measureMealMin, same 1..MAX_MEAL_MIN caps), more = Over. */
+export const CHAT_REACH_PIENO = 4
+export const CHAT_REACH_MINIMO = 2
+
 /** A stored or typed minimum of meal entries per day: an integer 1..MAX_MEAL_MIN; anything else gives 1. Pure. */
 export function cleanMealMin(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return 1

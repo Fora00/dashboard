@@ -2,7 +2,7 @@
 // place: per-habit day maps, the lifeboard data, lifetime wins, the active and
 // archived lists and today's done count. Pure; `useHabitDays` is the live hook.
 
-import type { Habit, HabitCheck } from '../../lib/db'
+import type { Habit, HabitCheck, LifeAutoDayData } from '../../lib/db'
 import { habitDaysMaps, type HabitDaysMaps } from './habitDayStates'
 import { hasStarted } from './habitStates'
 import { isDoneState } from './habitLevels'
@@ -23,6 +23,8 @@ export interface HabitDaysData extends HabitDaysMaps {
   doneToday: number
   /** Sunday "App più usate" answers by week (Life), for app-limits habits (habitMeasure.ts). */
   appsByWeek: AppsByWeek
+  /** HB-AUTO2: per-day counts (life_auto_days: Notion sessions, chats reached); empty when no habit reads them. */
+  autoDays: ReadonlyMap<string, LifeAutoDayData>
 }
 
 export function deriveHabitDays(
@@ -30,6 +32,7 @@ export function deriveHabitDays(
   checks: readonly HabitCheck[],
   today: string,
   appsByWeek: AppsByWeek = new Map(),
+  autoDays: ReadonlyMap<string, LifeAutoDayData> = new Map(),
 ): HabitDaysData {
   const maps = habitDaysMaps(habits, checks, today)
   const boardData = new Map<string, DayData>()
@@ -45,5 +48,16 @@ export function deriveHabitDays(
   const active = habits.filter((h) => h.archivedAt === undefined && hasStarted(h, today)).sort(byName)
   const archived = habits.filter((h) => h.archivedAt !== undefined).sort(byName)
   const doneToday = active.filter((h) => isDoneState(maps.states.get(h.id)?.get(today))).length
-  return { ...maps, habits: [...habits], checks: [...checks], boardData, wins, active, archived, doneToday, appsByWeek }
+  return {
+    ...maps,
+    habits: [...habits],
+    checks: [...checks],
+    boardData,
+    wins,
+    active,
+    archived,
+    doneToday,
+    appsByWeek,
+    autoDays,
+  }
 }

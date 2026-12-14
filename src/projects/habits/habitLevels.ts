@@ -48,15 +48,17 @@
 //   'apps' (app-limits): grace = extensions a week still held (1..), the week:
 //   0 proven ✅, <= grace 🌱, more ❌; 'money': minimo { value: X, unit: '%',
 //   scope: 'pct' }: every category within its pro-rated share ✅, within +X%
-//   🌱, more ❌; 'meal': Pieno = measureMealMin entries a day, minimo
-//   { value: n, unit: 'voci', scope: 'taps' } (1..Pieno-1) = 🌱, more than
-//   Pieno = ⚡ (habitMealDiary.ts writes the automatic ticks).
+//   🌱, more ❌; 'count' (meal-diary, chat-reach, sessions): Pieno = a count a
+//   day (meal entries: measureMealMin, default 1; people reached: measureMealMin,
+//   default 4; sessions: always 1), minimo { value: n, unit: 'voci' | 'persone',
+//   scope: 'taps' } (1..Pieno-1) = 🌱, more than Pieno = ⚡ (habitMealDiary.ts
+//   and habitAutoDays.ts write the automatic ticks).
 // A minimo whose scope does not fit the habit's kind any more (perDay / target
 // edited by the import) is ignored until the form saves a fitting one; the
 // Habits page lists such habits as missing levels (levelsProblem).
 
 import type { Habit, HabitDayState } from '../../lib/db'
-import { cleanMealMin } from '../../lib/habitCaps.ts'
+import { CHAT_REACH_MINIMO, CHAT_REACH_PIENO, cleanMealMin } from '../../lib/habitCaps.ts'
 
 export type HabitLevelKey = 'minimo' | 'pieno' | 'over'
 
@@ -85,7 +87,7 @@ export type HabitLevelKind =
   | 'amount'
   | 'apps'
   | 'money'
-  | 'meal'
+  | 'count'
   | 'taps'
   | 'taps-week'
   | 'week'
@@ -100,7 +102,7 @@ export const isWeekDaysKind = (k: HabitLevelKind): k is 'week' | 'taps-week' => 
 export const AVOID_KINDS: readonly HabitLevelKind[] = ['slips-day', 'slips-week', 'amount']
 
 export function habitLevelKind(h: KindFields): HabitLevelKind {
-  if (h.measure === 'meal-diary') return 'meal'
+  if (h.measure === 'meal-diary' || h.measure === 'chat-reach' || h.measure === 'sessions') return 'count'
   if (h.measure === 'app-limits') return 'apps'
   if (h.measure === 'money') return 'money'
   if (h.direction === 'avoid') {
@@ -130,15 +132,26 @@ export function minimoDays(h: KindFields): number | null {
   return days !== null && days >= 1 && days < (h.target ?? 7) ? days : null
 }
 
-/** Entries a day a meal-diary habit needs for Pieno (measureMealMin, 1 when unset; caps in habitCaps). */
+/** The Pieno of a count-based habit (kind 'count'), a count a day: meal entries (measureMealMin, 1 when unset),
+ *  people reached (measureMealMin, 4 when unset), sessions (always 1). Caps in habitCaps. */
 export function mealPieno(h: KindFields): number {
-  return cleanMealMin(h.measureMealMin ?? 1)
+  if (h.measure === 'sessions') return 1
+  return cleanMealMin(h.measureMealMin ?? (h.measure === 'chat-reach' ? CHAT_REACH_PIENO : 1))
 }
 
-/** A meal-diary habit's Minimo in entries a day (1..Pieno-1), or null. */
+export { CHAT_REACH_MINIMO, CHAT_REACH_PIENO }
+
+/** "1 voce" / "3 persone" / "2 sessioni": a count of a count-based habit in its unit. */
+export function countUnit(measure: Habit['measure'], n: number): string {
+  if (measure === 'chat-reach') return n === 1 ? 'persona' : 'persone'
+  if (measure === 'sessions') return n === 1 ? 'sessione' : 'sessioni'
+  return n === 1 ? 'voce' : 'voci'
+}
+
+/** A count-based habit's Minimo a day (1..Pieno-1), or null. */
 export function minimoMeal(h: KindFields): number | null {
   const m = h.minimo
-  if (habitLevelKind(h) !== 'meal' || m?.scope !== 'taps') return null
+  if (habitLevelKind(h) !== 'count' || m?.scope !== 'taps') return null
   return m.value >= 1 && m.value < mealPieno(h) ? m.value : null
 }
 
@@ -216,10 +229,10 @@ export function habitLevels(h: LevelFields): HabitLevels {
       pieno: countLevel(target, unit(target), h.normal),
     }
   }
-  if (kind === 'meal') {
+  if (kind === 'count') {
     const n = minimoMeal(h)
     const p = mealPieno(h)
-    const unit = (x: number) => (x === 1 ? 'voce' : 'voci')
+    const unit = (x: number) => countUnit(h.measure, x)
     return {
       minimo: n !== null ? countLevel(n, unit(n), h.floor) : levelOf(undefined, h.floor),
       pieno: countLevel(p, unit(p), h.normal),

@@ -1,5 +1,6 @@
 import { createCloudSync } from './cloudSync'
 import {
+  autoDaysTable,
   dayFocusTable,
   engineWeeksTable,
   enginesTable,
@@ -23,6 +24,9 @@ import {
 //                 Monday, counts only, upserted by the import hub, never deleted.
 //   life_screen_days  measured screen time: one row per day, id = the day,
 //                 upserted by the import hub (life:screen-link), never deleted.
+//   life_auto_days  per-day counts for the automatic habits (HB-AUTO2: Notion
+//                 sessions, chats reached): one row per day, merged per key,
+//                 upserted by the import hub (life:auto-link), never deleted.
 //   life_entries  one row per logged thing. Tracker and playbook +1s are append-only rows
 //                 with random ids; focus-done / Sunday answer / task-sent /
 //                 check-in done+note use
@@ -44,13 +48,14 @@ import {
 //   lifeSync.dayFocus.ts  life_day_focus writers ("Focus di oggi")
 //   lifeSync.engines.ts   life_engines + life_engine_weeks writers
 //   lifeSync.screen.ts    life_screen_days writer (the import)
+//   lifeSync.auto.ts      life_auto_days writer (the import)
 // The parts import `sync` back from here (a deliberate cycle, used only inside
 // function bodies). The engine stays in this file: engines.test.ts finds every
 // engine through its *Sync.ts wrapper.
 
 const engine = createCloudSync({
   projectId: 'life',
-  tables: [weeksTable, entriesTable, dayFocusTable, enginesTable, engineWeeksTable, screenDaysTable],
+  tables: [weeksTable, entriesTable, dayFocusTable, enginesTable, engineWeeksTable, screenDaysTable, autoDaysTable],
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
@@ -61,9 +66,10 @@ export * from './lifeSync.lists'
 export * from './lifeSync.dayFocus'
 export * from './lifeSync.engines'
 export * from './lifeSync.screen'
+export * from './lifeSync.auto'
 
 /** Exported for its tests (row mapping). */
-export { engineWeeksTable, screenDaysTable }
+export { autoDaysTable, engineWeeksTable, screenDaysTable }
 
 // --- Sync engine ------------------------------------------------------------
 
