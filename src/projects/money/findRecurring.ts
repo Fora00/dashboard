@@ -5,6 +5,7 @@ import { kindIndex } from './yearView'
 
 // The recurring payments of the imported transactions, as the /soldi/ricorrenti
 // page (MO22) shows them; also counted by the MO14 category page (MO30).
+// spendOf: the spend transactions, also grouped by payee on /soldi/beneficiari (MO23).
 
 export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -16,11 +17,15 @@ export function findRecurring(
   choices: readonly MoneyRecurringChoice[],
   today: string,
 ): Recurring[] {
-  const kinds = kindIndex(lines)
-  const ubers = new Map([...groupIndex(lines)].map(([c, g]) => [c, g.uber]))
   const dataEnd = tx.reduce((m, t) => (t.date > m ? t.date : m), '')
-  return detectRecurring(spendTx(tx, today, kinds, ubers), today, {
+  return detectRecurring(spendOf(tx, lines, today), today, {
     confirmed: confirmedKeys(choices),
     dataEnd,
   })
+}
+
+/** The spend transactions of the recurring and payee pages: money out, not Gestione, not a loan, not in the future. */
+export function spendOf(tx: readonly MoneyTransaction[], lines: readonly MoneyTotal[], today: string) {
+  const ubers = new Map([...groupIndex(lines)].map(([c, g]) => [c, g.uber]))
+  return spendTx(tx, today, kindIndex(lines), ubers)
 }

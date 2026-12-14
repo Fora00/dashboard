@@ -2079,8 +2079,11 @@ demo use invented numbers only).
       (migration 20261213140000, pushed, db:types run), Dexie v41; year list capped at 20. Real data:
       21 candidates (9 attivi, 12 spariti). Open [owner]: hide Spariti older than 12 months? "nuovo"
       = last 3 months ok? cap the payments list on that page too? ARCHITECTURE.md line for the table.
-- [ ] MO23 By payee [opus] (Things "Soldi MO23: per beneficiario"). Group titles (normalized; merges
-      to ask), total, count, trend over the period; tap → the transactions.
+- [x] MO23 By payee, done 2026-12-14 (Things "Soldi MO23: per beneficiario"). /soldi/beneficiari
+      (link on /soldi): spend transactions (`findRecurring.ts` `spendOf`, same filter as MO22)
+      grouped by normalized title, no manual merges (owner: automatic only for now); one year
+      (`?anno=`, default newest) or `?anno=tutti`; biggest first, 30 then Mostra tutti; tap → mini
+      bars per month (per year for all) + payments (20 + Mostra tutti). Pure `payees.ts` + test.
 - [ ] MO24 Year vs year + calendar [opus] (Things "Soldi MO24: anno contro anno e calendario"). Per
       category the difference between two years with the transactions that explain it; a calendar
       heatmap of spending per day.

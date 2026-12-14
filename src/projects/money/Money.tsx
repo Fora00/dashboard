@@ -118,6 +118,9 @@ export function Money() {
         <Link to="/soldi/ricorrenti" className={PAGE_LINK}>
           Ricorrenti →
         </Link>
+        <Link to="/soldi/beneficiari" className={PAGE_LINK}>
+          Beneficiari →
+        </Link>
         <Link to="/soldi/transazioni/import" className={PAGE_LINK}>
           Importa transazioni →
         </Link>

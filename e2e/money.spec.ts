@@ -762,3 +762,65 @@ test('recurring payments (MO22, MO30): found from the transactions, hide, restor
   await spend.getByRole('button', { name: 'Mostra tutte (25)' }).click()
   await expect(spend.getByTestId('tx-row')).toHaveCount(25)
 })
+
+test('by payee (MO23): grouped by title, per year or all years, tap for the bars and the payments', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12))
+  const mm = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
+  const totals: unknown[][] = []
+  for (let m = 1; m <= 12; m++) totals.push([mm(2026, m), 'Spesa test', 'auto', -30000, null, 'Casa test', 'need'])
+  const d = deflateRawSync(Buffer.from(JSON.stringify({ v: 1, from: '2026-01', to: '2026-12', rows: totals }), 'utf8'))
+  await page.goto(`#/soldi/import?d=${d.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+  const txRows: unknown[][] = [
+    ['2025-06-02', 'Carta test', 'Spesa test', 'Negozio test 12', '', -1000],
+    ['2026-01-05', 'Carta test', 'Spesa test', 'NEGOZIO TEST', '', -2000],
+    ['2026-03-20', 'Carta test', 'Spesa test', 'Negozio test', '', -3000],
+    ['2026-02-10', 'Carta test', 'Spesa test', 'Bar test', '', -400],
+  ]
+  for (let i = 0; i < 25; i++)
+    txRows.push([
+      `${mm(2026, (i % 12) + 1)}-${String(1 + Math.floor(i / 12)).padStart(2, '0')}`,
+      'Carta test',
+      'Spesa test',
+      'Forno test',
+      '',
+      -100,
+    ])
+  const t = deflateRawSync(
+    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2025-06', to: '2026-12', rows: txRows }), 'utf8'),
+  )
+  await page.goto(`#/soldi/transazioni/import?d=${t.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+
+  await page.getByRole('link', { name: 'Beneficiari →' }).click()
+  await expect(page).toHaveURL(/#\/soldi\/beneficiari$/)
+  await expect(page.getByLabel('Anno')).toHaveValue('2026')
+  const rows = page.getByTestId('payee-row')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.first()).toContainText('Negozio test')
+  await expect(rows.first()).toContainText('2 pagamenti')
+  await expect(rows.first().getByTestId('payee-total')).toHaveText('50 €')
+  await expect(page.getByTestId('payee-summary')).toContainText('3 beneficiari')
+
+  // Tap: the bars and the payments, newest 20 then Mostra tutti.
+  const forno = rows.filter({ hasText: 'Forno test' })
+  await forno.getByRole('button', { name: /Forno test/ }).click()
+  await expect(forno.getByTestId('payee-bars')).toBeVisible()
+  await expect(forno.getByTestId('tx-row')).toHaveCount(20)
+  await forno.getByRole('button', { name: 'Mostra tutti (25)' }).click()
+  await expect(forno.getByTestId('tx-row')).toHaveCount(25)
+  await page.screenshot({ path: test.info().outputPath('payees.png'), fullPage: true })
+
+  // All years: the 2025 payment counts too; the choice is in the URL.
+  await page.getByLabel('Anno').selectOption('tutti')
+  await expect(page).toHaveURL(/anno=tutti/)
+  await expect(rows.first().getByTestId('payee-total')).toHaveText('60 €')
+  await page.reload()
+  await expect(page.getByLabel('Anno')).toHaveValue('tutti')
+  await page.getByLabel('Anno').selectOption('2025')
+  await expect(rows).toHaveCount(1)
+})

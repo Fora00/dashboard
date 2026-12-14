@@ -199,7 +199,7 @@ const byDate = (a: MoneyTransaction, b: MoneyTransaction) =>
   a.date === b.date ? a.id.localeCompare(b.id) : a.date < b.date ? -1 : 1
 
 /** The most common value, the latest on a tie (`items` oldest first). */
-function mostCommon(items: readonly string[]): string {
+export function mostCommon(items: readonly string[]): string {
   const count = new Map<string, number>()
   for (const v of items) count.set(v, (count.get(v) ?? 0) + 1)
   let best = items[items.length - 1]!
