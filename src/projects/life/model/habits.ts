@@ -47,6 +47,8 @@ export interface AppsEvidenceLike {
   verified: number
   apps: readonly MeasuredAppLike[]
   missing: readonly string[]
+  /** Measured weeks: extensions per complete measured day (habits/habitMeasure.ts). */
+  days?: Readonly<Record<string, number>>
 }
 
 /** What the Soldi totals proved for one week (habits/habitMoney.ts MoneyEvidence). */
@@ -136,6 +138,8 @@ export interface LifeHabit {
   reasons: Record<string, number>
   /** Measured ("complex") habits: checked against data; `hit` is then the measured verdict (null = unverified). */
   measured?: MeasuredLike
+  /** Marked by data alone in this period (habits/habitAutomatic.ts, from 14/12/2026): no hand ticks. */
+  automatic?: 'app-limits' | 'meal-diary'
 }
 
 /** The fields of a recap row this module reads (habits/habitRecapData.ts RecapRow). */
@@ -272,7 +276,7 @@ function appsText(apps: readonly MeasuredAppLike[], onlyOver = false): string {
     .map((a) =>
       a.weekly === null
         ? `${a.app} not in the top apps (no evidence)`
-        : `${a.app} ${a.weekly}m vs ${a.allowed}m allowed (7 x ${a.limit}m)${a.extensions ? `: +${a.extensions}` : ''}`,
+        : `${a.app} ${a.weekly}m vs ${a.allowed}m allowed (${a.limit ? Math.round(a.allowed / a.limit) : 7} x ${a.limit}m)${a.extensions ? `: +${a.extensions}` : ''}`,
     )
     .join('; ')
 }
@@ -281,7 +285,14 @@ function appsText(apps: readonly MeasuredAppLike[], onlyOver = false): string {
 const asOfText = (e: MoneyEvidenceLike) => `as of ${e.asOf.slice(8, 10)}/${e.asOf.slice(5, 7)}`
 
 /** The measured part of a week line: ticked vs proven vs counted, or why it is unverified. */
-function measuredWeekText(m: MeasuredWeekLike, kind: MeasuredLike['kind']): string {
+function measuredWeekText(m: MeasuredWeekLike, kind: MeasuredLike['kind'], automatic = false): string {
+  if (automatic && m.evidence && m.evidence.kind !== 'money' && m.evidence.days) {
+    // An automatic week (from W51): the measured days are the marks.
+    const days = Object.values(m.evidence.days)
+    const over = days.filter((n) => n > 0).length
+    return `automatic, measured ${days.length}/7 days: ${days.length - over} kept, ${over} over (${m.evidence.verified} extension${m.evidence.verified === 1 ? '' : 's'}); ${appsText(m.evidence.apps)}`
+  }
+  if (automatic && !m.evidence) return 'automatic: no measured day yet'
   if (!m.evidence) return `measured: unverified (${unverifiedWhy({ kind })}); ${m.manual} slips ticked`
   if (m.evidence.kind === 'money') {
     const e = m.evidence
@@ -324,13 +335,14 @@ export function weekHabitLine(h: LifeHabit): string {
   if (h.future) parts.push(`${h.future} to come`)
   const reasons = reasonsText(h)
   const m = h.measured?.weeks[0]
-  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.atMinimo ? atMinimoText(h) : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind)}` : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}`
+  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.atMinimo ? atMinimoText(h) : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind, h.automatic === 'app-limits')}` : ''}${h.automatic === 'meal-diary' ? '; automatic (diary)' : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}`
 }
 
 /** One habit over a month, for the month export's `## Habits` section. */
 export function monthHabitLine(h: LifeHabit): string {
   const reasons = reasonsText(h)
-  return `- ${habitName(h)}: ${doneText(h)} of ${h.expected} expected, ${h.skip} rest, ${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}, ${h.empty} unmarked${h.extra ? (h.avoid ? `, ${h.extra} slips past the limit (negative overshoot)` : `, ${h.extra} extra beyond the goal`) : ''}; ${habitVerdict(h)}${h.measured ? `; ${measuredMonthText(h.measured)}` : ''}${reasons ? `; reasons: ${reasons}` : ''}`
+  const auto = h.automatic ? `; automatic from 14/12 (${h.automatic === 'meal-diary' ? 'diary' : 'measured days'})` : ''
+  return `- ${habitName(h)}: ${doneText(h)} of ${h.expected} expected, ${h.skip} rest, ${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}, ${h.empty} unmarked${h.extra ? (h.avoid ? `, ${h.extra} slips past the limit (negative overshoot)` : `, ${h.extra} extra beyond the goal`) : ''}; ${habitVerdict(h)}${h.measured ? `; ${measuredMonthText(h.measured)}` : ''}${reasons ? `; reasons: ${reasons}` : ''}${auto}`
 }
 
 /** The measured part of a month line: weeks hit / verified, unverified apart, and the weeks over a limit. */
@@ -408,6 +420,7 @@ export function habitsForJson(habits: readonly LifeHabit[]) {
     graceUsed: h.graceUsed,
     extra: h.extra,
     reasons: h.reasons,
+    ...(h.automatic ? { automatic: h.automatic } : {}),
     ...(h.measured
       ? {
           measure: {

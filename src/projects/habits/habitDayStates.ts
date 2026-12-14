@@ -8,6 +8,8 @@
 //  - "don't" habits (direction 'avoid'): a day is kept unless a slip ('fail')
 //    is marked, but only on days the app was used at all (any habit logged
 //    that day). Otherwise a stopped log would look like a perfect streak.
+//    An automatic "don't" habit (habitAutomatic.ts, app limits) is never
+//    filled in from AUTOMATIC_FROM: only its measured days are marked.
 //  - levels (HB1, habitLevels.ts): 'floor' = Minimo, done = Pieno, 'over' =
 //    Over (with its amount in `amounts`). A "don't" habit has no Over: a
 //    stored 'over' reads as kept ('done').
@@ -20,6 +22,7 @@ import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
 import { habitEndDay, habitStartDay } from './habitStore'
 import { shiftDayKey } from './habitStats'
 import { habitLevelKind, habitLevels, minimoTaps } from './habitLevels'
+import { isAutomaticOn } from './habitAutomatic'
 
 export { habitEndDay, habitStartDay }
 
@@ -96,7 +99,8 @@ export function habitDayStates(
     const end = habitEndDay(habit)
     const last = end !== undefined && end < today ? end : today
     for (let day = from; day <= last; day = shiftDayKey(day, 1)) {
-      if (!states.has(day) && (activeDays.has(day) || day === today)) states.set(day, 'done')
+      if (states.has(day) || isAutomaticOn(habit, day)) continue
+      if (activeDays.has(day) || day === today) states.set(day, 'done')
     }
   }
   return { states, notes, counts, slips, amounts }
@@ -109,7 +113,8 @@ function overAmount(x: number): number {
 
 /** Days on which any habit has a check: proof the app was used that day. */
 export function activeDaysOf(checks: readonly HabitCheck[]): Set<string> {
-  return new Set(checks.map((c) => c.day))
+  // The app-limits marks come from the iPhone's screen time, not from using the app: they prove nothing.
+  return new Set(checks.filter((c) => c.auto !== 'app-limits').map((c) => c.day))
 }
 
 /** Per habit id: day -> state / reason / taps / slips, for a list of habits. Pure. */

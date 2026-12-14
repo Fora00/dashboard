@@ -1836,6 +1836,44 @@ demo use invented numbers only).
       Month: week bars count only the days inside the month, "N gg" under weeks with fewer than 7,
       faded under 3. Small: iPad hidden under 30 s/day (was "iPad 0 min"), messages rounded, Claude
       projects labelled "per progetto, in tutto". Real-iPhone pass: owner, later (not now).
+- [ ] HB-AUTO Automatic-only habits, forward only (owner handoff
+      `~/life/_sync/handoff-dashboard-phone-auto-2026-12.md`, 14/12/2026; Things "Spunta "Non estendere
+      telefono" regolata dai minuti misurati, giorno per giorno" in 🛣️ Roadmap Life).
+  - [x] A. Built 2026-12-14 [orchestrator]. `habits/habitAutomatic.ts` (`AUTOMATIC_FROM` 2026-12-14,
+        `isAutomatic` = measure app-limits or meal-diary; money untouched); `habitAppLimitsDays.ts`
+        (`appLimitsDayChecks`: complete measured day → kept at 0, 'fail' with count N; partial/unmeasured
+        → nothing; `withAutomaticChecks`: hand checks of automatic habits ignored from 14/12, never
+        deleted; before 14/12 unchanged) wired in `readHabitChecks.ts`; `habitMeasure.ts` leaves the
+        partial day out of the week evidence (`partialDayExtensions` = "finora N"), so day marks sum
+        to `verified`; `habitDayStates` no longer fills kept days for automatic days (and screen marks
+        don't count as app use). No hand controls: tile tap opens the sheet, quick sheet shows
+        `AutomaticNote` (+ diary link), calendar read-only with the day's extensions, hold/slip/reset
+        sheets never open, `lib/habitSync.ts` refuses hand writes (`assertHandWrite`). Badges 🤖
+        automatica + 🔬/🍽; HabitForm and level texts. Exports: `automatic` on LifeHabit/JSON; week line
+        "automatic, measured N/7 days: K kept, M over (E extensions)" + per-app (allowed now N x limit,
+        not always 7 x); meal "automatic (diary)"; month "automatic from 14/12". Tests
+        `habitAutomatic.test.ts`; e2e `habit-phone-auto.spec.ts`, `habit-meal-diary.spec.ts` updated.
+  - [ ] B. Habit changes apply from the day of the change (versions with `valid_from`): design to
+        propose to the owner before building [opus].
+  - [ ] B2. "Storico modifiche" on every habit (auto-written on save/import/script; seed "ricostruito
+        da Life"; one "Modifiche:" line per changed habit in the week/month exports) [opus].
+- [ ] HB-AUTO2 More automatic habits (owner, 2026-12-14; Things "HB-AUTO2a…", "HB-AUTO2b…" in 🛣️ Roadmap
+      Dashboard). Same model as HB-AUTO A: a new measure in `isAutomatic()`, synthetic checks in
+      memory, forward only from the day each one is switched on. Owner decisions: 🌙 Chiusura serale
+      (cleaning), 🍳 Cucino a casa, 📖 Leggere, 🚶 10.000 passi, ⚖️ Annota peso stay **by hand**.
+      Data never leaves the Mac except as per-day counts (like `life:screen-link`).
+  - [ ] (a) 🧗 Arrampicata + 🏃 Corsa from Notion [opus]: the owner logs every session in Notion;
+        a row with `Done` ticked on a date = that day done. DBs (in `~/life/_sync/notion/map.md`):
+        "Arrampicata" (`quando` date, `Done`, `Type`, `Dove`) and "Corsa" (`Quando`, `done`). Needs a
+        ~/life export of per-day counts → import hub → a Dexie table, then the measure. Open questions
+        for the owner when we start: which `Type` values count as climbing; one shared export or one
+        per sport.
+  - [ ] (b) 💬 Scrivere a persone from the chats [opus]: 1:1 chats only, no groups (WhatsApp +
+        Telegram on the Mac, `chats-daily.py`). A person counts on a day if **the first message of
+        that day in the chat is mine**, or I write **without answering a message of theirs**. Export
+        only per-day counts (number of people), never names or text. Open questions when we start:
+        all 1:1 chats or only the roster; how long a gap makes "not answering"; levels (Minimo 1
+        person, Pieno N?).
 
 ## Cucina 🍳 (owner, 2026-12-13)
 

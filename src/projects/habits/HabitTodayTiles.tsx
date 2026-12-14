@@ -9,6 +9,7 @@ import { tapHabit } from './habitTap'
 import { HabitTile } from './HabitTile'
 import { evidenceLine, latestEvidence } from './habitMeasure'
 import { isMealDiary, isSlipMeasure, mealDiaryLine } from './habitMealDiary'
+import { automaticTodayLine } from './habitAutomaticLines'
 import type { HabitSort } from './habitSort'
 import { habitUrgency, orderToday } from './habitUrgency'
 import type { HabitSheetAction } from './useHabitSheets'
@@ -34,6 +35,7 @@ export function HabitTodayTiles({ data, today, habits, dispatch, sort }: Props) 
         today,
       })
       if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
+      if (next === 'detail') dispatch({ kind: 'detail', id: habit.id })
     }, 'Could not save')()
 
   const all = habits.map((habit) => {
@@ -52,15 +54,20 @@ export function HabitTodayTiles({ data, today, habits, dispatch, sort }: Props) 
         const measured = isSlipMeasure(habit)
           ? latestEvidence(habit, data.appsByWeek, monday, shiftDayKey(monday, -7), today)
           : null
+        const autoLine = automaticTodayLine(habit, data, today)
         const measureLine = isMealDiary(habit)
-          ? mealDiaryLine(habit)
-          : !habit.measure
-            ? undefined
-            : measured
-              ? `${measured.week === monday ? '' : 'sett. scorsa: '}${evidenceLine(measured.evidence)}`
-              : habit.measure === 'money'
-                ? 'da verificare: nessun import recente in Soldi'
-                : 'da verificare domenica'
+          ? autoLine || mealDiaryLine(habit)
+          : autoLine && measured
+            ? `${autoLine} ${measured.week === monday ? 'Sett.' : 'Sett. scorsa'}: ${evidenceLine(measured.evidence)}`
+            : autoLine
+              ? autoLine
+              : !habit.measure
+                ? undefined
+                : measured
+                  ? `${measured.week === monday ? '' : 'sett. scorsa: '}${evidenceLine(measured.evidence)}`
+                  : habit.measure === 'money'
+                    ? 'da verificare: nessun import recente in Soldi'
+                    : 'da verificare domenica'
         return (
           <HabitTile
             key={habit.id}

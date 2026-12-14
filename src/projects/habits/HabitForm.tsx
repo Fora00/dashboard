@@ -287,11 +287,11 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
         </div>
         <span className="block text-xs text-slate-500 dark:text-slate-400">
           {v.measure === 'app-limits'
-            ? 'Abitudine complessa: le spunte restano, ma la domenica le “App più usate” provano il minimo di estensioni (una ogni 15 min oltre 7 × il limite). Conta il più alto dei due; senza dati la settimana resta da verificare.'
+            ? 'Si segna da sola: niente spunte a mano. Ogni giorno misurato sull’iPhone (tempo schermo da ~/life) conta le estensioni: una ogni 15 min oltre il limite giornaliero di un’app. 0 = tenuto, 1 o più = scivolone; oggi e i giorni senza dati restano vuoti. La tolleranza vale per le estensioni.'
             : v.measure === 'money'
               ? 'Abitudine complessa: la domenica le spese di Soldi per categoria (speso finora nel mese) si confrontano con la quota del limite mensile (limite × giorni passati / giorni del mese). Tutte dentro = ok; una oltre = mancata. Le spunte restano come riserva; senza un import recente la settimana resta da verificare.'
               : v.measure === 'meal-diary'
-                ? 'Si spunta da sola nei giorni in cui il diario pasti ha abbastanza voci (conta solo quante, mai cosa). Senza voci il giorno resta vuoto, mai mancato; riposo o mancata li segni a mano, e una spunta a mano vale sempre.'
+                ? 'Si segna da sola: niente spunte a mano. Conta le voci del diario pasti di ogni giorno (solo quante, mai cosa). Senza voci il giorno resta vuoto, cioè non fatto; niente riposi.'
                 : 'Conta solo quello che segni.'}
         </span>
         {v.measure === 'meal-diary' && (

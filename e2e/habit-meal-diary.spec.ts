@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 
 // Meal-diary habit (2026-12-01): local-first, signed out and offline. A habit
 // to do with "Verifica: diario pasti" ticks itself today once the meal diary
-// has an entry for today; the detail says so; a manual rest day wins.
+// has an entry for today; the detail says so. Automatic only from 14/12/2026
+// (habitAutomatic.ts): the tile has no tap, it opens the sheet.
 
 const NAME = 'Meal diary test habit'
 
@@ -23,8 +24,8 @@ test('a meal-diary habit ticks itself when the diary has an entry today', async 
   await expect(form).toBeHidden()
 
   const tile = page.getByRole('button', { name: new RegExp(`^${NAME}: `) })
-  await expect(tile).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('main')).toContainText('si spunta da sola quando scrivi nel diario pasti')
+  await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: not done\\. Si segna da sola dal diario pasti`))
+  await expect(tile.getByTestId('tile-automatic')).toContainText('Si segna da sola dal diario pasti')
 
   // One entry in the diary for today (placeholder text, never read by the habit).
   await page.goto('#/meal-diary')
@@ -33,7 +34,16 @@ test('a meal-diary habit ticks itself when the diary has an entry today', async 
   await expect(page.getByText('Meal A')).toBeVisible()
 
   await page.goto('#/habits')
-  await expect(tile).toHaveAttribute('aria-pressed', 'true')
+  await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: done today\\.`))
+  // A tap writes nothing: it opens the sheet, which has no hand controls.
+  await tile.click()
+  const sheet = page.getByRole('dialog', { name: new RegExp(NAME) })
+  await expect(sheet.getByTestId('habit-automatic-note')).toContainText('niente spunte a mano')
+  await expect(sheet.getByRole('group', { name: 'Oggi: stato' })).toHaveCount(0)
+  await sheet
+    .getByRole('button', { name: /Chiudi|Close/ })
+    .first()
+    .click()
 
   // The detail explains it; the meal text never appears there. (Back online: its lazy chunk was never loaded.)
   await context.setOffline(false)
@@ -44,5 +54,6 @@ test('a meal-diary habit ticks itself when the diary has an entry today', async 
     .click()
   await expect(page.getByTestId('habit-meal-diary')).toContainText('diario pasti')
   await expect(page.getByTestId('habit-measure')).toContainText('diario pasti')
+  await expect(page.getByTestId('habit-automatic')).toContainText('automatica')
   await expect(page.locator('main')).not.toContainText('Meal A')
 })

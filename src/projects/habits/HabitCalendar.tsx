@@ -10,6 +10,7 @@ import { HabitLegend } from './HabitLegend'
 import { calendarMonth, chipLabel, chipText, chipTone, type CalendarLook } from './habitCalendarData'
 import { dayLevelOfState } from './habitLevelOptions'
 import { isMeasured, type AppsByWeek } from './habitMeasure'
+import { AUTOMATIC_FROM, automaticLine, isAutomatic } from './habitAutomatic'
 
 const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 /** The states a day can be set to from the calendar, never a partial one. A
@@ -52,6 +53,8 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
   // The brush: one click on a day applies it (the same state again clears the day).
   const [brush, setBrush] = useState<HabitDayState | null>(habit.direction === 'avoid' ? 'fail' : 'done')
   const measured = isMeasured(habit)
+  // An automatic habit (habitAutomatic.ts) is read-only here: no brush, the data marks the days.
+  const readOnly = isAutomatic(habit)
   const weeks = calendarMonth({ habit, states, storedDays, slips, apps, month, today })
 
   return (
@@ -70,7 +73,13 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
           ›
         </Button>
       </div>
-      <div role="radiogroup" aria-label="Stato da applicare" className="mb-2 flex flex-wrap gap-1.5">
+      {readOnly && (
+        <p data-testid="calendar-automatic" className="mb-2 text-xs text-violet-700 dark:text-violet-300">
+          🤖 {automaticLine(habit)}: niente spunte a mano. I giorni prima del{' '}
+          {AUTOMATIC_FROM.split('-').reverse().join('/')} restano come erano stati segnati.
+        </p>
+      )}
+      <div role="radiogroup" aria-label="Stato da applicare" hidden={readOnly} className="mb-2 flex flex-wrap gap-1.5">
         {DAY_CHOICES.filter((c) => c.state !== 'over' || habit.direction !== 'avoid').map((c) => (
           <button
             key={c.label}
@@ -106,12 +115,17 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
                 : c.cell === 'missed'
                   ? 'mancato, non segnato'
                   : DAY_LABEL[states.get(c.day) ?? 'empty']
+            // App limits from AUTOMATIC_FROM: the day's extensions, measured ("11 estensioni").
+            const ext =
+              readOnly && habit.measure === 'app-limits' && c.day >= AUTOMATIC_FROM ? slips?.get(c.day) : undefined
+            const fullLabel = ext ? `${label}, ${ext} estension${ext === 1 ? 'e' : 'i'}` : label
             return (
               <button
                 key={c.day}
                 type="button"
-                disabled={c.future}
+                disabled={c.future || readOnly}
                 onClick={() => {
+                  if (readOnly) return
                   const current = states.get(c.day)
                   void runSafe(setDayLevel, 'Could not save')(
                     habit.id,
@@ -119,12 +133,22 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
                     brush === null || (current === brush && storedDays.has(c.day)) ? null : dayLevelOfState(brush),
                   )
                 }}
-                aria-label={`${c.day}: ${label}`}
+                aria-label={`${c.day}: ${fullLabel}`}
+                title={ext ? `${ext} estension${ext === 1 ? 'e' : 'i'}` : undefined}
                 className={`relative flex aspect-square w-full max-w-10 items-center justify-center justify-self-center rounded-full ${lookClass(c.look)} ${
                   c.future ? 'text-slate-400' : ''
-                } ${c.day === today ? 'ring-2 ring-slate-400' : ''}`}
+                } ${c.day === today ? 'ring-2 ring-slate-400' : ''} disabled:cursor-default`}
               >
                 {Number(c.day.slice(8))}
+                {ext ? (
+                  <span
+                    aria-hidden
+                    data-testid="calendar-extensions"
+                    className="absolute -right-1 -bottom-1 rounded-full bg-rose-500 px-1 text-[9px] leading-tight font-semibold text-white"
+                  >
+                    {ext}
+                  </span>
+                ) : null}
                 {(c.look === 'floor' || c.look === 'done' || c.look === 'over') && (
                   <span aria-hidden className="absolute -top-1 -right-1 text-[10px] leading-none">
                     {STATE_ICON[c.look]}
@@ -149,9 +173,11 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
           ),
         ])}
       </div>
-      <p className="mt-2 text-xs text-slate-500">
-        Un tocco su un giorno applica lo stato scelto; lo stesso stato di nuovo lo toglie.
-      </p>
+      {!readOnly && (
+        <p className="mt-2 text-xs text-slate-500">
+          Un tocco su un giorno applica lo stato scelto; lo stesso stato di nuovo lo toglie.
+        </p>
+      )}
       {!measured && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           A fine riga il risultato della settimana:{' '}
@@ -174,8 +200,9 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           <span className={`mr-1 inline-block size-3 rounded-full align-middle ${UNVERIFIED_CELL}`} /> Giorni non
           spuntati: da verificare finché la settimana non ha le “App più usate” della domenica. A fine riga: ✓ ok, ≥N ✕
-          estensioni dimostrate (settimana mancata), ? da verificare. Le estensioni non si possono assegnare a un
-          giorno.
+          estensioni dimostrate (settimana mancata), ? da verificare. Dal{' '}
+          {AUTOMATIC_FROM.split('-').reverse().join('/')} ogni giorno misurato ha le sue estensioni (il numero sul
+          giorno); oggi e i giorni senza dati restano vuoti.
         </p>
       )}
       <HabitLegend />

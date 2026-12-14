@@ -13,10 +13,13 @@
 //   fewer but at least the habit's Minimo in entries (habitLevels.ts
 //   minimoMeal) = Minimo 🌱 ('floor'); below the Minimo nothing.
 // - Only the number of entries per day is read: never the meal text.
-// - A day with any stored check of the habit (done, floor, rest, missed)
-//   keeps it: a manual mark always wins.
-// - A day without enough entries gets nothing: it stays unmarked, never
-//   missed by the diary (the owner can still mark rest or missed by hand).
+// - Before 14/12/2026: a day with any stored check of the habit (done,
+//   floor, rest, missed) keeps it: a manual mark wins.
+// - From 14/12/2026 (habitAutomatic.ts AUTOMATIC_FROM) the diary is the only
+//   source: stored hand checks are dropped before this runs
+//   (habitAppLimitsDays.ts withAutomaticChecks), and there are no hand controls.
+// - A day without enough entries gets nothing: it stays unmarked (not done),
+//   never missed by the diary, and from 14/12 no rest days either.
 // - Only days inside the habit's life: from its start (creation or cycle
 //   start) to its end (archived, or closed), and never after today.
 

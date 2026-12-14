@@ -13,6 +13,7 @@ import { createCloudSync, type TableSync } from './cloudSync'
 import { uuidV5 } from './uuidV5'
 import { dayKey } from './dates'
 import { isEngineKey } from '../projects/life/model/engines'
+import { AUTOMATIC_WRITE_ERROR, isAutomaticOn } from '../projects/habits/habitAutomatic'
 // Caps and clipEmoji live in habitCaps.ts (pure, shared with the import link
 // script); re-exported so existing imports are untouched.
 import {
@@ -376,10 +377,18 @@ export async function deleteHabit(habit: Habit): Promise<void> {
   await engine.removeCascade('habits', habit.id, [{ remote: 'habit_checks', key: 'habitId' }])
 }
 
+/** Refuses (throws) a hand mark on a day an automatic habit is marked by data only (habitAutomatic.ts).
+ *  The views hide those controls; this keeps every other path (sheets, old tabs, other devices) honest. */
+async function assertHandWrite(habitId: string, ...days: string[]): Promise<void> {
+  const habit = await db.habits.get(habitId)
+  if (habit && days.some((d) => isAutomaticOn(habit, d))) throw new Error(AUTOMATIC_WRITE_ERROR)
+}
+
 // Flip a habit's done state for one day (used for today's check-off).
 // Unchecking removes EVERY check of that habit and day, so a leftover local
 // duplicate can't keep the day checked.
 export async function toggleCheck(habitId: string, day: string): Promise<void> {
+  await assertHandWrite(habitId, day)
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).primaryKeys()
   if (existing.length > 0) {
     await engine.removeMany('habit_checks', existing)
@@ -407,6 +416,7 @@ export async function setDayState(
   amount?: number,
   keepTaps = true,
 ): Promise<void> {
+  await assertHandWrite(habitId, day)
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
   // Picking the same state again keeps the day's reason (a 🏖 Vacation day stays one);
   // a new reason replaces it, '' clears it, and a different state starts without one.
@@ -512,6 +522,7 @@ export function daysInRange(from: string, to: string): string[] {
 export async function setRestRange(habitId: string, from: string, to: string, note: string | null): Promise<void> {
   const days = daysInRange(from, to)
   if (days.length === 0 || days.length > MAX_REST_RANGE) throw new Error(`At most ${MAX_REST_RANGE} days`)
+  await assertHandWrite(habitId, ...days)
   const existing = await db.habitChecks
     .where('[habitId+day]')
     .between([habitId, days[0]!], [habitId, days[days.length - 1]!], true, true)
@@ -535,6 +546,7 @@ export async function setRestRange(habitId: string, from: string, to: string, no
 /** Set how many slips a "don't" habit has on a day (0 clears it). Stored as a
  *  'fail' check with a count; whether it is within the daily grace is derived. */
 export async function setSlipCount(habitId: string, day: string, slips: number, note?: string): Promise<void> {
+  await assertHandWrite(habitId, day)
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
   const kept = note ?? existing.find((c) => c.note)?.note
   if (existing.length > 0)
@@ -557,6 +569,7 @@ export async function setSlipCount(habitId: string, day: string, slips: number, 
 /** Set how many taps a multi-tap habit has today (0 clears the day). The day
  *  is done when the count reaches the habit's perDay: see habitDayStates. */
 export async function setDayCount(habitId: string, day: string, count: number): Promise<void> {
+  await assertHandWrite(habitId, day)
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).primaryKeys()
   if (existing.length > 0) await engine.removeMany('habit_checks', existing)
   if (count <= 0) return
@@ -575,6 +588,7 @@ export async function setDayCount(habitId: string, day: string, count: number): 
  * plain tap count like setDayCount.
  */
 export async function addExtraTap(habitId: string, day: string, count: number): Promise<void> {
+  await assertHandWrite(habitId, day)
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
   const over = existing.find((c) => c.status === 'over')
   if (!over) return setDayCount(habitId, day, count)

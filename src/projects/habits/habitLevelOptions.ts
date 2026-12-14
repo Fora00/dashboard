@@ -107,7 +107,7 @@ export function dayLevelOfState(state: HabitDayState | null): DayLevel {
 /** What the hold sheet says instead of the level cards for a measured habit (levels from the data). */
 export function dataLevelNote(habit: Pick<Habit, 'measure'>): string | null {
   if (habit.measure === 'meal-diary') return 'Il livello viene dal diario pasti (voci del giorno).'
-  if (habit.measure === 'app-limits') return 'Il livello viene dalle “App più usate” della domenica.'
+  if (habit.measure === 'app-limits') return 'Il livello viene dai minuti misurati sull’iPhone, giorno per giorno.'
   if (habit.measure === 'money') return 'Il livello viene dalle spese di Soldi.'
   return null
 }

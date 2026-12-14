@@ -8,6 +8,9 @@ import { Sheet } from '../../components/Sheet'
 import { setDayLevel } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { MeasureBadge } from './MeasureBadge'
+import { AutomaticNote } from './AutomaticNote'
+import { isAutomatic } from './habitAutomatic'
+import { automaticTodayLine } from './habitAutomaticLines'
 import { habitBounds } from './habitDayStates'
 import { habitStats, shiftDayKey } from './habitStats'
 import { habitPath, storedDaysOf } from './habitRoute'
@@ -73,55 +76,62 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
         </section>
       )}
 
-      {[['Oggi', today] as const, ...(showYesterday ? ([['Ieri', yesterday]] as const) : [])].map(([label, day]) => {
-        const current = states.get(day)
-        const set = stored.has(day)
-        return (
-          <div key={day} role="group" aria-label={`${label}: stato`} className="space-y-2">
-            <p className="text-sm font-medium">{label}</p>
-            <HabitLevelChoices
-              habit={habit}
-              day={day}
-              state={current}
-              dayChecks={data.checks.filter((c) => c.habitId === habit.id && c.day === day)}
-              weekDone={day === today ? weekDone : undefined}
-              showNotes={day === today}
-              onDone={() => undefined}
-            />
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ['skip', STATE_ICON.skip, 'Riposo'],
-                  ['fail', STATE_ICON.fail, avoid ? 'Scivolone' : 'Saltato'],
-                ] as const
-              ).map(([state, icon, text]) => (
-                <button
-                  key={state}
-                  type="button"
-                  aria-pressed={set && current === state}
-                  onClick={() =>
-                    void runSafe(setDayLevel, 'Could not save')(habit.id, day, set && current === state ? null : state)
-                  }
-                  className="min-h-11 flex-1 rounded-lg border border-slate-300 px-2 text-sm aria-pressed:border-(color:--accent-ring) aria-pressed:bg-(color:--accent)/15 dark:border-slate-700"
-                >
-                  {icon} {text}
-                </button>
-              ))}
-              {set && (
-                <button
-                  type="button"
-                  onClick={() => void runSafe(setDayLevel, 'Could not save')(habit.id, day, null)}
-                  className="min-h-11 rounded-lg px-3 text-sm text-slate-600 underline decoration-dotted dark:text-slate-300"
-                >
-                  Cancella {label.toLowerCase()}
-                </button>
-              )}
-            </div>
-          </div>
-        )
-      })}
+      {isAutomatic(habit) && <AutomaticNote habit={habit} extra={automaticTodayLine(habit, data, today)} />}
 
-      <details className="group rounded-lg border border-slate-200 dark:border-slate-800">
+      {!isAutomatic(habit) &&
+        [['Oggi', today] as const, ...(showYesterday ? ([['Ieri', yesterday]] as const) : [])].map(([label, day]) => {
+          const current = states.get(day)
+          const set = stored.has(day)
+          return (
+            <div key={day} role="group" aria-label={`${label}: stato`} className="space-y-2">
+              <p className="text-sm font-medium">{label}</p>
+              <HabitLevelChoices
+                habit={habit}
+                day={day}
+                state={current}
+                dayChecks={data.checks.filter((c) => c.habitId === habit.id && c.day === day)}
+                weekDone={day === today ? weekDone : undefined}
+                showNotes={day === today}
+                onDone={() => undefined}
+              />
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['skip', STATE_ICON.skip, 'Riposo'],
+                    ['fail', STATE_ICON.fail, avoid ? 'Scivolone' : 'Saltato'],
+                  ] as const
+                ).map(([state, icon, text]) => (
+                  <button
+                    key={state}
+                    type="button"
+                    aria-pressed={set && current === state}
+                    onClick={() =>
+                      void runSafe(setDayLevel, 'Could not save')(
+                        habit.id,
+                        day,
+                        set && current === state ? null : state,
+                      )
+                    }
+                    className="min-h-11 flex-1 rounded-lg border border-slate-300 px-2 text-sm aria-pressed:border-(color:--accent-ring) aria-pressed:bg-(color:--accent)/15 dark:border-slate-700"
+                  >
+                    {icon} {text}
+                  </button>
+                ))}
+                {set && (
+                  <button
+                    type="button"
+                    onClick={() => void runSafe(setDayLevel, 'Could not save')(habit.id, day, null)}
+                    className="min-h-11 rounded-lg px-3 text-sm text-slate-600 underline decoration-dotted dark:text-slate-300"
+                  >
+                    Cancella {label.toLowerCase()}
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })}
+
+      <details hidden={isAutomatic(habit)} className="group rounded-lg border border-slate-200 dark:border-slate-800">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="text-slate-400 transition-transform group-open:rotate-90">
             ›

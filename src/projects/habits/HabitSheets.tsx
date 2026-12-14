@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import type { HabitDayState } from '../../lib/db'
+import type { Habit, HabitDayState } from '../../lib/db'
+import { isAutomaticOn } from './habitAutomatic'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { addExtraTap, setArchived, setDayState, setSlipCount } from '../../lib/habitSync'
@@ -29,10 +30,12 @@ interface Props {
 export function HabitSheets({ data, today, sheet, dispatch }: Props) {
   const find = (kind: HabitSheet['kind']) =>
     sheet.kind === kind && sheet.kind !== 'none' ? (data.habits.find((h) => h.id === sheet.id) ?? null) : null
+  // An automatic habit (habitAutomatic.ts) has no hand sheets today: slip, pick and reset never open for it.
+  const hand = (h: Habit | null) => (h && isAutomaticOn(h, today) ? null : h)
   const openHabit = find('detail')
-  const slipHabit = find('slip')
-  const pickHabit = find('pick')
-  const resetHabit = find('reset')
+  const slipHabit = hand(find('slip'))
+  const pickHabit = hand(find('pick'))
+  const resetHabit = hand(find('reset'))
   const reasonFor = sheet.kind === 'pick' ? sheet.reasonFor : null
   const close = () => dispatch(NO_SHEET)
   const navigate = useNavigate()

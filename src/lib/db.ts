@@ -195,8 +195,9 @@ export interface HabitCheck {
   // Taps so far on a multi-tap day (habit.perDay > 1).
   count?: number | undefined
   // In memory only, never stored or synced: a 'meal-diary' habit's automatic
-  // tick on a day the meal diary has entries (habitMealDiary.ts).
-  auto?: 'meal-diary' | undefined
+  // tick on a day the meal diary has entries (habitMealDiary.ts), or an
+  // 'app-limits' habit's mark on a complete measured day (habitAppLimitsDays.ts).
+  auto?: 'meal-diary' | 'app-limits' | undefined
 }
 
 // One line of the meal diary. Cloud-syncable via the generic engine, owner-only

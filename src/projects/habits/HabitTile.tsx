@@ -13,6 +13,7 @@ import { daysBetween, type HabitStats } from './habitStats'
 import type { DisplayCell } from './habitDayStates'
 import { engineLabel } from '../life/model/engines'
 import { MeasureBadge } from './MeasureBadge'
+import { automaticLine, isAutomaticOn } from './habitAutomatic'
 
 export type WeekCell = DisplayCell
 const CELL_STROKE: Record<WeekCell, string> = {
@@ -92,12 +93,14 @@ export function HabitTile({
   risk,
 }: Props) {
   const { week } = stats
+  // An automatic habit (habitAutomatic.ts): the data marks the day; a tap opens the sheet, nothing else.
+  const auto = isAutomaticOn(habit, today)
   // Two-day rule: after an empty or missed day the tile quietly offers the floor.
   const avoid = habit.direction === 'avoid'
   const dailyGrace = avoid && habit.graceScope === 'day' && (habit.grace ?? 0) > 0
   const perDay = avoid ? 1 : (habit.perDay ?? 1)
-  const floorMode = !avoid && state === 'open' && stats.gap >= 1
-  const restNote = state === 'skip' && stats.restRun >= 3
+  const floorMode = !auto && !avoid && state === 'open' && stats.gap >= 1
+  const restNote = !auto && state === 'skip' && stats.restRun >= 3
   const progress = week.expected === 0 ? 1 : Math.min(1, week.done / week.expected)
 
   const { bind, consumeLongPress } = useLongPress(onMore)
@@ -123,13 +126,18 @@ export function HabitTile({
     <li className="relative">
       <button
         type="button"
-        {...bind}
+        {...(auto ? {} : bind)}
         onClick={() => {
+          if (auto) return onOpen()
           if (consumeLongPress()) return
           onToggle()
         }}
-        aria-pressed={isDoneState(state)}
-        aria-label={`${habit.name}: ${STATE_LABEL[state]}. Hold for Minimo, Over, rest or missed.`}
+        aria-pressed={auto ? undefined : isDoneState(state)}
+        aria-label={
+          auto
+            ? `${habit.name}: ${STATE_LABEL[state]}. ${automaticLine(habit)}. Tocca per i dettagli.`
+            : `${habit.name}: ${STATE_LABEL[state]}. Hold for Minimo, Over, rest or missed.`
+        }
         className={`flex min-h-40 gap-2 p-3 w-full touch-manipulation flex-col items-center justify-center rounded-2xl border text-center transition-colors select-none active:scale-[0.98] ${tone}`}
       >
         <span className={`relative flex items-center justify-center size-16`}>
@@ -215,7 +223,11 @@ export function HabitTile({
             Cycle ended {daysBetween(habit.cycleEnd, today)}d ago: judge it (⋯)
           </span>
         )}
-        {avoid ? (
+        {auto ? (
+          <span data-testid="tile-automatic" className="text-xs text-slate-500 dark:text-slate-400">
+            🤖 {automaticLine(habit)}
+          </span>
+        ) : avoid ? (
           <>
             {slips > slipLimit(habit) && (
               <span className={`text-xs font-medium ${NEG_OVERSHOOT_TEXT}`}>
@@ -309,7 +321,7 @@ export function HabitTile({
           {stats.restRun} rest days in a row: a break, or avoiding something?
         </p>
       )}
-      {state === 'open' && stats.gap >= 2 && (
+      {!auto && state === 'open' && stats.gap >= 2 && (
         <button
           type="button"
           onClick={onReset}

@@ -71,6 +71,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
         today,
       })
       if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
+      if (next === 'detail') dispatch({ kind: 'detail', id: habit.id }) // automatic: nothing to tap
     }, 'Could not save')()
 
   async function removeHabit(habit: Habit) {

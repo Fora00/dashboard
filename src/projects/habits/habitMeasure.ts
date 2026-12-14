@@ -21,6 +21,14 @@
 // daily limit) / 15) when over, so a slip sits on its real day. Only the days
 // measured count (a week measured from Wednesday allows 5 x the limit). Weeks
 // with no measured day keep the Sunday answer rule.
+//
+// 14/12/2026: a partial day (today, still growing) is left out of the week's
+// evidence: its extensions are "so far" (partialDayExtensions), and the
+// automatic day marks (habitAppLimitsDays.ts) only cover complete days, so the
+// sum of the day marks is the week's `verified`. From that day the habit is
+// automatic only (habitAutomatic.ts): its ticks are those marks, so `manual`
+// equals `verified` and the verdict rule (grace = extensions a week) is the
+// same one, fed by data alone.
 
 import type { Habit, HabitAppLimit, LifeEntry, LifeScreenDayData, LifeWeek } from '../../lib/db'
 import { iphoneAppSeconds } from '../life/model/screenDays'
@@ -168,7 +176,7 @@ export function measuredWeekEvidence(
   for (let i = 0; i < 7; i++) {
     const day = addDays(monday, i)
     const data = screen.get(day)
-    if (data) measured.push([day, data])
+    if (data && !data.partial) measured.push([day, data])
   }
   if (measured.length === 0) return null
   const days: Record<string, number> = Object.fromEntries(measured.map(([d]) => [d, 0]))
@@ -191,6 +199,23 @@ export function measuredWeekEvidence(
     }
   })
   return { kind: 'apps', verified: apps.reduce((n, a) => n + a.extensions, 0), apps, missing: [], days }
+}
+
+/** Extensions on one measured day: the sum over the limited apps of ceil((minutes - limit) / 15). */
+export function dayExtensions(limits: readonly HabitAppLimit[], data: LifeScreenDayData): number {
+  let n = 0
+  for (const l of limits) n += extensionsFor(iphoneAppSeconds(data, l.app) / 60, l.minutes, 1)
+  return n
+}
+
+/** Today's extensions so far, when today is measured but still partial; null otherwise. */
+export function partialDayExtensions(
+  limits: readonly HabitAppLimit[],
+  screen: ReadonlyMap<string, LifeScreenDayData> | undefined,
+  today: string,
+): number | null {
+  const data = screen?.get(today)
+  return data?.partial ? dayExtensions(limits, data) : null
 }
 
 /** The evidence of one week for an app-limits habit: the measured days first, else the Sunday answer. */

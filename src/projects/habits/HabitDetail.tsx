@@ -13,6 +13,8 @@ import { engineLabel } from '../life/model/engines'
 import { AppLimitsView } from './AppLimitsView'
 import { MoneyLimitsView } from './MoneyLimitsView'
 import { MeasureBadge } from './MeasureBadge'
+import { AutomaticNote } from './AutomaticNote'
+import { isAutomatic } from './habitAutomatic'
 import { HabitOverview } from './HabitOverview'
 import { HabitDanger } from './HabitDanger'
 import { closedArchiveSunday, closedArchiveWhen } from './habitDeleteRules'
@@ -117,13 +119,13 @@ export function HabitDetail({
         />
       )}
 
+      {isAutomatic(habit) && <AutomaticNote habit={habit} />}
       {habit.measure === 'app-limits' && (
         <AppLimitsView habit={habit} states={states} slips={slips ?? noSlips} apps={apps ?? noApps} today={today} />
       )}
       {habit.measure === 'meal-diary' && (
         <p data-testid="habit-meal-diary" className="text-sm text-slate-600 dark:text-slate-300">
-          🍽 Diario pasti: {mealDiaryLine(habit)}. Senza voci il giorno resta vuoto; riposo o mancata li segni a mano, e
-          una spunta a mano vale sempre.
+          🍽 Diario pasti: {mealDiaryLine(habit)}. Senza voci il giorno resta vuoto (non fatto), niente riposi.
         </p>
       )}
       {habit.measure === 'money' && (
