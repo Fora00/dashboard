@@ -587,6 +587,21 @@ test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, bi
   await expect(top.getByTestId('money-year-top-row').first()).toContainText('Volo test')
   await expect(top.getByTestId('money-year-top-row').first()).toContainText('1500,00')
   await expect(top).not.toContainText('Banca test')
+
+  // MO24: what changed against the same span of 2025, the biggest change first; a tap shows the payees.
+  const changes = page.getByTestId('money-year-changes')
+  await expect(changes).toContainText('Cosa è cambiato rispetto al 2025')
+  const change = changes.getByTestId('money-year-change')
+  await expect(change.first()).toContainText('Viaggio test')
+  await expect(change.nth(1)).toContainText('Giochi test')
+  const spesa = change.filter({ hasText: 'Spesa test' })
+  await expect(spesa).toContainText('3350 € → 2400 €')
+  await expect(spesa).toContainText('▼ −950 €')
+  await spesa.getByRole('button').click()
+  const payees = spesa.getByTestId('money-year-change-payees')
+  await expect(payees.locator('li').first()).toContainText('Mercato test · nuovo')
+  await expect(payees.locator('li').nth(1)).toContainText('Negozio test')
+  await expect(payees.locator('li').nth(1)).toContainText('−10 €')
   await page.screenshot({ path: test.info().outputPath('year.png'), fullPage: true })
   // MO31: the same year view in dark mode, for a look at the colors.
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -607,6 +622,12 @@ test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, bi
   // Andamento: 12 bars, a tap opens that month in Mese.
   await page.getByRole('radiogroup', { name: "Vista dell'anno" }).getByRole('radio', { name: 'Andamento' }).click()
   await expect(page.getByTestId('money-year-bars')).toBeVisible()
+  // MO24: the spending calendar; a day opens its transactions.
+  const cal = page.getByTestId('money-year-calendar')
+  await cal.getByRole('button', { name: '10 ago: 1500 €' }).click()
+  await expect(cal.getByTestId('money-year-calendar-day')).toContainText('Volo test')
+  await cal.screenshot({ path: test.info().outputPath('calendar.png') })
+  await expect(cal.getByRole('button', { name: '14 dic: nessuna spesa' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Apri mar 2026' }).click()
   await expect(page).toHaveURL(/#\/soldi\?mese=2026-03$/)
   await expect(page.getByTestId('money-month-label')).toHaveText('mar 2026')

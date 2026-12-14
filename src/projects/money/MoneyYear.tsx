@@ -8,7 +8,10 @@ import { SegmentedTabs } from '../../components/SegmentedTabs'
 import type { BudgetedLine } from './moneyBudgets'
 import type { Group } from './moneyGroups'
 import { IncomeTab, MUTED, NavButton, NeedWantChart, PALETTE, SpendTab, Tile, type MonthTab } from './MoneyMonth'
+import { SpendCalendar, YearChangesCard } from './MoneyYearExtras'
 import { MONTHS_IT, addMonths, monthLabel } from './moneyPeriod'
+import { spendTx } from './recurring'
+import { spanTx } from './yearChanges'
 import { budgetMonthsLabel, categoryRows, euro, euroCents, keptOf, outOf, totalsOf, type Totals } from './moneyStats'
 import {
   kindIndex,
@@ -32,6 +35,8 @@ import {
 // the 10 biggest spend transactions), Entrate, Andamento (12 month bars, a tap
 // opens that month in the month view). Pure logic in yearView.ts. Local-first:
 // Dexie only.
+// MO24: under Spese, what changed against the same span of the year before
+// (per category, then its payees); under Andamento, the spending calendar.
 
 interface Props {
   lines: readonly BudgetedLine[]
@@ -90,6 +95,26 @@ export function MoneyYear(props: Props) {
     [yearTx, year, groups, kinds, span, now],
   )
   const budgets = useMemo(() => yearBudgets(lines, span.from, span.to), [lines, span])
+  // MO24: the spend transactions of this year and the year before.
+  const twoYearsTx = useLiveQuery(
+    () =>
+      db.moneyTransactions
+        .where('month')
+        .between(`${year - 1}-01`, `${year}-12`, true, true)
+        .toArray(),
+    [year],
+  )
+  const ubers = useMemo(() => new Map([...groups].map(([c, g]) => [c, g.uber])), [groups])
+  const spend = useMemo(
+    () => (twoYearsTx === undefined ? undefined : spendTx(twoYearsTx, dateKey(now), kinds, ubers)),
+    [twoYearsTx, now, kinds, ubers],
+  )
+  const changeTx = useMemo(() => (spend === undefined ? undefined : spanTx(spend, span)), [spend, span])
+  const yearSpend = useMemo(() => (spend ?? []).filter((t) => t.date.startsWith(`${year}-`)), [spend, year])
+  const prevRows = useMemo(
+    () => (cmp ? [...categoryRows(cmp.lines, 'spend', null), ...categoryRows(cmp.lines, 'oneoff', null)] : null),
+    [cmp],
+  )
   const yearMonths = useMemo(() => Array.from({ length: 12 }, (_, k) => addMonths(`${year}-01`, k)), [year])
   const withData = useMemo(() => new Set(months), [months])
 
@@ -134,6 +159,7 @@ export function MoneyYear(props: Props) {
       {tab === 'spese' && (
         <>
           <SpendTab key={year} rows={rows.spend} groups={groups} scope={{ year }} />
+          <YearChangesCard key={year} year={year} cur={rows.spend} prev={prevRows} tx={changeTx} />
           <TopSpendCard year={year} tx={yearTx} top={top} />
         </>
       )}
@@ -151,6 +177,7 @@ export function MoneyYear(props: Props) {
               canPick={(m) => withData.has(m)}
             />
           </Card>
+          <SpendCalendar key={year} year={year} spend={yearSpend} today={dateKey(now)} />
           {props.trend}
         </>
       )}

@@ -99,6 +99,8 @@ export interface YearCompare {
    * ('tx'), or whole because none were imported for it ('whole').
    */
   partial: { month: string; day: number; source: 'tx' | 'whole' } | null
+  /** The compared span's lines (MO24: the per-category changes). */
+  lines: Line[]
 }
 
 /**
@@ -130,7 +132,7 @@ export function yearComparison(
   }
   const covered = new Set(prev.map((l) => l.month)).size
   if (covered === 0) return null
-  return { year: span.year - 1, totals: totalsOf(prev), covered, length: months.length, partial }
+  return { year: span.year - 1, totals: totalsOf(prev), covered, length: months.length, partial, lines: prev }
 }
 
 /** Ubers whose money out is never spend (moneyGroups.ts). */

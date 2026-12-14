@@ -2084,9 +2084,13 @@ demo use invented numbers only).
       grouped by normalized title, no manual merges (owner: automatic only for now); one year
       (`?anno=`, default newest) or `?anno=tutti`; biggest first, 30 then Mostra tutti; tap → mini
       bars per month (per year for all) + payments (20 + Mostra tutti). Pure `payees.ts` + test.
-- [ ] MO24 Year vs year + calendar [opus] (Things "Soldi MO24: anno contro anno e calendario"). Per
-      category the difference between two years with the transactions that explain it; a calendar
-      heatmap of spending per day.
+- [x] MO24 Year vs year + calendar, done 2026-12-14 (Things "Soldi MO24: anno contro anno e
+      calendario"). Year view, Spese tab: "Cosa è cambiato rispetto al <year-1>" (same span as the
+      tiles, `yearComparison` now returns the compared `lines`), spend categories by biggest change,
+      8 + Mostra tutte; tap → the payees that explain it (`payeeChanges`, nuovo / non più).
+      Andamento tab: spending calendar, a row per month × a cell per day, quantile colour scale
+      (owner: big days must not wash out the rest), tap a day → its transactions. Pure
+      `yearChanges.ts` + test; UI `MoneyYearExtras.tsx`.
 - [ ] MO25 Budget access + history [opus] (Things "Soldi MO25: budget dalla vista mese + storico").
       From the month view (Quanto mi resta and the category rows) open and change a category's
       budget (MO8 sheet, MoneyBudgetSheet.tsx); plus the history of a category's budget changes
