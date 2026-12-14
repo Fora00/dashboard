@@ -9,7 +9,9 @@
 //    is marked, but only on days the app was used at all (any habit logged
 //    that day). Otherwise a stopped log would look like a perfect streak.
 //    An automatic "don't" habit (habitAutomatic.ts, app limits) is never
-//    filled in from AUTOMATIC_FROM: only its measured days are marked.
+//    filled in from its automatic start: only its measured days are marked.
+//  - every day reads the rules valid that day (HB-AUTO B, habitVersions.ts):
+//    a rule changed today counts from today, earlier days keep the old one.
 //  - levels (HB1, habitLevels.ts): 'floor' = Minimo, done = Pieno, 'over' =
 //    Over (with its amount in `amounts`). A "don't" habit has no Over: a
 //    stored 'over' reads as kept ('done').
@@ -20,9 +22,10 @@
 
 import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
 import { habitEndDay, habitStartDay } from './habitStore'
-import { shiftDayKey } from './habitStats'
+import { shiftDayKey, weekStart } from './habitStats'
 import { habitLevelKind, habitLevels, minimoTaps } from './habitLevels'
 import { isAutomaticOn } from './habitAutomatic'
+import { everHad, habitOn } from './habitVersions'
 
 export { habitEndDay, habitStartDay }
 
@@ -48,25 +51,39 @@ export function habitDayStates(
   const counts = new Map<string, number>()
   const slips = new Map<string, number>()
   const amounts = new Map<string, number>()
-  const perDay = habit.perDay ?? 1
-  const tapsFloor = minimoTaps(habit)
-  // HB6: one Pieno per press, only where a day has one amount to add up (not multi-tap or weekly habits).
-  const pienoStep =
-    perDay === 1 && habitLevelKind(habit) === 'qty' ? (habitLevels(habit).pieno?.value ?? undefined) : undefined
+  // HB-AUTO B: each day is judged by the rules valid that day (habitVersions.ts habitOn): a grace, a perDay
+  // or a level changed today counts from today, the days before keep the old one. No versions = `habit`.
+  const derived = new Map<Habit, { perDay: number; tapsFloor: number | null; pienoStep: number | undefined }>()
+  const rulesOf = (h: Habit) => {
+    let d = derived.get(h)
+    if (!d) {
+      const perDay = h.perDay ?? 1
+      d = {
+        perDay,
+        tapsFloor: minimoTaps(h),
+        // HB6: one Pieno per press, only where a day has one amount to add up (not multi-tap or weekly habits).
+        pienoStep: perDay === 1 && habitLevelKind(h) === 'qty' ? (habitLevels(h).pieno?.value ?? undefined) : undefined,
+      }
+      derived.set(h, d)
+    }
+    return d
+  }
   for (const c of checks) {
     if (c.habitId !== habit.id) continue
+    const h = habitOn(habit, c.day)
+    const { perDay, tapsFloor, pienoStep } = rulesOf(h)
     if (c.note) notes.set(c.day, c.note)
-    if (habit.direction === 'avoid' && habit.graceScope === 'day' && c.status === 'fail') {
+    if (h.direction === 'avoid' && h.graceScope === 'day' && c.status === 'fail') {
       // Each tap is a slip: within the daily grace the day is kept (like a floor day), past it it is a slip.
       // A tap on the tile writes a count; a miss marked by hand (calendar) has none and is a full slip.
-      const n = c.count ?? (habit.grace ?? 0) + 1
+      const n = c.count ?? (h.grace ?? 0) + 1
       slips.set(c.day, n)
-      states.set(c.day, n <= (habit.grace ?? 0) ? 'floor' : 'fail')
-    } else if (habit.direction === 'avoid' && c.status === 'fail') {
+      states.set(c.day, n <= (h.grace ?? 0) ? 'floor' : 'fail')
+    } else if (h.direction === 'avoid' && c.status === 'fail') {
       // Weekly/no grace: a slip is a slip; extra slips the same day are logged as a count (overshoot).
       slips.set(c.day, c.count ?? 1)
       states.set(c.day, 'fail')
-    } else if (c.status === undefined && habit.direction !== 'avoid') {
+    } else if (c.status === undefined && h.direction !== 'avoid') {
       // No count = marked done by hand (the goal exactly). Taps past perDay are Over (owner
       // 2026-12-02: the old ⚡ extra taps and Over are one thing); on a multi-tap habit the taps are its amount.
       const n = c.count ?? perDay
@@ -77,7 +94,7 @@ export function habitDayStates(
         else if (pienoStep !== undefined) amounts.set(c.day, overAmount(pienoStep * n))
       } else if (n >= perDay) states.set(c.day, 'done')
       else if (tapsFloor !== null && n >= tapsFloor) states.set(c.day, 'floor')
-    } else if (c.status === 'over' && habit.direction !== 'avoid') {
+    } else if (c.status === 'over' && h.direction !== 'avoid') {
       // Past Pieno: done, whatever the taps (a multi-tap day keeps its count for the overshoot).
       const typed = c.amount !== undefined && c.amount > 0 ? c.amount : undefined
       // A bare Over (no amount) is one press past the day (HB6), so the next ⚡ +1 makes it two.
@@ -93,13 +110,14 @@ export function habitDayStates(
       states.set(c.day, c.status ?? 'done')
     }
   }
-  if (habit.direction === 'avoid') {
-    // Kept days run from the start to today, never past the day the habit ended (archived).
+  if (everHad(habit, (h) => h.direction === 'avoid')) {
+    // Kept days run from the start to today, never past the day the habit ended (archived); only on days
+    // the habit was a "don't" one (its rules that day).
     const from = habitStartDay(habit, states.keys())
     const end = habitEndDay(habit)
     const last = end !== undefined && end < today ? end : today
     for (let day = from; day <= last; day = shiftDayKey(day, 1)) {
-      if (states.has(day) || isAutomaticOn(habit, day)) continue
+      if (states.has(day) || isAutomaticOn(habit, day) || habitOn(habit, day).direction !== 'avoid') continue
       if (activeDays.has(day) || day === today) states.set(day, 'done')
     }
   }
@@ -163,7 +181,8 @@ export function habitBounds(habit: Habit, states?: ReadonlyMap<string, HabitDayS
  * The cell for one day. A stored state always wins (a planned rest day in the
  * future too). Otherwise: after today 'future'; before the habit started
  * 'before'; after it ended 'after'; today blank; a past empty day of a daily
- * (target 7) habit to do is 'missed'; anything else blank. Pure.
+ * (target 7) habit to do is 'missed' (by the rules of the day's week, HB-AUTO B);
+ * anything else blank. Pure.
  */
 export function displayCell(
   habit: Pick<Habit, 'target' | 'direction'>,
@@ -177,6 +196,7 @@ export function displayCell(
   if (day < bounds.start) return 'before'
   if (bounds.end !== undefined && day > bounds.end) return 'after'
   if (day === today) return 'empty'
-  if ((habit.target ?? 7) === 7 && habit.direction !== 'avoid') return 'missed'
+  const h = habitOn(habit, weekStart(day))
+  if ((h.target ?? 7) === 7 && h.direction !== 'avoid') return 'missed'
   return 'empty'
 }

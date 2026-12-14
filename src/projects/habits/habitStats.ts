@@ -8,6 +8,7 @@ import type { Habit, HabitDayState } from '../../lib/db'
 import { addDays, daysBetween, parseDayKey, weekStart } from '../../lib/dates'
 import { dayKey, habitStartDay } from './habitStore'
 import { isDoneState, minimoDays } from './habitLevels'
+import { habitOn } from './habitVersions'
 
 export interface WeekStat {
   start: string // Monday
@@ -100,22 +101,31 @@ export function habitStats(
     if (isDoneState(st)) doneDays.add(day)
     else if (st === 'skip') skipDays.add(day)
   }
+  // HB-AUTO B: a week is judged by the rules valid on its Monday (habitVersions.ts habitOn): a target, grace
+  // or Minimo changed mid-week counts from the next week. No versions = `habit` for every week.
+  const rulesOn = (monday: string) => habitOn(habit, monday)
   // Grace: a "don't" habit tolerates this many slips a week; those count as kept.
-  const grace = habit.direction === 'avoid' && habit.graceScope !== 'day' ? (habit.grace ?? 0) : 0
-  const gracedDays = gracedSlips(states, grace)
+  const graceOf = (h: Pick<Habit, 'direction' | 'grace' | 'graceScope'>) =>
+    h.direction === 'avoid' && h.graceScope !== 'day' ? (h.grace ?? 0) : 0
+  const thisWeek = weekStart(today)
+  const now = rulesOn(thisWeek)
+  const grace = graceOf(now)
+  const gracedDays = gracedSlips(states, (monday) => graceOf(rulesOn(monday)))
   for (const day of gracedDays) doneDays.add(day)
-  const target = habitTarget(habit)
-  const minimo = minimoDays(habit)
+  const target = habitTarget(now)
+  const statOf = (start: string) => {
+    const r = rulesOn(start)
+    return weekStat(start, doneDays, skipDays, habitTarget(r), today, minimoDays(r))
+  }
   // Same start as the day states and the recap (a slip marked before the first done day counts too).
   const started = habitStartDay(habit, states.keys())
-  const thisWeek = weekStart(today)
-  const week_ = weekStat(thisWeek, doneDays, skipDays, target, today, minimo)
+  const week_ = statOf(thisWeek)
 
   const lastWeeks: WeekStat[] = []
   for (let i = 8; i >= 1; i--) {
     const start = addDays(thisWeek, -7 * i)
     if (addDays(start, 6) < started) continue // the habit didn't exist yet
-    lastWeeks.push(weekStat(start, doneDays, skipDays, target, today, minimo))
+    lastWeeks.push(statOf(start))
   }
   // A "don't" habit counted per week (HB1c): a kept week that used some of its grace is held at the Minimo.
   if (gracedDays.size > 0)
@@ -164,7 +174,7 @@ export function habitStats(
     }
   } else {
     for (let start = weekStart(started); start <= thisWeek; start = addDays(start, 7)) {
-      const w = weekStat(start, doneDays, skipDays, target, today, minimo)
+      const w = statOf(start)
       if (w.hit && (w.done > 0 || w.expected === 0)) best = Math.max(best, ++cur)
       else if (start !== thisWeek) cur = 0
     }
@@ -250,10 +260,15 @@ export function restWarnings(stats: Pick<HabitStats, 'restWeek' | 'restRun' | 'g
 }
 
 /** The slips that fall inside the weekly grace: in each Monday-based week the
- *  first `grace` marked slips are tolerated, later ones are real. */
-export function gracedSlips(states: ReadonlyMap<string, HabitDayState>, grace: number): Set<string> {
+ *  first `grace` marked slips are tolerated, later ones are real. `grace` may be
+ *  a function of the week's Monday (HB-AUTO B: the grace valid that Monday). */
+export function gracedSlips(
+  states: ReadonlyMap<string, HabitDayState>,
+  grace: number | ((monday: string) => number),
+): Set<string> {
   const graced = new Set<string>()
-  if (grace <= 0) return graced
+  const graceOn = typeof grace === 'number' ? () => grace : grace
+  if (typeof grace === 'number' && grace <= 0) return graced
   const byWeek = new Map<string, string[]>()
   for (const [day, st] of states) {
     if (st !== 'fail') continue
@@ -262,6 +277,9 @@ export function gracedSlips(states: ReadonlyMap<string, HabitDayState>, grace: n
     if (list) list.push(day)
     else byWeek.set(w, [day])
   }
-  for (const days of byWeek.values()) for (const d of days.sort().slice(0, grace)) graced.add(d)
+  for (const [monday, days] of byWeek) {
+    const g = graceOn(monday)
+    if (g > 0) for (const d of days.sort().slice(0, g)) graced.add(d)
+  }
   return graced
 }

@@ -447,6 +447,57 @@ export type Database = {
           },
         ]
       }
+      habit_versions: {
+        Row: {
+          before: Json | null
+          changes: string[]
+          created_at: number
+          habit_id: string
+          id: string
+          kind: string
+          note: string | null
+          rules: NonNullable<Json>
+          source: string
+          updated_at: number
+          valid_from: string
+        }
+        ComputedFields: never
+        Insert: {
+          before?: Json | null
+          changes?: string[]
+          created_at: number
+          habit_id: string
+          id: string
+          kind: string
+          note?: string | null
+          rules: NonNullable<Json>
+          source: string
+          updated_at: number
+          valid_from: string
+        }
+        Update: {
+          before?: Json | null
+          changes?: string[]
+          created_at?: number
+          habit_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          rules?: NonNullable<Json>
+          source?: string
+          updated_at?: number
+          valid_from?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_versions_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       habits: {
         Row: {
           anchor: string | null

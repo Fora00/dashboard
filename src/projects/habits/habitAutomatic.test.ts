@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, LifeScreenDayData } from '../../lib/db'
-import { AUTOMATIC_FROM, isAutomatic, isAutomaticOn } from './habitAutomatic'
+import { automaticFrom, isAutomatic, isAutomaticOn } from './habitAutomatic'
+
+const AUTOMATIC_FROM = automaticFrom('app-limits')!
 import { appLimitsDayChecks, withAutomaticChecks } from './habitAppLimitsDays'
 import { habitDaysMaps } from './habitDayStates'
 import { measuredWeekEvidence, partialDayExtensions, withMoney } from './habitMeasure'

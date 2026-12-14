@@ -7,6 +7,9 @@ import { applyBalancesImport, applyMoneyImport, applyTxImport } from '../../lib/
 import { habitsImportView, habitsImportWrites } from '../habits/habitsPlan'
 import { applyHabitsImport } from '../habits/habitsPlanApply'
 import { HabitsImportPreview } from '../habits/HabitsImportPreview'
+import { decodeHabitHistoryParam, historyWrites, planHistoryImport } from '../habits/habitHistoryImport'
+import { applyHabitHistoryImport, historyToday } from '../habits/habitHistoryApply'
+import { HabitHistoryImportPreview } from '../habits/HabitHistoryImportPreview'
 import { DayFocusImportPreview } from '../life/DayFocusImportPreview'
 import { dayFocusImportWrites, planDayFocusImport } from '../life/dayFocusPlan'
 import { EngineHistoryImportPreview } from '../life/EngineHistoryImportPreview'
@@ -115,6 +118,20 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     // No per-row ticking here: the section checkbox applies every new and changed habit.
     Preview: HabitsImportPreview,
     apply: (p) => applyHabitsImport(p),
+  }),
+  'habit-history': kind({
+    title: 'Storico abitudini',
+    to: '/habits',
+    decode: async (d) => {
+      const r = decodeHabitHistoryParam(d, historyToday())
+      return r.ok ? { ok: true as const, payload: r.rows } : r
+    },
+    load: async () => ({ habits: await db.habits.toArray(), versions: await db.habitVersions.toArray() }),
+    plan: (rows, stored) => planHistoryImport(rows, stored.habits, stored.versions, 0),
+    // Only new and changed rows; 0 = already imported.
+    writes: (plan) => historyWrites(plan).length,
+    Preview: HabitHistoryImportPreview,
+    apply: applyHabitHistoryImport,
   }),
   sites: kind({
     title: 'Siti',

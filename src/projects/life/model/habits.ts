@@ -140,6 +140,18 @@ export interface LifeHabit {
   measured?: MeasuredLike
   /** Marked by data alone in this period (habits/habitAutomatic.ts, from 14/12/2026): no hand ticks. */
   automatic?: 'app-limits' | 'meal-diary'
+  /** HB-AUTO B2: the habit's recorded changes whose day falls in the period (habits/habitVersions.ts), oldest
+   *  first; `rebuilt` = reconstructed from Life. Absent when none. */
+  changes?: readonly HabitChangeLike[]
+}
+
+/** One recorded change of a habit (habits/habitVersions.ts periodChanges). */
+export interface HabitChangeLike {
+  /** 'YYYY-MM-DD': the day it counts from. */
+  day: string
+  lines: readonly string[]
+  note?: string
+  rebuilt?: true
 }
 
 /** The fields of a recap row this module reads (habits/habitRecapData.ts RecapRow). */
@@ -166,6 +178,8 @@ export interface HabitRecapLike {
     | 'floor'
     | 'normal'
   >
+  /** HB-AUTO B: the rules the period was judged by (its Monday's version), when they differ from `habit`. */
+  judged?: HabitRecapLike['habit'] | undefined
   cells: readonly { state: string }[]
   done: number
   floor: number
@@ -187,7 +201,8 @@ export interface HabitRecapLike {
 
 /** A recap row as a LifeHabit; `label` turns a stored reason into its display label. */
 export function toLifeHabit(r: HabitRecapLike, label: (reason: string) => string = (s) => s): LifeHabit {
-  const h = r.habit
+  // The rules the period was judged by (HB-AUTO B); id, name and emoji always today's.
+  const h = r.judged ? { ...r.judged, id: r.habit.id, name: r.habit.name, emoji: r.habit.emoji } : r.habit
   const avoid = h.direction === 'avoid'
   const future = r.cells.filter((c) => c.state === 'future').length
   const minimoText = weekMinimoText(h, r.minimo)
@@ -324,6 +339,27 @@ function doneText(h: LifeHabit): string {
 
 const hasMeasure = (h: LifeHabit) => h.levels?.minimo?.value !== undefined || h.levels?.pieno?.value !== undefined
 
+/** "dd/mm" of a day key. */
+const ddmm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
+
+/** "Modifiche: 15/12 Tolleranza: 2 → 4 estensioni al giorno, Limite App A: 15' → 30' (nota: …); 17/12 Archiviata"
+ *  for the habit's changes in the period; '' when none. Rebuilt ones say "(ricostruito da Life)". */
+export function habitChangesText(changes: readonly HabitChangeLike[] | undefined): string {
+  if (!changes?.length) return ''
+  return `Modifiche: ${changes
+    .map(
+      (c) =>
+        `${ddmm(c.day)} ${c.lines.join(', ') || 'nota'}${c.note ? ` (nota: ${c.note})` : ''}${c.rebuilt ? ' (ricostruito da Life)' : ''}`,
+    )
+    .join('; ')}`
+}
+
+/** The habit's changes as a sub-line under its export line ('' when none). */
+function changesSubLine(h: LifeHabit): string {
+  const t = habitChangesText(h.changes)
+  return t ? `\n  - ${t}` : ''
+}
+
 /** One habit over a week, for the week export's `## Habits` section. */
 export function weekHabitLine(h: LifeHabit): string {
   const parts = [
@@ -335,14 +371,14 @@ export function weekHabitLine(h: LifeHabit): string {
   if (h.future) parts.push(`${h.future} to come`)
   const reasons = reasonsText(h)
   const m = h.measured?.weeks[0]
-  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.atMinimo ? atMinimoText(h) : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind, h.automatic === 'app-limits')}` : ''}${h.automatic === 'meal-diary' ? '; automatic (diary)' : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}`
+  return `- ${habitName(h)}: ${parts.join(', ')} of 7 days; ${targetText(h)} (${h.expected} expected): ${h.hit === null ? (h.measured ? 'unverified' : 'not started') : h.atMinimo ? atMinimoText(h) : h.hit ? 'hit' : 'missed'}${m && h.measured ? `; ${measuredWeekText(m, h.measured.kind, h.automatic === 'app-limits')}` : ''}${h.automatic === 'meal-diary' ? '; automatic (diary)' : ''}${h.extra ? (h.avoid ? `; ${h.extra} slips past the limit` : `; ${h.extra} extra beyond the goal`) : ''}${reasons ? `; reasons: ${reasons}` : ''}${changesSubLine(h)}`
 }
 
 /** One habit over a month, for the month export's `## Habits` section. */
 export function monthHabitLine(h: LifeHabit): string {
   const reasons = reasonsText(h)
   const auto = h.automatic ? `; automatic from 14/12 (${h.automatic === 'meal-diary' ? 'diary' : 'measured days'})` : ''
-  return `- ${habitName(h)}: ${doneText(h)} of ${h.expected} expected, ${h.skip} rest, ${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}, ${h.empty} unmarked${h.extra ? (h.avoid ? `, ${h.extra} slips past the limit (negative overshoot)` : `, ${h.extra} extra beyond the goal`) : ''}; ${habitVerdict(h)}${h.measured ? `; ${measuredMonthText(h.measured)}` : ''}${reasons ? `; reasons: ${reasons}` : ''}${auto}`
+  return `- ${habitName(h)}: ${doneText(h)} of ${h.expected} expected, ${h.skip} rest, ${h.fail} ${h.avoid ? 'slipped' : 'missed'}${h.graceUsed ? ` (${h.graceUsed} within grace)` : ''}, ${h.empty} unmarked${h.extra ? (h.avoid ? `, ${h.extra} slips past the limit (negative overshoot)` : `, ${h.extra} extra beyond the goal`) : ''}; ${habitVerdict(h)}${h.measured ? `; ${measuredMonthText(h.measured)}` : ''}${reasons ? `; reasons: ${reasons}` : ''}${auto}${changesSubLine(h)}`
 }
 
 /** The measured part of a month line: weeks hit / verified, unverified apart, and the weeks over a limit. */
@@ -421,6 +457,7 @@ export function habitsForJson(habits: readonly LifeHabit[]) {
     extra: h.extra,
     reasons: h.reasons,
     ...(h.automatic ? { automatic: h.automatic } : {}),
+    ...(h.changes?.length ? { changes: h.changes } : {}),
     ...(h.measured
       ? {
           measure: {

@@ -76,15 +76,21 @@ export function ImportHub() {
   }, [query])
 
   const ids = sections?.map((s) => s.id) ?? []
-  const stored = useLiveQuery(() => Promise.all(ids.map((id) => IMPORT_KINDS[id].load())), [ids.join(',')])
+  const idsKey = ids.join(',')
+  // Tagged with the sections it was read for: useLiveQuery keeps the previous result while a new link's
+  // query runs, and another kind's rows must never reach this kind's plan.
+  const stored = useLiveQuery(
+    async () => ({ key: idsKey, rows: await Promise.all(ids.map((id) => IMPORT_KINDS[id].load())) }),
+    [idsKey],
+  )
 
   // Plans per section (one per part), against what is on the device now; null while loading or refused.
   const plans = useMemo(
     () =>
       sections?.map((s, i) => {
-        if (s.decoded.state !== 'ok' || !stored || stored.length !== sections.length) return null
+        if (s.decoded.state !== 'ok' || !stored || stored.key !== sections.map((x) => x.id).join(',')) return null
         const k = IMPORT_KINDS[s.id]
-        return s.decoded.payloads.map((p) => k.plan(p, stored[i]))
+        return s.decoded.payloads.map((p) => k.plan(p, stored.rows[i]))
       }) ?? [],
     [sections, stored],
   )

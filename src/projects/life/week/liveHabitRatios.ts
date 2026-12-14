@@ -1,7 +1,7 @@
 import type { Habit, HabitCheck } from '../../../lib/db'
 import { habitDaysMaps } from '../../habits/habitDayStates'
 import { hasStarted } from '../../habits/habitStates'
-import { buildRecap, recapPeriod } from '../../habits/habitRecapData'
+import { buildRecap, judgedRules, recapPeriod } from '../../habits/habitRecapData'
 import { habitTarget } from '../../habits/habitStats'
 import type { AppsByWeek } from '../../habits/habitMeasure'
 
@@ -89,8 +89,8 @@ export function habitWeekRows(
         emoji: r.habit.emoji,
         name: r.habit.name,
         done: r.done,
-        target: habitTarget(r.habit),
-        avoid: r.habit.direction === 'avoid',
+        target: habitTarget(judgedRules(r)),
+        avoid: judgedRules(r).direction === 'avoid',
         slips: r.measured?.weeks[0]?.slips ?? Math.max(0, r.fail - r.graceUsed),
         hit: r.hit,
         ...(r.atMinimo ? { atMinimo: true } : {}),

@@ -17,6 +17,7 @@ import { AutomaticNote } from './AutomaticNote'
 import { isAutomatic } from './habitAutomatic'
 import { HabitOverview } from './HabitOverview'
 import { HabitDanger } from './HabitDanger'
+import { HabitHistory } from './HabitHistory'
 import { closedArchiveSunday, closedArchiveWhen } from './habitDeleteRules'
 import { mealDiaryLine } from './habitMealDiary'
 import type { AppsByWeek } from './habitMeasure'
@@ -144,6 +145,8 @@ export function HabitDetail({
 
       <HabitSettings habit={habit} />
 
+      <HabitHistory habit={habit} />
+
       <HabitDanger habit={habit} />
     </div>
   )
@@ -160,8 +163,9 @@ function HabitSettings({ habit }: { habit: Habit }) {
         initial={toForm(habit)}
         submitLabel="Salva"
         verdict
+        changeNote
         onSubmit={async (v) => {
-          await updateHabit(habit, v.name, v.emoji, v)
+          await updateHabit(habit, v.name, v.emoji, v, { note: v.changeNote })
           setSaved(true)
         }}
         extra={

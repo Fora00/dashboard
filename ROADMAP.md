@@ -1836,7 +1836,7 @@ demo use invented numbers only).
       Month: week bars count only the days inside the month, "N gg" under weeks with fewer than 7,
       faded under 3. Small: iPad hidden under 30 s/day (was "iPad 0 min"), messages rounded, Claude
       projects labelled "per progetto, in tutto". Real-iPhone pass: owner, later (not now).
-- [ ] HB-AUTO Automatic-only habits, forward only (owner handoff
+- [x] HB-AUTO Automatic-only habits, forward only (owner handoff
       `~/life/_sync/handoff-dashboard-phone-auto-2026-12.md`, 14/12/2026; Things "Spunta "Non estendere
       telefono" regolata dai minuti misurati, giorno per giorno" in 🛣️ Roadmap Life).
   - [x] A. Built 2026-12-14 [orchestrator]. `habits/habitAutomatic.ts` (`AUTOMATIC_FROM` 2026-12-14,
@@ -1853,10 +1853,20 @@ demo use invented numbers only).
         "automatic, measured N/7 days: K kept, M over (E extensions)" + per-app (allowed now N x limit,
         not always 7 x); meal "automatic (diary)"; month "automatic from 14/12". Tests
         `habitAutomatic.test.ts`; e2e `habit-phone-auto.spec.ts`, `habit-meal-diary.spec.ts` updated.
-  - [ ] B. Habit changes apply from the day of the change (versions with `valid_from`): design to
-        propose to the owner before building [opus].
-  - [ ] B2. "Storico modifiche" on every habit (auto-written on save/import/script; seed "ricostruito
-        da Life"; one "Modifiche:" line per changed habit in the week/month exports) [opus].
+  - [x] B + B2. Built 2026-12-14 [opus-builder, reviewed]. Owner decisions: one table for versions
+        and log; days judged by the rules of their day, a **week by the rules valid on its Monday**
+        (a mid-week change counts fully from the next week; tiles keep the old weekly target/grace
+        until Monday). Table `habit_versions` (migration `20261214160000`, pushed; RLS = habits,
+        `is_member('habits')`; Dexie v43 `habitVersions`): rules snapshot after + `before`, Italian
+        `changes`, note, source form/import/script/ricostruito; same-day edits merge. Judged fields:
+        direction, target, perDay, grace, graceScope, measure + limits, measureMealMin, minimo,
+        pieno, floor, normal (name/emoji logged only; cycle fields stay on the row). `habitOn(h, day)`
+        via versions attached in memory (`attachHistory` in readHabitChecks.ts); `automaticFrom(measure)`
+        replaces AUTOMATIC_FROM. "Storico modifiche" on the habit page (`HabitHistory.tsx`), "Nota
+        (perché)" in the form, "Modifiche:" sub-line in week/month exports + `changes` in JSON. Rebuilt
+        history: hub kind `habit-history`, `npm run life:habit-history-link -- file.json [--queue]`.
+        Follow-ups [sonnet]: `appLimitsOf` (screen export) and two HabitRecap overshoot decorations
+        still read the current row; month line's "automatic from 14/12" → `automaticFromText`.
 - [ ] HB-AUTO2 More automatic habits (owner, 2026-12-14; Things "HB-AUTO2a…", "HB-AUTO2b…" in 🛣️ Roadmap
       Dashboard). Same model as HB-AUTO A: a new measure in `isAutomatic()`, synthetic checks in
       memory, forward only from the day each one is switched on. Owner decisions: 🌙 Chiusura serale
@@ -1867,13 +1877,25 @@ demo use invented numbers only).
         "Arrampicata" (`quando` date, `Done`, `Type`, `Dove`) and "Corsa" (`Quando`, `done`). Needs a
         ~/life export of per-day counts → import hub → a Dexie table, then the measure. Open questions
         for the owner when we start: which `Type` values count as climbing; one shared export or one
-        per sport.
+        per sport. **Answered 2026-12-14:** every `Type` counts (it is how the session was paid, empty
+        included: any row with `Done` + a date); one shared export for both sports (per day and sport,
+        sessions done); Notion only (the dashboard's /climbing project does not tick the habit).
+        Starts the day it is switched on (its own start day, not 14/12).
   - [ ] (b) 💬 Scrivere a persone from the chats [opus]: 1:1 chats only, no groups (WhatsApp +
         Telegram on the Mac, `chats-daily.py`). A person counts on a day if **the first message of
         that day in the chat is mine**, or I write **without answering a message of theirs**. Export
         only per-day counts (number of people), never names or text. Open questions when we start:
         all 1:1 chats or only the roster; how long a gap makes "not answering"; levels (Minimo 1
-        person, Pieno N?).
+        person, Pieno N?). **Answered 2026-12-14:** every 1:1 chat except groups and business
+        numbers (WhatsApp contacts with a business name; Telegram bots/service accounts), not
+        only the roster; voice notes, photos, video, links, stickers count, reactions don't.
+        **Rule changed after the numbers:** the first rule (their last message older than 6 h,
+        night 00–08 excluded) gave ~9 people a day against ~3–4 ticked by hand (W48–W50: it
+        counted the daily chatting with the same people); the owner chose **a person counts when
+        I write in a chat quiet for ≥ 24 h (no message from either side)**: 24/11–13/12 mean 5.1 a
+        day, min 2, max 12. **Levels: Minimo 2 people, Pieno 4, more = Over.** Counter (owner-side,
+        counts only): `~/life/_sync/chats-reach.py report|export` → `_sync/chats-reach/dashboard.json`
+        `{"version":1,"kind":"reach","days":{"YYYY-MM-DD":n}}`.
 
 ## Cucina 🍳 (owner, 2026-12-13)
 

@@ -19,9 +19,11 @@ import {
   setDayState,
   setRestRange,
   setSlipCount,
+  setArchived,
   sync,
   toggleCheck,
   updateHabit,
+  deleteHabit,
 } from './habitSync'
 import type { HabitCheck, LifeEngineKey } from './db'
 
@@ -532,5 +534,50 @@ describe('levels (HB1)', () => {
     expect(await db.habitChecks.get('c2')).toMatchObject({ status: 'floor' })
     expect((await db.habitChecks.get('c2'))?.amount).toBeUndefined()
     expect((await db.habitChecks.get('c3'))?.status).toBeUndefined() // plain done
+  })
+})
+
+describe('habit history (HB-AUTO B2)', () => {
+  const versionsOf = async (id: string) =>
+    (await db.habitVersions.where('habitId').equals(id).toArray()).sort((a, b) => a.createdAt - b.createdAt)
+
+  it('create, a grace change (merged on the same day, with its note), archive; delete drops them', async () => {
+    const h = await addHabit('Habit A', '🅰️', { direction: 'avoid', grace: 2 })
+    expect((await versionsOf(h.id)).map((v) => [v.kind, v.changes])).toEqual([['create', ['Creata']]])
+    // An edit on the creation day is its own row, after the create one.
+    await updateHabit(h, h.name, h.emoji, { direction: 'avoid', grace: 3 })
+    expect(await versionsOf(h.id)).toMatchObject([
+      { kind: 'create', rules: { grace: 2 } },
+      { kind: 'edit', rules: { grace: 3 }, changes: ['Tolleranza: 2 → 3 scivoloni a settimana'] },
+    ])
+    // A habit edited on a later day gets its own row; a second edit that day merges into it.
+    await db.habitVersions.where('habitId').equals(h.id).modify({ validFrom: '2026-01-01' })
+    const stored = (await db.habits.get(h.id))!
+    await updateHabit(stored, stored.name, stored.emoji, { direction: 'avoid', grace: 4 }, { note: 'più largo' })
+    await updateHabit(stored, stored.name, stored.emoji, { direction: 'avoid', grace: 5 })
+    const edits = (await versionsOf(h.id)).filter((v) => v.kind === 'edit' && v.validFrom !== '2026-01-01')
+    expect(edits).toHaveLength(1)
+    expect(edits[0]).toMatchObject({
+      source: 'form',
+      before: { grace: 3 },
+      rules: { grace: 5 },
+      changes: ['Tolleranza: 3 → 5 scivoloni a settimana'],
+      note: 'più largo',
+    })
+    // Saving without a change writes nothing.
+    const n = (await versionsOf(h.id)).length
+    await updateHabit(stored, stored.name, stored.emoji, { direction: 'avoid', grace: 5 })
+    expect(await versionsOf(h.id)).toHaveLength(n)
+    await setArchived((await db.habits.get(h.id))!, true)
+    expect((await versionsOf(h.id)).at(-1)).toMatchObject({ kind: 'archive', changes: ['Archiviata'] })
+    await settle()
+    expect((fake.remote.habit_versions ?? []).length).toBe(n + 1)
+    await deleteHabit((await db.habits.get(h.id))!)
+    expect(await versionsOf(h.id)).toEqual([])
+  })
+
+  it('the habits import writes its rows with source import', async () => {
+    const h = await addHabit('Habit B', '🅱️', {}, { source: 'import' })
+    expect((await versionsOf(h.id))[0]).toMatchObject({ kind: 'create', source: 'import' })
   })
 })

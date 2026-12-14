@@ -1,10 +1,12 @@
 import type { HabitDaysData } from '../../habits/habitDaysData'
-import { buildRecap, type RecapPeriod } from '../../habits/habitRecapData'
+import { buildRecap, judgedRules, type RecapPeriod } from '../../habits/habitRecapData'
 import { reasonLabel } from '../../habits/habitStates'
 import { toLifeHabit, type LifeHabit } from '../model'
-import { AUTOMATIC_FROM, isAutomatic } from '../../habits/habitAutomatic'
+import { automaticFrom } from '../../habits/habitAutomatic'
+import { periodChanges } from '../../habits/habitVersions'
 
-/** The live (active) Habits-page habits over a period, as the Life exports carry them. */
+/** The live (active) Habits-page habits over a period, as the Life exports carry them: judged by the rules
+ *  valid then (habitVersions.ts), with the changes recorded in the period (HB-AUTO B2). */
 export function lifeHabitsFor(data: HabitDaysData | undefined, period: RecapPeriod, today: string): LifeHabit[] {
   if (!data) return []
   return buildRecap(
@@ -19,10 +21,13 @@ export function lifeHabitsFor(data: HabitDaysData | undefined, period: RecapPeri
     data.amounts,
   ).map((r) => {
     const h = toLifeHabit(r, reasonLabel)
+    const changes = periodChanges(r.habit, period.from, period.to)
+    const withChanges = changes.length ? { ...h, changes } : h
     // Marked by data alone in (part of) this period: the export says so (habitAutomatic.ts).
-    const m = r.habit.measure
-    return isAutomatic(r.habit) && period.to >= AUTOMATIC_FROM && (m === 'app-limits' || m === 'meal-diary')
-      ? { ...h, automatic: m }
-      : h
+    const m = judgedRules(r).measure
+    const from = automaticFrom(m)
+    return from !== null && period.to >= from && (m === 'app-limits' || m === 'meal-diary')
+      ? { ...withChanges, automatic: m }
+      : withChanges
   })
 }

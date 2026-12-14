@@ -10,7 +10,7 @@ import { HabitLegend } from './HabitLegend'
 import { calendarMonth, chipLabel, chipText, chipTone, type CalendarLook } from './habitCalendarData'
 import { dayLevelOfState } from './habitLevelOptions'
 import { isMeasured, type AppsByWeek } from './habitMeasure'
-import { AUTOMATIC_FROM, automaticLine, isAutomatic } from './habitAutomatic'
+import { automaticFrom, automaticFromText, automaticLine, isAutomatic } from './habitAutomatic'
 
 const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 /** The states a day can be set to from the calendar, never a partial one. A
@@ -75,8 +75,8 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
       </div>
       {readOnly && (
         <p data-testid="calendar-automatic" className="mb-2 text-xs text-violet-700 dark:text-violet-300">
-          🤖 {automaticLine(habit)}: niente spunte a mano. I giorni prima del{' '}
-          {AUTOMATIC_FROM.split('-').reverse().join('/')} restano come erano stati segnati.
+          🤖 {automaticLine(habit)}: niente spunte a mano. I giorni prima del {automaticFromText(habit.measure)} restano
+          come erano stati segnati.
         </p>
       )}
       <div role="radiogroup" aria-label="Stato da applicare" hidden={readOnly} className="mb-2 flex flex-wrap gap-1.5">
@@ -115,9 +115,11 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
                 : c.cell === 'missed'
                   ? 'mancato, non segnato'
                   : DAY_LABEL[states.get(c.day) ?? 'empty']
-            // App limits from AUTOMATIC_FROM: the day's extensions, measured ("11 estensioni").
+            // App limits from their automatic start: the day's extensions, measured ("11 estensioni").
             const ext =
-              readOnly && habit.measure === 'app-limits' && c.day >= AUTOMATIC_FROM ? slips?.get(c.day) : undefined
+              readOnly && habit.measure === 'app-limits' && c.day >= (automaticFrom('app-limits') ?? '9999')
+                ? slips?.get(c.day)
+                : undefined
             const fullLabel = ext ? `${label}, ${ext} estension${ext === 1 ? 'e' : 'i'}` : label
             return (
               <button
@@ -200,9 +202,8 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           <span className={`mr-1 inline-block size-3 rounded-full align-middle ${UNVERIFIED_CELL}`} /> Giorni non
           spuntati: da verificare finché la settimana non ha le “App più usate” della domenica. A fine riga: ✓ ok, ≥N ✕
-          estensioni dimostrate (settimana mancata), ? da verificare. Dal{' '}
-          {AUTOMATIC_FROM.split('-').reverse().join('/')} ogni giorno misurato ha le sue estensioni (il numero sul
-          giorno); oggi e i giorni senza dati restano vuoti.
+          estensioni dimostrate (settimana mancata), ? da verificare. Dal {automaticFromText('app-limits')} ogni giorno
+          misurato ha le sue estensioni (il numero sul giorno); oggi e i giorni senza dati restano vuoti.
         </p>
       )}
       <HabitLegend />

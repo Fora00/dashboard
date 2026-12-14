@@ -7,6 +7,7 @@ import { ENGINES } from '../life/model/engines'
 import { shiftDayKey } from './habitStats'
 import { MAX_LEVEL_UNIT_LENGTH, MAX_MEAL_MIN, cleanMealMin } from '../../lib/habitCaps'
 import { AppLimitsEditor } from './AppLimitsEditor'
+import { MAX_VERSION_NOTE_LENGTH } from './habitVersions'
 import { MoneyLimitsEditor } from './MoneyLimitsEditor'
 import {
   AVOID_IDEAS,
@@ -52,6 +53,8 @@ interface Props {
   verdict?: boolean
   /** Extra button next to submit (e.g. Archive). */
   extra?: ReactNode
+  /** Editing a habit (HB-AUTO B2): show "Nota (perché)", saved with the change in its history, then cleared. */
+  changeNote?: boolean
 }
 
 /** A level's quantity and unit (HB1): "10" + "pagine", two labeled fields. Blank quantity = no measure. */
@@ -183,7 +186,7 @@ function ChoiceChips({
 }
 
 /** The add and edit form for a habit: the same guided fields in both places. */
-export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, extra }: Props) {
+export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, extra, changeNote }: Props) {
   const [v, setV] = useState(initial)
   const avoid = v.direction === 'avoid'
   // What the Minimo counts (HB1c, habitLevels.ts): taps a day, days a week, slips, entries, %, or a quantity.
@@ -204,6 +207,8 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
     e.preventDefault()
     if (!v.name.trim() || problem) return
     await onSubmit(withLevels(v))
+    // The reason belongs to this change only: the next save starts without one.
+    if (changeNote && v.changeNote) set('changeNote', '')
   }
 
   return (
@@ -731,6 +736,24 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             ))}
           </div>
         </div>
+      )}
+
+      {changeNote && (
+        <label className="block space-y-1">
+          <span className="text-sm font-medium">Nota (perché)</span>
+          <input
+            type="text"
+            value={v.changeNote ?? ''}
+            maxLength={MAX_VERSION_NOTE_LENGTH}
+            onChange={(e) => set('changeNote', e.target.value)}
+            placeholder="Facoltativa: perché cambi le regole"
+            className={INPUT}
+          />
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            Le regole nuove contano da oggi per i giorni e da lunedì prossimo per la settimana; il passato resta
+            giudicato con le regole di allora. Ogni modifica finisce nello storico.
+          </span>
+        </label>
       )}
 
       <div className="flex gap-2">

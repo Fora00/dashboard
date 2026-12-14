@@ -1,5 +1,5 @@
 // The automatic day marks of app-limits habits (📵, owner 14/12/2026; see
-// habitAutomatic.ts): from AUTOMATIC_FROM, every complete measured day of
+// habitAutomatic.ts): from automaticFrom('app-limits'), every complete measured day of
 // iPhone screen time (life_screen_days, partial: false) gets one synthetic
 // HabitCheck (`auto: 'app-limits'`), in memory only, never stored or synced:
 // - 0 extensions -> kept (a plain done check);
@@ -9,10 +9,13 @@
 // (habitMeasure.ts dayExtensions), the same per-day rule as the week evidence,
 // so the sum of the marks of a week is that week's `verified`.
 // Today (partial) and days with no measured data get no mark. Only days inside
-// the habit's life (start to end, never after today). Pure.
+// the habit's life (start to end, never after today). Each day reads the
+// habit's rules valid that day (habitVersions.ts habitOn): its measure and its
+// limits, so a limit changed today marks days from today on. Pure.
 
 import type { Habit, HabitCheck, LifeScreenDayData } from '../../lib/db'
-import { AUTOMATIC_FROM, isAutomatic, isAutomaticOn } from './habitAutomatic'
+import { automaticFrom, everAutomatic, isAutomaticOn } from './habitAutomatic'
+import { everHad, habitOn } from './habitVersions'
 import { withMealDiaryChecks } from './habitMealDiary'
 import { dayExtensions, isAppLimits } from './habitMeasure'
 import { habitEndDay, habitStartDay } from './habitStore'
@@ -22,7 +25,7 @@ export function appLimitsCheckId(habitId: string, day: string): string {
   return `auto:app-limits:${habitId}:${day}`
 }
 
-/** One synthetic check per app-limits habit and complete measured day from AUTOMATIC_FROM. */
+/** One synthetic check per app-limits habit and complete measured day from its automatic start. */
 export function appLimitsDayChecks(
   habits: readonly Habit[],
   screen: ReadonlyMap<string, LifeScreenDayData>,
@@ -30,14 +33,17 @@ export function appLimitsDayChecks(
 ): HabitCheck[] {
   const out: HabitCheck[] = []
   for (const h of habits) {
-    if (!isAppLimits(h)) continue
+    if (!everHad(h, isAppLimits)) continue
     const startDay = habitStartDay(h)
-    const start = startDay > AUTOMATIC_FROM ? startDay : AUTOMATIC_FROM
+    const from = automaticFrom('app-limits')!
+    const start = startDay > from ? startDay : from
     const end = habitEndDay(h)
     const last = end !== undefined && end < today ? end : today
     for (const [day, data] of screen) {
       if (data.partial || day < start || day > last) continue
-      const n = dayExtensions(h.measureLimits ?? [], data)
+      const rules = habitOn(h, day)
+      if (!isAppLimits(rules) || !isAutomaticOn(h, day)) continue
+      const n = dayExtensions(rules.measureLimits ?? [], data)
       const id = appLimitsCheckId(h.id, day)
       out.push(
         n === 0
@@ -51,8 +57,8 @@ export function appLimitsDayChecks(
 
 /**
  * Every check the day states are derived from: the stored ones, minus the hand
- * checks of automatic habits from AUTOMATIC_FROM (ignored, never deleted), plus
- * the meal diary's ticks and the app-limits day marks. Before AUTOMATIC_FROM
+ * checks of automatic habits from their automatic start (ignored, never deleted), plus
+ * the meal diary's ticks and the app-limits day marks. Before it
  * nothing changes: hand checks count and win over the diary, as recorded.
  */
 export function withAutomaticChecks(
@@ -64,7 +70,7 @@ export function withAutomaticChecks(
   },
   today: string,
 ): HabitCheck[] {
-  const automatic = new Map(habits.filter(isAutomatic).map((h) => [h.id, h]))
+  const automatic = new Map(habits.filter(everAutomatic).map((h) => [h.id, h]))
   if (automatic.size === 0) return stored as HabitCheck[]
   const kept = stored.filter((c) => {
     const h = automatic.get(c.habitId)

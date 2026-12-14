@@ -15,18 +15,21 @@
 // - Only the number of entries per day is read: never the meal text.
 // - Before 14/12/2026: a day with any stored check of the habit (done,
 //   floor, rest, missed) keeps it: a manual mark wins.
-// - From 14/12/2026 (habitAutomatic.ts AUTOMATIC_FROM) the diary is the only
+// - From 14/12/2026 (habitAutomatic.ts automaticFrom) the diary is the only
 //   source: stored hand checks are dropped before this runs
 //   (habitAppLimitsDays.ts withAutomaticChecks), and there are no hand controls.
 // - A day without enough entries gets nothing: it stays unmarked (not done),
 //   never missed by the diary, and from 14/12 no rest days either.
 // - Only days inside the habit's life: from its start (creation or cycle
 //   start) to its end (archived, or closed), and never after today.
+// - Each day reads the rules valid that day (habitVersions.ts habitOn): the
+//   measure, the entries for Pieno and the Minimo of that day.
 
 import type { Habit, HabitCheck } from '../../lib/db'
 import { cleanMealMin } from '../../lib/habitCaps'
 import { habitEndDay, habitStartDay } from './habitStore'
 import { minimoMeal } from './habitLevels'
+import { everHad, habitOn } from './habitVersions'
 
 /** True for a habit ticked by the meal diary. */
 export function isMealDiary(h: Pick<Habit, 'measure'>): boolean {
@@ -68,19 +71,22 @@ export function withMealDiaryChecks(
   mealCounts: ReadonlyMap<string, number>,
   today: string,
 ): HabitCheck[] {
-  const diary = habits.filter(isMealDiary)
+  const diary = habits.filter((h) => everHad(h, isMealDiary))
   if (diary.length === 0 || mealCounts.size === 0) return checks as HabitCheck[]
   const marked = new Set<string>()
   for (const c of checks) marked.add(`${c.habitId}|${c.day}`)
   const auto: HabitCheck[] = []
   for (const h of diary) {
-    const min = mealMinOf(h)
-    const floor = minimoMeal(h) ?? min
     const start = habitStartDay(h)
     const end = habitEndDay(h)
     const last = end !== undefined && end < today ? end : today
     for (const [day, n] of mealCounts) {
-      if (n < floor || day < start || day > last || marked.has(`${h.id}|${day}`)) continue
+      if (day < start || day > last || marked.has(`${h.id}|${day}`)) continue
+      const rules = habitOn(h, day)
+      if (!isMealDiary(rules)) continue
+      const min = mealMinOf(rules)
+      const floor = minimoMeal(rules) ?? min
+      if (n < floor) continue
       const level: Partial<HabitCheck> = n > min ? { status: 'over', amount: n } : n < min ? { status: 'floor' } : {}
       auto.push({ id: autoCheckId(h.id, day), habitId: h.id, day, createdAt: 0, auto: 'meal-diary', ...level })
     }

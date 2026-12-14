@@ -64,6 +64,8 @@ export interface HabitFormValues {
   measureMoney: HabitMoneyLimit[]
   /** Entries a day needs in the meal diary (measure 'meal-diary'), 1-10. */
   measureMealMin: number
+  /** HB-AUTO B2: "Nota (perché)" of an edit, kept with the change in the habit's history; never a habit field. */
+  changeNote?: string
 }
 
 export const CYCLE_DAYS = 28

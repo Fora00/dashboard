@@ -6,6 +6,7 @@ import { planHabitsImport, type HabitsPlan } from './habitsPlan'
 // in Dexie right now (so a merge never starts from a stale preview), then runs
 // the normal mutations, one habit at a time, so the outbox/sync carries them.
 // Never archives, deletes or touches checks. Local-first: works signed out.
+// Each change lands in the habit's history with source 'import' (habitVersions.ts).
 
 export interface HabitsImportResult {
   created: number
@@ -19,10 +20,10 @@ export async function applyHabitsImport(plan: HabitsPlan, selected?: ReadonlySet
   for (const row of rows) {
     if (selected && !selected.has(row.key)) continue
     if (row.kind === 'create') {
-      await addHabit(row.name, row.emoji, row.details)
+      await addHabit(row.name, row.emoji, row.details, { source: 'import' })
       result.created++
     } else if (row.kind === 'update') {
-      await updateHabit(row.habit, row.name, row.emoji, row.details)
+      await updateHabit(row.habit, row.name, row.emoji, row.details, { source: 'import' })
       result.updated++
     }
   }

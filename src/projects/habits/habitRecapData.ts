@@ -18,6 +18,7 @@ import { overshootOf } from './habitStates'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
 import { isDoneState, minimoDays, minimoPct } from './habitLevels'
 import { daysBetween, gracedSlips, habitTarget, shiftDayKey, weekStart } from './habitStats'
+import { habitOn } from './habitVersions'
 
 export type RecapKind = 'week' | 'month'
 
@@ -49,6 +50,9 @@ export function shiftPeriod(p: RecapPeriod, n: number): RecapPeriod {
 
 export interface RecapRow {
   habit: Habit
+  /** HB-AUTO B: the rules the period was judged by when they differ from `habit` (the current row): a week's
+   *  Monday version; for a month, the latest week's. Read through judgedRules(). */
+  judged?: Habit
   /** One entry per day of the period (see displayCell); 'future' / 'before' / 'after' = not countable. */
   cells: { day: string; state: DisplayCell; note?: string | undefined }[]
   done: number // Minimo + Pieno + Over days
@@ -128,61 +132,67 @@ export function buildRecap(
     const nt = notes.get(habit.id)
     const bounds = habitBounds(habit, st)
     const started = bounds.start
+    // HB-AUTO B: a week is judged by the rules valid on its Monday, a day by its own (habitVersions.ts).
+    // habitOn returns one object per version, so the period's days group by the rules that judge them.
+    const weekRules = (day: string) => habitOn(habit, weekStart(day))
 
     let done = 0
     let floor = 0
     let over = 0
     const levels: RecapRow['levels'] = []
-    let skip = 0
     let fail = 0
     let empty = 0
     const reasons: Record<string, number> = {}
+    const groups = new Map<Habit, string[]>()
     const cells: RecapRow['cells'] = period.days.map((day) => {
       const state = st?.get(day)
       const note = nt?.get(day)
+      const rules = weekRules(day)
+      const g = groups.get(rules)
+      if (g) g.push(day)
+      else groups.set(rules, [day])
       if (isDoneState(state)) {
         done++
         if (state === 'floor') floor++
         if (state === 'over') over++
         const amount = state === 'over' ? amounts?.get(habit.id)?.get(day) : undefined
         levels.push(amount !== undefined ? { day, state, amount } : { day, state })
-      } else if (state === 'skip') {
-        // A planned future rest day (vacation) must not lower what the period expects yet.
-        if (day <= today) skip++
       } else if (state === 'fail') fail++
       if ((state === 'skip' || state === 'fail') && note) reasons[note] = (reasons[note] ?? 0) + 1
       const cell = displayCell(habit, day, state, today, bounds)
       if (cell === 'empty' || cell === 'missed') empty++
       return state ? { day, state: cell, note } : { day, state: cell }
     })
+    // A planned future rest day (vacation) must not lower what the period expects yet.
+    const skip = period.days.filter((d) => d <= today && st?.get(d) === 'skip').length
 
-    // Days after the habit ended (archived) expect nothing, like days before it started.
-    const elapsed = period.days.filter(
-      (d) => d >= started && d <= today && (bounds.end === undefined || d <= bounds.end),
-    ).length
-    const target = habitTarget(habit)
-    const available = Math.max(0, elapsed - skip)
-    const expected = target === 7 ? available : Math.min(available, Math.round((elapsed / 7) * target))
-    // A "don't" habit with grace: slips inside the weekly grace do not fail the period.
-    const avoid = habit.direction === 'avoid'
-    const graced =
-      avoid && habit.graceScope !== 'day' && st
-        ? [...gracedSlips(st, habit.grace ?? 0)].filter((d) => period.days.includes(d)).length
-        : 0
-    // A weekly habit's Minimo in days (HB1c): a period below `expected` but at its Minimo is held, not missed.
-    const minDays = avoid ? null : minimoDays(habit)
-    const minimo = minDays === null ? undefined : Math.min(expected, Math.round((elapsed / 7) * minDays))
-    const atMinimo = avoid
-      ? // A "don't" habit counted per week: kept, but some slips were inside the grace (HB1c).
-        expected > 0 && fail - graced <= 0 && graced > 0
-      : minimo !== undefined && expected > 0 && done < expected && done >= minimo && minimo > 0
-    const hit = avoid ? (expected > 0 ? fail - graced <= 0 : null) : expected > 0 ? done >= expected || atMinimo : null
+    // Slips inside the weekly grace valid on each week's Monday do not fail the period.
+    const graceOf = (h: Habit) => (h.direction === 'avoid' && h.graceScope !== 'day' ? (h.grace ?? 0) : 0)
+    const gracedAll = st ? gracedSlips(st, (monday) => graceOf(habitOn(habit, monday))) : new Set<string>()
+    const judgedGroups = [...groups].map(([rules, days]) =>
+      judgeDays(rules, days, st, started, bounds.end, today, gracedAll),
+    )
+    const judged = [...groups.keys()].at(-1) ?? habit
+    const one = judgedGroups.length === 1 ? judgedGroups[0]! : null
+    const expected = judgedGroups.reduce((n, g) => n + g.expected, 0)
+    const graced = judgedGroups.reduce((n, g) => n + g.graced, 0)
+    const anyMinimo = judgedGroups.some((g) => g.minimo !== undefined)
+    const minimo = one
+      ? one.minimo
+      : anyMinimo
+        ? judgedGroups.reduce((n, g) => n + (g.minimo ?? g.expected), 0)
+        : undefined
+    const verdicts = judgedGroups.filter((g) => g.hit !== null)
+    const hit = one ? one.hit : verdicts.length === 0 ? null : verdicts.every((g) => g.hit)
+    const atMinimo = one ? one.atMinimo : hit === true && verdicts.some((g) => g.atMinimo)
     const extra = period.days.reduce(
-      (n, day) => n + overshootOf(habit, counts?.get(habit.id)?.get(day) ?? 0, slips?.get(habit.id)?.get(day) ?? 0),
+      (n, day) =>
+        n + overshootOf(habitOn(habit, day), counts?.get(habit.id)?.get(day) ?? 0, slips?.get(habit.id)?.get(day) ?? 0),
       0,
     )
     const row: RecapRow = {
       habit,
+      ...(judged !== habit ? { judged } : {}),
       cells,
       done,
       floor,
@@ -199,9 +209,11 @@ export function buildRecap(
       reasons,
       extra,
     }
-    if (!isMeasured(habit)) return row
+    const measuredRules = [...groups.keys()].filter((r) => isMeasured(r)).at(-1)
+    if (!measuredRules) return row
     const measured = measuredRecap(
       row,
+      measuredRules,
       period,
       today,
       bounds,
@@ -214,8 +226,48 @@ export function buildRecap(
   })
 }
 
+/** One stretch of a period judged by the same rules (HB-AUTO B: the weeks whose Monday has these rules). */
+function judgeDays(
+  h: Habit,
+  days: readonly string[],
+  st: ReadonlyMap<string, HabitDayState> | undefined,
+  started: string,
+  end: string | undefined,
+  today: string,
+  gracedAll: ReadonlySet<string>,
+): { expected: number; minimo: number | undefined; graced: number; hit: boolean | null; atMinimo: boolean } {
+  let done = 0
+  let skip = 0
+  let fail = 0
+  for (const day of days) {
+    const state = st?.get(day)
+    if (isDoneState(state)) done++
+    else if (state === 'skip' && day <= today) skip++
+    else if (state === 'fail') fail++
+  }
+  // Days after the habit ended (archived) expect nothing, like days before it started.
+  const elapsed = days.filter((d) => d >= started && d <= today && (end === undefined || d <= end)).length
+  const target = habitTarget(h)
+  const available = Math.max(0, elapsed - skip)
+  const expected = target === 7 ? available : Math.min(available, Math.round((elapsed / 7) * target))
+  // A "don't" habit with grace: slips inside the weekly grace do not fail the period.
+  const avoid = h.direction === 'avoid'
+  const graced = avoid && h.graceScope !== 'day' ? days.filter((d) => gracedAll.has(d)).length : 0
+  // A weekly habit's Minimo in days (HB1c): a period below `expected` but at its Minimo is held, not missed.
+  const minDays = avoid ? null : minimoDays(h)
+  const minimo = minDays === null ? undefined : Math.min(expected, Math.round((elapsed / 7) * minDays))
+  const atMinimo = avoid
+    ? // A "don't" habit counted per week: kept, but some slips were inside the grace (HB1c).
+      expected > 0 && fail - graced <= 0 && graced > 0
+    : minimo !== undefined && expected > 0 && done < expected && done >= minimo && minimo > 0
+  const hit = avoid ? (expected > 0 ? fail - graced <= 0 : null) : expected > 0 ? done >= expected || atMinimo : null
+  return { expected, minimo, graced, hit, atMinimo }
+}
+
 function measuredRecap(
   row: RecapRow,
+  /** The rules the period's measured weeks are judged by (a week: its Monday's). */
+  habit: Habit,
   period: RecapPeriod,
   today: string,
   bounds: { start: string; end: string | undefined },
@@ -224,7 +276,6 @@ function measuredRecap(
   weekRow: (monday: string) => RecapRow,
   apps: AppsByWeek | undefined,
 ): { hit: boolean | null; recap: MeasuredRecap; atMinimo: boolean } {
-  const habit = row.habit
   const limits = habit.measure === 'money' ? (habit.measureMoney ?? []) : (habit.measureLimits ?? [])
   let weeks: MeasuredWeek[]
   if (period.kind === 'week') {
@@ -251,7 +302,8 @@ function measuredRecap(
     weeks = period.days
       .filter((d) => weekStart(d) === d && d <= today && shiftDayKey(d, 6) >= bounds.start)
       .filter((d) => bounds.end === undefined || d <= bounds.end)
-      .map((monday) => weekRow(monday).measured!.weeks[0]!)
+      // A week whose Monday's rules were not measured has no measured verdict (HB-AUTO B).
+      .flatMap((monday) => weekRow(monday).measured?.weeks[0] ?? [])
   }
   const verifiedWeeks = weeks.filter((w) => w.evidence !== null && w.manualHit !== null)
   const recap: MeasuredRecap = {
@@ -269,6 +321,11 @@ function measuredRecap(
   else if (recap.verifiedWeeks === 0) hit = null
   else hit = row.hit !== false && verifiedWeeks.every((w) => w.hit !== false)
   return { hit, recap, atMinimo: hit === true && weeks.some((w) => w.atMinimo) }
+}
+
+/** The rules a recap row was judged by: its Monday's version, else the habit itself. */
+export function judgedRules(r: Pick<RecapRow, 'habit' | 'judged'>): Habit {
+  return r.judged ?? r.habit
 }
 
 export function periodDays(period: RecapPeriod, today: string): number {

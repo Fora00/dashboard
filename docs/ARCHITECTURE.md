@@ -43,7 +43,7 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
 |---|---|
 | `shopSync.ts` | `shop_areas`, `shop_items` (original reference implementation); invite tokens live in owner-only `shop_area_tokens`, read via the `area_share_token` RPC |
 | `todoSync.ts` | `todos` |
-| `habitSync.ts` | `habits`, `habit_checks` |
+| `habitSync.ts` | `habits`, `habit_checks`, `habit_versions` (HB-AUTO B/B2, same `is_member('habits')` RLS: one row per change of a habit's rules, `rules` after / `before` snapshots, Italian `changes` lines, optional note; written by the habit writers (form, habits import, archive; same-day edits merge) and the `habit-history` hub kind (source `ricostruito`, `npm run life:habit-history-link -- <file> [--queue]`); read by `src/projects/habits/habitVersions.ts`: a day is judged by the version valid that day, a week by its Monday's; the readers attach versions to the habit objects under a symbol (`readHabits()` in `readHabitChecks.ts`), never stored; shown as "Storico modifiche" on the habit page and as "Modifiche:" in the week/month exports) |
 | `climbSync.ts` | `climb_sessions`, `climbs` |
 | `bookIdeasSync.ts` / `boardgameIdeasSync.ts` | `book_ideas` / `boardgame_ideas` |
 | `linksSync.ts` | `links` |

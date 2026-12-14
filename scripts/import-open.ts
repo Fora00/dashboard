@@ -21,6 +21,7 @@ const LABEL: Record<HubKindId, string> = {
   week: 'Settimana',
   engines: 'Engine (storico)',
   habits: 'Abitudini',
+  'habit-history': 'Storico abitudini',
   sites: 'Siti',
   money: 'Soldi',
   balances: 'Patrimonio',

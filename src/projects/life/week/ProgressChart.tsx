@@ -5,7 +5,8 @@ import { Card } from '../../../components/Card'
 import { buildChartPoints } from './chartPoints'
 import { liveHabitRatiosByWeek } from './liveHabitRatios'
 import { useAppsByWeek } from '../../habits/useHabitDays'
-import { readHabitChecks } from '../../habits/readHabitChecks'
+import { readHabitChecks, readHabits } from '../../habits/readHabitChecks'
+import { everHad } from '../../habits/habitVersions'
 import { isSlipMeasure } from '../../habits/habitMealDiary'
 import { useToday } from '../../../lib/useToday'
 
@@ -34,9 +35,10 @@ export function ProgressChart({
   const [active, setActive] = useState<number | null>(null)
   const dayFocus = useLiveQuery(() => db.lifeDayFocus.toArray(), [])
   const today = useToday()
-  const habitRows = useLiveQuery(() => db.habits.toArray(), [])
-  const habitChecks = useLiveQuery(async () => readHabitChecks(await db.habits.toArray(), today), [today])
-  const apps = useAppsByWeek(!!habitRows?.some(isSlipMeasure))
+  // Habits with their versions (habitVersions.ts): each week judged by the rules valid on its Monday.
+  const habitRows = useLiveQuery(readHabits, [])
+  const habitChecks = useLiveQuery(async () => readHabitChecks(await readHabits(), today), [today])
+  const apps = useAppsByWeek(!!habitRows?.some((h) => everHad(h, isSlipMeasure)))
   const points = buildChartPoints(
     weeks,
     entries,

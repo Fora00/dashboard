@@ -29,6 +29,7 @@ const V4_STORES = {
   climbs: 'id, sessionId, date',
   habits: 'id, createdAt',
   habitChecks: 'id, habitId, day, [habitId+day]',
+  habitVersions: 'id, habitId, validFrom',
   todos: 'id, done, createdAt',
 }
 
@@ -65,7 +66,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 42
+const CURRENT_VERSION = 43
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -78,6 +79,7 @@ const CURRENT_STORES: Record<string, string> = {
   climbs: 'id, sessionId, date',
   habits: 'id, createdAt',
   habitChecks: 'id, habitId, day, [habitId+day]',
+  habitVersions: 'id, habitId, validFrom',
   todos: 'id, done, createdAt',
   bookIdeas: 'id, createdAt',
   boardgameIdeas: 'id, createdAt',

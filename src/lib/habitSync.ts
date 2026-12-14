@@ -7,13 +7,27 @@ import {
   type HabitKind,
   type HabitLevelTarget,
   type HabitMoneyLimit,
+  type HabitRules,
   type HabitVerdict,
+  type HabitVersion,
+  type HabitVersionKind,
+  type HabitVersionSource,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 import { uuidV5 } from './uuidV5'
 import { dayKey } from './dates'
 import { isEngineKey } from '../projects/life/model/engines'
 import { AUTOMATIC_WRITE_ERROR, isAutomaticOn } from '../projects/habits/habitAutomatic'
+import {
+  MAX_VERSION_CHANGES,
+  MAX_VERSION_NOTE_LENGTH,
+  VERSION_KINDS,
+  VERSION_SOURCES,
+  cleanRules,
+  planVersionWrite,
+  rulesOf,
+  withHistory,
+} from '../projects/habits/habitVersions'
 // Caps and clipEmoji live in habitCaps.ts (pure, shared with the import link
 // script); re-exported so existing imports are untouched.
 import {
@@ -191,6 +205,58 @@ const habitChecksTable: TableSync<HabitCheck, HabitCheckRow> = {
   }),
 }
 
+interface HabitVersionRow {
+  id: string
+  habit_id: string
+  valid_from: string
+  kind: string
+  rules: HabitRules
+  before: HabitRules | null
+  changes: string[] | null
+  note: string | null
+  source: string
+  created_at: number
+  updated_at: number
+}
+
+// HB-AUTO B: the history of each habit's rules (habits/habitVersions.ts). Same project and RLS as habits.
+const habitVersionsTable: TableSync<HabitVersion, HabitVersionRow> = {
+  remote: 'habit_versions',
+  table: () => db.habitVersions,
+  columns: 'id, habit_id, valid_from, kind, rules, before, changes, note, source, created_at, updated_at',
+  realtime: true,
+  updatedAt: (v) => v.updatedAt,
+  toRow: (v) => ({
+    id: v.id,
+    habit_id: v.habitId,
+    valid_from: v.validFrom,
+    kind: v.kind,
+    rules: v.rules,
+    before: v.before ?? null,
+    changes: v.changes,
+    note: v.note ?? null,
+    source: v.source,
+    created_at: v.createdAt,
+    updated_at: v.updatedAt,
+  }),
+  fromRow: (r) => {
+    const before = r.before == null ? undefined : cleanRules(r.before)
+    return {
+      id: r.id,
+      habitId: r.habit_id,
+      validFrom: r.valid_from,
+      kind: (VERSION_KINDS as readonly string[]).includes(r.kind) ? (r.kind as HabitVersionKind) : 'edit',
+      rules: cleanRules(r.rules),
+      ...(before ? { before } : {}),
+      changes: (r.changes ?? []).filter((c) => typeof c === 'string').slice(0, MAX_VERSION_CHANGES),
+      ...(r.note ? { note: r.note.slice(0, MAX_VERSION_NOTE_LENGTH) } : {}),
+      source: (VERSION_SOURCES as readonly string[]).includes(r.source) ? (r.source as HabitVersionSource) : 'form',
+      createdAt: Number(r.created_at),
+      updatedAt: Number(r.updated_at),
+    }
+  },
+}
+
 // Namespace for check ids. NEVER change it: every device must derive the same
 // id for the same habit and day.
 const CHECK_NAMESPACE = '49999a17-c149-43cc-a38c-1cef5b0d684b'
@@ -251,7 +317,8 @@ export async function dedupeChecks(): Promise<void> {
 
 const engine = createCloudSync({
   projectId: 'habits',
-  tables: [habitsTable, habitChecksTable],
+  // Parents before children: a version's habit is pushed before it.
+  tables: [habitsTable, habitChecksTable, habitVersionsTable],
   afterPull: dedupeChecks,
 })
 
@@ -340,7 +407,56 @@ function cleanDetails(d: HabitDetails): HabitDetails {
   }
 }
 
-export async function addHabit(name: string, emoji: string, details: HabitDetails = {}): Promise<Habit> {
+/** Who wrote a habit change, and why (HB-AUTO B2: the "Storico modifiche" row). */
+export interface HabitChangeOptions {
+  /** 'form' (default), 'import' (habits plan), 'script'. */
+  source?: Exclude<HabitVersionSource, 'ricostruito'>
+  /** "Nota (perché)": a short reason kept with the change. */
+  note?: string | undefined
+}
+
+/**
+ * Record a change in the habit's history (habits/habitVersions.ts planVersionWrite): a row only when the
+ * rules, the name or the emoji changed (create / archive / unarchive always), merged into the same day's
+ * row. Today is the day the change counts from. Runs after the habit row's own write.
+ */
+async function recordVersion(
+  habitId: string,
+  kind: HabitVersionKind,
+  before: HabitRules | null,
+  after: HabitRules,
+  opts: HabitChangeOptions = {},
+): Promise<void> {
+  const existing = await db.habitVersions.where('habitId').equals(habitId).toArray()
+  const plan = planVersionWrite(existing, {
+    habitId,
+    day: dayKey(new Date()),
+    kind,
+    before,
+    after,
+    note: opts.note,
+    source: opts.source ?? 'form',
+    now: Date.now(),
+    newId: () => crypto.randomUUID(),
+  })
+  if (!plan) return
+  if ('put' in plan) await engine.upsert('habit_versions', plan.put)
+  else await engine.remove('habit_versions', plan.remove)
+}
+
+/** Only the stored fields of a habit (no in-memory extras such as its attached versions). */
+function stored(h: Habit): Habit {
+  const out = {} as Record<string, unknown>
+  for (const [k, v] of Object.entries(h)) if (v !== undefined) out[k] = v
+  return out as unknown as Habit
+}
+
+export async function addHabit(
+  name: string,
+  emoji: string,
+  details: HabitDetails = {},
+  opts: HabitChangeOptions = {},
+): Promise<Habit> {
   const habit: Habit = {
     id: crypto.randomUUID(),
     name: name.trim().slice(0, MAX_NAME_LENGTH),
@@ -349,11 +465,20 @@ export async function addHabit(name: string, emoji: string, details: HabitDetail
     ...cleanDetails(details),
   }
   await engine.upsert('habits', habit)
+  await recordVersion(habit.id, 'create', null, rulesOf(habit), opts)
   return habit
 }
 
-/** Edit a habit's name, emoji and cycle fields (pass every field: unset ones are cleared). */
-export async function updateHabit(habit: Habit, name: string, emoji: string, details: HabitDetails): Promise<void> {
+/** Edit a habit's name, emoji and cycle fields (pass every field: unset ones are cleared). A change of its
+ *  rules counts from today: the history row keeps what it was before (habits/habitVersions.ts). */
+export async function updateHabit(
+  habit: Habit,
+  name: string,
+  emoji: string,
+  details: HabitDetails,
+  opts: HabitChangeOptions = {},
+): Promise<void> {
+  const current = (await db.habits.get(habit.id)) ?? habit
   const updated: Habit = {
     id: habit.id,
     createdAt: habit.createdAt,
@@ -363,25 +488,40 @@ export async function updateHabit(habit: Habit, name: string, emoji: string, det
     ...cleanDetails(details),
   }
   await engine.upsert('habits', updated)
+  await recordVersion(habit.id, 'edit', rulesOf(current), rulesOf(updated), opts)
 }
 
-export async function setArchived(habit: Habit, archived: boolean): Promise<void> {
-  const updated: Habit = { ...habit, archivedAt: archived ? Date.now() : undefined }
+export async function setArchived(habit: Habit, archived: boolean, opts: HabitChangeOptions = {}): Promise<void> {
+  const current = (await db.habits.get(habit.id)) ?? stored(habit)
+  const updated: Habit = { ...stored(current), archivedAt: archived ? Date.now() : undefined }
   await engine.upsert('habits', updated)
+  await recordVersion(habit.id, archived ? 'archive' : 'unarchive', rulesOf(current), rulesOf(updated), opts)
+}
+
+/** Write rebuilt history rows (the habit-history import, habits/habitHistoryApply.ts): already planned,
+ *  source 'ricostruito', never merged with the form's rows. */
+export async function importHabitVersions(rows: readonly HabitVersion[]): Promise<void> {
+  if (rows.length > 0) await engine.upsertMany('habit_versions', [...rows])
 }
 
 // Deleting a habit also drops its check history. Server cascades checks on
 // habit delete, so one tombstone is enough — but the local check rows must
 // go too, in the same transaction.
 export async function deleteHabit(habit: Habit): Promise<void> {
-  await engine.removeCascade('habits', habit.id, [{ remote: 'habit_checks', key: 'habitId' }])
+  await engine.removeCascade('habits', habit.id, [
+    { remote: 'habit_checks', key: 'habitId' },
+    { remote: 'habit_versions', key: 'habitId' },
+  ])
 }
 
 /** Refuses (throws) a hand mark on a day an automatic habit is marked by data only (habitAutomatic.ts).
  *  The views hide those controls; this keeps every other path (sheets, old tabs, other devices) honest. */
 async function assertHandWrite(habitId: string, ...days: string[]): Promise<void> {
-  const habit = await db.habits.get(habitId)
-  if (habit && days.some((d) => isAutomaticOn(habit, d))) throw new Error(AUTOMATIC_WRITE_ERROR)
+  const row = await db.habits.get(habitId)
+  if (!row) return
+  // The measure valid on each day (habitVersions.ts): a habit made automatic today keeps its hand past.
+  const habit = withHistory(row, await db.habitVersions.where('habitId').equals(habitId).toArray())
+  if (days.some((d) => isAutomaticOn(habit, d))) throw new Error(AUTOMATIC_WRITE_ERROR)
 }
 
 // Flip a habit's done state for one day (used for today's check-off).

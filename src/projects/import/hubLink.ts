@@ -1,4 +1,5 @@
 import { HABITS_LINK_MAX_PARAM } from '../habits/habitsPlan.ts'
+import { HABIT_HISTORY_LINK_MAX_PARAM } from '../habits/habitHistoryImport.ts'
 import { DAY_FOCUS_LINK_MAX_PARAM, ENGINES_LINK_MAX_PARAM, WEEK_LINK_MAX_PARAM } from '../life/linkLimits.ts'
 import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
 import { BALANCES_LINK_MAX_PARAM } from '../money/balancesLink.ts'
@@ -30,6 +31,9 @@ export const HUB_KINDS = [
   { id: 'engines', multiple: false, maxChars: ENGINES_LINK_MAX_PARAM },
   // The habits plan (~/life/_sync/habits-plan.json) is rewritten as a whole each time: the latest one wins.
   { id: 'habits', multiple: false, maxChars: HABITS_LINK_MAX_PARAM },
+  // HB-AUTO B2: changes of habits made before their history existed, reconstructed from Life (habit_versions,
+  // source 'ricostruito'). Content-derived ids: the latest one wins, importing it again writes nothing new.
+  { id: 'habit-history', multiple: false, maxChars: HABIT_HISTORY_LINK_MAX_PARAM },
   // One link always carries the whole repo list (a repo missing from it is marked gone), so never more than one.
   { id: 'sites', multiple: false, maxChars: SITES_LINK_MAX_PARAM },
   // Long histories are split into contiguous chunks: they repeat, applied in URL order.

@@ -7,25 +7,47 @@
 // - 'meal-diary' (🍽️): the meal diary's entries mark the day (habitMealDiary.ts).
 // Money stays a measured habit ticked by hand.
 //
-// Forward only: the switch counts from AUTOMATIC_FROM. Before it, everything
+// Forward only: each automatic measure counts from its own start day
+// (automaticFrom: app limits and meal diary from 14/12/2026; a future measure
+// gets its own day). Before it, everything
 // stays as it was recorded (hand checks win, as they always did); from it,
 // stored hand checks of these habits are ignored everywhere (kept in Dexie and
 // Supabase, never deleted), and the hand controls are gone. Pure, light: no
 // React, no Dexie, so lib/habitSync.ts can import it for its write guard.
 
-import type { Habit } from '../../lib/db'
+// HB-AUTO B: a habit's measure can change over time (habitVersions.ts), so
+// isAutomaticOn reads the measure valid on that day.
 
-/** The first day the automatic habits are marked by data only (Monday of W51). */
-export const AUTOMATIC_FROM = '2026-12-14'
+import type { Habit, HabitMeasure } from '../../lib/db'
+import { everHad, habitOn } from './habitVersions'
+
+/** The first day habits of `measure` are marked by data only; null = never automatic (by hand). */
+export function automaticFrom(measure: HabitMeasure | undefined): string | null {
+  // Both switched on on Monday 14/12/2026 (W51).
+  if (measure === 'app-limits' || measure === 'meal-diary') return '2026-12-14'
+  return null
+}
+
+/** "14/12/2026": a start day as the views print it. */
+export function automaticFromText(measure: HabitMeasure | undefined): string {
+  return (automaticFrom(measure) ?? '').split('-').reverse().join('/')
+}
 
 /** True for a habit marked by data alone (its measure), whatever the day. */
 export function isAutomatic(h: Pick<Habit, 'measure'>): boolean {
-  return h.measure === 'app-limits' || h.measure === 'meal-diary'
+  return automaticFrom(h.measure) !== null
 }
 
-/** True when `day` of this habit is marked by data only (hand checks ignored, no hand controls). */
+/** True when the habit is automatic now or was in any of its versions (habitVersions.ts). */
+export function everAutomatic(h: Pick<Habit, 'measure'>): boolean {
+  return everHad(h, isAutomatic)
+}
+
+/** True when `day` of this habit is marked by data only (hand checks ignored, no hand controls): the
+ *  measure valid that day (habitVersions.ts habitOn) is automatic and `day` is on or after its start. */
 export function isAutomaticOn(h: Pick<Habit, 'measure'>, day: string): boolean {
-  return isAutomatic(h) && day >= AUTOMATIC_FROM
+  const from = automaticFrom(habitOn(h, day).measure)
+  return from !== null && day >= from
 }
 
 /** The line under an automatic habit, in place of the tap controls. */

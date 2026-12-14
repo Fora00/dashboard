@@ -200,6 +200,54 @@ export interface HabitCheck {
   auto?: 'meal-diary' | 'app-limits' | undefined
 }
 
+// HB-AUTO B (2026-12-14): one row per change of a habit's rules, the habit's
+// history and its "Storico modifiche" in one table. `rules` is the snapshot of
+// every field that judges the habit (plus name and emoji) AFTER the change;
+// `before` the snapshot just before it (absent on 'create'). A change counts
+// for DAYS from `validFrom` on; a WEEK is judged by the version valid on its
+// Monday (habits/habitVersions.ts habitAsOf). Written only by lib/habitSync.ts
+// (form, import, archive) and the habit-history import ('ricostruito'), never
+// edited by hand. Same-day form edits merge into that day's row. Synced with
+// the habits (is_member('habits')), see supabase/migrations/*_habit_versions.sql.
+export type HabitVersionKind = 'create' | 'edit' | 'archive' | 'unarchive' | 'note'
+export type HabitVersionSource = 'form' | 'import' | 'script' | 'ricostruito'
+/** The fields of a habit a version snapshots (habits/habitVersions.ts RULE_KEYS). */
+export type HabitRules = Partial<
+  Pick<
+    Habit,
+    | 'name'
+    | 'emoji'
+    | 'direction'
+    | 'target'
+    | 'perDay'
+    | 'grace'
+    | 'graceScope'
+    | 'measure'
+    | 'measureLimits'
+    | 'measureMoney'
+    | 'measureMealMin'
+    | 'minimo'
+    | 'pieno'
+    | 'floor'
+    | 'normal'
+  >
+>
+export interface HabitVersion {
+  id: string
+  habitId: string
+  /** 'YYYY-MM-DD': the first day these rules count. */
+  validFrom: string
+  kind: HabitVersionKind
+  rules: HabitRules
+  before?: HabitRules | undefined
+  /** Plain Italian lines: "Tolleranza: 2 → 4 estensioni al giorno". */
+  changes: string[]
+  note?: string | undefined
+  source: HabitVersionSource
+  createdAt: number
+  updatedAt: number
+}
+
 // One line of the meal diary. Cloud-syncable via the generic engine, owner-only
 // (src/lib/mealDiarySync.ts).
 export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack'
@@ -1119,6 +1167,7 @@ export interface OutboxMap {
   climbs: Climb
   habits: Habit
   habit_checks: HabitCheck
+  habit_versions: HabitVersion
   book_ideas: BookIdea
   boardgame_ideas: BoardgameIdea
   links: LinkItem
@@ -1267,6 +1316,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   climbs: EntityTable<Climb, 'id'>
   habits: EntityTable<Habit, 'id'>
   habitChecks: EntityTable<HabitCheck, 'id'>
+  habitVersions: EntityTable<HabitVersion, 'id'>
   todos: EntityTable<Todo, 'id'>
   bookIdeas: EntityTable<BookIdea, 'id'>
   boardgameIdeas: EntityTable<BoardgameIdea, 'id'>
@@ -1702,6 +1752,12 @@ db.version(41).stores({
 // by moneySync.ts). Brand-new and empty.
 db.version(42).stores({
   moneyUnusualDismissals: 'id',
+})
+
+// v43: habitVersions, the history of each habit's rules (HB-AUTO B, synced with the habits by habitSync.ts).
+// Brand-new and empty: no version = every day judged by the current row, as before.
+db.version(43).stores({
+  habitVersions: 'id, habitId, validFrom',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).
