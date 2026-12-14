@@ -2186,8 +2186,11 @@ section. Local-only, no tables, no sync, fully offline.
       Done: 68 products (28 frutta, 40 verdura, 25 trentino), "Solo Trentino" filter, ‹ › month
       stepper, sticky calendar column; sources in seasonal.ts. Owner check left: pears, potatoes,
       cabbage, soft fruits, apricots, walnuts, borlotti use national calendars shifted for the Alps.
-- [ ] CU2 Owner check of the seasons [owner] (Things "Cucina: controllo stagioni [tu]"). Read the
-      Calendario; flag wrong months or missing local products; fixes go in seasonal.ts.
+- [x] CU2 Seasons check, done 2026-12-14 (Things "Cucina: controllo stagioni [tu]"). The owner
+      doesn't know the seasons and asked me to check. Checked on the web (sources in the
+      seasonal.ts header): cherries June-August, strawberries May-September (mountain plots),
+      Val di Gresta carrots and celeriac marked Trentino, Slow Food notes (Noce del Bleggio, mele
+      storiche); Susina di Dro, Broccolo di Torbole confirmed.
 
 ## Siti 🌐 (owner, 2026-11-26)
 

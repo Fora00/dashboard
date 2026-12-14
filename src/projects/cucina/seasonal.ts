@@ -20,6 +20,16 @@
 //   (Slow Food Ark of Taste: end of March to end of May by hand; sold in April-May).
 // - Consumer centre South Tyrol and Altroconsumo / DiCa33 / EU Commission calendars for
 //   the national baseline, shifted for the mountain climate.
+// Checked again 2026-12-14 (CU2, the owner asked me to do the check):
+// - cherries: Kordia / Regina from late June to the first half of August (Valsugana, Val di
+//   Non; FEM, PAT press office) -> June-August;
+// - Susina di Dro DOP: picked by hand in July, August, September (disciplinare) -> as is;
+// - Broccolo di Torbole (Slow Food Presidium): early November to end of February -> as is;
+// - Noce del Bleggio and the historic apples of Trentino are Slow Food Presidia;
+// - Val di Gresta (Ronzo-Chienis): potatoes, carrots, cabbage, celeriac (PAT atlas of
+//   agri-food products) -> carrots and celeriac marked Trentino;
+// - strawberries: mountain plots (FEM "transumanza" of Elsanta) extend the harvest to
+//   September -> May-September.
 
 export type Kind = 'frutta' | 'verdura'
 
@@ -45,15 +55,27 @@ function r(from: number, to: number): number[] {
 
 export const PRODUCTS: readonly Product[] = [
   // Frutta
-  { name: 'Mele', kind: 'frutta', months: r(9, 3), trentino: true, note: 'Val di Non, Val di Sole' },
+  {
+    name: 'Mele',
+    kind: 'frutta',
+    months: r(9, 3),
+    trentino: true,
+    note: 'Val di Non, Val di Sole; mele storiche Slow Food',
+  },
   { name: 'Pere', kind: 'frutta', months: r(9, 1), trentino: true, note: 'Valle dell’Adige' },
   { name: 'Uva', kind: 'frutta', months: r(9, 10), trentino: true, note: 'pergole trentine' },
-  { name: 'Ciliegie', kind: 'frutta', months: r(6, 7), trentino: true, note: 'Val di Non, Valsugana' },
+  { name: 'Ciliegie', kind: 'frutta', months: r(6, 8), trentino: true, note: 'Val di Non, Valsugana' },
   { name: 'Susine', kind: 'frutta', months: r(7, 9), trentino: true, note: 'Susina di Dro' },
   { name: 'Albicocche', kind: 'frutta', months: r(7, 8), trentino: true, note: 'Valle dell’Adige' },
   { name: 'Pesche', kind: 'frutta', months: r(7, 9), trentino: false },
   { name: 'Nettarine', kind: 'frutta', months: r(7, 9), trentino: false },
-  { name: 'Fragole', kind: 'frutta', months: r(5, 7), trentino: true, note: 'Valsugana, Val di Non' },
+  {
+    name: 'Fragole',
+    kind: 'frutta',
+    months: r(5, 9),
+    trentino: true,
+    note: 'Valsugana, Val di Non; in quota fino a settembre',
+  },
   { name: 'Lamponi', kind: 'frutta', months: r(6, 9), trentino: true, note: 'piccoli frutti' },
   { name: 'Mirtilli', kind: 'frutta', months: r(7, 8), trentino: true, note: 'piccoli frutti' },
   { name: 'More', kind: 'frutta', months: r(7, 9), trentino: true, note: 'piccoli frutti' },
@@ -64,7 +86,7 @@ export const PRODUCTS: readonly Product[] = [
   { name: 'Fichi', kind: 'frutta', months: r(8, 9), trentino: false },
   { name: 'Cachi', kind: 'frutta', months: r(10, 12), trentino: false },
   { name: 'Castagne', kind: 'frutta', months: r(10, 11), trentino: true, note: 'Valsugana, Drena' },
-  { name: 'Noci', kind: 'frutta', months: r(9, 11), trentino: true },
+  { name: 'Noci', kind: 'frutta', months: r(9, 11), trentino: true, note: 'Noce del Bleggio, Slow Food' },
   { name: 'Nocciole', kind: 'frutta', months: r(9, 10), trentino: false },
   { name: 'Cotogne', kind: 'frutta', months: r(10, 12), trentino: false },
   { name: 'Olive', kind: 'frutta', months: r(10, 11), trentino: true, note: 'Alto Garda' },
@@ -86,7 +108,7 @@ export const PRODUCTS: readonly Product[] = [
   { name: 'Fave', kind: 'verdura', months: r(5, 6), trentino: false },
   { name: 'Piselli', kind: 'verdura', months: r(6, 7), trentino: false },
   { name: 'Bietole', kind: 'verdura', months: r(6, 10), trentino: false },
-  { name: 'Carote', kind: 'verdura', months: r(6, 3), trentino: false },
+  { name: 'Carote', kind: 'verdura', months: r(6, 3), trentino: true, note: 'Val di Gresta' },
   { name: 'Cavolo rapa', kind: 'verdura', months: r(6, 10), trentino: false },
   { name: 'Zucchine', kind: 'verdura', months: r(6, 9), trentino: false },
   { name: 'Fagiolini', kind: 'verdura', months: r(7, 9), trentino: false },
@@ -98,12 +120,12 @@ export const PRODUCTS: readonly Product[] = [
   { name: 'Cipolle', kind: 'verdura', months: r(7, 2), trentino: false },
   { name: 'Barbabietole', kind: 'verdura', months: r(7, 11), trentino: false },
   { name: 'Sedano', kind: 'verdura', months: r(7, 11), trentino: false },
-  { name: 'Cavolo cappuccio', kind: 'verdura', months: r(7, 1), trentino: true, note: 'crauti' },
-  { name: 'Patate', kind: 'verdura', months: r(8, 4), trentino: true, note: 'di montagna' },
+  { name: 'Cavolo cappuccio', kind: 'verdura', months: r(7, 1), trentino: true, note: 'crauti, Val di Gresta' },
+  { name: 'Patate', kind: 'verdura', months: r(8, 4), trentino: true, note: 'di montagna, Val di Gresta' },
   { name: 'Fagioli borlotti', kind: 'verdura', months: r(8, 9), trentino: true, note: 'freschi' },
   { name: 'Zucca', kind: 'verdura', months: r(9, 12), trentino: false },
   { name: 'Porri', kind: 'verdura', months: r(9, 3), trentino: false },
-  { name: 'Sedano rapa', kind: 'verdura', months: r(9, 2), trentino: false },
+  { name: 'Sedano rapa', kind: 'verdura', months: r(9, 2), trentino: true, note: 'Val di Gresta' },
   { name: 'Finocchi', kind: 'verdura', months: r(9, 11), trentino: false },
   { name: 'Cavolfiore', kind: 'verdura', months: r(9, 11), trentino: false },
   { name: 'Broccoli', kind: 'verdura', months: r(9, 11), trentino: false },
