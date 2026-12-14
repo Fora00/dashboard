@@ -845,3 +845,31 @@ test('by payee (MO23): grouped by title, per year or all years, tap for the bars
   await page.getByLabel('Anno').selectOption('2025')
   await expect(rows).toHaveCount(1)
 })
+
+test('search the transactions (MO26): accents and case ignored, totals per year, in the URL', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12))
+  const txRows: unknown[][] = [
+    ['2025-05-01', 'Carta test', 'Regali test', 'Libro per Niccolò', '', -2000],
+    ['2026-02-01', 'Carta test', 'Svago test', 'Cena', 'compleanno NICCOLO', -5000],
+    ['2026-03-01', 'Conto test', 'Regali test', 'Regalo da Niccolò', '', 3000],
+    ['2026-04-01', 'Carta test', 'Spesa test', 'Negozio test', '', -1000],
+  ]
+  const t = deflateRawSync(
+    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2025-05', to: '2026-04', rows: txRows }), 'utf8'),
+  )
+  await page.goto(`#/soldi/transazioni/import?d=${t.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await page.goto('#/soldi/cerca')
+  const field = page.getByRole('searchbox', { name: 'Cerca nelle transazioni' })
+  await field.fill('niccolo')
+  await expect(page).toHaveURL(/q=niccolo/)
+  await expect(page.getByTestId('search-summary')).toContainText('3 transazioni · totale −40,00 €')
+  await expect(page.getByTestId('search-years')).toContainText('2025 · 1')
+  await expect(page.getByTestId('tx-row').first()).toContainText('Regalo da Niccolò')
+  await page.reload()
+  await expect(page.getByTestId('tx-row')).toHaveCount(3)
+  await field.fill('niccolo cena')
+  await expect(page.getByTestId('tx-row')).toHaveCount(1)
+  await field.fill('zzz')
+  await expect(page.getByTestId('search-none')).toBeVisible()
+})

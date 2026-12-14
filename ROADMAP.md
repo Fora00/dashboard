@@ -2095,9 +2095,10 @@ demo use invented numbers only).
       From the month view (Quanto mi resta and the category rows) open and change a category's
       budget (MO8 sheet, MoneyBudgetSheet.tsx); plus the history of a category's budget changes
       (when, from → to; MO8 rules hold the data, GreenBooks budgets per month too).
-- [ ] MO26 Search the transactions [sonnet] (Things "Soldi MO26: cerca nelle transazioni"). One
-      field over all years (title, note, category, account; accents and case ignored): list, total,
-      per year; the same MoneyTxList rows. Handy for people and gifts, often in the titles.
+- [x] MO26 Search the transactions, done 2026-12-14 (Things "Soldi MO26: cerca nelle transazioni").
+      /soldi/cerca (link on /soldi), `?q=`: every word over title, note, category, account (accents
+      and case ignored), money in and out; count, signed total, per year, rows 20 + Mostra tutte.
+      Pure `txSearch.ts` + test.
 - [ ] MO27 Cash at month end [opus] (Things "Soldi MO27: cassa a fine mese"). Forecast for the month
       in progress: spent so far + recurring still due this month (from MO22) + the usual rest (mean
       of the past months' day-by-day spend). Needs MO22 first.
