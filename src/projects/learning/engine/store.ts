@@ -1,6 +1,8 @@
 // Reading the learner's state: pages use useLiveQuery over Dexie and mutate only
-// through src/lib/learningSync.ts (which also queues the cloud sync), or
-// src/lib/learningLocal.ts for the local-only checklist ticks and photo diary.
+// through src/lib/learningSync.ts (which also queues the cloud sync: quiz, cards,
+// practice, checklist ticks, position, reviews), or src/lib/learningLocal.ts for
+// the photo diary (sketches), which stays on the device. learningLocal.ts also
+// re-exports the checklist writers for older callers; they are synced.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../lib/db'
 import type { LearningPosition } from '../../../lib/db'

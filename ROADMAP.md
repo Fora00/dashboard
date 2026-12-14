@@ -1278,9 +1278,10 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
       Dec, Import hub, Engine attention; 2673 → ~2200 lines); L8 canceled, L9/T4/MO5 ticked as in
       Things; Subscriptions idea noted against MO22. The Learning tidy (L17 → R4/R6/R7, L19 a–f)
       stays with L17; the Events open items with the Events queue.
-- [ ] F2 Docs: ~~CLAUDE.md "cloudSync (once landed)"; ARCHITECTURE.md `.claude/` + sync.ts~~ DONE 2026-11-30;
-      HANDOFF-life.md (decision 6, §2.2, Streaks, nothing on HabitsLive/Engines/ScreenTime);
-      ~~COURSES.md "locked until Rifai"; db.ts:41 climbing~~ DONE; learning store comments.
+- [x] F2 Docs, done 2026-12-14: HANDOFF-life.md §2.2 rewritten for today's week screen (Oggi
+      on top, movable blocks, Habits panel instead of trackers, attention line, Life Engines in
+      the month review); Learning `engine/store.ts` header (checklist ticks are synced, only the
+      sketches stay local). Earlier: CLAUDE.md, ARCHITECTURE.md, COURSES.md, db.ts.
 - [x] F3 Evaluate branch `worktree-ts-strict-audit`, done 2026-12-14: nothing left to port (main
       already has `exactOptionalPropertyTypes` in tsconfig.app/node). Worktree and branch removed,
       with the stale `worktree-roadmap-new-ideas` (July ROADMAP edit, superseded; owner OK).

@@ -296,17 +296,33 @@ decision lives in Notion and Things.
 
 ## 2.2 The Week screen (default view of `/life`)
 
-1. **Focus:** the items, big. Tap marks done for the week.
-1b. **Playbook of the week** (only when the plan has one): section, practice,
-   plan, uses so far and "Used it today" with an optional note.
-2. **Trackers** (retired 2026-12-01; the Habits block shows the Habits page): one row each, today's "+1", a Mon–Sun dot row.
-   `target` shows `n / target`; `max` is a ceiling — soft warning when
-   reached, never blocks; `energy: true` asks energy before/after (1–5) on
-   log. Undo a mistaken +1 (reuse `useUndoSnackbar`).
-3. **Rules:** collapsible card.
-4. **Next check-in:** countdown to the nearest future `checkins` date.
-5. **Sunday:** visible Sat/Sun or via a button — the `sundayCheck` form,
-   saved per week.
+Updated 2026-12-14 (F2). On top, always first and not movable, **Oggi**: today's
+focus (`DayFocusSection`, from `/oggi`) and today's habits (LF2). Below it, the
+week's **blocks** in three columns on a wide screen, one column on a phone. The
+owner moves them, and the arrangement is synced per user in `project_prefs`
+(`blockLayout.ts`, `useBlockLayout.ts`). The default columns:
+
+1. **Playbook** (only when the plan has one): section, practice, plan, uses so
+   far and "Used it today" with an optional note.
+2. **Focus:** the items, big. Tap marks done for the week.
+3. **Habits** (block id `trackers`, kept for stored layouts): the Habits project
+   inside Life, `HabitsLiveSection`, the very same panel as the Habits page
+   (today / week / month / board). The old trackers are retired (2026-12-01, see
+   the top); past weeks that had them show them read-only (`PastTrackersSection`).
+4. **Recap**, **Rules** (collapsible).
+5. **Things**, **Check-ins** (countdown to the nearest `checkins` date),
+   **Sunday** (Sat/Sun or via a button: the `sundayCheck` form, saved per week),
+   **Notes for later**, **Upgrade list**.
+6. **Food**, **Learning** (read-only), **Screen time** (2.4b), **Export** (2.4),
+   **Progress**.
+
+A past week (read-only) also shows its **attention line**: where the week went
+per Life Engine (`AttentionLine`, `model/attentionView.ts`; the week plan's
+`engines`, else the imported engine history). The **Life Engines** monthly
+audit (scores, iceberg, lead) lives in the month review, Life → Timeline →
+Rivedi il mese (`EnginesSection` in `MonthView.tsx`, table `life_engines`); the
+per-week history comes from `npm run life:engines-link` (`life_engine_weeks`).
+See `docs/ARCHITECTURE.md` for both.
 
 ## 2.3 Send tasks to Things
 
