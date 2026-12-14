@@ -809,7 +809,32 @@ export function NeedWantChart({
           <span className="h-0.5 w-3 bg-slate-900 dark:bg-slate-100" /> Entrate
         </span>
       </div>
-      {onPick && <p className={`mt-2 ${MUTED}`}>Tocca una barra per aprire quel mese.</p>}
+      {onPick && (
+        // MO31: on an iPhone a bar is ~27px wide; the chips are the 40px way to open a month.
+        <nav aria-label="Apri un mese" className="mt-3 grid grid-cols-6 gap-1" data-testid={`${testId}-chips`}>
+          {data.map((d) =>
+            (canPick?.(d.m) ?? true) ? (
+              <button
+                key={d.m}
+                type="button"
+                className="min-h-10 rounded-lg bg-slate-100 text-sm font-medium hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+                aria-label={monthLabel(d.m)}
+                onClick={() => onPick(d.m)}
+              >
+                {short(d.m)}
+              </button>
+            ) : (
+              <span
+                key={d.m}
+                className="flex min-h-10 items-center justify-center text-sm text-slate-400 dark:text-slate-600"
+              >
+                {short(d.m)}
+              </span>
+            ),
+          )}
+        </nav>
+      )}
+      {onPick && <p className={`mt-2 ${MUTED}`}>Tocca una barra o un mese per aprirlo.</p>}
       <p className={`mt-2 ${MUTED}`}>Sotto: periodi, confronto con l'anno prima, tabelle e budget, come prima.</p>
     </div>
   )

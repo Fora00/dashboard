@@ -2114,10 +2114,13 @@ demo use invented numbers only).
       MoneyTxList). The MO14 category page links "🔁 n ricorrenti →" to `/soldi/ricorrenti?categoria=`
       (filter + "Tutte le categorie"); finder shared in `findRecurring.ts`. ARCHITECTURE line for
       `money_recurring_choices`.
-- [ ] MO31 Month/year views: follow-ups [sonnet] (Things "Soldi MO31: rifiniture viste mese/anno").
-      Keep the chosen month in the URL in Mese mode (a reload now goes to the newest month); month
-      bars ~27px wide on iPhone: check on the device, add month chips if hard to tap; a dark-mode e2e
-      screenshot of the year view; the category's transactions on the MO14 history page.
+- [x] MO31 Month/year views: follow-ups, done 2026-12-14 (Things "Soldi MO31: rifiniture viste
+      mese/anno"). The Mese month is in the URL (`?mese=YYYY-MM`, kept through Anno and back, so a
+      reload stays); under the year bars a 6×2 grid of 40px month chips (`money-year-bars-chips`,
+      owner had not checked the 27px bars: chips added anyway); a dark-mode screenshot
+      `year-dark.png` in the MO21 e2e (checked, ok); the MO14 category page lists the category's
+      transactions one year at a time (year select, newest first, `MoneyTxList` scope year: 20 +
+      Mostra tutte).
 - [x] MO32 Owner test of MO20–MO22 on iPhone/iPad [owner] (Things "Soldi: prova transazioni, vista
       anno e ricorrenti [tu]"). Tap a category → transactions; Anno; Ricorrenti (confirm / hide a few,
       check they sync to the other device); the next GreenBooks sync queues only changed months.

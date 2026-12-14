@@ -186,19 +186,20 @@ function MoneyMonthBody(props: {
     const last = navMonths[navMonths.length - 1]!
     return lines.filter((l) => l.month <= last)
   }, [lines, navMonths])
-  const [month, setMonth] = useState<string | null>(null)
   const [tab, setTab] = useState<MonthTab>('spese')
   const [params, setParams] = useSearchParams()
+  // MO31: the month shown in Mese mode lives in the URL (?mese=YYYY-MM), so a reload keeps it.
+  const month = params.get('mese')
+  const setMonth = (m: string) => setParams({ mese: m }, { replace: true })
   const shown = month !== null && navMonths.includes(month) ? month : navMonths[navMonths.length - 1]!
   const years = useMemo(() => navYears(navMonths), [navMonths])
   const yearMode = params.get('vista') === 'anno'
   const asked = Number(params.get('anno'))
   const year = years.includes(asked) ? asked : Number(shown.slice(0, 4))
-  const toYear = (y: number) => setParams({ vista: 'anno', anno: String(y) }, { replace: true })
-  const toMonth = (m: string | null) => {
-    if (m !== null) setMonth(m)
-    setParams({}, { replace: true })
-  }
+  // The Anno view keeps ?mese, so back to Mese in the same year returns to that month.
+  const keep = month ? { mese: month } : {}
+  const toYear = (y: number) => setParams({ vista: 'anno', anno: String(y), ...keep }, { replace: true })
+  const toMonth = (m: string | null) => setParams(m === null ? keep : { mese: m }, { replace: true })
   const switcher = (
     <SegmentedTabs
       label="Mostra per"

@@ -11,6 +11,7 @@ import { SELECT } from '../../components/field'
 import { MoneyBudgetSheet } from './MoneyBudgetSheet'
 import { dateKey, findRecurring } from './findRecurring'
 import { MoneyTrendChart } from './MoneyTrendChart'
+import { MoneyTxList } from './MoneyTxList'
 import { applyBudgets } from './moneyBudgets'
 import { categoryHistory } from './moneyCategory'
 import { MONTHS_IT, availableMonths, periodLabel, periodLines } from './moneyPeriod'
@@ -24,6 +25,8 @@ import { WINDOWS, movingAverage, pctLabel, type Window } from './moneyTrends'
 // the year to date. Local-first: Dexie only.
 // MO30: when the category has recurring payments (not hidden), a link to
 // /soldi/ricorrenti filtered on it.
+// MO31: the category's transactions, one year at a time (newest 20, then
+// Mostra tutte), the year picked above the list.
 
 const short = (m: string) => `${MONTHS_IT[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`
 
@@ -35,6 +38,7 @@ export function MoneyCategoryPage() {
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
   const [win, setWin] = useState<Window>(3)
   const [editing, setEditing] = useState(false)
+  const [txYear, setTxYear] = useState<number | null>(null)
   const tx = useLiveQuery(() => db.moneyTransactions.toArray())
   const recurringChoices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
   const [today] = useState(() => dateKey(new Date()))
@@ -79,6 +83,8 @@ export function MoneyCategoryPage() {
   const ytd = { from: `${year}-01`, to: data.newest }
   const hasBudget = h.budgets.some((b) => b !== null)
   const budgetedMonths = h.budgets.filter((b) => b !== null).length
+  const txYears = h.years.map((y) => Number(y.year)).sort((a, b) => b - a)
+  const shownTxYear = txYear !== null && txYears.includes(txYear) ? txYear : txYears[0]!
 
   return (
     <div>
@@ -195,6 +201,29 @@ export function MoneyCategoryPage() {
                 ))}
               </tbody>
             </table>
+          </Card>
+        </section>
+        <section aria-label="Transazioni">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <SectionTitle>Transazioni</SectionTitle>
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              <label htmlFor="money-cat-tx-year">Anno</label>
+              <select
+                id="money-cat-tx-year"
+                className={`${SELECT} mt-1 block w-28`}
+                value={shownTxYear}
+                onChange={(e) => setTxYear(Number(e.target.value))}
+              >
+                {txYears.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <Card className="p-0 pt-2">
+            <MoneyTxList key={shownTxYear} id="money-cat-tx" scope={{ year: shownTxYear }} category={category} />
           </Card>
         </section>
       </div>

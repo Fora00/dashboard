@@ -588,6 +588,10 @@ test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, bi
   await expect(top.getByTestId('money-year-top-row').first()).toContainText('1500,00')
   await expect(top).not.toContainText('Banca test')
   await page.screenshot({ path: test.info().outputPath('year.png'), fullPage: true })
+  // MO31: the same year view in dark mode, for a look at the colors.
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.screenshot({ path: test.info().outputPath('year-dark.png'), fullPage: true })
+  await page.emulateMedia({ colorScheme: 'light' })
 
   // Entrate over the year.
   await page.getByRole('radiogroup', { name: "Vista dell'anno" }).getByRole('radio', { name: 'Entrate' }).click()
@@ -604,8 +608,26 @@ test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, bi
   await page.getByRole('radiogroup', { name: "Vista dell'anno" }).getByRole('radio', { name: 'Andamento' }).click()
   await expect(page.getByTestId('money-year-bars')).toBeVisible()
   await page.getByRole('button', { name: 'Apri mar 2026' }).click()
-  await expect(page).toHaveURL(/#\/soldi$/)
+  await expect(page).toHaveURL(/#\/soldi\?mese=2026-03$/)
   await expect(page.getByTestId('money-month-label')).toHaveText('mar 2026')
+  // MO31: the month is in the URL, so a reload keeps it; Anno and back keeps it too.
+  await page.reload()
+  await expect(page.getByTestId('money-month-label')).toHaveText('mar 2026')
+  await switcher.getByRole('radio', { name: 'Anno' }).click()
+  await switcher.getByRole('radio', { name: 'Mese' }).click()
+  await expect(page.getByTestId('money-month-label')).toHaveText('mar 2026')
+  // The month chips under the bars (40px, for the iPhone) open a month too.
+  await switcher.getByRole('radio', { name: 'Anno' }).click()
+  await page.getByRole('radiogroup', { name: "Vista dell'anno" }).getByRole('radio', { name: 'Andamento' }).click()
+  await page.getByTestId('money-year-bars-chips').getByRole('button', { name: 'nov 2026' }).click()
+  await expect(page.getByTestId('money-month-label')).toHaveText('nov 2026')
+
+  // MO31: the category history page lists the category's transactions, newest year first.
+  await page.goto('#/soldi/categoria/Spesa%20test')
+  await expect(page.getByLabel('Anno', { exact: true })).toHaveValue('2026')
+  const catTx = page.locator('#money-cat-tx')
+  await expect(catTx.getByTestId('tx-row')).toHaveCount(2)
+  await expect(catTx.getByTestId('tx-row').first()).toContainText('21 nov')
 })
 
 test('recurring payments (MO22, MO30): found from the transactions, hide, restore, confirm; old spariti folded; lists capped at 20; category link', async ({
