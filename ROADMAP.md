@@ -2138,6 +2138,12 @@ demo use invented numbers only).
       `year-dark.png` in the MO21 e2e (checked, ok); the MO14 category page lists the category's
       transactions one year at a time (year select, newest first, `MoneyTxList` scope year: 20 +
       Mostra tutte).
+- [ ] MO33 Owner test of MO23–MO31 on iPhone/iPad [owner] (Things "Soldi: prova MO23–MO31 [tu]";
+      owner asked to build them all first and test together). Beneficiari; Cerca; Anno: cosa è
+      cambiato + calendario + month chips; Mese: A fine mese, Spese insolite (dismiss on one device →
+      gone on the other: first use of money_unusual_dismissals), Budget from a row and a chip;
+      category page: transactions per year, budget changes, Ricorrenti link; Ricorrenti: old fold,
+      Mostra tutti; ?mese= survives a reload.
 - [x] MO32 Owner test of MO20–MO22 on iPhone/iPad [owner] (Things "Soldi: prova transazioni, vista
       anno e ricorrenti [tu]"). Tap a category → transactions; Anno; Ricorrenti (confirm / hide a few,
       check they sync to the other device); the next GreenBooks sync queues only changed months.
