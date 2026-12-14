@@ -2099,9 +2099,13 @@ demo use invented numbers only).
       /soldi/cerca (link on /soldi), `?q=`: every word over title, note, category, account (accents
       and case ignored), money in and out; count, signed total, per year, rows 20 + Mostra tutte.
       Pure `txSearch.ts` + test.
-- [ ] MO27 Cash at month end [opus] (Things "Soldi MO27: cassa a fine mese"). Forecast for the month
-      in progress: spent so far + recurring still due this month (from MO22) + the usual rest (mean
-      of the past months' day-by-day spend). Needs MO22 first.
+- [x] MO27 Cash at month end, done 2026-12-14 (Things "Soldi MO27: cassa a fine mese"). Month view,
+      month in progress only: card "A fine mese" under the tiles (`MoneyForecast.tsx`): uscite and
+      messo da parte previsti; "Come è calcolato": already spent (the Uscite tile) + recurring due
+      this month (next in the month, not sparito, not hidden; 'atteso' when past) + the usual rest
+      (mean spend after today's day over the last 6 months, no recurring, no one-off) ; income = so
+      far or the median of the same 6 months when more. Owner: spend/kept only (no balances), 6
+      months. Pure `monthForecast.ts` + test.
 - [ ] MO28 Unusual spending [opus] (Things "Soldi MO28: spese insolite"). Flag a transaction well
       above the usual for its category or payee, and categories new or back after months; shown in
       the month view, dismissable. Pure detector + tests on fakes; thresholds to ask.

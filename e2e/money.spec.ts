@@ -707,6 +707,18 @@ test('recurring payments (MO22, MO30): found from the transactions, hide, restor
   await page.getByRole('button', { name: /^Importa \(/ }).click()
   await expect(page).toHaveURL(/#\/soldi$/)
 
+  // MO27: the month in progress, at its end: the breakdown opens on a tap.
+  const forecast = page.getByTestId('money-forecast')
+  await expect(forecast).toContainText('18 giorni alla fine')
+  await forecast.getByRole('button', { name: 'Come è calcolato' }).click()
+  const detail = forecast.getByTestId('money-forecast-detail')
+  await expect(detail).toContainText('Già speso311 €')
+  await expect(detail).toContainText('Ricorrenti ancora da pagare0 €')
+  await expect(detail).toContainText('media di 6 mesi')
+  await page.goto('#/soldi?mese=2026-11')
+  await expect(page.getByTestId('money-forecast')).toHaveCount(0)
+  await page.goto('#/soldi')
+
   // From /soldi, next to Patrimonio.
   await page.getByRole('link', { name: 'Ricorrenti →' }).click()
   await expect(page).toHaveURL(/#\/soldi\/ricorrenti$/)
