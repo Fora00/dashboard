@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { SectionTitle } from '../../components/SectionTitle'
 import { SELECT } from '../../components/field'
 import { MoneyBudgetSheet } from './MoneyBudgetSheet'
+import { dateKey, findRecurring } from './findRecurring'
 import { MoneyTrendChart } from './MoneyTrendChart'
 import { applyBudgets } from './moneyBudgets'
 import { categoryHistory } from './moneyCategory'
@@ -21,6 +22,8 @@ import { WINDOWS, movingAverage, pctLabel, type Window } from './moneyTrends'
 // marked in text), year by year with the change and its share of the year's
 // recurring spend (or income). "Budget" opens the same sheet as /soldi, for
 // the year to date. Local-first: Dexie only.
+// MO30: when the category has recurring payments (not hidden), a link to
+// /soldi/ricorrenti filtered on it.
 
 const short = (m: string) => `${MONTHS_IT[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`
 
@@ -32,6 +35,16 @@ export function MoneyCategoryPage() {
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
   const [win, setWin] = useState<Window>(3)
   const [editing, setEditing] = useState(false)
+  const tx = useLiveQuery(() => db.moneyTransactions.toArray())
+  const recurringChoices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
+  const [today] = useState(() => dateKey(new Date()))
+  const recurring = useMemo(() => {
+    if (!tx?.length || !totals || !recurringChoices) return 0
+    const hidden = new Set(recurringChoices.filter((c) => c.choice === 'hidden').map((c) => c.id))
+    return findRecurring(tx, totals, recurringChoices, today).filter(
+      (r) => r.category === category && !hidden.has(r.key),
+    ).length
+  }, [tx, totals, recurringChoices, today, category])
 
   const data = useMemo(() => {
     if (!totals || !rules || !choices) return undefined
@@ -96,6 +109,15 @@ export function MoneyCategoryPage() {
             <Button variant="ghost" onClick={() => setEditing(true)}>
               Budget
             </Button>
+          )}
+          {recurring > 0 && (
+            <Link
+              to={`/soldi/ricorrenti?categoria=${encodeURIComponent(category)}`}
+              className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-2"
+              data-testid="money-cat-recurring"
+            >
+              🔁 {recurring} {recurring === 1 ? 'ricorrente' : 'ricorrenti'} →
+            </Link>
           )}
         </div>
 

@@ -608,7 +608,7 @@ test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, bi
   await expect(page.getByTestId('money-month-label')).toHaveText('mar 2026')
 })
 
-test('recurring payments (MO22): found from the transactions, hide, restore, confirm; year list capped at 20', async ({
+test('recurring payments (MO22, MO30): found from the transactions, hide, restore, confirm; old spariti folded; lists capped at 20; category link', async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 13, 12))
@@ -624,9 +624,9 @@ test('recurring payments (MO22): found from the transactions, hide, restore, con
   await expect(page).toHaveURL(/#\/soldi$/)
 
   const txRows: unknown[][] = []
-  // A monthly subscription since June 2025, 9,99 € then 10,99 € from March 2026.
-  for (let i = 0; i < 19; i++) {
-    const idx = 2025 * 12 + 5 + i
+  // A monthly subscription since February 2025, 9,99 € then 10,99 € from March 2026.
+  for (let i = 0; i < 23; i++) {
+    const idx = 2025 * 12 + 1 + i
     const month = mm(Math.floor(idx / 12), (idx % 12) + 1)
     txRows.push([
       `${month}-05`,
@@ -636,6 +636,11 @@ test('recurring payments (MO22): found from the transactions, hide, restore, con
       '',
       month >= '2026-03' ? -1099 : -999,
     ])
+  }
+  // A gym paid monthly from January 2024 to October 2025: sparito more than a year ago.
+  for (let m = 0; m < 22; m++) {
+    const month = mm(2024 + Math.floor(m / 12), (m % 12) + 1)
+    txRows.push([`${month}-15`, 'Carta test', 'Abbonamenti test', 'Palestra test', '', -4000])
   }
   // A yearly insurance in March.
   txRows.push(['2025-03-10', 'Conto test', 'Abbonamenti test', 'Assicurazione test', '', -30000])
@@ -653,7 +658,7 @@ test('recurring payments (MO22): found from the transactions, hide, restore, con
     ])
   }
   const t = deflateRawSync(
-    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2025-03', to: '2026-12', rows: txRows }), 'utf8'),
+    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2024-01', to: '2026-12', rows: txRows }), 'utf8'),
   )
   await page.goto(`#/soldi/transazioni/import?d=${t.toString('base64url')}`)
   await page.getByRole('button', { name: /^Importa \(/ }).click()
@@ -674,13 +679,21 @@ test('recurring payments (MO22): found from the transactions, hide, restore, con
   await expect(insurance).toContainText('annuale')
   await expect(insurance.getByTestId('recurring-next')).toHaveText('prossimo 10 mar 2027')
   await expect(page.getByText('Negozio test')).toHaveCount(0)
+  // MO30: the gym stopped more than a year ago, in a closed fold.
+  await expect(page.getByTestId('recurring-gone')).toHaveCount(0)
+  const old = page.getByTestId('recurring-old')
+  await expect(old.getByTestId('recurring-row')).toHaveCount(0)
+  await old.getByRole('button', { name: 'Spariti da più di un anno (1)' }).click()
+  await expect(old.getByTestId('recurring-row')).toContainText('Palestra test')
 
   // Tap: the price history and the payments, newest first.
   await streaming.getByRole('button', { name: /Streaming test/ }).click()
   await expect(streaming.getByTestId('recurring-history')).toContainText('mar 2026: 9,99 € → 10,99 €')
-  await expect(streaming.getByTestId('tx-row')).toHaveCount(19)
+  await expect(streaming.getByTestId('tx-row')).toHaveCount(20)
   await expect(streaming.getByTestId('tx-row').first()).toContainText('5 dic 2026')
   await page.screenshot({ path: test.info().outputPath('recurring.png'), fullPage: true })
+  await streaming.getByRole('button', { name: 'Mostra tutti (23)' }).click()
+  await expect(streaming.getByTestId('tx-row')).toHaveCount(23)
 
   // Non è ricorrente → Nascosti, out of the total; restore it.
   await streaming.getByRole('button', { name: 'Non è ricorrente' }).click()
@@ -706,6 +719,15 @@ test('recurring payments (MO22): found from the transactions, hide, restore, con
       .filter({ hasText: 'Streaming test' })
       .getByLabel('confermato'),
   ).toBeVisible()
+
+  // MO30: the category page links to the recurring ones of that category.
+  await page.goto('#/soldi/categoria/Abbonamenti%20test')
+  await page.getByTestId('money-cat-recurring').click()
+  await expect(page).toHaveURL(/#\/soldi\/ricorrenti\?categoria=Abbonamenti(%20|\+)test$/)
+  await expect(page.getByTestId('recurring-filter')).toContainText('Abbonamenti test')
+  await expect(page.getByTestId('recurring-active').getByTestId('recurring-row')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Tutte le categorie' }).click()
+  await expect(page.getByTestId('recurring-filter')).toHaveCount(0)
 
   // MO21 follow-up: a year list shows the newest 20, then Mostra tutte.
   await page.goto('#/soldi?vista=anno&anno=2026')

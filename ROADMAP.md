@@ -2107,16 +2107,18 @@ demo use invented numbers only).
       (old rules), unreachable/auth stops; ~10 requests for the 4.7k import. `linkChunks.ts` shared
       by the three money links (byte-identical output checked). "Importa transazioni →" on /soldi,
       SyncCard on Patrimonio, demo goal. Follow-up: split a refused batch in halves.
-- [ ] MO30 Recurring: follow-ups [sonnet] (Things "Soldi MO30: rifiniture ricorrenti"). Owner answers
-      first (after trying MO22): hide Spariti whose last payment is older than 12 months (or a
-      "vecchi" fold)? "nuovo" = first seen in the last 3 months, ok? cap the payments of an open
-      recurring row at 20 + "Mostra tutte" like MoneyTxList. Then: a "Ricorrenti" link from the MO14
-      category page when the category has one; docs/ARCHITECTURE.md line for money_recurring_choices.
+- [x] MO30 Recurring: follow-ups, done 2026-12-14 (Things "Soldi MO30: rifiniture ricorrenti").
+      Owner choices: Spariti last paid more than 12 months ago in a closed fold "Spariti da più di un
+      anno" (`OLD_GONE_MONTHS`, `recurringSections(items, choices, today)` → `oldGone`); "nuovo" stays
+      3 months; an open row shows its newest 20 payments + "Mostra tutti" (`TX_CAP`, shared with
+      MoneyTxList). The MO14 category page links "🔁 n ricorrenti →" to `/soldi/ricorrenti?categoria=`
+      (filter + "Tutte le categorie"); finder shared in `findRecurring.ts`. ARCHITECTURE line for
+      `money_recurring_choices`.
 - [ ] MO31 Month/year views: follow-ups [sonnet] (Things "Soldi MO31: rifiniture viste mese/anno").
       Keep the chosen month in the URL in Mese mode (a reload now goes to the newest month); month
       bars ~27px wide on iPhone: check on the device, add month chips if hard to tap; a dark-mode e2e
       screenshot of the year view; the category's transactions on the MO14 history page.
-- [ ] MO32 Owner test of MO20–MO22 on iPhone/iPad [owner] (Things "Soldi: prova transazioni, vista
+- [x] MO32 Owner test of MO20–MO22 on iPhone/iPad [owner] (Things "Soldi: prova transazioni, vista
       anno e ricorrenti [tu]"). Tap a category → transactions; Anno; Ricorrenti (confirm / hide a few,
       check they sync to the other device); the next GreenBooks sync queues only changed months.
 - [x] LS1 Measured screen time from ~/life, done 2026-12-12 (owner handoff

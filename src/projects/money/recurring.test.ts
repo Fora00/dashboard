@@ -264,6 +264,14 @@ describe('recurringSections', () => {
     expect(confirmedKeys(choices)).toEqual(new Set(['attivo test']))
   })
 
+  it('with today, a sparito last paid more than 12 months before goes to oldGone', () => {
+    // Vecchio test: last paid 2025-12 (12 payments from 2025-01).
+    expect(recurringSections(items, [], '2026-12-14').oldGone).toEqual([])
+    const later = recurringSections(items, [], '2027-01-03')
+    expect(later.gone.map((r) => r.key)).toEqual([])
+    expect(later.oldGone.map((r) => r.key)).toEqual(['vecchio test'])
+  })
+
   it('without choices everything is in its status section', () => {
     const s = recurringSections(items, [])
     expect(s.active.map((r) => r.key).sort()).toEqual(['attivo test', 'nascosto test'])

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type MoneyRecurringChoice, type MoneyTotal, type MoneyTransaction } from '../../lib/db'
 import { Button } from '../../components/Button'
@@ -10,20 +10,11 @@ import { SectionTitle } from '../../components/SectionTitle'
 import { Stat } from '../../components/Stat'
 import { SyncCard } from '../../components/SyncCard'
 import { clearRecurringChoice, setRecurringChoice, sync } from '../../lib/moneySync'
-import { TxRows } from './MoneyTxList'
-import { groupIndex } from './moneyGroups'
+import { TX_CAP, TxRows } from './MoneyTxList'
 import { MONTHS_IT, monthLabel } from './moneyPeriod'
 import { euro, euroCents } from './moneyStats'
-import {
-  CADENCE_LABEL,
-  confirmedKeys,
-  detectRecurring,
-  recurringSections,
-  spendTx,
-  type PriceChange,
-  type RecurringRow,
-} from './recurring'
-import { kindIndex } from './yearView'
+import { dateKey, findRecurring } from './findRecurring'
+import { CADENCE_LABEL, recurringSections, type PriceChange, type RecurringRow } from './recurring'
 
 // Soldi recurring payments (/soldi/ricorrenti, MO22): subscriptions and other
 // payments that come back, found in the imported transactions by
@@ -33,11 +24,11 @@ import { kindIndex } from './yearView'
 // section where they can be restored. Tap a row: its price history, the
 // Conferma / Non è ricorrente buttons and its transactions. Local-first: reads
 // Dexie only, works offline and signed out; the choices sync when signed in.
+// MO30: Spariti last paid more than a year ago sit in a collapsed "vecchi"
+// fold; an open row shows its newest TX_CAP payments, then Mostra tutte;
+// ?categoria=<name> (linked from the MO14 category page) shows one category.
 
 const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
-
-const dateKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export function MoneyRecurring() {
   const tx = useLiveQuery(() => db.moneyTransactions.toArray())
@@ -87,20 +78,38 @@ function RecurringBody({
   const [today] = useState(() => dateKey(new Date()))
   const [open, setOpen] = useState<string | null>(null)
   const [showHidden, setShowHidden] = useState(false)
-  const items = useMemo(() => {
-    const kinds = kindIndex(lines)
-    const ubers = new Map([...groupIndex(lines)].map(([c, g]) => [c, g.uber]))
-    const dataEnd = tx.reduce((m, t) => (t.date > m ? t.date : m), '')
-    return detectRecurring(spendTx(tx, today, kinds, ubers), today, { confirmed: confirmedKeys(choices), dataEnd })
-  }, [tx, lines, choices, today])
-  const s = useMemo(() => recurringSections(items, choices), [items, choices])
+  const [showOld, setShowOld] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const category = params.get('categoria')
+  const all = useMemo(() => findRecurring(tx, lines, choices, today), [tx, lines, choices, today])
+  const items = useMemo(() => (category ? all.filter((r) => r.category === category) : all), [all, category])
+  const s = useMemo(() => recurringSections(items, choices, today), [items, choices, today])
   const toggle = (key: string) => setOpen((o) => (o === key ? null : key))
   const row = (r: RecurringRow) => (
     <RecurringItem key={r.key} r={r} today={today} open={open === r.key} onToggle={() => toggle(r.key)} />
   )
 
+  const filter = category && (
+    <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" data-testid="recurring-filter">
+      <span>
+        Categoria <strong>{category}</strong>
+      </span>
+      <button
+        type="button"
+        className="min-h-10 rounded-lg px-2 font-medium text-slate-600 underline underline-offset-2 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        onClick={() => setParams({}, { replace: true })}
+      >
+        Tutte le categorie
+      </button>
+    </div>
+  )
   if (items.length === 0)
-    return (
+    return category ? (
+      <>
+        {filter}
+        <EmptyState emoji="🔁" title="Nessun pagamento ricorrente in questa categoria" />
+      </>
+    ) : (
       <EmptyState
         emoji="🔁"
         title="Nessun pagamento ricorrente trovato"
@@ -110,6 +119,7 @@ function RecurringBody({
   const live = s.active.length + s.fresh.length
   return (
     <div className="space-y-6">
+      {filter}
       <div className="grid grid-cols-2 gap-2" data-testid="recurring-total">
         <Stat label="all'anno" value={euro(s.perYear)} sub={`${live} ${live === 1 ? 'ricorrente' : 'ricorrenti'}`} />
         <Stat label="al mese, in media" value={euro(Math.round(s.perYear / 12))} />
@@ -129,22 +139,22 @@ function RecurringBody({
         rows={s.gone}
         render={row}
       />
-      {s.hidden.length > 0 && (
-        <section data-testid="recurring-hidden">
-          <button
-            type="button"
-            className="flex min-h-10 w-full items-center gap-2 text-left text-sm font-medium text-slate-500 dark:text-slate-400"
-            aria-expanded={showHidden}
-            onClick={() => setShowHidden((v) => !v)}
-          >
-            <span aria-hidden>{showHidden ? '▾' : '▸'}</span>
-            Nascosti ({s.hidden.length})
-          </button>
-          {showHidden && (
-            <Card className="divide-y divide-slate-200 p-0 dark:divide-slate-700">{s.hidden.map(row)}</Card>
-          )}
-        </section>
-      )}
+      <Fold
+        title="Spariti da più di un anno"
+        testId="recurring-old"
+        rows={s.oldGone}
+        open={showOld}
+        onToggle={() => setShowOld((v) => !v)}
+        render={row}
+      />
+      <Fold
+        title="Nascosti"
+        testId="recurring-hidden"
+        rows={s.hidden}
+        open={showHidden}
+        onToggle={() => setShowHidden((v) => !v)}
+        render={row}
+      />
       <p className={MUTED}>
         Trovati dallo stesso titolo (maiuscole, accenti e numeri finali ignorati) con importi simili e una cadenza
         regolare. Costo all'anno = importo tipico × pagamenti in un anno; i nascosti e gli spariti non contano.
@@ -177,6 +187,39 @@ function Section({
   )
 }
 
+/** A collapsed section, closed by default: Spariti da più di un anno, Nascosti. */
+function Fold({
+  title,
+  testId,
+  rows,
+  open,
+  onToggle,
+  render,
+}: {
+  title: string
+  testId: string
+  rows: RecurringRow[]
+  open: boolean
+  onToggle: () => void
+  render: (r: RecurringRow) => ReactNode
+}) {
+  if (rows.length === 0) return null
+  return (
+    <section data-testid={testId}>
+      <button
+        type="button"
+        className="flex min-h-10 w-full items-center gap-2 text-left text-sm font-medium text-slate-500 dark:text-slate-400"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <span aria-hidden>{open ? '▾' : '▸'}</span>
+        {title} ({rows.length})
+      </button>
+      {open && <Card className="divide-y divide-slate-200 p-0 dark:divide-slate-700">{rows.map(render)}</Card>}
+    </section>
+  )
+}
+
 const dayLabel = (date: string, today: string) =>
   `${Number(date.slice(8, 10))} ${MONTHS_IT[Number(date.slice(5, 7)) - 1]}${date.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`}`
 const changeLabel = (c: PriceChange) =>
@@ -193,6 +236,7 @@ function RecurringItem({
   open: boolean
   onToggle: () => void
 }) {
+  const [showAll, setShowAll] = useState(false)
   const change = r.changes[r.changes.length - 1]
   const panel = `recurring-${r.key.replace(/[^a-z0-9]+/g, '-')}`
   const when =
@@ -256,7 +300,16 @@ function RecurringItem({
               {r.tx.length} {r.tx.length === 1 ? 'pagamento' : 'pagamenti'} dal {dayLabel(r.first, '')}
             </span>
           </div>
-          <TxRows list={r.tx} label={`Pagamenti ${r.name}`} withYear />
+          <TxRows list={showAll ? r.tx : r.tx.slice(0, TX_CAP)} label={`Pagamenti ${r.name}`} withYear />
+          {r.tx.length > TX_CAP && !showAll && (
+            <button
+              type="button"
+              className="mt-1 min-h-10 w-full rounded-lg text-sm font-medium text-slate-600 underline underline-offset-2 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+              onClick={() => setShowAll(true)}
+            >
+              Mostra tutti ({r.tx.length})
+            </button>
+          )}
         </div>
       )}
     </div>

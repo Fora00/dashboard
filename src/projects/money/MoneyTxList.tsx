@@ -12,11 +12,11 @@ import { categoryTx, scopeLabel, type TxScope } from './txView'
 // total. Reads Dexie only, so it works offline and signed out. A month with no
 // transactions imported at all says how to import them.
 // MO21: the same list for a whole year (the year view), scope { year }; a
-// year shows the newest YEAR_CAP rows, then "Mostra tutte (n)" (MO22).
+// year shows the newest TX_CAP rows, then "Mostra tutte (n)" (MO22).
 // TxRows is the row markup alone, also used by the recurring payments page.
 
-/** Rows a year list shows before "Mostra tutte". */
-const YEAR_CAP = 20
+/** Rows a year list (and a recurring payment's list) shows before "Mostra tutte". */
+export const TX_CAP = 20
 
 const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 
@@ -31,7 +31,7 @@ export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScop
   )
   const label = scopeLabel(scope)
   const [showAll, setShowAll] = useState(false)
-  const cap = 'month' in scope ? Infinity : YEAR_CAP
+  const cap = 'month' in scope ? Infinity : TX_CAP
   if (monthTx === undefined) return <div id={id} className="min-h-10" />
   if (monthTx.length === 0)
     return (

@@ -60,6 +60,9 @@ export const MIN_SIMILAR_SHARE = 0.75
 /** First seen this many calendar months before today's month or later: "nuovo". */
 export const NEW_MONTHS = 3
 
+/** A sparito whose last payment is more than this many calendar months before today's month: in the "vecchi" fold. */
+export const OLD_GONE_MONTHS = 12
+
 export type RecurringStatus = 'attivo' | 'nuovo' | 'sparito'
 
 export interface PriceChange {
@@ -367,6 +370,8 @@ export interface RecurringSections {
   active: RecurringRow[]
   fresh: RecurringRow[]
   gone: RecurringRow[]
+  /** Spariti last paid more than OLD_GONE_MONTHS months ago (only when `today` is given). */
+  oldGone: RecurringRow[]
   hidden: RecurringRow[]
   /** Cost per year of the active and new ones that are not hidden, cents. */
   perYear: number
@@ -375,18 +380,21 @@ export interface RecurringSections {
 /**
  * Split the candidates by status, hidden ones apart whatever their status.
  * Attivi and Nuovi keep the detector's order (cost per year); Spariti and
- * Nascosti put the latest paid first.
+ * Nascosti put the latest paid first. With `today`, a sparito last paid more
+ * than OLD_GONE_MONTHS months before today's month goes to oldGone (MO30).
  */
 export function recurringSections(
   items: readonly Recurring[],
   choices: readonly MoneyRecurringChoice[],
+  today?: string,
 ): RecurringSections {
   const pick = new Map(choices.map((c) => [c.id, c.choice]))
-  const out: RecurringSections = { active: [], fresh: [], gone: [], hidden: [], perYear: 0 }
+  const out: RecurringSections = { active: [], fresh: [], gone: [], oldGone: [], hidden: [], perYear: 0 }
+  const oldBefore = today ? monthIdx(today) - OLD_GONE_MONTHS : -Infinity
   for (const r of items) {
     const row: RecurringRow = { ...r, confirmed: pick.get(r.key) === 'confirmed', hidden: pick.get(r.key) === 'hidden' }
     if (row.hidden) out.hidden.push(row)
-    else if (r.status === 'sparito') out.gone.push(row)
+    else if (r.status === 'sparito') (monthIdx(r.last) < oldBefore ? out.oldGone : out.gone).push(row)
     else {
       ;(r.status === 'nuovo' ? out.fresh : out.active).push(row)
       out.perYear += r.perYear
@@ -394,6 +402,7 @@ export function recurringSections(
   }
   const latest = (a: RecurringRow, b: RecurringRow) => b.last.localeCompare(a.last) || a.key.localeCompare(b.key)
   out.gone.sort(latest)
+  out.oldGone.sort(latest)
   out.hidden.sort(latest)
   return out
 }
