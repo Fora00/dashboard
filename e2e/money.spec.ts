@@ -885,3 +885,47 @@ test('search the transactions (MO26): accents and case ignored, totals per year,
   await field.fill('zzz')
   await expect(page.getByTestId('search-none')).toBeVisible()
 })
+
+test('unusual spending (MO28): far above the usual, a category back after months; dismissed and restored', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 12))
+  const mm = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
+  const totals: unknown[][] = []
+  for (let m = 1; m <= 12; m++) totals.push([mm(2026, m), 'Spesa test', 'auto', -30000, null, 'Casa test', 'need'])
+  const d = deflateRawSync(Buffer.from(JSON.stringify({ v: 1, from: '2026-01', to: '2026-12', rows: totals }), 'utf8'))
+  await page.goto(`#/soldi/import?d=${d.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+  const txRows: unknown[][] = [['2025-03-10', 'Carta test', 'Regali test', 'Fiori test', '', -3000]]
+  for (let m = 1; m <= 11; m++)
+    txRows.push([`${mm(2026, m)}-05`, 'Carta test', 'Spesa test', 'Negozio test', '', -4000])
+  txRows.push(['2026-12-02', 'Carta test', 'Spesa test', 'Negozio test', '', -15000])
+  txRows.push(['2026-12-06', 'Carta test', 'Regali test', 'Fiori test', '', -2500])
+  const t = deflateRawSync(
+    Buffer.from(JSON.stringify({ v: 'tx-1', from: '2025-03', to: '2026-12', rows: txRows }), 'utf8'),
+  )
+  await page.goto(`#/soldi/transazioni/import?d=${t.toString('base64url')}`)
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi$/)
+
+  const card = page.getByTestId('money-unusual')
+  const rows = card.getByTestId('money-unusual-row')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first()).toContainText('Negozio test · 150,00 €')
+  await expect(rows.first()).toContainText('di solito 40 € da questo beneficiario')
+  await expect(rows.nth(1)).toContainText("tornata: l'ultima volta mar 2025")
+
+  await rows.first().getByRole('button', { name: 'Ok, lo so' }).click()
+  await expect(rows).toHaveCount(1)
+  await page.reload()
+  await expect(rows).toHaveCount(1)
+  await card.getByRole('button', { name: 'Nascoste (1)' }).click()
+  await card.getByRole('button', { name: 'Ripristina' }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(card.getByRole('button', { name: /^Nascoste/ })).toHaveCount(0)
+
+  // Another month without anything unusual: no card.
+  await page.goto('#/soldi?mese=2026-06')
+  await expect(page.getByTestId('money-unusual')).toHaveCount(0)
+})

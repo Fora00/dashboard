@@ -9,6 +9,7 @@ import {
   type MoneyRecurringPick,
   type MoneyTotal,
   type MoneyTransaction,
+  type MoneyUnusualDismissal,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 import { isMoneyKind, isMonthKey } from '../projects/money/moneyCsv'
@@ -24,6 +25,7 @@ import { isDayKey } from '../projects/money/txCsv'
 import type { TxPayload } from '../projects/money/txLink'
 import { planTxImport, type TxImportPlan } from '../projects/money/txDiff'
 import { isRecurringKey, isRecurringPick } from '../projects/money/recurring'
+import { isUnusualId } from '../projects/money/unusual'
 
 // Local-first sync for Soldi (owner-only), built on the generic engine in
 // cloudSync.ts. Copied from src/lib/mealDiarySync.ts — see docs/NEW_PROJECT.md.
@@ -54,6 +56,9 @@ import { isRecurringKey, isRecurringPick } from '../projects/money/recurring'
 //                         (found from the transactions by recurring.ts), id =
 //                         its normalized title, choice confirmed | hidden. No
 //                         row = no choice (setRecurringChoice / clearRecurringChoice).
+//   money_unusual_dismissals  MO28: an unusual-spending flag (unusual.ts) the
+//                         owner dismissed, id = the flag's stable id. No row =
+//                         shown (dismissUnusual / restoreUnusual).
 //
 // Remote access is is_owner() only (see the migration, same model as Life): on
 // a guest's device every push is rejected with 42501 and dead-lettered by the
@@ -316,9 +321,36 @@ const recurringTable: TableSync<MoneyRecurringChoice, MoneyRecurringChoiceRow> =
   },
 }
 
+interface MoneyUnusualDismissalRow {
+  id: string
+  updated_at: number
+}
+
+const unusualTable: TableSync<MoneyUnusualDismissal, MoneyUnusualDismissalRow> = {
+  remote: 'money_unusual_dismissals',
+  table: () => db.moneyUnusualDismissals,
+  columns: 'id, updated_at',
+  realtime: true,
+  updatedAt: (d) => d.updatedAt,
+  toRow: (d) => ({ id: d.id, updated_at: d.updatedAt }),
+  fromRow: (r) => {
+    if (!isUnusualId(r.id)) throw new Error('money_unusual_dismissals: bad row')
+    return { id: r.id, updatedAt: Number(r.updated_at) }
+  },
+}
+
 const engine = createCloudSync({
   projectId: 'money',
-  tables: [totalsTable, budgetsTable, choicesTable, goalsTable, balancesTable, transactionsTable, recurringTable],
+  tables: [
+    totalsTable,
+    budgetsTable,
+    choicesTable,
+    goalsTable,
+    balancesTable,
+    transactionsTable,
+    recurringTable,
+    unusualTable,
+  ],
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
@@ -443,6 +475,19 @@ export async function setRecurringChoice(key: string, choice: MoneyRecurringPick
 /** Forget the choice on a recurring payment: it goes back to what the detector says. */
 export async function clearRecurringChoice(key: string): Promise<void> {
   await engine.remove('money_recurring_choices', key)
+}
+
+/** "Ok, lo so" on an unusual-spending flag (MO28): hidden on every device. */
+export async function dismissUnusual(id: string): Promise<MoneyUnusualDismissal> {
+  if (!isUnusualId(id)) throw new Error('dismissUnusual: bad id')
+  const row: MoneyUnusualDismissal = { id, updatedAt: Date.now() }
+  await engine.upsert('money_unusual_dismissals', row)
+  return row
+}
+
+/** Show a dismissed flag again. */
+export async function restoreUnusual(id: string): Promise<void> {
+  await engine.remove('money_unusual_dismissals', id)
 }
 
 // --- Sync engine ------------------------------------------------------------

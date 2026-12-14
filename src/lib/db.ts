@@ -318,6 +318,15 @@ export interface MoneyRecurringChoice {
   updatedAt: number
 }
 
+// Soldi (MO28, the month view's "Spese insolite"): one unusual-spending flag
+// the owner dismissed ("Ok, lo so"). id is the flag's stable id
+// (src/projects/money/unusual.ts); no row = shown. Owner-only synced table
+// `money_unusual_dismissals` (moneySync.ts).
+export interface MoneyUnusualDismissal {
+  id: string
+  updatedAt: number
+}
+
 // Siti (/siti, SI1): one website the owner publishes. Rows with a `repo` come
 // from GitHub via the import link (npm run sites:link → /siti/import), which
 // refreshes only the GitHub fields; rows without a repo are added by hand.
@@ -1140,6 +1149,7 @@ export interface OutboxMap {
   money_balances: MoneyBalance
   money_transactions: MoneyTransaction
   money_recurring_choices: MoneyRecurringChoice
+  money_unusual_dismissals: MoneyUnusualDismissal
   sites: Site
   site_notes: SiteNote
   gift_ideas: GiftIdea
@@ -1291,6 +1301,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   moneyBalances: EntityTable<MoneyBalance, 'id'>
   moneyTransactions: EntityTable<MoneyTransaction, 'id'>
   moneyRecurringChoices: EntityTable<MoneyRecurringChoice, 'id'>
+  moneyUnusualDismissals: EntityTable<MoneyUnusualDismissal, 'id'>
   sites: EntityTable<Site, 'id'>
   siteNotes: EntityTable<SiteNote, 'id'>
   learningAccess: EntityTable<LearningAccessRow, 'id'>
@@ -1684,6 +1695,12 @@ db.version(40).stores({
 // by moneySync.ts). Brand-new and empty.
 db.version(41).stores({
   moneyRecurringChoices: 'id',
+})
+
+// v42: moneyUnusualDismissals, the Soldi unusual-spending flags the owner dismissed (MO28, synced owner-only
+// by moneySync.ts). Brand-new and empty.
+db.version(42).stores({
+  moneyUnusualDismissals: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

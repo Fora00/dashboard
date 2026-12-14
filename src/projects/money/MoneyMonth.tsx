@@ -11,6 +11,7 @@ import { MONTHS_IT, addMonths, currentMonth, monthLabel } from './moneyPeriod'
 import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from './moneyStats'
 import { ForecastCard } from './MoneyForecast'
 import { MoneyTxList } from './MoneyTxList'
+import { UnusualCard } from './MoneyUnusual'
 import { scopeLabel, type TxScope } from './txView'
 import { needWantBars } from './yearView'
 
@@ -26,6 +27,7 @@ import { needWantBars } from './yearView'
 // its history page (MO14) is the chart button at the row's end.
 // MO21: the tabs' parts (SpendTab, IncomeTab, NeedWantChart, Tile, NavButton)
 // are shared with the year view (MoneyYear.tsx), which passes a year scope.
+// MO28: "Spese insolite" for the shown month (MoneyUnusual.tsx), under Quanto mi resta.
 // MO27: the month in progress shows "A fine mese" (MoneyForecast.tsx) under the tiles.
 
 export type MonthTab = 'spese' | 'entrate' | 'andamento'
@@ -104,6 +106,7 @@ export function MoneyMonth(props: Props) {
       <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
       {month === currentMonth() && <ForecastCard lines={lines} month={month} />}
       <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} />
+      <UnusualCard month={month} />
 
       <SegmentedTabs
         label="Vista del mese"

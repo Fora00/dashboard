@@ -5,8 +5,10 @@ import {
   applyMoneyImport,
   clearMoneyGoal,
   clearRecurringChoice,
+  dismissUnusual,
   pickMoneyBudget,
   removeMoneyBudget,
+  restoreUnusual,
   saveMoneyBudget,
   setMoneyGoal,
   setRecurringChoice,
@@ -129,5 +131,21 @@ describe('recurring choices (MO22), offline and signed out', () => {
     await expect(setRecurringChoice('', 'hidden')).rejects.toThrow()
     await expect(setRecurringChoice('streaming test', 'maybe' as 'hidden')).rejects.toThrow()
     expect(await db.moneyRecurringChoices.count()).toBe(0)
+  })
+})
+
+describe('unusual dismissals (MO28), offline and signed out', () => {
+  it('dismisses and restores a flag by its id, each queued for sync', async () => {
+    await dismissUnusual('tx:2026-12-02:-15000:negozio test')
+    expect(await db.moneyUnusualDismissals.count()).toBe(1)
+    await restoreUnusual('tx:2026-12-02:-15000:negozio test')
+    expect(await db.moneyUnusualDismissals.count()).toBe(0)
+    const q = (await db.outbox.toArray()).filter((o) => o.table === 'money_unusual_dismissals').map((o) => o.op)
+    expect(q.at(-1)).toBe('delete')
+  })
+
+  it('refuses an id that is not a flag id, writing nothing', async () => {
+    await expect(dismissUnusual('nope')).rejects.toThrow()
+    expect(await db.moneyUnusualDismissals.count()).toBe(0)
   })
 })

@@ -1245,6 +1245,22 @@ export type Database = {
         }
         Relationships: []
       }
+      money_unusual_dismissals: {
+        Row: {
+          id: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          updated_at: number
+        }
+        Update: {
+          id?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       places: {
         Row: {
           created_at: number

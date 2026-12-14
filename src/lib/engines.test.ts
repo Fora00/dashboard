@@ -141,6 +141,7 @@ describe('engine registry', () => {
         'moneyBalances',
         'moneyTransactions',
         'moneyRecurringChoices',
+        'moneyUnusualDismissals',
         'sites',
         'siteNotes',
         'customEvents',

@@ -2106,9 +2106,13 @@ demo use invented numbers only).
       (mean spend after today's day over the last 6 months, no recurring, no one-off) ; income = so
       far or the median of the same 6 months when more. Owner: spend/kept only (no balances), 6
       months. Pure `monthForecast.ts` + test.
-- [ ] MO28 Unusual spending [opus] (Things "Soldi MO28: spese insolite"). Flag a transaction well
-      above the usual for its category or payee, and categories new or back after months; shown in
-      the month view, dismissable. Pure detector + tests on fakes; thresholds to ask.
+- [x] MO28 Unusual spending, done 2026-12-14 (Things "Soldi MO28: spese insolite"). Month view card
+      "Spese insolite" (`MoneyUnusual.tsx`, under Quanto mi resta, any month): a transaction > 3× the
+      median of its payee (>= 3 payments in the 12 months before) else of its category, and >= 50 €
+      more; a category with spend this month and none in the 6 months before (nuova / tornata, only
+      when the transactions reach back that far). "Ok, lo so" → owner-only synced
+      `money_unusual_dismissals` (migration `20261214120000`, pushed 2026-12-14, Dexie v42),
+      Nascoste fold with Ripristina. Owner's thresholds. Pure `unusual.ts` + test.
 - [x] MO29 Money maintenance, done 2026-12-13 (opus-builder; Things "Soldi MO29: manutenzione tecnica"). Batched outbox push
       in cloudSync.ts (the first MO20 import sent ~4.7k single requests); a link to the transactions
       import from /soldi; one shared month chunker for the totals, balances and transactions links; a
