@@ -662,3 +662,483 @@ delle habits presenti, passate e future." One at a time: V1 first, then V2's que
       no verdict stays "in corso" (and shows in Scadenze). Pure logic `habitCategoryGroups.ts`
       (+ test, `cycleWeeks` shared with Scadenze), UI `HabitCategories.tsx`. Measured habits skip
       the weeks figure (ticks only). Not eyeballed in a browser beyond e2e.
+
+<!-- Moved 2026-12-14 (F1): fully-done sections. Two owner device checks inside were never confirmed: per-project home-screen icons (Icons) and turning sync off for Life (Sync opt-in). -->
+
+## Project 10 — links (shared link stash)
+
+Added 2026-09-10 via the NEW_PROJECT.md kit (hand-written from the
+`book-ideas` reference rather than the generator — the read flag and the URL
+helpers made a copy cleaner than a stamp-and-edit).
+
+- [x] `links` 🔗 (`/links`): paste a URL, it saves with an editable title
+      (defaulted to hostname + path) and optional notes; tap a row to expand
+      (title input + notes textarea, save-on-blur-if-changed, 🔗 Copy and
+      ✕ Delete), ↗ opens in a new tab, ○/● toggles read. Swipe right =
+      toggle read, swipe left = delete with undo. Unread sorts first,
+      newest-first within each group. Home grid shows an unread badge.
+      Dexie v8 (`links`), wrapper `src/lib/linksSync.ts` on the generic
+      engine; shared with guests through /sharing + `project_members`.
+- [x] URL handling is deliberately offline-only: `normalizeUrl()` in
+      `linksSync.ts` trims, prepends `https://` when there's no scheme, and
+      validates via `new URL()` + an http(s)-only protocol check — it never
+      fetches the page for a real title (must work offline, and cross-origin
+      fetches are CORS-blocked anyway). The protocol check is load-bearing:
+      the URL is rendered straight into an `<a href>`, and it rejects
+      `javascript:` (all casings, with and without `//`), `data:`, `file:`
+      and `ftp:` — verified against those cases 2026-09-10.
+- [x] First project to ship the roadmap's parked "no length limits on
+      user-entered text" fix as a *new-project default* rather than a
+      retrofit: `maxLength` on url/title/notes (2000/300/2000) mirrored as
+      `check (char_length(...) <= N)` constraints in the migration, so a
+      client bypass can't blow past it server-side. Worth copying into
+      `docs/NEW_PROJECT.md`'s SQL template — see the follow-up below.
+- [x] Migration `20260910120000_links.sql` (RLS `is_member('links')` with
+      WITH CHECK, realtime publication, length checks). *Applied by the
+      owner 2026-09-10* — verified via `migration list` (local+remote) and
+      by reading the hosted schema back, which returns the `links` table
+      with all seven columns.
+- [x] `src/lib/database.types.ts` hand-edited with the `links` block (the
+      typed client won't compile without it), then replaced 2026-09-10 by
+      the real generated file via `npm run db:types` after the push — the
+      generated `links` block matched the hand-written one exactly. The
+      same run also picked up a codegen change from a newer CLI (added
+      parentheses in the `Tables<>`/`TablesInsert<>` helper generics),
+      unrelated to this project. Build + lint green after.
+
+### Tags (added 2026-09-10, same day)
+
+- [x] Per-link tags + a tag filter bar. `LinkItem.tags: string[]`, Dexie v9
+      with `links: 'id, read, createdAt, *tags'` — the **first multiEntry
+      index in this db** — plus a backfill `.upgrade()` setting `tags = []`
+      on the v8 rows that already existed. Tags normalize to lowercase,
+      whitespace-collapsed, deduped via `normalizeTag()` in `linksSync.ts`
+      (single source of truth for UI and mutations); caps are 10 tags x 30
+      chars, mirrored in SQL.
+- [x] UI: tag chips with a 40px ✕ in the expanded panel, an add-tag input
+      committing on Enter *and* blur backed by a `<datalist>` of tags
+      already in use (kills near-duplicate drift), up to 3 dim chips + `+N`
+      on collapsed rows, and a frequency-sorted horizontal filter bar.
+      **Filter semantics are AND** (a link needs every selected tag) — a
+      one-line change to OR if that turns out wrong in use. Selected chips
+      are distinguished by fill *and* a ✓ glyph, never colour alone;
+      `border-2` on both states so toggling causes no layout shift.
+      "✕ Clear" sits FIRST in the scroll row so it can't scroll out of
+      reach on a phone, and the bar renders while a selection exists even
+      if its tags are gone — otherwise the filter could get stuck on with
+      no way out. Filter state is component-only, never persisted.
+- [x] Two data-loss guards worth keeping (both in `linksSync.ts`):
+      `toRow` sends `l.tags ?? []` because a row queued in the outbox under
+      v8 has no `tags` — the Dexie upgrade rewrites the `links` table, not
+      queued outbox payloads, so the first flush after upgrading would
+      otherwise push `undefined` into a NOT NULL column and dead-letter the
+      entry. `fromRow` uses `r.tags ?? []` so a null from the server never
+      reaches the multiEntry index.
+- [x] The v9 backfill was **executed, not assumed**: the builder drove the
+      real `db.ts` against `fake-indexeddb` (installed `--no-save`, removed
+      after; `package.json` untouched), created a genuine v8 database with
+      an untagged row, reopened at v9 and asserted the backfill, the
+      normalizer cases, the caps, the `*tags` index and the AND filter.
+- [x] Migration `20260910140000_links_tags.sql` — *applied 2026-09-10*
+      (owner explicitly authorised the orchestrator to run `db push` +
+      `npm run db:types` for this one; the CLAUDE.md rule still stands as
+      the default). `migration list` shows all nine local+remote, and the
+      regenerated types carry `tags: string[]`. Adds the column
+      plus `links_tags_max_count` and `links_tags_max_length`. The
+      per-element check calls an IMMUTABLE helper
+      (`public.links_tags_within_length`) because a CHECK can't contain the
+      `unnest` subquery it needs. The orchestrator briefly replaced this
+      with `char_length(array_to_string(tags, ','))` to avoid the extra
+      schema object, then reverted: **array_to_string is only STABLE**
+      (it calls the element type's output function), which is exactly why
+      indexing it errors, so it has no business inside a CHECK. Known minor
+      wrinkle, accepted: a CHECK calling a user-defined function is a
+      `pg_dump`/`pg_restore` ordering hazard if data is restored before the
+      function exists — not a concern on Supabase's schema-then-data path.
+- [x] **Tag rename/merge** [sonnet] — done 2026-09-30: `renameTag` in `linksSync.ts` (one Dexie transaction, `upsertMany`, merge by dedupe), `ManageTagsSheet.tsx`, Undo, the selected filter follows the rename; 21 headless checks + browser at 390px. Original: — `normalizeTag` + the datalist prevent
+      most drift, but there's no way to fix `readng` → `reading` once it's
+      on several links. Effort S.
+
+Follow-ups this project surfaced:
+
+- [x] **Bake length caps into the new-project templates** [sonnet] — already done (found 2026-10-07): `scripts/new-project.mjs` and `docs/NEW_PROJECT.md` carry `maxLength` + `char_length <= 300`. Original: — the
+      `links` migration and page carry `maxLength` + `char_length` checks,
+      but `docs/NEW_PROJECT.md`'s SQL template and
+      `scripts/new-project.mjs` still stamp uncapped `text` columns and
+      uncapped inputs, so project 11 will start unprotected again. Copy the
+      pattern from `20260910120000_links.sql` + `src/projects/links/Links.tsx`
+      into both. Effort XS. Partially retires the parked "No length limits
+      on user-entered text" item for *future* projects; existing projects
+      still need the retrofit.
+- [x] **IDN links display as punycode** [sonnet] — DONE 2026-10-09 (`src/lib/idn.ts`, display only; stored URL unchanged). — `defaultTitle()` and the
+      page's `hostname()` helper both show `new URL().hostname`, which is
+      punycode for non-ASCII domains (`https://例え.jp/パス` titles as
+      `xn--r8jz45g.jp/%E3%83%91%E3%82%B9`). Cosmetic only, and the title is
+      user-editable, so it's a papercut not a bug. Fix would be
+      `decodeURIComponent` on the path plus an IDN-aware host display.
+      Effort XS. Low priority.
+
+## ▶ Resume here (session paused 2026-09-30, usage limit)
+
+State: everything up to the "Come" filter is committed; the last push to
+`main` was `229d77b` (error boundary, events polish). Commits after it are
+LOCAL until the owner pushes: quick actions on the card, template caps,
+`.ics`, links tag rename, filters/search, format tags, "Come" section.
+Then, in order:
+
+1. **Categories done 2026-09-30** [opus]: `food` (Cibo e vino, 196), `tours`
+   (Visite, 112), `outdoor` (47); `other` 537 -> 173; crawl-time drops
+   (professional training 26, civic notices 6, spectator sport 7, listed in
+   the crawl summary); concerts/theatre keyword gaps; the `kids` false
+   positive on garda-veneto typologies fixed. Follow-ups [sonnet]: rename
+   "Festivals & food" (now confusing next to "Cibo e vino"); pick one label
+   language (new labels Italian, old English); title-beats-typology for
+   concerts typed "Teatro" (Michielin); wellness/community courses in
+   `other` could get social tags; page not re-checked in a browser after the
+   category change.
+2. **Push** (owner asked for one push at the end of the batch) — done at the
+   end of 2026-09-30 if the next line says so; then watch the Deploy run.
+3. **Spot pass + visitrovereto** — queue item 10 in Project 12. Festa della
+   Castagna, Castione di Brentonico is DONE (Sun 18 Oct 2026, in spot.json,
+   area trentino, Spot badge; only one day verified). Still to do: other
+   autumn festivals,
+   Bologna/Torino/Milano/Ferrara big events, Milan Games Week / Miart if
+   the dates can be verified, then a visitrovereto.it adapter only if the
+   markup is reliable.
+4. **After ~10 Oct 2026:** check the Zandonai and Filarmonica seasons
+   arrived (Project 12, "Watch after ~10 Oct").
+5. **Owner on the iPhone:** "Send to Things" from the installed PWA, the
+   `.ics` share sheet, the collapsed-card Save/Hide/Share, error boundary in
+   dark mode.
+6. Rest of the events queue (Project 12): "new since last visit" badge, group
+   repeats with the same title, sorting inside a day, travel time, owner-only
+   sync of saved/hidden, saved events in the Sunday Life plan.
+7. Unchanged backlog: canceled to-dos in Things, sync of `starred`, code
+   splitting, `cloudSync` tests, dead-letter recovery UI, IDN links,
+   accessibility pass.
+
+Session conventions worth keeping:
+- The owner works **one thing at a time**: ask one question per turn,
+  about the current feature only.
+- `~/life` never leaves the Mac. Life data may sync owner-only.
+- `.claude/` is gitignored. `/settimana` lives only on the owner's Mac.
+- The Supabase free tier auto-pauses after about a week idle
+  (`status: INACTIVE`). The owner restores it, then runs `db push`.
+
+## Icons: app icon and per-project icons (proposal 2026-10-08)
+
+The owner uses the app on iPhone, iPad and Mac for every project, wants a
+better app icon and a small custom icon per project (projects get created
+over time, so it must be part of the registry, not hand work). Preview page
+with the options was built locally (not published).
+
+- [x] **IC1 Per-project icon + colour in the registry** [sonnet, S] — add
+      → done 2026-10-08 from the owner's picker choice (`scripts/icons/choice.json`): 5 areas with a base colour (utility grey, casa red, organizzazione green, sport sky, svago amber), per-project Lucide icon + sub-colour, `ProjectIcon` solid tile with the sub-colour dot, Home grouped by area (toggle `dashboard:home-grouped`, default on; starred in their own section on top), `new-project --area --icon --color`. Not yet looked at in a browser.
+      `icon` (Lucide name, inlined SVG, ISC licence, no CDN, works offline) and
+      `color` to `ProjectMeta`; `emoji` stays as the fallback and for shared
+      text. A small `ProjectIcon` component (tinted tile) used by Home,
+      Settings, Sharing; `scripts/new-project.mjs` + `docs/NEW_PROJECT.md` ask
+      for the icon and colour so new projects get one. Recommended style:
+      coloured icon on a light tile (b); solid tile with a white icon (c) for
+      per-project install icons. Mapping proposed: local-transfer folder-sync,
+      shop-list shopping-cart, todo list-checks, climbing mountain-snow, habits
+      circle-check, book-ideas book-open, boardgame-ideas dice-5, links link,
+      trips plane, events map-pin, meal-diary utensils, life compass, settings
+      settings, sharing users.
+- [x] **IC2 New app icon** [owner decision, then sonnet XS] — pick one of the
+      → done 2026-10-08: owner picked B (Hub). SVG favicon, 192/512, dedicated maskable 512, full-bleed apple-touch-icon, 14 project tiles, manifest shortcuts (Events, Life, Todo, Shop List). Regenerate with `scripts/icons/build-icons.mjs` (README there).
+      four drawn directions (A bento, B hub, C 3x3 grid with one lit tile, D
+      tile monogram "D") or keep the current 2x2; export 192/512, maskable
+      (dedicated safe-zone version), 180 apple-touch-icon, add to the manifest.
+- [x] **IC3 Project colour as accent** [sonnet, M] — the project colour tints
+      → done 2026-10-08: `--accent` (area) / `--accent-2` (project) from Layout per route; header line, title marker, primary Button, selected Chip, focus rings; AA text colour per area colour (tested). Open follow-ups: inputs and Life/Events selected states still hardcode indigo; `--accent-soft` unused; sidebar tint waits for UI1.
+      the header, primary buttons and the sidebar/tab entry (ties into UI1).
+- [x] **IC4 Experiment** DONE 2026-12-02 in code (per-project manifests `dist/manifests/<id>.webmanifest`, start_url
+  `#/<id>`, link swapped by `homeScreenMeta`; +23 precache entries / +9 KiB; e2e home-screen-icon). Owner test
+  on iPhone/iPad pending (steps + removal list in docs/ARCHITECTURE.md); caveat: each home-screen app likely gets its
+  own storage. Follow-ups if it works: 192/512 tiles, `.ts` extensions in vite config imports. Original: iOS lets
+      → code done 2026-10-08, STILL AN EXPERIMENT until tested on a device: apple-touch-icon and app title follow the current project. Test on iPhone/iPad Safari: open `#/climbing`, Share > Add to Home Screen, check (1) icon = Climbing tile, (2) name = Climbing, (3) it opens Climbing not Home; repeat with `#/todo`; Home must still add as Dashboard. Record each result separately (icon, name and start page can fail independently). If Safari ignores it, delete `homeScreenMeta.ts` and its hook call (see ARCHITECTURE).
+      a single page be added to the Home Screen; set `apple-touch-icon` per
+      route and test with HashRouter (Safari may ignore it). Manifest
+      `shortcuts` for Mac Chrome/Android long-press (iOS does not support them).
+
+## Engineering quality (audit 2026-07-05)
+
+Not new features — gaps found while auditing the current codebase against
+what's already shipped. Ranked by how cheap + how load-bearing.
+
+> **Parked — not being worked on right now.** Logged so the findings aren't
+> lost, not dispatched to any builder. Pick items up explicitly when ready.
+
+- [x] **Stale "local-only" copy on todo/habits** [sonnet] — already done (found 2026-10-05): no such copy left in `src/lib/projects.ts`. Original: — `src/lib/projects.ts`
+      still describes `todo` as "Local-only on this device for now" and
+      `habits` as "Local-only on this device," but both have synced via the
+      generic engine since 2026-07-04 (Projects 5/6, `App.tsx` starts
+      `startTodoSync()`/`startHabitSync()`). The home grid is telling users
+      the wrong thing about their own data. Effort XS — one-line copy fix
+      each, no code paths touched.
+- [x] **No automated tests for `cloudSync.ts`** [opus] — already done (found 2026-10-05, roadmap was stale): `src/lib/cloudSync.test.ts` (406 lines, commit 312ad46) covers offline edits never dead-lettered, server-answered failures (RLS 42501, 500 dead at try 8, expired JWT), pull racing local writes, retryDead/discardDead, pull shield, nested transactions and realtime last-writer-wins. Original: — this one file is the
+      shared engine behind every synced project, and its entire content is a
+      list of manually-audited-and-fixed concurrency/data-loss bugs (dead-
+      letter classification via `classify()`, last-writer-wins by
+      `updatedAt`, the `running` reentrancy guard, ordered flush that stops
+      on first transient failure). None of it has regression coverage — a
+      future refactor could silently reintroduce the guest-sign-in-wipes-
+      data bug this engine exists to prevent. Needs a test harness that can
+      fake the Supabase client + Dexie (or run against a local Supabase);
+      scope that decision to the brief. Effort M.
+- [x] **CI never runs `npm run lint`** [sonnet] — done 2026-09-30 (step before build; the old warning in new-project.mjs does not fail it). Original: — `.github/workflows/*.yml`
+      only runs `npm run build` (tsc + vite build); the `lint` script
+      (`oxlint`) exists but nothing invokes it in CI, so lint regressions on
+      `main` go unnoticed until someone runs it locally. Add a step (or fold
+      into the existing build step) before `npm run build`. Effort XS.
+- [x] **No top-level React error boundary** [sonnet] — done 2026-09-30: `ErrorBoundary.tsx` around the `<Outlet />` in `Layout.tsx` (header stays), Reload + Back to home, resets on route change; browser-verified at 375px, dark mode not eyeballed. Original: — no `ErrorBoundary`
+      exists in `src/components/`. An uncaught render error in any one
+      subproject page currently white-screens the whole PWA with no
+      recovery affordance, worse on an installed home-screen app than a
+      browser tab (no obvious "reload" chrome). Wrap the routed `<Layout />`
+      content with a small boundary that shows an EmptyState-style fallback
+      + a reload button. Effort S.
+- [x] **No route-level code splitting — confirmed 617 KB single JS bundle**
+      [sonnet] — done 2026-10-05: every page except Home is `React.lazy` in `App.tsx` (`page()` helper), `Suspense` + `SkeletonList` inside Layout's ErrorBoundary; PWA precaches all chunks so pages work offline. Entry chunk 796 → 259 KB; a shared ~359 KB vendor chunk (supabase/dexie, named `Card-*.js`) still loads up front, so the saving is the page code, not the libraries. Not eyeballed in a browser (offline cold load, chunk-failure fallback). Original: — `src/App.tsx` eagerly imports all nine project pages; a
+      throwaway `npm run build` on 2026-07-05 shipped one
+      `index-*.js` at 617 KB (176 KB gzip), and Vite's own build output
+      flags it ("Some chunks are larger than 500 kB"). Every visitor
+      downloads climbing, habits, book-ideas, etc. even if they only ever
+      open shop-list. Fix: `React.lazy()` + `<Suspense>` per `<Route>` in
+      `App.tsx`, one shared loading fallback (reuse `Skeleton`-style UI).
+      Effort S–M.
+- [x] **Whitelist-rejection detection is a message-text regex** [sonnet] — DONE 2026-10-09: `isWhitelistRejection` also accepts 500 + `unexpected_failure`, pinned by `sync.test.ts`. —
+      `requestLoginCode` in `src/lib/sync.ts` detects "this email isn't
+      invited" by matching `/database error/i` against the raw Supabase
+      error message string. This is exactly the kind of check that breaks
+      silently after a Supabase SDK/API wording change — the whitelist
+      rejection would then fall through to a generic error and the nice
+      "This email isn't invited to this dashboard" UX would quietly regress
+      to something less clear. Prefer a structured check (error code/status,
+      or a custom SQLSTATE raised by the trigger) over message matching.
+      Effort XS–S.
+      **Analysis 2026-10-05:** not fixable client-side with a real gain. GoTrue
+      wraps any trigger exception in the same opaque "Database error saving new
+      user" (HTTP 500, code `unexpected_failure`), so even a custom SQLSTATE in
+      the whitelist trigger would not reach the client. Options: keep the regex
+      (add a test that pins it) or move the check server-side (an RPC
+      `is_email_invited(email)` called before `signInWithOtp`: needs a migration
+      and exposes whitelist membership to anyone, so probably not worth it).
+- [x] **`database.types.ts` regeneration is undocumented** [sonnet] — DONE
+      2026-09-10 while adding `links`: `npm run db:types` added to
+      package.json (writes to a temp file first, so a failed/offline run
+      can't truncate the real one), and `docs/NEW_PROJECT.md` step 7 now
+      documents it as an explicit owner step. The doc calls out the ordering
+      trap the `links` build hit: the generator reads the **hosted** schema,
+      so running it *before* `db push` silently deletes the new table's block
+      and breaks `tsc`. Original finding follows.
+
+      Original: the
+      typed Supabase client (`src/lib/database.types.ts`, added in "ts:
+      strict mode + typed supabase client") is currently up to date, but
+      nothing in `docs/NEW_PROJECT.md`'s 7-step recipe, `package.json`
+      scripts, or CI mentions regenerating it. The next new synced
+      subproject can easily add a migration (step 5) and forget the types
+      never got refreshed, since nothing points at that step or fails
+      loudly if it's skipped. Add an `npm run db:types` script wrapping
+      `npx supabase gen types typescript --linked > src/lib/database.types.ts`
+      and reference it as an explicit step in `docs/NEW_PROJECT.md`. Effort
+      XS.
+- [x] **No automated dependency/security-update tooling** [sonnet] — done 2026-09-30 (`.github/dependabot.yml`, weekly npm + github-actions, limit 3; no `npm audit` step). Original: — no
+      Dependabot or Renovate config exists in the repo, and CI never runs
+      `npm audit`. `npm audit` is clean today (0 vulnerabilities, checked
+      2026-07-05), but nothing keeps that true — a future CVE in
+      `@supabase/supabase-js` or a transitive dep would go unnoticed until
+      someone happens to run it locally. Add a `.github/dependabot.yml`
+      (weekly, npm ecosystem) and/or an `npm audit --audit-level=high` CI
+      step. Effort XS.
+- [x] **Dead-lettered outbox entries have no recovery path except a full
+      device wipe** [sonnet] — already done (found 2026-10-05): `SyncCard` has Retry/Discard buttons backed by `engine.retryDead()` / `discardDead()` (tested in `cloudSync.test.ts`). Original: — a permanently-rejected sync entry is (by
+      design, see `cloudSync.ts`) never deleted, so it keeps shielding its
+      local row from `pull()` forever — see `SyncCard`'s persistent "⚠️ N
+      changes were rejected" line. Right now the *only* way to clear that
+      state is Settings' nuclear "Wipe device data" (deletes every local
+      table). If access is later restored (guest re-invited, RLS bug fixed)
+      there's no way to retry or discard just the stuck entries — the row
+      stays shielded indefinitely. Settings could list dead-lettered entries
+      per project with per-entry "Discard" (drop the tombstone, let the next
+      pull take the remote version) and/or "Retry" (clear `dead`, requeue).
+      Effort S.
+- [x] **No length limits on user-entered text** [sonnet] — already done (found 2026-10-05): per-field caps in the `*Sync.ts` add functions mirrored by `supabase/migrations/20260930160100_text_caps.sql`, inputs use `maxLength`, `src/lib/textCaps.test.ts` pins client/server parity. Original: — todo text, shop
+      item names, book-idea/boardgame-idea title + notes, etc. have no
+      `maxLength` on their inputs (checked all `src/projects/*` — the only
+      `maxLength` in the codebase is the 6-digit OTP code field in
+      `SyncCard.tsx`). A pathologically long paste can bloat an IndexedDB
+      row, a synced Postgres row, and break list-row layout on mobile.
+      Add a sane cap (e.g. 500-2000 chars depending on field) at the input
+      level, mirrored as a `check` constraint in the matching migration so
+      a client bypass can't blow past it server-side either. Effort XS–S
+      per field; do it once as a shared pattern, not per project.
+
+Low-confidence — flagged for completeness, not verified as real problems:
+
+- [x] **`apple-touch-icon` uses the 192px icon, Apple recommends 180px**
+      [sonnet] — done 2026-10-05: `public/icons/apple-touch-icon.png` (180px, downscaled from icon-512 with `sips`, fully opaque so iOS draws no black corners); the favicon still uses icon-192. Original: `index.html` links `icons/icon-192.png` for
+      `apple-touch-icon`; iOS scales it down fine in practice, this is
+      cosmetic at best. Only worth doing if a 180px asset is trivial to
+      generate alongside the existing 192/512 set. Effort XS.
+- [x] **Accessibility pass unverified** [sonnet] — static pass done 2026-10-05 (no screen reader or browser run): 10 fields without an accessible name got `aria-label` (placeholder is not a label: Sharing, SyncCard x2, Life import/check-in/focus/rules/Sunday questions/export), the two `✕` cancel buttons (ShopList, PeoplePicker) and the energy scale numbers got `aria-label`, the Local Transfer drop zone (`role=button`) now also opens on Space. Checked by script: no `<img>` without alt, no clickable div/span except that drop zone, no `outline-none` without a focus style. Still manual: real VoiceOver pass per screen, colour contrast, focus order in sheets. Original: 10 of 28 `.tsx` files use
+      `aria-`/`role` attributes; that ratio alone doesn't establish a real
+      gap (most files may not need any), so this isn't a confirmed finding.
+      Would need an actual manual pass (keyboard-only nav, screen reader)
+      per screen before treating it as a bug list. Effort to scope: S just
+      to figure out if there's anything real here.
+
+## Siti 🌐 (owner, 2026-11-26)
+
+Owner wants one place listing every website they publish from GitHub (GitHub Pages today:
+dashboard, amarti-preview, annina-preview, letizia-website). A **project**, not a Strumenti
+tool: it holds the owner's own data (client previews, notes), so it is **owner-only**
+(`is_owner()`, like the Soldi tables), area `utility`, home tile. Data comes from GitHub on the
+Mac via `gh`, never from the browser (no token in the page, nothing new in the cloud): a script
+makes an import link, the owner opens it in Chrome, previews and taps Importa, the same flow as
+`life:money-balances-link`. Local-first: the page works offline and signed out on Dexie.
+
+- [x] SI1 Siti project [opus, M], done 2026-11-26 (check + build + e2e 54/54 green; sites:link finds the 4 Pages repos; Actions-built Pages read from the github-pages deployment; no chunking, a split list would flag the rest as gone): registry `siti` (path `/siti`, area utility, owner-only, no
+      `public`), Dexie v30 table `sites`, sync wrapper on `cloudSync.ts`, migration
+      `20261126180000_sites.sql` (owner-only RLS with WITH CHECK, realtime, length checks).
+      Row = `repo` (nullable, unique when set), `url`, GitHub fields (description, private,
+      pushedAt, last Pages build status + time, fetchedAt) and owner fields (name override,
+      notes, pinned, status live / preview / archived, `goneFromGithub`). Script
+      `npm run sites:link -- [--open]` (`scripts/sites-link.ts`): `gh api` lists owned repos with
+      Pages (has_pages) + their latest Pages build, encodes `#/siti/import?d=…`. Import merges by
+      repo: refreshes GitHub fields, never touches owner fields, marks repos no longer listed
+      `goneFromGithub` (never deletes). Page: cards (name, url, repo, last deploy + failed
+      badge, ↗ open, copy link), pinned first then most recent deploy, status filter, add a
+      manual site (no repo), edit/delete with undo, SyncCard. Unit tests for the payload + merge,
+      one e2e with invented data (desktop + iPhone).
+- [x] SI2 Push + types [orchestrator, XS], done 2026-11-26: dry-run showed only `20261126180000_sites.sql`, pushed, `db:types` regenerated, check green.
+- [x] SI3 Changes and ideas per site, inside /siti [opus, M], done 2026-11-26 (check + build + e2e 56/56; site_notes pushed, db:types regenerated) (owner, 2026-11-26: notes live only
+      in /siti for control; the original websites are never touched or loaded with anything, so
+      no script on the sites): floating "+" on /siti (44px, safe-area aware) opens a sheet: site
+      (defaults to the open one, else last used), Modifica / Idea, optional page path, text, Salva.
+      Owner-only child table `site_notes` (site_id → sites on delete cascade, kind change|idea,
+      text, path, done, timestamps), migration `20261126200000_site_notes.sql`, Dexie v31,
+      two-table sync like habitSync. Card shows the open count; site detail lists them by kind,
+      tick done, delete with undo.
+- [x] SI4 Site preview with add-idea button, inside /siti [opus, M] **DONE 2026-11-30** (`SitePreview.tsx`, 👁 on each card, path read on load + 1 s poll, notes panel below/aside, offline notice; e2e site-preview; follow-ups [sonnet, XS]: remember notes panel open per device, open the preview at a note's path `?p=`, Esc/n shortcuts) (owner, 2026-11-26; the real
+      websites stay untouched, no script on them): a "Anteprima" view per site (route
+      `/siti/:id/anteprima`, opened from the card) showing the live site in a full-height iframe,
+      with a floating "+" over it that opens the existing add-note sheet (SI3) prefilled with that
+      site. The sites are on `fora00.github.io`, the dashboard's own origin, so the page can read
+      the iframe's current path (`contentWindow.location.pathname`, in a try/catch) and prefill
+      the note's page path as the owner browses; a manual site on another origin just leaves the
+      path empty. Top bar: back, site name, current path, ↗ open in new tab, reload. Below or in a
+      drawer: the site's open changes/ideas, tick done. Offline or iframe blocked: say so, keep
+      the + and the notes list working (local-first). Mobile-first: iframe fills the safe area,
+      44px controls. e2e: a fake site served on the test origin, browse to a sub-page, + →
+      path prefilled → saved → listed.
+- Later: thumbnails generated by the script; a public tool variant "any GitHub user's Pages".
+
+## Sync opt-in per project (owner, 2026-11-29)
+
+Generic, in the engine (not per project): cloud sync becomes a per-user, per-project choice so guests
+don't fill the DB. Decided: default OFF for guests, ON for the owner (existing behaviour kept; the
+owner can switch any project off); choice stored on the account (same on every device of that
+user); turning it off asks "keep the cloud copy (frozen) or delete it", local data always stays.
+Start AFTER L23 (Learning sharing): it touches the same engine and Learning is the first guest case.
+- [x] SY1 Sync switch [opus, M]: `project_prefs` gains `sync boolean` (null = default by role:
+      owner on, guest off), synced by `projectPrefsSync` (always on: it is the switch itself, one tiny
+      row). `createCloudSync` per project gets a gate: off = no push, no pull, no realtime, outbox
+      kept local (nothing dead-lettered); off -> on = full push of local rows then normal pull, with
+      last-writer-wins as today. One registry of project -> engines (see C4 `lib/engines.ts`, do it
+      here if still open, or a minimal map). UI: a toggle in each project's `SyncCard` ("Sincronizza
+      tra dispositivi") + the list on /settings; status says "Solo su questo dispositivo" when off.
+      Turning off: sheet "Mantieni copia nel cloud / Elimina dal cloud". Delete is offered ONLY for
+      rows that belong to that user alone (per-user tables such as learning_* after L23, owner-only
+      tables for the owner); for shared `project_members` / `shop_area_members` tables, off only
+      stops this user's sync, never deletes others' data (the sheet says so). Delete via an RPC per
+      project that removes `user_id = auth.uid()` (or the owner's) rows, not client loops.
+      Local-first intact: signed out = local only as today. Unit tests (gate, off->on flush, delete
+      scope), e2e: guest default off -> no network write; turn on -> rows pushed.
+      BUILT 2026-11-30: `syncSwitch.ts` (gate waits for this session's project_prefs pull,
+      falls back to the stored choice offline/after a failed pull, fails closed), `SyncSwitchRow` in SyncCard +
+      /settings list, union resume only for learning + owner-only projects (shared ones resume with a normal
+      pull, so others' deletes are never undone), `expectUnion()` before "Elimina dal cloud". Migration
+      `20261129150000_sync_switch` PUSHED, types regenerated. Project -> engines map: `engines.ts`
+      (C4, done 2026-11-30). Owner decisions 2026-11-30:
+      existing guests NOT pre-seeded (they switch on themselves); joining by invite link turns sync on for
+      that project unless already chosen. Check + build + e2e green.
+      Follow-ups DONE 2026-11-30 (home badge, SyncCard in Italian, shared friendlyError). [owner] real-device test: Life off
+      with "Elimina dal cloud" on one device, other device keeps local rows, back on -> rows return to cloud.
+
+## Habits and Life, 1 December (owner, 2026-12-01)
+
+- [x] **Money habits (M3)** DONE 2026-12-01 (`03ef2cb`): a measured "don't" habit checked against the
+      Soldi monthly totals; migration `20261201120000_habit_measure_money.sql` applied, types regenerated.
+- [x] **Weekly trackers retired from the UI** DONE 2026-12-01 (owner decided: the Habits page replaced
+      them): no trackers in the plan editor, import preview, week page, Sunday "why not?", Month card,
+      week/month exports (`## Trackers`, "(from tracker)", JSON tracker/why/idea rows). An old plan or
+      link with `trackers` still imports: ignored, amber warning in the preview. No data dropped, no
+      migration. Past weeks that had trackers show a read-only "🗃 Trackers (archivio)" block. The
+      Habits progress line counts only the Habits page now. Handoff: `docs/HANDOFF-life.md` top section;
+      `/settimana` and `/month` command docs updated.
+- [x] **Habit detail "Zona pericolosa"** DONE 2026-12-01: archive/restore (one tap) and delete at the
+      bottom of `/habits/:id`; delete arms only once the habit's name is typed. Closed habits show
+      "Chiusa: archiviala a fine settimana" with the Sunday of the week their cycle ends.
+- [x] **Meal-diary habit** DONE 2026-12-01 (code): `measure: 'meal-diary'` (+ `measureMealMin`, 1-10,
+      default 1) on a habit to do with any weekly target. Days with enough meal-diary entries get an
+      in-memory "done" tick (never stored; only counts read, never meal text); a stored mark always
+      wins; no entries = unmarked. Plan link accepts it. `src/projects/habits/habitMealDiary.ts`.
+- [x] **Apply the meal-diary migration, then deploy** [orchestrator, XS] DONE 2026-12-01 (migration applied, types regenerated, `main` pushed): `npx supabase db push --dry-run`
+      must list only `20261201140000_habit_measure_meal_diary.sql`; push, `npm run db:types` (check the
+      `measure_meal_min` column is kept), then push `main`. Until then habit sync selects a column the
+      server lacks, so do NOT push `main` first.
+
+## Import hub: one check page for every import (owner, 2026-12-02)
+
+The owner asked for one page instead of one Chrome tab per import link: one
+preview with a section per kind, one checkbox each, one Importa. Mac scripts
+queue their parts (`--queue`), `npm run import:open` opens a single
+`#/import?…` link. Old single-kind pages and links keep working. One kind at a
+time after IM1.
+
+- [x] IM1 `/import` hub with Siti, Soldi, Patrimonio + Mac queue (`scripts/importQueue.ts`,
+  `--queue` on sites-link / life-money-link / life-money-balances-link, `npm run import:open`) [opus, M].
+  DONE 2026-12-02: `src/projects/import/` (kinds in `hubLink.ts` + `importKinds.ts`; a new kind = one id
+  + one entry), shared previews, queue in `~/Library/Caches/dashboard-import-queue/`. Test run: the Siti import.
+- [x] IM2 GreenBooks: `~/life/_sync/greenbooks-sync.sh` queues (`--changed --queue`) and opens ONE page
+  (`import:open`); `IMPORT_HOLD=1` queues only, so a caller opens at its end [orchestrator, XS]. DONE 2026-12-02.
+- [x] IM3 Oggi, IM4 Habits, IM5 Life week into the hub (`--queue` on life:oggi-link, life:habits-link,
+  life:link; one per kind, latest wins) [opus]. DONE 2026-12-02: shared previews, `dayFocusPlan.ts` is the one
+  append rule for page and save; `/oggi` (GreenBooks with `IMPORT_HOLD=1`) and `/settimana` queue + `import:open`.
+
+## Engine attention: where the weeks go, per Life Engine (owner, 2026-12-02)
+
+The owner asked to see, per week and month, how much of the Life work goes to
+each of the 7 engines (plus Me/System), next to the month's lead, and a
+"lens" engine per week with its trends (first one: Physical Health, W50).
+Life side is done (`~/life/_sync/engine-attention.py --json`: counts only,
+from engine tags on the changelog lines; `/settimana` and `/month` compute it).
+The dashboard only receives numbers, never text from `life`.
+
+- [x] EA1 Week JSON `engines` (optional) [opus, S]: `{ attention: { <engineKey | 'me' | 'system'>: 0-100 },
+  lens: <engineKey> | null, lensNote: string ≤ 300 }`. Validator + caps in `model/validate.ts` /
+  `constants.ts`, stored with the plan like `playbook` (no migration if the plan JSON column holds it:
+  check `life_weeks`), old plans without it still valid, diff line "engines changed". Unit tests.
+  Owner 2026-12-02: keep `lensNote` (short text, like the playbook lines).
+- [x] EA1b History backfill DONE 2026-12-02 (table `life_engine_weeks` pushed + types; Dexie v38
+  `lifeEngineWeeks`, synced in the Life engine; import-hub kind `engines`; `npm run life:engines-link -- [--queue]`;
+  plan `engines` win, else history `work` shares; `healthWeeks`/`talkWeeks` selectors for HB5d) [opus, S]: the owner's Mac has every past week since 2026-W27 in
+  `~/life/_sync/dashboard/engines-history.json` (made by `~/life/_sync/engines-history.py`; never copy
+  the file into this repo). Shape: `{ generated, note, weeks: [{ week: "2026-W48", work: { lines, share:
+  {engineKey|'me'|'system': %} }, talk: { messages, share }, habitsDone: { engineKey: n }, health: {
+  climbs, climbsUnticked, climbMin, climbVote|null, runs, runKm, mealDays|null } }] }`. Needs a Mac script
+  (`npm run life:engines-link -- <file>`) that validates and prints an import link (or queues it in the
+  import hub, IM-style), and a store for weekly engine rows that does not depend on a week plan existing
+  (past weeks have none). `work` = what was done in ~/life, `talk` = what he talked about (from W45);
+  `health` feeds the lens trend for Physical Health. Counts only.
+- [x] EA2 Engines page strip [sonnet, S; reference: the Month card]: last 8 weeks as one stacked bar per
+  week (7 engines + Me/Sys, palette per engine), the month's lead outlined, this week's lens named with
+  its note. Week page: one line "Attenzione: Rel 55% · Env 8% (lead Env) · Lente: Health". Offline/Dexie only.
+- [x] EA3 Export + docs [sonnet, XS]: the week export echoes `## Engines` (shares + lens) so `/settimana`
+  can compare plan vs week; `.claude/commands/settimana.md` documents the field.
+  EA1-EA3 DONE 2026-12-02: stored in `life_weeks.plan` (jsonb, no migration), `model/attention.ts` +
+  `attentionView.ts`, Attenzione card on the Month page, line on the Week page, `## Engines` in the export.
+
