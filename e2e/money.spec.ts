@@ -502,7 +502,7 @@ test('transactions per category (MO20): import, tap a row to list them, history 
   await page.getByRole('button', { name: 'Mese precedente' }).click()
   await expect(page.getByTestId('money-month-label')).toHaveText('ott 2026')
   await income.getByRole('button', { name: /^Stipendio test/ }).click()
-  await expect(income.getByTestId('tx-none')).toContainText('npm run life:money-tx-link')
+  await expect(income.getByTestId('tx-none')).toContainText('npm run sync:transazioni:link')
 })
 
 test('year view (MO21): Mese | Anno, tiles against the same span, drill-down, biggest spends, bars, budgets', async ({

@@ -136,15 +136,15 @@ Owner workflows live in `.claude/commands/` (run them in Claude Code on the Mac)
 | `npm run roadmap` | List open ROADMAP.md tasks (`-- <word>` filters by section) |
 | `npm run new-project -- <id>` | Scaffold a new project (`--synced`, `--name`, `--emoji`); see [docs/NEW_PROJECT.md](docs/NEW_PROJECT.md) |
 | `npm run events:crawl` | Crawl event sources and write `public/events.json` |
-| `npm run life:link -- <week.json>` | Validate a Life week and print its import link |
-| `npm run life:habits-link` | Validate the habits plan from the private notes and print its `#/habits/import` link |
-| `npm run life:oggi-link` | Print the `/oggi` link (today's focus) |
-| `npm run life:money-link -- [csv] [--since YYYY-MM]` | Validate `~/life/money/data/monthly-totals.csv` and print the Soldi import link(s) |
-| `npm run life:money-balances-link` | Validate the account balances CSV and print the Soldi balances link |
-| `npm run life:money-budgets` | Write the budgets copied from `/soldi` (clipboard) into the private notes' CSV; prints only a count |
-| `npm run life:things-lists -- <week.json>` | Resolve Life tasks to Things list ids (read-only, macOS) |
-| `npm run life:things-status` | Report what happened in Things to the tasks a Life week sent (read-only, macOS; reads an export on stdin) |
-| `npm run sites:link` | Print the Siti import link |
+| `npm run sync:week:link -- <week.json>` | Validate a Life week and print its import link |
+| `npm run sync:habits-plan:link` | Validate the habits plan from the private notes and print its `#/habits/import` link |
+| `npm run sync:oggi:link` | Print the `/oggi` link (today's focus) |
+| `npm run sync:soldi:link -- [csv] [--since YYYY-MM]` | Validate `~/life/money/data/monthly-totals.csv` and print the Soldi import link(s) |
+| `npm run sync:patrimonio:link` | Validate the account balances CSV and print the Soldi balances link |
+| `npm run sync:budgets` | Write the budgets copied from `/soldi` (clipboard) into the private notes' CSV; prints only a count |
+| `npm run sync:week:things -- <week.json>` | Resolve Life tasks to Things list ids (read-only, macOS) |
+| `npm run sync:week:status` | Report what happened in Things to the tasks a Life week sent (read-only, macOS; reads an export on stdin) |
+| `npm run sync:sites:link` | Print the Siti import link |
 | `npm run learning:bias` | Check quiz answer bias in the Learning courses (right answer never the longest) |
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` from the hosted Supabase schema (owner, after a push) |
 | `npm run backup:cloud` | Read-only snapshot of every hosted `public` table to `~/Backups/dashboard-cloud/YYYY-MM-DD/` (JSON per table, keeps 12); runs weekly via launchd on the owner's Mac |

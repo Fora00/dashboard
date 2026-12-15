@@ -81,7 +81,7 @@ import {
 
 // Soldi (/soldi): monthly totals per GreenBooks category, mirrored from
 // ~/life/money/data/monthly-totals.csv by the import link (npm run
-// life:money-link → /soldi/import). The totals are read-only here: the CSV is
+// sync:soldi:link → /soldi/import). The totals are read-only here: the CSV is
 // the source of truth. Budgets (MO8): GreenBooks budgets come with the CSV, and
 // a tap on a category sets dashboard budgets on top (moneyBudgets.ts
 // applyBudgets, applied right after the "escludi il mese in corso" filter, so
@@ -137,7 +137,7 @@ export function Money() {
           <EmptyState
             emoji="💶"
             title="Ancora nessun dato"
-            hint="Apri il link stampato da npm run life:money-link (in ~/life) per importare i totali mensili."
+            hint="Apri il link stampato da npm run sync:soldi:link (in ~/life) per importare i totali mensili."
           />
         </div>
       ) : (
@@ -557,7 +557,7 @@ function MoneyView(props: {
       <CopyBudgets rules={rules} />
 
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Dati da <code>monthly-totals.csv</code>: aggiorna con <code>npm run life:money-link</code> e apri il link (
+        Dati da <code>monthly-totals.csv</code>: aggiorna con <code>npm run sync:soldi:link</code> e apri il link (
         <Link to="/soldi/import" className="underline">
           importa
         </Link>
@@ -965,7 +965,7 @@ function Tables(props: {
 
 /**
  * "Copia budget per ~/life": the dashboard rules as plain CSV on the
- * clipboard, for `npm run life:money-budgets` (reads pbpaste) to write into
+ * clipboard, for `npm run sync:budgets` (reads pbpaste) to write into
  * ~/life/money/data/budgets-dashboard.csv. Nothing goes to the cloud. Without
  * a clipboard the text shows in a box to copy by hand.
  */
@@ -991,7 +991,7 @@ function CopyBudgets({ rules }: { rules: MoneyBudget[] }) {
           Copia budget per ~/life
         </Button>
         <span className="text-xs text-slate-500 dark:text-slate-400" role="status">
-          {copied ? 'Copiato: ora npm run life:money-budgets sul Mac.' : `${rules.length} budget dashboard`}
+          {copied ? 'Copiato: ora npm run sync:budgets sul Mac.' : `${rules.length} budget dashboard`}
         </span>
       </div>
       {fallback !== null && (

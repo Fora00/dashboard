@@ -1,7 +1,7 @@
 // Prints the Siti import link (#/siti/import?d=…) listing every repo the owner
 // publishes with GitHub Pages (SI1):
 //
-//   npm run sites:link -- [--open | --queue]
+//   npm run sync:sites:link -- [--open | --queue]
 //
 // Reads GitHub with the gh CLI (already signed in on the Mac): the owned repos
 // (no forks) with Pages, each one's Pages url and latest Pages build (a 404,
@@ -12,7 +12,7 @@
 // "sparito da GitHub" on import), so it is never split. Prints only the link
 // and counts, never repo names. --open opens the link in Chrome; the owner
 // checks the preview and taps Importa. --queue (IM1) puts the link's `d` in
-// the import queue instead (scripts/importQueue.ts): `npm run import:open`
+// the import queue instead (scripts/importQueue.ts): `npm run sync:open`
 // then opens one page with everything queued.
 import { execFileSync } from 'node:child_process'
 import {
@@ -135,7 +135,7 @@ try {
 if (queue) {
   // encodeSitesLink above already refused a list too large for one link.
   queuePart('sites', await encodeSitesParam({ fetchedAt, sites }))
-  console.log('Siti: in coda (npm run import:open).')
+  console.log('Siti: in coda (npm run sync:open).')
 } else if (open) {
   execFileSync('open', ['-a', 'Google Chrome', url])
   console.log('aperto in Chrome.')

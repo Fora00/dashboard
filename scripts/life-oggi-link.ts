@@ -2,7 +2,7 @@
 // snapshot exists, (opt-in, --chores) the household chores, so one Save on the
 // page updates them together. Used by /oggi. Streaks is retired (2026-11-18).
 //
-//   npm run life:oggi-link -- <YYYY-MM-DD> "line 1" "line 2" ...  [--chores] [--queue]
+//   npm run sync:oggi:link -- <YYYY-MM-DD> "line 1" "line 2" ...  [--chores] [--queue]
 //
 // Chores
 // (only with --chores; the section is switched off for now):
@@ -11,7 +11,7 @@
 // if the input is invalid — nothing to open.
 //
 // --queue (IM3) puts the link's `d` in the import queue instead of printing
-// the link (scripts/importQueue.ts): `npm run import:open` then opens one
+// the link (scripts/importQueue.ts): `npm run sync:open` then opens one
 // page (#/import) with everything queued. Prints one line with counts only,
 // never the lines themselves. Saving still appends to the day's lines.
 import { existsSync, readFileSync } from 'node:fs'
@@ -51,5 +51,5 @@ if (flags.includes('--queue')) {
   queuePart('oggi', d)
   const n = result.plan.lines.length
   const chores = result.plan.chores ? `, ${result.plan.chores.length} faccende` : ''
-  console.log(`Oggi: ${n} ${n === 1 ? 'riga' : 'righe'}${chores}, in coda (npm run import:open).`)
+  console.log(`Oggi: ${n} ${n === 1 ? 'riga' : 'righe'}${chores}, in coda (npm run sync:open).`)
 } else console.log(link)

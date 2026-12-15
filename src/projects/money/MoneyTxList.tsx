@@ -41,7 +41,7 @@ export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScop
         data-testid="tx-none"
       >
         Nessuna transazione importata per {label}. Sul Mac, in ~/life: _sync/greenbooks-sync.sh (oppure{' '}
-        <code>npm run life:money-tx-link -- --open</code> nel dashboard), poi Importa.
+        <code>npm run sync:transazioni:link -- --open</code> nel dashboard), poi Importa.
       </div>
     )
   const { list, total } = categoryTx(monthTx, category)

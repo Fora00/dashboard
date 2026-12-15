@@ -25,7 +25,7 @@ import { euro } from './moneyStats'
 
 // Soldi Patrimonio (/soldi/patrimonio, MO17): month-end balances per
 // GreenBooks account, mirrored from ~/life/money/data/account-balances.csv by
-// the import link (npm run life:money-balances-link → /soldi/patrimonio/import).
+// the import link (npm run sync:patrimonio:link → /soldi/patrimonio/import).
 // Read-only here: the CSV is the source of truth. Local-first: reads Dexie,
 // works offline and signed out.
 
@@ -45,7 +45,7 @@ export function MoneyBalances() {
           <EmptyState
             emoji="🏦"
             title="Ancora nessun saldo"
-            hint="Apri il link stampato da npm run life:money-balances-link (in ~/life) per importare i saldi di fine mese."
+            hint="Apri il link stampato da npm run sync:patrimonio:link (in ~/life) per importare i saldi di fine mese."
           />
         ) : (
           <BalancesBody rows={rows} />

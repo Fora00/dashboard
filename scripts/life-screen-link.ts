@@ -2,7 +2,7 @@
 // file ~/life/_sync/screentime.py writes at every sync (the contract:
 // src/projects/life/model/screenDays.ts).
 //
-//   npm run life:screen-link -- [dashboard.json] [--since YYYY-MM-DD] [--changed] [--open | --queue]
+//   npm run sync:screen:link -- [dashboard.json] [--since YYYY-MM-DD] [--changed] [--open | --queue]
 //
 // Default file: ~/life/_sync/screentime/dashboard.json. Default range: every
 // day in the file, split into several links (whole days, oldest first) when
@@ -18,7 +18,7 @@
 // "nessun giorno cambiato" and no link when there is nothing to send. The copy
 // is saved after the links are made. --open opens each link in Chrome; --queue
 // puts each part in the import queue (scripts/importQueue.ts) for
-// `npm run import:open`.
+// `npm run sync:open`.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -75,7 +75,7 @@ const what = `${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}`
 if (queue) {
   for (const c of chunks) queuePart('screen', c.param)
   const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Tempo schermo: ${what}, in coda${n} (npm run import:open).`)
+  console.log(`Tempo schermo: ${what}, in coda${n} (npm run sync:open).`)
 } else
   for (const [i, c] of chunks.entries()) {
     if (chunks.length > 1)

@@ -64,7 +64,7 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
   `## Habits (live, from the Habits page)`. Exports saved before then may
   still have one; read it as history only.
 2. Check what happened in Things to the week's tasks (read-only, Mac only):
-   `pbpaste | npx -y tsx ~/Dev/personal/dashboard/scripts/life-things-status.ts`.
+   `pbpaste | npm run --silent --prefix ~/Dev/personal/dashboard sync:week:status`.
    It matches by each send's timestamp, so renamed to-dos are still found.
    It prints completed / open / canceled / deleted per task, duplicates from
    a resend, and anything it couldn't match. Only its printed report
@@ -114,17 +114,17 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    `osascript -e 'tell application "Things3" to get name of tags'`.
 3. Write the JSON to a temp file (never inside either repo). If tasks have
    an area/project, link them to Things (read-only lookup):
-   `npx -y tsx scripts/life-things-lists.ts <file> > <file2>`.
+   `npm run --silent sync:week:things -- <file> > <file2>` (in the dashboard folder).
    It sets each task's `listId` and the exact Things name, matching loosely
    ("casa" → "🏡Casa"). On "no match"/"ambiguous" (exit 1), ask the owner
    and fix the name; never guess. The id keeps working if the area is
    renamed in Things later.
    Then validate it with the app's own validator:
-   `cd ~/Dev/personal/dashboard && npx -y tsx scripts/life-link.ts <file2>` (or `<file>` if nothing to link).
+   `cd ~/Dev/personal/dashboard && npm run --silent sync:week:link -- <file2>` (or `<file>` if nothing to link).
    It prints the import link, or one error per line: fix and rerun. Once
    valid, queue it: the same command with `--queue` (prints one line, no
    content).
-4. Delete the temp files, then `npm run import:open`: ONE Chrome tab with the
+4. Delete the temp files, then `npm run sync:open`: ONE Chrome tab with the
    import page (`#/import`) holding the week and anything else queued (e.g.
    Soldi from GreenBooks). The owner reviews each section and taps Importa.
    Sync carries it to the phone. Never open the link on iOS (Safari's storage is separate from the

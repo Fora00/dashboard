@@ -14,7 +14,7 @@ import { planTxImport } from './txDiff'
 import { TxImportPreview } from './TxImportPreview'
 
 // Transactions import screen (MO20): opened from a link printed by
-// `npm run life:money-tx-link` (#/soldi/transazioni/import?d=…). Same flow as
+// `npm run sync:transazioni:link` (#/soldi/transazioni/import?d=…). Same flow as
 // MoneyBalancesImport.tsx: the link only prefills, the preview lists every
 // month of the link's range with its transactions new / changed / removed, and
 // nothing is written until the owner taps Importa. Local-first: works signed
@@ -69,13 +69,13 @@ export function MoneyTxImport() {
       <PageHeader
         emoji="📥"
         title="Importa transazioni"
-        subtitle="Le singole transazioni da ~/life (life:money-tx-link)."
+        subtitle="Le singole transazioni da ~/life (sync:transazioni:link)."
         back={{ to: '/soldi', label: 'Soldi' }}
       />
       {session === null && <SignedOutNotice />}
       {!text && !linkErrors && (
         <Card className="text-sm text-slate-600 dark:text-slate-300">
-          Apri questa pagina dal link stampato da <code>npm run life:money-tx-link</code> (in ~/life).
+          Apri questa pagina dal link stampato da <code>npm run sync:transazioni:link</code> (in ~/life).
           {stored !== undefined && (
             <span className="mt-1 block" data-testid="tx-import-stored">
               {stored.length === 0

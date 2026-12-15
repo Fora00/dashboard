@@ -12,7 +12,7 @@ import { HabitsImportPreview } from './HabitsImportPreview'
 import { applyHabitsImport } from './habitsPlanApply'
 
 // Habits import screen (EN4): opened from the link printed by
-// `npm run life:habits-link` (#/habits/import?d=<base64url>), which only
+// `npm run sync:habits-plan:link` (#/habits/import?d=<base64url>), which only
 // prefills; nothing is written until the owner taps Apply. Each row is
 // `+ new`, `~ change` (before → after, only changed fields), `no change` or
 // invalid; new and changed rows can be unticked. Local-first: works signed
@@ -65,7 +65,11 @@ export function HabitsImport() {
 
   return (
     <div>
-      <PageHeader emoji="📥" title="Import habits" subtitle="New habits and edits from ~/life (life:habits-link)." />
+      <PageHeader
+        emoji="📥"
+        title="Import habits"
+        subtitle="New habits and edits from ~/life (sync:habits-plan:link)."
+      />
       {session === null && (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
           You are not signed in: this stays on this device only.
@@ -73,7 +77,7 @@ export function HabitsImport() {
       )}
       {!text.trim() && !linkErrors && (
         <Card className="text-sm text-slate-600 dark:text-slate-300">
-          Open this page from the link printed by <code>npm run life:habits-link</code>.
+          Open this page from the link printed by <code>npm run sync:habits-plan:link</code>.
         </Card>
       )}
       {errors && (

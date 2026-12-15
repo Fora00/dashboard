@@ -1,10 +1,10 @@
 // Validates a Life week JSON with the app's own validator and prints the
 // import link (#/life/import?d=…). Used by the /settimana command.
 //
-//   npm run life:link -- <week.json> [--queue]     (or JSON on stdin)
+//   npm run sync:week:link -- <week.json> [--queue]     (or JSON on stdin)
 //
 // --queue (IM5) puts the link's `d` in the import queue instead of printing
-// the link (scripts/importQueue.ts): `npm run import:open` then opens one
+// the link (scripts/importQueue.ts): `npm run sync:open` then opens one
 // page (#/import) with everything queued. Prints one line with the week only,
 // never its content.
 // Exit 1 with one error per line if the week is invalid — nothing to open.
@@ -29,5 +29,5 @@ if (args.includes('--queue')) {
     process.exit(1)
   }
   queuePart('week', d)
-  console.log(`Settimana ${result.plan.week}: in coda (npm run import:open).`)
+  console.log(`Settimana ${result.plan.week}: in coda (npm run sync:open).`)
 } else console.log(link)

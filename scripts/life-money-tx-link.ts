@@ -3,7 +3,7 @@
 // writes at every GreenBooks sync (MO20). Same flags and rules as
 // scripts/life-money-balances-link.ts:
 //
-//   npm run life:money-tx-link -- [transactions.csv] [--since YYYY-MM] [--changed] [--open | --queue]
+//   npm run sync:transazioni:link -- [transactions.csv] [--since YYYY-MM] [--changed] [--open | --queue]
 //
 // Default CSV: ~/life/money/data/transactions.csv. Default range: the whole
 // history (one link when it fits, else whole months packed into several
@@ -17,7 +17,7 @@
 // changed month, or prints "nessun mese cambiato" and no link; the copy is
 // saved after the links are made. --open opens each link in Chrome (the owner
 // checks the preview and taps Importa). --queue (IM1) puts each link's `d`
-// in the import queue instead (scripts/importQueue.ts): `npm run import:open`
+// in the import queue instead (scripts/importQueue.ts): `npm run sync:open`
 // then opens one page with everything queued. If a link is left unopened, a
 // plain run (whole history) catches up.
 import { execFileSync } from 'node:child_process'
@@ -71,7 +71,7 @@ try {
 if (queue) {
   for (const c of chunks) queuePart('transactions', c.param)
   const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Transazioni: ${changedNote ? `${changedNote}, ` : ''}in coda${n} (npm run import:open).`)
+  console.log(`Transazioni: ${changedNote ? `${changedNote}, ` : ''}in coda${n} (npm run sync:open).`)
 } else
   for (const [i, c] of chunks.entries()) {
     if (chunks.length > 1) console.log(`# ${i + 1}/${chunks.length}: ${c.payload.from} → ${c.payload.to}`)

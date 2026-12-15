@@ -6,7 +6,7 @@ import { Card } from '../../../components/Card'
 import { categoryMoves, screenDaysIn, screenDuration, screenStats } from '../model/screenDays'
 
 // "Schermo": measured screen time in Life (12/12/2026), from life_screen_days
-// (imported from ~/life by `npm run life:screen-link`). Week: one stacked bar
+// (imported from ~/life by `npm run sync:screen:link`). Week: one stacked bar
 // per day (Mac, iPhone, iPad) with the night under it, Claude Code per day and
 // per project, the categories that moved vs the week before, the top iPhone
 // apps. Month: one bar per week (per-day averages), the same blocks over the

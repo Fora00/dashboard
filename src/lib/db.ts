@@ -265,7 +265,7 @@ export interface HabitVersion {
 // (src/lib/mealDiarySync.ts).
 export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 // Soldi (/soldi): one month's total for one GreenBooks category, mirrored from
-// ~/life/money/data/monthly-totals.csv by the import link (life:money-link).
+// ~/life/money/data/monthly-totals.csv by the import link (sync:soldi:link).
 // The CSV is the source of truth; the app never edits a row by hand. id is
 // `${month}:${category}`. Amounts are integer cents, signed (+ in, - out);
 // budget is that month's limit, signed like amount, null when none. Owner-only
@@ -334,7 +334,7 @@ export interface MoneyGoal {
 
 // Soldi (MO17, /soldi/patrimonio): one GreenBooks account's balance at the end
 // of one month, mirrored from ~/life/money/data/account-balances.csv by the
-// import link (life:money-balances-link). The CSV is the source of truth; the
+// import link (sync:patrimonio:link). The CSV is the source of truth; the
 // app never edits a row by hand. id is `${month}:${account}`. balance is signed
 // integer cents; for investments it is what went in, not the market value.
 // Owner-only synced table `money_balances` (src/lib/moneySync.ts).
@@ -351,7 +351,7 @@ export interface MoneyBalance {
 
 // Soldi (MO20, the month view's category rows): one GreenBooks transaction,
 // mirrored from ~/life/money/data/transactions.csv by the import link
-// (life:money-tx-link). The CSV is the source of truth; the app never edits a
+// (sync:transazioni:link). The CSV is the source of truth; the app never edits a
 // row by hand. id is `${month}:${n}`, n = 1-based position in the month by
 // date, account, title, amount (txCsv.ts), so an import replaces each month
 // wholesale. amount is signed integer cents. Transfers are never here.
@@ -390,7 +390,7 @@ export interface MoneyUnusualDismissal {
 }
 
 // Siti (/siti, SI1): one website the owner publishes. Rows with a `repo` come
-// from GitHub via the import link (npm run sites:link → /siti/import), which
+// from GitHub via the import link (npm run sync:sites:link → /siti/import), which
 // refreshes only the GitHub fields; rows without a repo are added by hand.
 // Owner fields (name, notes, pinned, status) are never touched by an import.
 // A repo no longer listed by GitHub is flagged goneFromGithub, never deleted.
@@ -768,7 +768,7 @@ export interface LifeEngineWeekHealth {
 // Pure helpers and caps: src/projects/life/model/engineHistory.ts.
 // Life screen time (12/12/2026): one measured day from ~/life/_sync/screentime/
 // dashboard.json (Mac + iPhone Screen Time, night, Claude Code sessions), carried
-// by `npm run life:screen-link` into the import hub (#/import?screen=…) and
+// by `npm run sync:screen:link` into the import hub (#/import?screen=…) and
 // upserted by day, never deleted (the dashboard keeps the history after macOS
 // purges it). Durations in seconds. id = the day 'YYYY-MM-DD'. Pure helpers,
 // caps and the contract: src/projects/life/model/screenDays.ts.
@@ -806,7 +806,7 @@ export interface LifeScreenDay {
 }
 
 // HB-AUTO2 (14/12/2026): per-day counts made on the Mac for the automatic
-// habits, carried by `npm run life:auto-link` into the import hub
+// habits, carried by `npm run sync:auto:link` into the import hub
 // (#/import?auto-days=…) and upserted by day, merged per source (a link with
 // only the sessions never touches `reach`), never deleted. `climb` / `run` =
 // sessions done that day in Notion (~/life/_sync/notion-sessions), `reach` =

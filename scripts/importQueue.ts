@@ -2,7 +2,7 @@
 // import link, the link scripts (life-oggi-link.ts, life-link.ts,
 // life-engines-link.ts, life-habits-link.ts, sites-link.ts, life-money-link.ts,
 // life-money-balances-link.ts, life-money-tx-link.ts) run with --queue put each part here, and
-// `npm run import:open` (import-open.ts) opens ONE #/import?… page with all of
+// `npm run sync:open` (import-open.ts) opens ONE #/import?… page with all of
 // them, then clears what it sent.
 //
 // Queue dir: ~/Library/Caches/dashboard-import-queue/ (0700), one file per part
@@ -32,7 +32,7 @@ export function queuePart(kind: HubKindId, d: string, dir: string = QUEUE_DIR): 
   counter = (counter + 1) % 1_000_000
   const name = `${String(Date.now()).padStart(15, '0')}-${String(counter).padStart(6, '0')}-${process.pid}.json`
   const file = join(dir, name)
-  // Write then rename, so import:open never reads a half-written part.
+  // Write then rename, so sync:open never reads a half-written part.
   const tmp = `${file}.tmp`
   writeFileSync(tmp, JSON.stringify({ kind, d }), { mode: 0o600 })
   renameSync(tmp, file)

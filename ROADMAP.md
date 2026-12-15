@@ -2270,6 +2270,47 @@ Below 6–8 weeks of data, label patterns "indizio" (hint), the way `/month` doe
 
 ## Ideas / later
 
+- [x] **⌨️ CMD1 Commands review: a clearer, more granular set** **DONE 2026-12-14** [opus
+      analysis, then sonnet] (owner, 2026-12-14: "guardare meglio i comandi e
+      avere comandi più granulari"). Today there are ~35 npm scripts (14
+      `life:*-link` alone) plus 7 slash commands in `.claude/commands/`, and
+      the big ones bundle many steps: `npm run sync` (pull, soldi, engines,
+      sites, things, check; only `--skip` to leave steps out) and
+      `life:auto-refresh` (screen time, Notion sessions, chats → queue → open).
+      Goal: (1) analysis first, no code: a table of every command → what it
+      does, its steps, which ones the owner actually runs, overlaps (e.g. the
+      `*-link` scripts vs the `sync` steps vs what `/oggi` and `/settimana`
+      call); (2) a proposal: one command per step (e.g. `sync:soldi`,
+      `sync:things`, `auto:screen`), `--only <step>` next to `--skip`, the
+      bundles kept as thin wrappers, consistent names and a `npm run help`
+      listing; (3) decide with the owner before renaming or removing
+      anything (slash commands and memories reference the current names).
+      Acceptance: every step runnable alone, the bundles unchanged in
+      behaviour, docs (`docs/ARCHITECTURE.md`, `docs/OFFLINE.md`, slash
+      commands) updated to the new names.
+      Analysis written 2026-12-14 in `docs/COMMANDS_REVIEW.md` (inventory,
+      7 problems, proposal A–D). Owner decided 2026-12-14: all four as
+      proposed. Built the same day: `sync` gains the `screen` + `auto` steps
+      and `--only`; one npm name per step (`sync:pull` … `sync:check`,
+      `sync:habits` = screen + auto, which replaces `life:auto-refresh`,
+      file removed). Then (owner: "nomi semplici da ricordare") everything
+      that moves data is `sync:*`: link makers `sync:<kind>:link` (`soldi`,
+      `patrimonio`, `transazioni`, `screen`, `auto`, `oggi`, `week`,
+      `habits-plan`, `habit-history`, `engines`, `sites`, `events-seed`),
+      `sync:open` (was `import:open`), `sync:close` (was `things:close`),
+      `sync:budgets`, `sync:week:things` / `sync:week:status`. The old names
+      stay as aliases with the same command (remove them after a while: only
+      `~/life` comments and memories still name them; greenbooks-sync.sh
+      already uses the new ones); `npm run help` from `scripts/commands.ts`,
+      kept in step with package.json by `commands.test.ts`; `/settimana`
+      uses npm names instead of `npx tsx`; `/oggi` step 0c is `sync --only
+      soldi,screen,auto --no-open`, so its one import page also carries the
+      automatic habits. Script files kept their names. Then (owner, same day, with a diagram of the commands):
+      `npm run help` shows only the owner's commands (Da ricordare / Ogni
+      tanto), `-- --tutti` everything; the ~/life launcher has a Dashboard
+      group (Sync tutto, Abitudini, Soldi, Apri import, Chiudi in Things as
+      a --dry-run preview: the launcher never writes to Things). Follow-up:
+      drop the aliases (small, [sonnet]).
 - [ ] **🤝 Sharing review: what can be shared, and better ways to do it** [opus]
       (noted 2026-10-27). Today sharing is two systems (`project_members` per
       project on `/sharing`, `shop_area_members` per shop area) plus the

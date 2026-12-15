@@ -1,7 +1,7 @@
 // Prints the Soldi import link(s) (#/soldi/import?d=…) for the monthly totals
 // CSV that ~/life/_sync/money-totals.py writes at every GreenBooks sync.
 //
-//   npm run life:money-link -- [monthly-totals.csv] [--since YYYY-MM] [--changed] [--open | --queue]
+//   npm run sync:soldi:link -- [monthly-totals.csv] [--since YYYY-MM] [--changed] [--open | --queue]
 //
 // Default CSV: ~/life/money/data/monthly-totals.csv. Default range: the whole
 // history (it compresses to one link; years are split into several links,
@@ -16,7 +16,7 @@
 // cambiato" and no link; the copy is saved after the links are made. --open
 // opens each link in Chrome (the owner checks the preview and taps Importa).
 // --queue (IM1) puts each link's `d` in the import queue instead
-// (scripts/importQueue.ts): `npm run import:open` then opens one page with
+// (scripts/importQueue.ts): `npm run sync:open` then opens one page with
 // everything queued. If a link is left unopened, a plain run (whole history) catches up.
 //
 // 12/12/2026: every row also carries its macro and uber, from the map in
@@ -95,7 +95,7 @@ try {
 if (queue) {
   for (const c of chunks) queuePart('money', c.param)
   const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Soldi: ${changedNote ? `${changedNote}, ` : ''}in coda${n} (npm run import:open).`)
+  console.log(`Soldi: ${changedNote ? `${changedNote}, ` : ''}in coda${n} (npm run sync:open).`)
 } else
   for (const [i, c] of chunks.entries()) {
     if (chunks.length > 1) console.log(`# ${i + 1}/${chunks.length}: ${c.payload.from} → ${c.payload.to}`)

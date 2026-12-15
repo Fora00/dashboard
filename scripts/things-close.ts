@@ -1,11 +1,11 @@
 // Dashboard → Things: the Oggi lines ticked done (or cancelled) on the
 // dashboard complete (or cancel) the open Things to-do with the same title.
 //
-//   npm run things:close                 preview, then asks before touching Things
-//   npm run things:close -- --dry-run    preview only
-//   npm run things:close -- --yes        no question (for scripts, or `!` in Claude Code:
+//   npm run sync:close                 preview, then asks before touching Things
+//   npm run sync:close -- --dry-run    preview only
+//   npm run sync:close -- --yes        no question (for scripts, or `!` in Claude Code:
 //                                        without a terminal it never asks, it stops)
-//   npm run things:close -- --days 7     look back N days (default 14)
+//   npm run sync:close -- --days 7     look back N days (default 14)
 //
 // Reads life_day_focus read-only from the hosted Supabase (`npx supabase db
 // query --linked --read-only`, the CLI already logged in on the Mac). A title

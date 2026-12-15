@@ -9,7 +9,7 @@ const row = (title: string, o: Partial<FocusRow> = {}): FocusRow => ({
   ...o,
 })
 
-describe('things:close plan', () => {
+describe('sync:close plan', () => {
   it('closes the single open to-do with the same cleaned title', () => {
     const c = new Map([
       [

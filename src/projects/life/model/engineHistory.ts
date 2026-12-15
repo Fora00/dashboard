@@ -13,7 +13,7 @@ import { ENGINES, isEngineKey } from './engines.ts'
 // (`work`), what he talked about (`talk`, from W45), habits done per engine and
 // the Physical Health counts. Made on the Mac by ~/life/_sync/engines-history.py
 // (~/life/_sync/dashboard/engines-history.json, never copied here), carried by
-// `npm run life:engines-link` into the import hub (#/import?engines=…) and
+// `npm run sync:engines:link` into the import hub (#/import?engines=…) and
 // stored one row per week in lifeEngineWeeks / life_engine_weeks, independent
 // of the week plans (past weeks have none). Counts only, no text.
 //

@@ -56,7 +56,7 @@ const second = link(now, [
 test('import on tap, cards, owner fields survive a second import, filter, manual site, undo', async ({ page }) => {
   await page.goto('#/siti')
   await expect(page.getByText('Ancora nessun sito')).toBeVisible()
-  await expect(page.getByText(/npm run sites:link -- --open/)).toBeVisible()
+  await expect(page.getByText(/npm run sync:sites:link -- --open/)).toBeVisible()
 
   await page.goto(first)
   await expect(page.getByTestId('sites-import-summary')).toHaveText(

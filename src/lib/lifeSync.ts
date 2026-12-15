@@ -23,10 +23,10 @@ import {
 //   life_engine_weeks  engine history (EA1b): one row per week, id = the week's
 //                 Monday, counts only, upserted by the import hub, never deleted.
 //   life_screen_days  measured screen time: one row per day, id = the day,
-//                 upserted by the import hub (life:screen-link), never deleted.
+//                 upserted by the import hub (sync:screen:link), never deleted.
 //   life_auto_days  per-day counts for the automatic habits (HB-AUTO2: Notion
 //                 sessions, chats reached): one row per day, merged per key,
-//                 upserted by the import hub (life:auto-link), never deleted.
+//                 upserted by the import hub (sync:auto:link), never deleted.
 //   life_entries  one row per logged thing. Tracker and playbook +1s are append-only rows
 //                 with random ids; focus-done / Sunday answer / task-sent /
 //                 check-in done+note use

@@ -1,7 +1,7 @@
 // Writes the dashboard budgets (Soldi, MO8) into ~/life: the text the
 // "Copia budget per ~/life" button on /soldi put on the clipboard.
 //
-//   npm run life:money-budgets -- [--in <file>|-] [out.csv]
+//   npm run sync:budgets -- [--in <file>|-] [out.csv]
 //
 // Input: the clipboard (pbpaste) by default, a file with --in <file>, stdin
 // with --in -. It is validated (src/projects/money/moneyBudgets.ts

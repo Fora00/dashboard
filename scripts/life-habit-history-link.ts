@@ -2,12 +2,12 @@
 // file: changes of habits made before their history existed, reconstructed
 // from Life (HB-AUTO B2; format in src/projects/habits/habitHistoryImport.ts).
 //
-//   npm run life:habit-history-link -- <history.json> [--queue]
+//   npm run sync:habit-history:link -- <history.json> [--queue]
 //
 // The dashboard previews the rows against the habits on the device and writes
 // them (source 'ricostruito') only on an explicit tap. Exit 1 with one error
 // per line if the file is invalid. --queue puts the `d` in the import queue
-// (scripts/importQueue.ts) for `npm run import:open`. Prints counts only,
+// (scripts/importQueue.ts) for `npm run sync:open`. Prints counts only,
 // never habit names or the changes.
 import { readFileSync } from 'node:fs'
 import { dayKey } from '../src/lib/dates.ts'
@@ -21,7 +21,7 @@ import { queuePart } from './importQueue.ts'
 
 const file = process.argv.slice(2).find((a) => !a.startsWith('--'))
 if (!file) {
-  console.error('Usage: npm run life:habit-history-link -- <history.json> [--queue]')
+  console.error('Usage: npm run sync:habit-history:link -- <history.json> [--queue]')
   process.exit(1)
 }
 const text = readFileSync(file, 'utf8')
@@ -38,5 +38,5 @@ if (param.length > HABIT_HISTORY_LINK_MAX_PARAM) {
 const n = result.rows.length
 if (process.argv.slice(2).includes('--queue')) {
   queuePart('habit-history', param)
-  console.log(`Storico abitudini: ${n} ${n === 1 ? 'riga' : 'righe'}, in coda (npm run import:open).`)
+  console.log(`Storico abitudini: ${n} ${n === 1 ? 'riga' : 'righe'}, in coda (npm run sync:open).`)
 } else console.log(buildHubLink([{ kind: 'habit-history', d: param }]))

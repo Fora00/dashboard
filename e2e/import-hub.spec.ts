@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 // Import hub (IM1): local-first, signed out, against the production build.
 // One #/import link with a Siti and a Soldi part shows both previews; money
 // unchecked → only the sites are written. A link with a broken Soldi part
-// still imports its Siti part. No params: the npm run import:open hint.
+// still imports its Siti part. No params: the npm run sync:open hint.
 // Oggi (IM3) appends, Life week (IM5) and habits (IM4) import from the hub
 // too, and one link can carry Oggi + Soldi together.
 // Invented repos, categories, titles, habits and figures only.
@@ -42,9 +42,9 @@ const money = param({
   ],
 })
 
-test('no params: the import:open hint', async ({ page }) => {
+test('no params: the sync:open hint', async ({ page }) => {
   await page.goto('#/import')
-  await expect(page.getByText(/npm run import:open/)).toBeVisible()
+  await expect(page.getByText(/npm run sync:open/)).toBeVisible()
 })
 
 test('sites + money previewed together; money unchecked → only sites written', async ({ page }) => {

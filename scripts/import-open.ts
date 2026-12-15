@@ -1,12 +1,12 @@
 // Opens the import hub (#/import?…) with everything the link scripts queued
 // (IM1), so one Chrome tab previews it all and one Importa writes it:
 //
-//   npm run import:open -- [--print]
+//   npm run sync:open -- [--print]
 //
-// Queue with: npm run life:oggi-link -- <day> "…" --queue, npm run life:link
-// -- <week.json> --queue, npm run life:engines-link -- --queue, npm run life:habits-link -- --queue, npm run
-// sites:link -- --queue, npm run life:money-link -- --changed --queue, npm run
-// life:money-balances-link -- --changed --queue, npm run life:money-tx-link -- --changed --queue, npm run life:screen-link -- --changed --queue, npm run life:auto-link -- --changed --queue (see scripts/importQueue.ts). Opens the link in Chrome, then clears the
+// Queue with: npm run sync:oggi:link -- <day> "…" --queue, npm run sync:week:link
+// -- <week.json> --queue, npm run sync:engines:link -- --queue, npm run sync:habits-plan:link -- --queue, npm run
+// sync:sites:link -- --queue, npm run sync:soldi:link -- --changed --queue, npm run
+// sync:patrimonio:link -- --changed --queue, npm run sync:transazioni:link -- --changed --queue, npm run sync:screen:link -- --changed --queue, npm run sync:auto:link -- --changed --queue (see scripts/importQueue.ts). Opens the link in Chrome, then clears the
 // parts it sent (only after the open succeeded). --print prints the link
 // instead of opening it, and still clears. Empty queue: "Niente in coda".
 // Prints only kinds and counts, never figures, repo names or personal text.

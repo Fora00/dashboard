@@ -13,7 +13,7 @@ import { MONEY_LINK_MAX_PARAM, decodeMoneyParam, type PayloadResult } from './mo
 import { planMoneyImport } from './moneyDiff'
 import { MoneyImportPreview } from './MoneyImportPreview'
 
-// Soldi import screen: opened from a link printed by `npm run life:money-link`
+// Soldi import screen: opened from a link printed by `npm run sync:soldi:link`
 // (#/soldi/import?d=<base64url(deflate-raw JSON)>). The link only prefills:
 // the preview lists every month of the link's range as nuovo / cambiato /
 // invariato / da svuotare with messo da parte before → after, plus the range
@@ -72,13 +72,13 @@ export function MoneyImport() {
       <PageHeader
         emoji="📥"
         title="Importa soldi"
-        subtitle="Totali mensili da ~/life (life:money-link)."
+        subtitle="Totali mensili da ~/life (sync:soldi:link)."
         back={{ to: '/soldi', label: 'Soldi' }}
       />
       {session === null && <SignedOutNotice />}
       {!text && !linkErrors && (
         <Card className="text-sm text-slate-600 dark:text-slate-300">
-          Apri questa pagina dal link stampato da <code>npm run life:money-link</code>.
+          Apri questa pagina dal link stampato da <code>npm run sync:soldi:link</code>.
         </Card>
       )}
       {errors && <LinkErrorsCard errors={errors} />}

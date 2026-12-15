@@ -9,7 +9,7 @@
 // [a-z0-9 _.-] becomes '-'), so the server's check
 // `^[a-z]+:[A-Za-z0-9 _.-]{1,80}$` (event_interest_profile.id) always holds.
 
-import { normalize } from '../../lib/fuzzy'
+import { normalize } from '../../lib/fuzzy.ts'
 
 export const FEATURE_KINDS = ['cat', 'sub', 'tag', 'city', 'src', 'ring', 'wd', 'hour'] as const
 export type FeatureKind = (typeof FEATURE_KINDS)[number]

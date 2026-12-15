@@ -1,7 +1,7 @@
 // Prints the engine history import link (#/import?engines=…, EA1b) for the
 // weekly engine counts that ~/life/_sync/engines-history.py writes:
 //
-//   npm run life:engines-link -- [engines-history.json] [--queue]
+//   npm run sync:engines:link -- [engines-history.json] [--queue]
 //
 // Default file: ~/life/_sync/dashboard/engines-history.json. The link opens
 // the import hub, which previews the weeks against the device (new / changed
@@ -11,7 +11,7 @@
 // counts only.
 //
 // --queue puts the link's `d` in the import queue instead of printing the link
-// (scripts/importQueue.ts): `npm run import:open` then opens one page
+// (scripts/importQueue.ts): `npm run sync:open` then opens one page
 // (#/import) with everything queued. Prints one line with a count only.
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -38,5 +38,5 @@ if (d.length > ENGINES_LINK_MAX_PARAM) {
 const n = result.history.weeks.length
 if (args.includes('--queue')) {
   queuePart('engines', d)
-  console.log(`Engine (storico): ${n} ${n === 1 ? 'settimana' : 'settimane'}, in coda (npm run import:open).`)
+  console.log(`Engine (storico): ${n} ${n === 1 ? 'settimana' : 'settimane'}, in coda (npm run sync:open).`)
 } else console.log(buildHubLink([{ kind: 'engines', d }]))

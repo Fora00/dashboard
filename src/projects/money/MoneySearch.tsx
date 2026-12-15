@@ -38,7 +38,7 @@ export function MoneySearch() {
           <EmptyState
             emoji="🔎"
             title="Ancora nessuna transazione"
-            hint="Sul Mac, in ~/life, _sync/greenbooks-sync.sh (oppure npm run life:money-tx-link -- --open nel dashboard), poi Importa."
+            hint="Sul Mac, in ~/life, _sync/greenbooks-sync.sh (oppure npm run sync:transazioni:link -- --open nel dashboard), poi Importa."
           />
           <Link
             to="/soldi/transazioni/import"

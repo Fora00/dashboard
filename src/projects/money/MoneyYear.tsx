@@ -366,7 +366,7 @@ function TopSpendCard({
       {tx === undefined ? null : tx.length === 0 ? (
         <p className={`mt-1 ${MUTED}`} data-testid="money-year-top-none">
           Nessuna transazione importata per il {year}. Sul Mac, in ~/life: _sync/greenbooks-sync.sh (oppure{' '}
-          <code>npm run life:money-tx-link -- --open</code> nel dashboard), poi Importa.
+          <code>npm run sync:transazioni:link -- --open</code> nel dashboard), poi Importa.
         </p>
       ) : top.length === 0 ? (
         <p className={`mt-1 ${MUTED}`}>Nessuna spesa nel {year}.</p>

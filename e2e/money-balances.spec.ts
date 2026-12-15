@@ -40,7 +40,7 @@ const second = link('2026-01', '2026-02', [
 test('empty page, import on tap, tiles and table, zero accounts, a replacing import', async ({ page }) => {
   await page.goto('#/soldi/patrimonio')
   await expect(page.getByText('Ancora nessun saldo')).toBeVisible()
-  await expect(page.getByText('npm run life:money-balances-link')).toBeVisible()
+  await expect(page.getByText('npm run sync:patrimonio:link')).toBeVisible()
 
   await page.goto(first)
   await expect(page.getByTestId('balances-import-summary')).toHaveText(

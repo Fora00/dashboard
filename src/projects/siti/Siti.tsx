@@ -42,7 +42,7 @@ import { AddNoteSheet } from './AddNoteSheet'
 import type { SiteFilter } from './sitesView'
 
 // Siti (/siti, SI1): every website the owner publishes. GitHub Pages repos
-// arrive through the import link (npm run sites:link -- --open →
+// arrive through the import link (npm run sync:sites:link -- --open →
 // /siti/import); a site hosted elsewhere is added by hand. Tap a card to edit
 // its name, notes, status and pin; delete has an Undo. Local-first: the whole
 // page works signed out and offline against Dexie.
@@ -355,7 +355,7 @@ export function Siti() {
 
       {lastFetch != null && (
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400" data-testid="sites-last-fetch">
-          Dati GitHub letti {agoIt(lastFetch)}. Per aggiornarli: <code>npm run sites:link -- --open</code>
+          Dati GitHub letti {agoIt(lastFetch)}. Per aggiornarli: <code>npm run sync:sites:link -- --open</code>
         </p>
       )}
 
@@ -366,7 +366,7 @@ export function Siti() {
           <EmptyState
             emoji="🌐"
             title="Ancora nessun sito"
-            hint="Sul Mac lancia npm run sites:link -- --open: apre in Chrome il link con i tuoi repo GitHub Pages, controlli l’anteprima e tocchi Importa. Oppure aggiungi un sito a mano."
+            hint="Sul Mac lancia npm run sync:sites:link -- --open: apre in Chrome il link con i tuoi repo GitHub Pages, controlli l’anteprima e tocchi Importa. Oppure aggiungi un sito a mano."
           />
         </div>
       ) : visible.length === 0 ? (

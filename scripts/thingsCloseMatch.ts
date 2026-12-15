@@ -1,4 +1,4 @@
-// Pure part of `npm run things:close` (scripts/things-close.ts): pairs the Oggi
+// Pure part of `npm run sync:close` (scripts/things-close.ts): pairs the Oggi
 // lines ticked done / cancelled on the dashboard with the open Things to-dos
 // of the same title. Never guesses: no match or several matches are reported
 // and left alone. Unit-tested in thingsCloseMatch.test.ts.

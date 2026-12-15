@@ -2,7 +2,7 @@
 // for the two per-day count files made on the Mac (the contracts:
 // src/projects/life/model/autoDays.ts):
 //
-//   npm run life:auto-link -- [--sessions FILE] [--reach FILE] [--since YYYY-MM-DD] [--changed] [--open | --queue]
+//   npm run sync:auto:link -- [--sessions FILE] [--reach FILE] [--since YYYY-MM-DD] [--changed] [--open | --queue]
 //
 // Defaults: ~/life/_sync/notion-sessions/dashboard.json (sessions done in
 // Notion, per day and sport) and ~/life/_sync/chats-reach/dashboard.json
@@ -19,7 +19,7 @@
 // sent as 0. "nessun giorno cambiato" and no link when there is nothing to
 // send. The copies are saved after the links are made. --open opens each link
 // in Chrome; --queue puts each part in the import queue (scripts/importQueue.ts)
-// for `npm run import:open`.
+// for `npm run sync:open`.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -116,7 +116,7 @@ const what = [
 if (queue) {
   for (const c of chunks) queuePart('auto-days', c.param)
   const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Abitudini automatiche: ${what}, in coda${n} (npm run import:open).`)
+  console.log(`Abitudini automatiche: ${what}, in coda${n} (npm run sync:open).`)
 } else {
   console.log(`Abitudini automatiche: ${what}.`)
   for (const [i, c] of chunks.entries()) {

@@ -1,4 +1,4 @@
-// HB-AUTO2: `npm run life:auto-link` end to end, on invented files in a temp folder: the printed hub link
+// HB-AUTO2: `npm run sync:auto:link` end to end, on invented files in a temp folder: the printed hub link
 // decodes back to the merged days, a missing file is skipped with one line, and --changed sends only what
 // changed (plus today and yesterday) and nothing on a second run.
 import { execFileSync } from 'node:child_process'
@@ -38,7 +38,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('life:auto-link', () => {
+describe('sync:auto:link', () => {
   it('prints counts and a link carrying both files merged by day; skips a missing file', async () => {
     const sessions = join(dir, 'sessions.json')
     writeFileSync(sessions, JSON.stringify({ version: 1, kind: 'sessions', today, days: { [old]: { climb: 2 } } }))

@@ -2,25 +2,35 @@
 // commands gather mechanically goes into the import queue, then ONE Chrome
 // tab (#/import) previews it all and one tap on Importa writes it.
 //
-//   npm run sync                 every step, then opens the import page
-//   npm run sync -- --no-open    queue only (open later with npm run import:open)
-//   npm run sync -- --skip pull,sites   leave steps out (names below)
+//   npm run sync                       every step, then opens the import page
+//   npm run sync -- --no-open          queue only (open later with npm run sync:open)
+//   npm run sync -- --skip pull,sites  leave steps out (names below)
+//   npm run sync -- --only soldi       only these steps (CMD1); same as npm run sync:soldi
+//
+// Every step also has its own npm name, `sync:<step>` (`sync:habits` = screen + auto),
+// which opens the import page at the end the same way (`-- --no-open` to only queue).
 //
 // Steps, in order; a failed step is reported and never blocks the others:
 //   pull     ~/life/_sync/pull.sh with IMPORT_HOLD=1: Readwise, Reader,
 //            Calendar, Notion (refresh ~/life only). Its GreenBooks line is
 //            cut short by pull.sh's `| head -1`, hence the next step
 //   soldi    ~/life/_sync/greenbooks-sync.sh --live with IMPORT_HOLD=1: the
-//            CSVs, then Soldi + Patrimonio queued only when they changed.
-//            Its output (per-account sums) is hidden: only the queue lines show
-//   engines  ~/life/_sync/engines-history.py, then life:engines-link --queue
-//   sites    sites:link --queue (GitHub Pages repos via gh)
+//            CSVs, then Soldi + Patrimonio + Transazioni queued only when they
+//            changed. Its output (per-account sums) is hidden: only the queue lines show
+//   engines  ~/life/_sync/engines-history.py, then sync:engines:link --queue
+//   sites    sync:sites:link --queue (GitHub Pages repos via gh)
 //   things   open Things to-dos tagged 🚨 / 🎯 / 🐌 → today's Oggi lines
 //            (Urgenze / focus / In ritardo; lines already there are skipped
 //            on Importa). Read-only on Things.
+//   screen   ~/life/_sync/screentime.py, then sync:screen:link --changed --queue
+//            (measured screen time per day, HB-AUTO)
+//   auto     ~/life/_sync/notion-sessions.py export + chats-reach.py export,
+//            then sync:auto:link --changed --queue (sport sessions and people
+//            reached per day, HB-AUTO2). screen + auto were `sync:habits`.
 //   check    ~/life/_sync/things-check.py: Things health in one line (dead
 //            aliases, past deadlines, to-dos stuck 7+ days, to-dos left in
 //            completed projects), counts only. Read-only.
+// The collectors of screen / auto print only their last line (counts).
 // Picking the focus, the week plan and the habits plan stay with /oggi,
 // /settimana and Claude. Prints only step names and counts, never titles
 // or figures.
@@ -32,19 +42,29 @@ import { encodeDayFocusLink, parseDayFocusJson } from '../src/projects/life/mode
 import { queuePart } from './importQueue.ts'
 import { oggiLines, parseTagged, THINGS_TAGS } from './syncThings.ts'
 
-const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things', 'check'] as const
+const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things', 'screen', 'auto', 'check'] as const
 type Step = (typeof STEPS)[number]
 
 const args = process.argv.slice(2)
 const noOpen = args.includes('--no-open')
-const skipArg = args.find((a) => a.startsWith('--skip'))
-const skipList = skipArg?.includes('=') ? skipArg.split('=')[1] : skipArg ? args[args.indexOf(skipArg) + 1] : ''
-const skip = new Set((skipList ?? '').split(',').filter(Boolean))
-for (const s of skip)
+/** The comma list after `--name` or `--name=`; null when the flag is absent. */
+function listArg(name: string): Set<string> | null {
+  const a = args.find((x) => x === name || x.startsWith(`${name}=`))
+  if (!a) return null
+  const v = a.includes('=') ? a.split('=')[1] : args[args.indexOf(a) + 1]
+  return new Set((v ?? '').split(',').filter(Boolean))
+}
+const skip = listArg('--skip') ?? new Set<string>()
+const only = listArg('--only')
+for (const s of [...skip, ...(only ?? [])])
   if (!STEPS.includes(s as Step)) {
     console.error(`Passo sconosciuto: ${s} (passi: ${STEPS.join(', ')})`)
     process.exit(1)
   }
+if (only?.size === 0) {
+  console.error(`--only senza passi (passi: ${STEPS.join(', ')})`)
+  process.exit(1)
+}
 
 const LIFE = join(homedir(), 'life')
 const DASH = join(import.meta.dirname, '..')
@@ -114,6 +134,22 @@ end tell`
   return true
 }
 
+/** Runs a collector showing only its last output line (counts), like sync:habits did. */
+function quiet(label: string, cmd: string, cmdArgs: string[]): boolean {
+  const r = spawnSync(cmd, cmdArgs, { cwd: LIFE, encoding: 'utf8' })
+  const last = (t: string | null | undefined) => (t ?? '').trim().split('\n').filter(Boolean).at(-1)
+  if (r.status === 0) {
+    const out = last(r.stdout)
+    // The collector's line may already start with the label ("tempo schermo: …").
+    console.log(out?.toLowerCase().startsWith(label.toLowerCase()) ? out : `${label}${out ? `: ${out}` : ''}`)
+    return true
+  }
+  console.error(
+    `${label}: ${last(r.stderr) ?? (r.error ? String(r.error) : undefined) ?? last(r.stdout) ?? `uscito con ${r.status}`}`,
+  )
+  return false
+}
+
 /** GreenBooks with its figures hidden: prints only the Soldi/Patrimonio queue lines and failures. */
 function greenbooks(): boolean {
   const r = spawnSync(join(LIFE, '_sync/greenbooks-sync.sh'), ['--live'], {
@@ -135,12 +171,21 @@ const ACTIONS: Record<Step, () => boolean> = {
     run(NODE, [...NODE_FLAGS, 'scripts/life-engines-link.ts', '--queue']),
   sites: () => run(NODE, [...NODE_FLAGS, 'scripts/sites-link.ts', '--queue']),
   things: thingsToOggi,
+  screen: () =>
+    quiet('Tempo schermo', join(LIFE, '_sync/screentime.py'), []) &&
+    run(NODE, [...NODE_FLAGS, 'scripts/life-screen-link.ts', '--changed', '--queue']),
+  auto: () => {
+    // Both collectors run even if one fails: the link takes whichever file is there.
+    const sessions = quiet('Sessioni Notion', 'python3', ['_sync/notion-sessions.py', 'export'])
+    const chats = quiet('Chat', 'python3', ['_sync/chats-reach.py', 'export'])
+    return run(NODE, [...NODE_FLAGS, 'scripts/life-auto-link.ts', '--changed', '--queue']) && sessions && chats
+  },
   check: () => run('python3', [join(LIFE, '_sync/things-check.py')], { cwd: LIFE }),
 }
 
 const failed: Step[] = []
 for (const step of STEPS) {
-  if (skip.has(step)) continue
+  if (skip.has(step) || (only && !only.has(step))) continue
   console.log(`\n== ${step}`)
   let ok = false
   try {
@@ -155,7 +200,7 @@ for (const step of STEPS) {
 }
 
 console.log('\n== import')
-if (noOpen) console.log('In coda: apri con npm run import:open.')
+if (noOpen) console.log('In coda: apri con npm run sync:open.')
 else if (!run(NODE, [...NODE_FLAGS, 'scripts/import-open.ts'])) failed.push('import' as Step)
 if (failed.length > 0) {
   console.error(`\nNon riusciti: ${failed.join(', ')}.`)

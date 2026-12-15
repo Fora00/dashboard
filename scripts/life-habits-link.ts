@@ -1,7 +1,7 @@
 // Prints the habits import link (#/habits/import?d=…) for a habits plan:
 // new habits and edits to existing ones, prepared by Claude in ~/life.
 //
-//   npm run life:habits-link -- [habits-plan.json] [--queue]
+//   npm run sync:habits-plan:link -- [habits-plan.json] [--queue]
 //
 // Default plan: ~/life/_sync/habits-plan.json. The dashboard page previews
 // the plan against the habits on the device (+ new / before → after / no
@@ -9,7 +9,7 @@
 // if the plan is invalid. No marker: it always prints the link.
 //
 // --queue (IM4) puts the link's `d` in the import queue instead of printing
-// the link (scripts/importQueue.ts): `npm run import:open` then opens one
+// the link (scripts/importQueue.ts): `npm run sync:open` then opens one
 // page (#/import) with everything queued. Prints one line with a count only,
 // never habit names.
 import { readFileSync } from 'node:fs'
@@ -34,5 +34,5 @@ if (param.length > HABITS_LINK_MAX_PARAM) {
 if (process.argv.slice(2).includes('--queue')) {
   queuePart('habits', param)
   const n = result.plan.habits.length
-  console.log(`Abitudini: ${n} ${n === 1 ? 'voce' : 'voci'} nel piano, in coda (npm run import:open).`)
+  console.log(`Abitudini: ${n} ${n === 1 ? 'voce' : 'voci'} nel piano, in coda (npm run sync:open).`)
 } else console.log(link)
