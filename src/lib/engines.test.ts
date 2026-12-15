@@ -154,6 +154,7 @@ describe('engine registry', () => {
         'giftPeople',
         'climbWishlist',
         'tarotReadings',
+        'cucinaFoodNotes',
       ].sort(),
     )
   })

@@ -50,6 +50,11 @@ const ImportHub = page(() => import('./projects/import/ImportHub'), 'ImportHub')
 const Links = page(() => import('./projects/links/Links'), 'Links')
 const Strumenti = page(() => import('./projects/strumenti/Strumenti'), 'Strumenti')
 const Cucina = page(() => import('./projects/cucina/Cucina'), 'Cucina')
+const Glossario = page(() => import('./projects/cucina/Glossario'), 'Glossario')
+const GlossarioEntry = page(() => import('./projects/cucina/Glossario'), 'GlossarioEntry')
+const GlossarioConfronto = page(() => import('./projects/cucina/Glossario'), 'GlossarioConfronto')
+const Tecniche = page(() => import('./projects/cucina/Tecniche'), 'Tecniche')
+const Lezione = page(() => import('./projects/cucina/Tecniche'), 'Lezione')
 const Zine = page(() => import('./projects/zine/Zine'), 'Zine')
 const LocalTransfer = page(() => import('./projects/local-transfer/LocalTransfer'), 'LocalTransfer')
 const Settings = page(() => import('./projects/settings/Settings'), 'Settings')
@@ -82,6 +87,11 @@ export default function App() {
           <Route path="/strumenti" element={<Strumenti />} />
           <Route path="/local-transfer" element={<LocalTransfer />} />
           <Route path="/cucina" element={<Cucina />} />
+          <Route path="/cucina/glossario" element={<Glossario />} />
+          <Route path="/cucina/glossario/confronta" element={<GlossarioConfronto />} />
+          <Route path="/cucina/glossario/:id" element={<GlossarioEntry />} />
+          <Route path="/cucina/tecniche" element={<Tecniche />} />
+          <Route path="/cucina/tecniche/:id" element={<Lezione />} />
           <Route path="/zine" element={<Zine />} />
           <Route path="/shop-list" element={<ShopList />} />
           <Route path="/todo" element={<Todo />} />

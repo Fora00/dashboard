@@ -66,7 +66,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 44
+const CURRENT_VERSION = 45
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -126,9 +126,11 @@ const CURRENT_STORES: Record<string, string> = {
   moneyRecurringChoices: 'id',
   moneyUnusualDismissals: 'id',
   lifeAutoDays: 'id',
+  cucinaFoodNotes: 'id',
 }
 
-const V43_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'lifeAutoDays'))
+const V44_STORES = Object.fromEntries(Object.entries(CURRENT_STORES).filter(([name]) => name !== 'cucinaFoodNotes'))
+const V43_STORES = Object.fromEntries(Object.entries(V44_STORES).filter(([name]) => name !== 'lifeAutoDays'))
 const V41_STORES = Object.fromEntries(Object.entries(V43_STORES).filter(([name]) => name !== 'moneyUnusualDismissals'))
 const V40_STORES = Object.fromEntries(Object.entries(V41_STORES).filter(([name]) => name !== 'moneyRecurringChoices'))
 const V39_STORES = Object.fromEntries(Object.entries(V40_STORES).filter(([name]) => name !== 'moneyTransactions'))
@@ -462,6 +464,7 @@ describe('db upgrade paths', () => {
     expect(await db.moneyRecurringChoices.count()).toBe(0) // v41: Soldi recurring choices
     expect(await db.moneyUnusualDismissals.count()).toBe(0) // v42: Soldi unusual dismissals
     expect(await db.lifeAutoDays.count()).toBe(0) // v44: automatic habits' per-day counts
+    expect(await db.cucinaFoodNotes.count()).toBe(0) // v45: Cucina favourites and notes
     expect(await db.learningSketches.count()).toBe(0)
     expect(await db.learningPractice.get('disegno:m1:p1')).toMatchObject({ done: 1 })
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['learning_practice disegno:m1:p1'])
@@ -820,5 +823,19 @@ describe('db upgrade paths', () => {
     expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['habit_versions v1'])
     await db.lifeAutoDays.put({ id: '2026-12-14', data: { climb: 1, reach: 3 }, updatedAt: 1 })
     expect(await db.lifeAutoDays.get('2026-12-14')).toMatchObject({ data: { climb: 1, reach: 3 } })
+  })
+
+  it('v44 → current: an empty cucinaFoodNotes appears; automatic days and the outbox are kept', async () => {
+    await writeOld(44, V44_STORES, async (old) => {
+      await old.table('lifeAutoDays').add({ id: '2026-12-14', data: { climb: 1 }, updatedAt: 1 })
+      await old.table('outbox').add({ table: 'life_auto_days', op: 'upsert', rowId: '2026-12-14', ts: 1 })
+    })
+    await db.open()
+    expect(db.verno).toBe(CURRENT_VERSION)
+    expect(await db.cucinaFoodNotes.count()).toBe(0)
+    expect(await db.lifeAutoDays.get('2026-12-14')).toBeDefined()
+    expect((await db.outbox.toArray()).map((e) => `${e.table} ${e.rowId}`)).toEqual(['life_auto_days 2026-12-14'])
+    await db.cucinaFoodNotes.put({ id: 'mele', favourite: true, note: 'Renetta per la torta', updatedAt: 1 })
+    expect(await db.cucinaFoodNotes.get('mele')).toMatchObject({ favourite: true })
   })
 })

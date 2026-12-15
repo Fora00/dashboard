@@ -3,6 +3,7 @@ import { sync as boardgameIdeas } from './boardgameIdeasSync'
 import { sync as bookIdeas } from './bookIdeasSync'
 import { sync as climbing } from './climbSync'
 import { sync as customEvents } from './customEventsSync'
+import { sync as cucinaNotes } from './cucinaNotesSync'
 import { sync as eventInterest } from './eventInterestSync'
 import { sync as eventInterestProfile } from './eventInterestProfileSync'
 import { sync as eventMarks } from './eventMarksSync'
@@ -79,6 +80,7 @@ export const engines: readonly SyncEngine[] = [
   { label: 'Events', path: '/events', sync: eventMarks, privateScope: 'owner' },
   { label: 'Event interests', path: '/events', sync: eventInterest, privateScope: 'owner' },
   { label: 'Interest profile', path: '/events/interests', sync: eventInterestProfile, privateScope: 'owner' },
+  { label: 'Note di Cucina', path: '/cucina/glossario', sync: cucinaNotes, privateScope: 'owner' },
   { label: 'Home layout', path: '/settings', sync: projectPrefs },
 ]
 

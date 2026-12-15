@@ -825,6 +825,19 @@ export interface LifeAutoDay {
   updatedAt: number
 }
 
+// Cucina glossario (CU7, 15/12/2026): the owner's star and one free note per
+// glossary food. id = the food id of src/projects/cucina/foods.ts (kebab-case),
+// so there is at most one row per food. A row with favourite false and an empty
+// note is kept (never deleted): last-writer-wins needs no tombstones. Owner-only
+// synced table `cucina_food_notes` (src/lib/cucinaNotesSync.ts); works signed
+// out on Dexie alone.
+export interface CucinaFoodNote {
+  id: string
+  favourite: boolean
+  note: string
+  updatedAt: number
+}
+
 export interface LifeEngineWeek {
   id: string
   week: string
@@ -1241,6 +1254,7 @@ export interface OutboxMap {
   places: Place
   climb_wishlist: ClimbWish
   tarot_readings: TarotReading
+  cucina_food_notes: CucinaFoodNote
 }
 
 // Remote table names the engine can push to — also the discriminator on an
@@ -1363,6 +1377,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   lifeEngineWeeks: EntityTable<LifeEngineWeek, 'id'>
   lifeScreenDays: EntityTable<LifeScreenDay, 'id'>
   lifeAutoDays: EntityTable<LifeAutoDay, 'id'>
+  cucinaFoodNotes: EntityTable<CucinaFoodNote, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1799,6 +1814,12 @@ db.version(43).stores({
 // owner-only by lifeSync.ts). Brand-new and empty: rows arrive only through the import hub.
 db.version(44).stores({
   lifeAutoDays: 'id',
+})
+
+// v45: cucinaFoodNotes, the owner's star + note per glossary food (CU7, synced owner-only by cucinaNotesSync.ts).
+// Brand-new and empty.
+db.version(45).stores({
+  cucinaFoodNotes: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

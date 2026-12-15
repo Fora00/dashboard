@@ -212,6 +212,28 @@ export type Database = {
           },
         ]
       }
+      cucina_food_notes: {
+        Row: {
+          favourite: boolean
+          id: string
+          note: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          favourite?: boolean
+          id: string
+          note?: string
+          updated_at: number
+        }
+        Update: {
+          favourite?: boolean
+          id?: string
+          note?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       custom_events: {
         Row: {
           all_day: boolean

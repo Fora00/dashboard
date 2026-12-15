@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
+import { foodBySeasonalName } from './foods'
 import {
   endingNow,
   inSeason,
@@ -36,10 +38,20 @@ function Mark({ p }: { p: Product }) {
 }
 
 function ProductRow({ p }: { p: Product }) {
+  const food = foodBySeasonalName(p.name)
   return (
     <li className="flex min-h-10 items-baseline gap-1 py-1.5 text-sm" data-testid="product">
       <Mark p={p} />
-      <span className="font-medium">{p.name}</span>
+      {food ? (
+        <Link
+          to={`/cucina/glossario/${food.id}`}
+          className={`font-medium underline-offset-2 hover:underline ${FOCUS_RING}`}
+        >
+          {p.name}
+        </Link>
+      ) : (
+        <span className="font-medium">{p.name}</span>
+      )}
       {p.note && <span className={MUTED}>· {p.note}</span>}
     </li>
   )
@@ -160,6 +172,18 @@ export function Cucina() {
   return (
     <div>
       <PageHeader emoji="🍳" title="Cucina" subtitle="Frutta e verdura di stagione in Trentino" />
+      <Link
+        to="/cucina/glossario"
+        className={`mb-3 flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
+      >
+        📖 Glossario degli alimenti
+      </Link>
+      <Link
+        to="/cucina/tecniche"
+        className={`mb-3 flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
+      >
+        🔪 Tecniche: tagli, cotture, basi
+      </Link>
       <SegmentedTabs
         label="Vista"
         value={view}

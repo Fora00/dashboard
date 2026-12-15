@@ -1939,6 +1939,102 @@ section. Local-only, no tables, no sync, fully offline.
       Val di Gresta carrots and celeriac marked Trentino, Slow Food notes (Noce del Bleggio, mele
       storiche); Susina di Dro, Broccolo di Torbole confirmed.
 
+**Glossario degli alimenti** (owner, 2026-12-15): a food glossary in Cucina. Owner choices
+(two rounds of questions): every category (frutta, verdura, legumi, cereali e farine, carne, pesce,
+uova e latticini, formaggi, erbe e spezie, dispensa); used at the supermarket, while cooking, when
+putting the shopping away and to decide what to eat, so the entry has **four tabs at the top**
+(Spesa / Cucina / Conserva / Idee, one short screen each on the phone). Own page
+`/cucina/glossario` (Cucina links to it; room for recipes/pantry later). Varieties and cuts live
+inside the entry (Mela: Golden, Renetta, Fuji… and what each is for; Manzo: cuts and how to cook
+them), not as separate entries. Emoji per entry, no photos. Price as a band (€ / €€ / €€€ within
+its category), no €/kg. Allergens only as labels + a "senza…" filter (no saved profile).
+Substitutes ("non ho X? usa Y", with proportions). Linked only with the season views (both ways);
+no shopping list / meal diary links for now. Favourites and personal notes: owner only, synced.
+Static typed data, public page, fully offline and signed out; only CU7 adds a table. One task at
+a time; leftover questions asked when the task is reached.
+
+**Offline first** (owner, 2026-12-15, applies to CU3–CU12): every glossary and Tecniche page works
+with no network and signed out, from the first open after install. Rules: data and lessons are TS
+modules in the bundle (a lazy chunk is fine: the workbox precache takes every `*.js`; keep each
+chunk under its 5 MB `maximumFileSizeToCacheInBytes`, split per category if it grows); no fetch at
+runtime, no remote images, fonts or embeds; pictures are emoji or inline SVG; search and filters
+run in memory. Each task's e2e opens the page, goes `context.setOffline(true)` and still searches,
+opens an entry/lesson and its links (pattern: `e2e/places.spec.ts`). CU7: Dexie first, writes go
+through the outbox and sync when back online, like every engine.
+
+- [x] CU3 Glossary page + frutta e verdura [sonnet, M; reference: CU1 `src/projects/cucina`].
+      Route `/cucina/glossario` (Cucina links to it; App.tsx route, same registry entry). List:
+      search, category chips, allergen "senza…" filter, A–Z, emoji. Entry
+      (`src/projects/cucina/foods.ts`, typed): id, name, emoji, category, short description,
+      varieties[] (name + what it's for), allergens[], priceBand 1–3, and the four tabs:
+      **Spesa** (how to choose it, what to check, price band, in season now?), **Cucina** (methods
+      and rough times, dose per person, raw→cooked weight, waste / clean weight), **Conserva**
+      (fridge / freezer / pantry, how long, how to tell it has gone off), **Idee** (goes well with,
+      dish ideas, substitutes with proportions). Season read from `seasonal.ts` by name (one source
+      of truth); season views open the entry and the entry links back. First batch: the 68 products
+      of `seasonal.ts`. Sources in a header comment. Tests (every seasonal product has an entry,
+      search, filters), e2e list → entry → tabs with a fixed clock.
+      DONE 2026-12-15: `/cucina/glossario` + `/:id`, 68 entries (28 frutta, 40 verdura), four tabs, search, category chips, "Senza…" allergen filter; Cucina links to the glossary and each product name to its entry. Conserva shape is `places[] + spoiled`.
+- [x] CU4 The other categories [sonnet, M]: legumi, cereali e farine, carne (cuts as varieties),
+      pesce, uova e latticini, formaggi (Trentino ones marked, like CU1), erbe e spezie, dispensa
+      (oils, vinegars, sauces, sugar, salt…). Same entry shape; ~150 more entries; checked on the
+      web, sources in the header. Maybe split per category when reached.
+      DONE 2026-12-15: 153 more entries (legumi 19, cereali 18, carne 20, pesce 20, uova e latticini 8, formaggi 20 with 7 Trentino, erbe e spezie 22, dispensa 26); one file per category under `foods/`.
+- [x] CU5 Nutrition values [sonnet, S]: kcal, proteins, carbs, fats, fibre per 100 g edible part,
+      plus a typical portion, from the CREA tables (Tabelle di composizione degli alimenti) where
+      the food is there; shown in the Cucina tab.
+      DONE 2026-12-15: every entry has `nutrition` (+ portion and source), box with bars in the Cucina tab, kcal for the portion. Values written from memory of CREA/USDA, NOT checked online (see CU13).
+- CU6 moved: see "Tecniche" below (replaces the earlier
+      "cooking terms" glossary: the words now live in the lessons).
+- [x] CU7 Favourites and my notes [opus, M]: star + one free note per food. Dexie table first
+      (works signed out), then a Supabase table owner-only (RLS like the other owner-only tables,
+      migration; orchestrator pushes), an engine in `engines.ts`. Friends opening the public page
+      see neither. "Preferiti" chip in the list.
+      DONE 2026-12-15: Dexie v45 `cucinaFoodNotes` (id = food id), migration
+      `20261215120000_cucina_food_notes` pushed + types regenerated, engine `cucinaNotesSync` ("Note di
+      Cucina", owner scope, in `delete_my_cloud_copy`). ☆/★ on the entry, "Le mie note" (saves while
+      typing), ★ on rows, "★ Preferiti" chip. Hidden for signed-in guests (`useGuestViewer`), works
+      signed out on Dexie alone.
+- [ ] CU7b Settings sync switches show owner-only projects (Cucina, Events) to signed-in guests:
+      hide them [sonnet, XS].
+- [x] CU8 Compare foods [sonnet, S]: pick 2–3 entries, side by side: nutrition, price band,
+      cooking times, storage.
+      DONE 2026-12-15: "⚖️ Confronta" mode on the list (2–3 foods), `/cucina/glossario/confronta?ids=…`, sticky first column; "Confronta" on an entry preselects it.
+- [ ] CU13 Check the numbers [owner + sonnet, S]: nutrition values and the less sure content were
+      written from memory (sources lines say "da memoria"/"stima"). Check a sample against the CREA
+      tables online and fix; owner reads a few entries and lessons for wording.
+- Later (Things, Idee / dopo): "ho questi ingredienti, cosa ci faccio": pick 2–3 foods, show
+  what goes with all of them and dish ideas from the entries.
+
+**Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
+cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
+Form: lesson sheets in Cucina, page `/cucina/tecniche` next to the glossary (not a Learning
+course). Lesson (`src/projects/cucina/techniques.ts`, typed): id, title, group, what it is, why
+it works, steps, typical mistakes, a simple inline SVG drawing where it helps (no photos), related
+foods (link to glossary entries) and related lessons. A word index (brunoise, sbianchire,
+mantecare…) points each term to its lesson; glossary entries link the lessons they use. Sources
+in the header. Same rules: static, public, offline.
+
+- [x] CU6 Page + lesson model + **knife cuts** [sonnet, M; after CU3]: how to hold the knife and
+      the claw grip; brunoise, julienne, chiffonade, mirepoix/dadolata, rondelle, spicchi, a
+      bastoncino, with sizes in mm and a drawing each. Word index. Tests + e2e list → lesson.
+      DONE 2026-12-15: `/cucina/tecniche` + `/:id`, word index, inline SVG figures, 10 knife lessons. Cucina links to Tecniche.
+- [x] CU9 **Meat cuts and cleaning fish** [sonnet, M]: SVG maps of beef, pork, chicken with the
+      Italian names of each cut and how to cook it (links to CU4's meat entries); fish: scaling,
+      gutting, filleting, squid and mussels cleaning.
+      DONE 2026-12-15: 7 lessons, manzo/maiale/pollo maps with tables, fish filleting.
+- [x] CU10 **Cooking methods** [sonnet, M]: rosolare, saltare, brasare, stufare, sbianchire,
+      lessare, al vapore, al forno, alla griglia, frittura, confit, bassa temperatura: what happens,
+      when to use it, heat and times.
+      DONE 2026-12-15: 12 lessons.
+- [x] CU11 **Bases and doughs** [sonnet, M]: soffritto, brodi e fondi, roux e besciamella,
+      emulsioni (maionese, vinaigrette), mantecare; pasta fresca, pane, pizza, frolla (hydration,
+      yeast, rest). Maybe split when reached.
+      DONE 2026-12-15: basi 6, impasti 4 (baker's percentages).
+- [x] CU12 **The why (science)** [sonnet, S]: Maillard, salt and timing, starch and gelatinisation,
+      resting meat, smoke points of oils, acids and emulsions; linked from the lessons that use them.
+      DONE 2026-12-15: 6 lessons; lessons ↔ foods linked both ways, a test checks every link resolves.
+
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
 
 Owner's answers (2026-12-02): do all three pages, one task at a time; questions

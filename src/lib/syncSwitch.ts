@@ -24,9 +24,10 @@ import { useOwner } from './useOwner'
 // engine stays closed for that attempt (fail closed) and retries when the
 // gate notifies (prefs pulled or changed).
 
-/** Projects only the owner can see, all synced to owner-only tables. */
+/** Projects synced to owner-only tables (Events and Cucina are public pages with owner-only data). */
 const OWNER_ONLY_SYNCED = new Set([
   'climb-wishlist',
+  'cucina',
   'events',
   'gift-ideas',
   'life',
@@ -38,7 +39,7 @@ const OWNER_ONLY_SYNCED = new Set([
 
 /** Pure: may this user delete `projectId`'s cloud copy? Mirrors the scope of
  *  the delete_my_cloud_copy RPC (latest definition: migration
- *  20261201160000_tarocchi.sql):
+ *  20261215120000_cucina_food_notes.sql):
  *  Learning = the caller's own rows, for anyone; the owner-only projects =
  *  every row, owner only; shared projects never. */
 export function cloudDeleteAllowed(projectId: string, isOwner: boolean): boolean {
