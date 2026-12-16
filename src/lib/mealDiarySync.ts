@@ -3,7 +3,7 @@ import { createCloudSync, type TableSync } from './cloudSync'
 import { NO_NUTRITION, sanitizeNutrition, type Nutrition } from '../projects/meal-diary/nutrition'
 
 // Local-first sync for the Meal Diary (owner-only), built on the generic
-// engine in cloudSync.ts. Copied from src/lib/todoSync.ts — see
+// engine in cloudSync.ts. Follows the model in
 // docs/NEW_PROJECT.md. Remote access is is_owner() only (see the migration,
 // same model as Life): on a guest's device every push is rejected with 42501
 // and dead-lettered by the engine, which keeps the local row.

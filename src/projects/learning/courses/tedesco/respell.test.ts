@@ -52,11 +52,6 @@ const ALLOW_AE = /lunga \[|würde|zwölf|die \[fer-SHPÈ/
 const WRONG_ON_PURPOSE = /MIT-te|HAT-te|RIK-te-te|MI-tte|TO:CH-ter|TÖ:K-ter|KOM-pu-ter/
 
 describe('tedesco respelling is uniform across the A and B halves', () => {
-  it('finds a sensible number of transcriptions', () => {
-    expect(allProns.length).toBeGreaterThan(1000)
-    expect(allPairs.length).toBeGreaterThan(500)
-  })
-
   it('never splits "ng" (no syllable starting with g right after a syllable ending in n)', () => {
     for (const [id, p] of allPairs) {
       if (WRONG_ON_PURPOSE.test(p.pron)) continue

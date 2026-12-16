@@ -2,15 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { Habit, HabitDayState } from '../../lib/db'
 import { addDays } from '../../lib/dates'
 import { habitStats } from './habitStats'
-import {
-  habitPatterns,
-  hasPatterns,
-  reasonRows,
-  togetherRows,
-  trendPart,
-  weekdayPart,
-  type OtherHabit,
-} from './habitPatterns'
+import { togetherRows, trendPart, weekdayPart, type OtherHabit } from './habitPatterns'
+import { habitPatterns } from './habitPatterns'
+import { hasPatterns } from './habitPatterns'
+import { reasonRows } from './habitPatterns'
 
 const TODAY = '2026-12-02' // a Wednesday
 const START = '2026-08-01'
@@ -62,14 +57,14 @@ describe('togetherRows', () => {
     expect(rows[0]!.text).toBe('Corsa ✅ 100% (altrimenti 0%)')
   })
 
+  it('leaves rest days out, and the other way round (worse together) is not shown', () => {
+    const worse = other('w', 'W', (i) => (i % 2 === 0 ? 'fail' : 'done'))
+    expect(togetherRows(me, mine, [worse], TODAY)).toEqual([])
+  })
+
   it('keeps at most two rows', () => {
     const o = ['a', 'b', 'c'].map((id) => other(id, id, (i) => (i % 2 === 0 ? 'done' : 'fail')))
     expect(togetherRows(me, mine, o, TODAY)).toHaveLength(2)
-  })
-
-  it('stays quiet on a gap under 20 points', () => {
-    const o = other('x', 'X', (i) => (i % 2 === 0 ? (i % 10 === 0 ? 'fail' : 'done') : i % 10 === 1 ? 'fail' : 'done'))
-    expect(togetherRows(me, mine, [o], TODAY)).toEqual([])
   })
 
   it('stays quiet on a thin overlap', () => {
@@ -79,9 +74,9 @@ describe('togetherRows', () => {
     expect(togetherRows(young, states, [o], TODAY)).toEqual([])
   })
 
-  it('leaves rest days out, and the other way round (worse together) is not shown', () => {
-    const worse = other('w', 'W', (i) => (i % 2 === 0 ? 'fail' : 'done'))
-    expect(togetherRows(me, mine, [worse], TODAY)).toEqual([])
+  it('stays quiet on a gap under 20 points', () => {
+    const o = other('x', 'X', (i) => (i % 2 === 0 ? (i % 10 === 0 ? 'fail' : 'done') : i % 10 === 1 ? 'fail' : 'done'))
+    expect(togetherRows(me, mine, [o], TODAY)).toEqual([])
   })
 })
 
@@ -102,19 +97,19 @@ describe('weekdayPart', () => {
     expect(p.rates).toHaveLength(7)
   })
 
+  it('a "don\'t" habit ignores days nobody logged', () => {
+    const avoid = habit({ direction: 'avoid', createdAt: h.createdAt })
+    const states = build(start, (_i, day) => (wd(day) === 5 ? 'fail' : wd(day) === 0 ? 'done' : undefined))
+    // Only Mondays (done) and Saturdays (slip) have data: fewer than four weekdays -> quiet.
+    expect(weekdayPart(avoid, states, TODAY)).toBeNull()
+  })
+
   it('stays quiet when every weekday is alike, or with under 4 weeks of history', () => {
     const flat = build(start, () => 'done')
     expect(weekdayPart(h, flat, TODAY)).toBeNull()
     const young = habit({ createdAt: new Date(`${addDays(TODAY, -20)}T12:00:00`).getTime() })
     const states = build(addDays(TODAY, -20), (_i, day) => (wd(day) === 5 ? 'done' : 'fail'))
     expect(weekdayPart(young, states, TODAY)).toBeNull()
-  })
-
-  it('a "don\'t" habit ignores days nobody logged', () => {
-    const avoid = habit({ direction: 'avoid', createdAt: h.createdAt })
-    const states = build(start, (_i, day) => (wd(day) === 5 ? 'fail' : wd(day) === 0 ? 'done' : undefined))
-    // Only Mondays (done) and Saturdays (slip) have data: fewer than four weekdays -> quiet.
-    expect(weekdayPart(avoid, states, TODAY)).toBeNull()
   })
 })
 
@@ -141,6 +136,12 @@ describe('trendPart', () => {
     expect(flat?.weeks.length).toBeLessThanOrEqual(8)
   })
 
+  it('stays quiet under six weeks', () => {
+    const young = habit({ createdAt: new Date(`${addDays(TODAY, -28)}T12:00:00`).getTime(), target: 3 })
+    const states = build(addDays(TODAY, -28), (_i, day) => (wd(day) % 2 === 0 ? 'done' : undefined))
+    expect(trendPart(states, habitStats(young, states, TODAY))).toBeNull()
+  })
+
   it('reports the 🌱 share moving, only with enough done days', () => {
     const p = run((w, day) => (wd(day) % 2 === 0 ? (w >= 5 ? 'floor' : 'done') : undefined))
     expect(p?.floor?.direction).toBe('down')
@@ -148,45 +149,43 @@ describe('trendPart', () => {
     const none = run((_w, day) => (wd(day) % 2 === 0 ? 'done' : undefined))
     expect(none?.floor).toBeNull()
   })
+})
 
-  it('stays quiet under six weeks', () => {
-    const young = habit({ createdAt: new Date(`${addDays(TODAY, -28)}T12:00:00`).getTime(), target: 3 })
-    const states = build(addDays(TODAY, -28), (_i, day) => (wd(day) % 2 === 0 ? 'done' : undefined))
-    expect(trendPart(states, habitStats(young, states, TODAY))).toBeNull()
+describe('restored: describe(reasonRows', () => {
+  describe('reasonRows', () => {
+    const states: States = new Map()
+    const notes = new Map<string, string>()
+    const add = (day: string, note: string, st: HabitDayState = 'fail') => {
+      states.set(day, st)
+      notes.set(day, note)
+    }
+
+    it('counts the reasons of failed days in the last 60 days, most first, with the usual labels', () => {
+      add('2026-11-30', 'energy')
+      add('2026-11-29', 'energy')
+      add('2026-11-20', 'forgot')
+      add('2026-11-10', 'tired', 'skip') // a rest day is not a slip
+      add('2026-08-01', 'plan') // too old
+      expect(reasonRows(states, notes, TODAY)).toEqual([
+        { key: 'energy', label: '🔋 Energia', count: 2 },
+        { key: 'forgot', label: '🫥 Dimenticato', count: 1 },
+      ])
+    })
+
+    it('stays quiet under three reasons', () => {
+      const s: States = new Map([['2026-11-30', 'fail']])
+      expect(reasonRows(s, new Map([['2026-11-30', 'energy']]), TODAY)).toEqual([])
+    })
   })
 })
 
-describe('reasonRows', () => {
-  const states: States = new Map()
-  const notes = new Map<string, string>()
-  const add = (day: string, note: string, st: HabitDayState = 'fail') => {
-    states.set(day, st)
-    notes.set(day, note)
-  }
-
-  it('counts the reasons of failed days in the last 60 days, most first, with the usual labels', () => {
-    add('2026-11-30', 'energy')
-    add('2026-11-29', 'energy')
-    add('2026-11-20', 'forgot')
-    add('2026-11-10', 'tired', 'skip') // a rest day is not a slip
-    add('2026-08-01', 'plan') // too old
-    expect(reasonRows(states, notes, TODAY)).toEqual([
-      { key: 'energy', label: '🔋 Energia', count: 2 },
-      { key: 'forgot', label: '🫥 Dimenticato', count: 1 },
-    ])
-  })
-
-  it('stays quiet under three reasons', () => {
-    const s: States = new Map([['2026-11-30', 'fail']])
-    expect(reasonRows(s, new Map([['2026-11-30', 'energy']]), TODAY)).toEqual([])
-  })
-})
-
-describe('habitPatterns', () => {
-  it('a young habit has nothing to say', () => {
-    const h = habit({ createdAt: new Date(`${addDays(TODAY, -3)}T12:00:00`).getTime() })
-    const states: States = new Map([[addDays(TODAY, -1), 'done']])
-    const p = habitPatterns({ habit: h, states, notes: new Map(), stats: habitStats(h, states, TODAY), today: TODAY })
-    expect(hasPatterns(p)).toBe(false)
+describe('restored: describe(habitPatterns', () => {
+  describe('habitPatterns', () => {
+    it('a young habit has nothing to say', () => {
+      const h = habit({ createdAt: new Date(`${addDays(TODAY, -3)}T12:00:00`).getTime() })
+      const states: States = new Map([[addDays(TODAY, -1), 'done']])
+      const p = habitPatterns({ habit: h, states, notes: new Map(), stats: habitStats(h, states, TODAY), today: TODAY })
+      expect(hasPatterns(p)).toBe(false)
+    })
   })
 })

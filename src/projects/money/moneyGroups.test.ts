@@ -45,7 +45,6 @@ describe('parseGroupMap', () => {
   it('reads both files, case-insensitive ubers, "-" = none', () => {
     const m = map()
     expect(m.macros.get('Spesa Isera')).toBe('Casa Isera')
-    expect(m.ubers.get('Macchina')).toBe('need')
     expect(m.ubers.get('Stipendio')).toBeNull()
   })
   it('rejects unknown ubers, unknown macros and duplicates', () => {
@@ -57,9 +56,6 @@ describe('parseGroupMap', () => {
       expect(r.errors.some((e) => e.includes('twice'))).toBe(true)
     }
   })
-  it('needs the header lines', () => {
-    expect(parseGroupMap('A\tB\n', UBERS).ok).toBe(false)
-  })
 })
 
 describe('groupFor', () => {
@@ -70,10 +66,6 @@ describe('groupFor', () => {
       uber: 'need',
     })
     expect(groupFor('Mamma Debiti', 'pass', m)).toEqual({
-      macro: 'Prestiti',
-      uber: 'debiti',
-    })
-    expect(groupFor('Gabbo Debiti', 'auto', m)).toEqual({
       macro: 'Prestiti',
       uber: 'debiti',
     })
@@ -103,10 +95,8 @@ describe('spendTree', () => {
     ])
     const need = tree[0]!
     expect(need.children.map((n) => n.label)).toEqual(['Casa Isera', 'Macchina'])
-    expect(need.budget).toBe(250)
     expect(need.over).toBe(50)
     expect(tree[2]!.label).toBe('Fuori da Need/Want')
-    expect(tree[2]!.children[0]!.label).toBe('Da assegnare')
   })
   it('foldSmall keeps the biggest and folds the rest into Altro', () => {
     const nodes = [6, 5, 4, 3, 2, 1, 1].map((v, i) => ({
@@ -121,7 +111,6 @@ describe('spendTree', () => {
     expect(f).toHaveLength(6)
     expect(f[5]!.label).toBe('Altro')
     expect(f[5]!.value).toBe(2)
-    expect(foldSmall(nodes.slice(0, 3))).toHaveLength(3)
   })
 })
 

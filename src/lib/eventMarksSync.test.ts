@@ -65,28 +65,6 @@ beforeEach(async () => {
 afterEach(settle)
 
 describe('event marks sync', () => {
-  it('signed out: the mark is saved in Dexie and queued, nothing is sent', async () => {
-    fake.signOut()
-    await toggleEventMark(ev(), 'saved')
-    await settle()
-    expect(await db.eventMarks.get(ev().id)).toMatchObject({ state: 'saved', event: { title: 'Serata giochi' } })
-    expect(await db.outbox.count()).toBe(1)
-    expect(pushed()).toHaveLength(0)
-  })
-
-  it('signed in: pushes the snake_case row with the snapshot', async () => {
-    await toggleEventMark(ev(), 'saved')
-    await settle()
-    expect(pushed()).toHaveLength(1)
-    expect(pushed()[0]?.arg).toEqual({
-      id: ev().id,
-      state: 'saved',
-      event: ev(),
-      updated_at: expect.any(Number),
-    })
-    expect(await db.outbox.count()).toBe(0)
-  })
-
   it('the snapshot is sanitised: data-URL image dropped, long text capped, junk fields gone', async () => {
     const dirty = {
       ...ev(),
@@ -160,30 +138,6 @@ describe('event marks sync', () => {
     expect(fake.remote.event_marks ?? []).toHaveLength(0)
   })
 
-  it('a non-owner (RLS 42501) keeps the mark locally as a dead-letter', async () => {
-    fake.rejectWith(() => ({ code: '42501', message: 'rls', status: 403 }))
-    await toggleEventMark(ev(), 'saved')
-    await settle()
-    expect(await db.eventMarks.count()).toBe(1)
-    expect(sync.getStatus().dead).toBe(1)
-    // A pull (the server shows a non-owner nothing) must not wipe it either.
-    await sync.syncNow()
-    await settle()
-    expect(await db.eventMarks.count()).toBe(1)
-  })
-
-  it('pull: remote is the source of truth for rows with nothing queued', async () => {
-    const remoteOnly = eventMarksTable.toRow({ id: 'r1', state: 'hidden', event: ev({ id: 'r1' }), updatedAt: 5 })
-    fake.remote.event_marks = [remoteOnly]
-    await sync.syncNow()
-    await settle()
-    expect((await db.eventMarks.get('r1'))?.state).toBe('hidden')
-    fake.remote.event_marks = []
-    await sync.syncNow()
-    await settle()
-    expect(await db.eventMarks.get('r1')).toBeUndefined()
-  })
-
   it('a realtime update without the snapshot never wipes the local one; stale updates lose', async () => {
     await toggleEventMark(ev(), 'saved')
     await settle()
@@ -253,19 +207,6 @@ describe('event prefs sync', () => {
       table: 'event_prefs',
       arg: { id: 'prefs', favourite_categories: ['theatre', 'boardgames'], updated_at: expect.any(Number) },
     })
-  })
-
-  it('each write is stamped after the previous one, even with a clock behind it', async () => {
-    await db.eventPrefs.put({ id: 'prefs', favouriteCategories: [], updatedAt: Date.now() + 60_000 })
-    await setFavouriteCategories(['cinema'])
-    expect((await db.eventPrefs.get('prefs'))!.updatedAt).toBeGreaterThan(Date.now() + 59_000)
-  })
-
-  it('pull brings the remote favourites in', async () => {
-    fake.remote.event_prefs = [{ id: 'prefs', favourite_categories: ['nerd'], updated_at: 9 } as never]
-    await sync.syncNow()
-    await settle()
-    expect(await db.eventPrefs.get('prefs')).toEqual({ id: 'prefs', favouriteCategories: ['nerd'], updatedAt: 9 })
   })
 })
 

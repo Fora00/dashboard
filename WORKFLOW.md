@@ -42,6 +42,25 @@ Dexie, sync wrapper, SQL template, SyncCard, owner-applied `db push`).
   in-flight files; the orchestrator runs the authoritative build after all
   agents land.
 
+## Tests: what to write (KS3, owner 2026-12-16)
+
+The suite had grown to ~2500 tests that repeated each other. One question
+decides every test: **"if I delete it, which bug gets through that no other
+test catches?"** None: it does not get written (or it goes).
+
+- **The sync engine is tested once**: `src/lib/cloudSync.test.ts` (outbox,
+  pull, realtime, errors) and `src/lib/engines.contract.test.ts` (every synced
+  table: columns exist, mappers round-trip). A project's `*Sync.test.ts` tests
+  only its own rules (caps, cascades, undo, merges), never queueing, pull,
+  stale realtime, RLS 42501 or snake_case rows again.
+- **Domain rules** (pure functions) are tested with `it.each` case tables, one
+  row per case, not one `it` per example.
+- **UI**: no unit tests; a handful of smoke e2e specs (run in CI) cover the
+  main paths.
+- **Not tested**: content counts ("has 12 modules"), copy text, trivial
+  getters, wrappers that only call the engine.
+- Regression tests for a bug that really happened stay, named after the bug.
+
 ## Quality gates (orchestrator, after every builder)
 
 1. `git diff --stat` sanity: did it touch only what the brief allowed?

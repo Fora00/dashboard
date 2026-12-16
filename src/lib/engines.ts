@@ -1,15 +1,9 @@
 import type { CloudSync } from './cloudSync'
-import { sync as boardgameIdeas } from './boardgameIdeasSync'
-import { sync as bookIdeas } from './bookIdeasSync'
-import { sync as climbing } from './climbSync'
 import { sync as customEvents } from './customEventsSync'
 import { sync as cucinaNotes } from './cucinaNotesSync'
 import { sync as eventInterest } from './eventInterestSync'
 import { sync as eventInterestProfile } from './eventInterestProfileSync'
 import { sync as eventMarks } from './eventMarksSync'
-import { sync as giftIdeas } from './giftIdeasSync'
-import { sync as places } from './placesSync'
-import { sync as climbWishlist } from './climbWishlistSync'
 import { sync as tarocchi } from './tarocchiSync'
 import { sync as habits } from './habitSync'
 import { startLearningSync, sync as learning } from './learningSync'
@@ -18,11 +12,8 @@ import { sync as links } from './linksSync'
 import { sync as mealDiary } from './mealDiarySync'
 import { sync as money } from './moneySync'
 import { sync as projectPrefs } from './projectPrefsSync'
-import { sync as shop } from './shopSync'
 import { sync as siti } from './sitiSync'
-import { sync as todo } from './todoSync'
 import { startTransferSync, transferStatus } from './transferSync'
-import { sync as trips } from './tripsSync'
 
 // C4: THE list of sync engines. Every other list derives from it: the app-wide
 // start (App.tsx), sync health and the Settings data view (syncHealth.ts), the
@@ -39,7 +30,7 @@ import { sync as trips } from './tripsSync'
 /** Whose cloud rows an engine's tables hold, when they are private:
  *  'owner' = owner-only tables (gated by is_owner()); 'user' = each user's own
  *  rows (Learning, per user since L23). Omitted = shared with guests
- *  (project_members / shop_area_members) or not private (project_prefs).
+ *  (project_members) or not private (project_prefs).
  *  Private engines' tables are what "remove private data from this device"
  *  clears (privateData.ts); the same split is the scope of the "Elimina dal
  *  cloud" RPC (delete_my_cloud_copy, mirrored by syncSwitch.cloudDeleteAllowed). */
@@ -59,23 +50,14 @@ export interface SyncEngine {
 /** Every cloudSync engine, in start order (project_prefs last, as before C4:
  *  the other engines wait on its pull through the sync switch anyway). */
 export const engines: readonly SyncEngine[] = [
-  { label: 'Shop list', path: '/shop-list', sync: shop },
-  { label: 'To-do', path: '/todo', sync: todo },
-  { label: 'Climbing', path: '/climbing', sync: climbing },
   { label: 'Habits', path: '/habits', sync: habits },
-  { label: 'Book ideas', path: '/book-ideas', sync: bookIdeas },
-  { label: 'Boardgame ideas', path: '/boardgame-ideas', sync: boardgameIdeas },
   { label: 'Links', path: '/links', sync: links },
   { label: 'Life', path: '/life', sync: life, privateScope: 'owner' },
   { label: 'Learning', path: '/learning', sync: learning, privateScope: 'user', start: startLearningSync },
   { label: 'Meal diary', path: '/meal-diary', sync: mealDiary, privateScope: 'owner' },
   { label: 'Soldi', path: '/soldi', sync: money, privateScope: 'owner' },
   { label: 'Siti', path: '/siti', sync: siti, privateScope: 'owner' },
-  { label: 'Idee regalo', path: '/gift-ideas', sync: giftIdeas, privateScope: 'owner' },
-  { label: 'Posti da provare', path: '/places', sync: places },
-  { label: 'Vie da fare', path: '/climb-wishlist', sync: climbWishlist, privateScope: 'owner' },
   { label: 'Tarocchi', path: '/tarocchi', sync: tarocchi, privateScope: 'owner' },
-  { label: 'Trips', path: '/trips', sync: trips },
   { label: 'Events', path: '/events', sync: customEvents, privateScope: 'owner' },
   { label: 'Events', path: '/events', sync: eventMarks, privateScope: 'owner' },
   { label: 'Event interests', path: '/events', sync: eventInterest, privateScope: 'owner' },

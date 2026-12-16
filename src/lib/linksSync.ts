@@ -6,8 +6,7 @@ import { normalizeUrl } from './normalizeUrl'
 export { normalizeUrl }
 
 // Local-first sync for the links project, built on the generic engine in
-// cloudSync.ts. Copied from src/lib/todoSync.ts (THE reference integration) —
-// see docs/NEW_PROJECT.md.
+// cloudSync.ts, following the model in docs/NEW_PROJECT.md.
 
 interface LinkRow {
   id: string

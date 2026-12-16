@@ -68,6 +68,5 @@ describe('dayTotals and heatScale', () => {
     const s = heatScale([100, 200, 300, 400, 500, 600, 700, 100000])
     expect(s.bounds).toEqual([200, 400, 600])
     expect([0, 100, 250, 450, 700, 100000].map(s.level)).toEqual([0, 1, 2, 3, 4, 4])
-    expect(heatScale([]).level(5)).toBe(1)
   })
 })

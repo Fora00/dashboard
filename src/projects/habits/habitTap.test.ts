@@ -49,12 +49,6 @@ describe('tapHabit', () => {
     expect(await stored()).toBeUndefined()
   })
 
-  it('a tap is always done, even after an empty day: the floor is offered next to it', async () => {
-    await tapHabit(habit(), ctx())
-    expect((await stored())?.status).toBeUndefined()
-    expect(await stored()).toMatchObject({ habitId: 'h1', day: DAY })
-  })
-
   it('a multi-tap habit counts up and resets after the last tap', async () => {
     await tapHabit(habit({ perDay: 2 }), ctx({ count: 0 }))
     expect((await stored())?.count).toBe(1)

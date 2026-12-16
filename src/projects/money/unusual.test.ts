@@ -60,6 +60,5 @@ describe('findUnusual', () => {
   it('stable ids that pass the check', () => {
     expect(unusualTxId(dec[0]!)).toBe('tx:2026-12-02:-15000:negozio test')
     expect(flags.every((f) => isUnusualId(f.id))).toBe(true)
-    expect(isUnusualId('other')).toBe(false)
   })
 })

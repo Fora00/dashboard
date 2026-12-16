@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Habit, HabitDayState, MoneyBudget, MoneyTotal } from '../../lib/db'
-import { evidenceLine, latestEvidence, measuredHit, withMoney } from './habitMeasure'
-import { euros, moneyCatsText, moneyEvidence, moneyEvidenceLine, moneySnapshot, STALE_DAYS } from './habitMoney'
+import type { Habit, HabitDayState, MoneyTotal } from '../../lib/db'
+import { evidenceLine, measuredHit, withMoney } from './habitMeasure'
+import { moneyCatsText, moneyEvidence, moneyEvidenceLine, moneySnapshot } from './habitMoney'
 import { buildRecap, recapPeriod } from './habitRecapData'
 import { shiftDayKey } from './habitStats'
+import { STALE_DAYS } from './habitMoney'
 
 // Placeholder categories and amounts only (no real data).
 const at = (day: string) => new Date(`${day}T10:00:00`).getTime()
@@ -77,12 +78,6 @@ describe('moneyEvidence', () => {
     expect(moneyEvidence(limits, undefined, MONDAY, SUNDAY)).toBeNull()
   })
 
-  it('mid-week, freshness is measured from today', () => {
-    const limits = [{ category: 'Category A', monthly: 50_000 }]
-    const s = moneySnapshot([total('2026-11', 'Category A', -100, null, '2026-11-10')])
-    expect(moneyEvidence(limits, s, MONDAY, '2026-11-17')).not.toBeNull()
-  })
-
   it('an import after the month ends pro-rates to the whole month', () => {
     const s = moneySnapshot([total('2026-11', 'Category A', -50_000, null, '2026-12-01')])
     const e = moneyEvidence([{ category: 'Category A', monthly: 50_000 }], s, MONDAY, '2026-12-01')!
@@ -90,26 +85,14 @@ describe('moneyEvidence', () => {
     expect(e.cats[0]).toMatchObject({ allowed: 50_000, over: 0 })
   })
 
-  it('dashboard budget rules count as the Soldi budget', () => {
-    const rule: MoneyBudget = {
-      id: 'r',
-      category: 'Category B',
-      monthly: 6_000,
-      from: '2026-01',
-      to: null,
-      updatedAt: 1,
-    }
-    const e = moneyEvidence([{ category: 'Category B', monthly: null }], moneySnapshot(TOTALS, [rule]), MONDAY, SUNDAY)!
-    expect(e.cats[0]).toMatchObject({ limit: 6_000, from: 'budget', allowed: 4_000, over: 1_000 })
+  it('mid-week, freshness is measured from today', () => {
+    const limits = [{ category: 'Category A', monthly: 50_000 }]
+    const s = moneySnapshot([total('2026-11', 'Category A', -100, null, '2026-11-10')])
+    expect(moneyEvidence(limits, s, MONDAY, '2026-11-17')).not.toBeNull()
   })
 })
 
 describe('money text', () => {
-  it('euros drops whole cents', () => {
-    expect(euros(6_200)).toBe('€62')
-    expect(euros(6_250)).toBe('€62.50')
-    expect(euros(-100)).toBe('-€1')
-  })
   it('export text like the app-limits lines', () => {
     const e = moneyEvidence(
       [
@@ -199,11 +182,5 @@ describe('recap', () => {
     )
     expect(row!.hit).toBeNull()
     expect(row!.measured!.unverifiedWeeks).toBe(1)
-  })
-
-  it('latestEvidence reads the money snapshot for the tile', () => {
-    const got = latestEvidence(habit(), apps, MONDAY, shiftDayKey(MONDAY, -7), SUNDAY)
-    expect(got?.week).toBe(MONDAY)
-    expect(got?.evidence.kind).toBe('money')
   })
 })

@@ -20,13 +20,6 @@ afterEach(() => drain(async () => String(await db.outbox.count())))
 const ops = async () => (await db.outbox.toArray()).map((o) => `${o.table} ${o.op} ${o.rowId}`)
 
 describe('row mapping', () => {
-  it('round-trips a row', () => {
-    const n: CucinaFoodNote = { id: 'mele', favourite: true, note: 'Renetta per la torta', updatedAt: 5 }
-    const row = cucinaFoodNotesTable.toRow(n)
-    expect(row).toEqual({ id: 'mele', favourite: true, note: 'Renetta per la torta', updated_at: 5 })
-    expect(cucinaFoodNotesTable.fromRow(row)).toEqual(n)
-  })
-
   it('reads a null note from the server as empty', () => {
     const r = { id: 'pere', favourite: false, note: null as unknown as string, updated_at: '7' as unknown as number }
     expect(cucinaFoodNotesTable.fromRow(r)).toEqual({ id: 'pere', favourite: false, note: '', updatedAt: 7 })

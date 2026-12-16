@@ -11,13 +11,7 @@ import { Home } from './projects/home/Home'
 // offline; a chunk that fails to load lands in Layout's ErrorBoundary.
 const page = <T extends Record<string, React.ComponentType>>(load: () => Promise<T>, name: keyof T & string) =>
   lazy(() => load().then((m) => ({ default: m[name] as React.ComponentType })))
-const BoardgameIdeas = page(() => import('./projects/boardgame-ideas/BoardgameIdeas'), 'BoardgameIdeas')
-const BookIdeas = page(() => import('./projects/book-ideas/BookIdeas'), 'BookIdeas')
-const GiftIdeas = page(() => import('./projects/gift-ideas/GiftIdeas'), 'GiftIdeas')
-const Places = page(() => import('./projects/places/Places'), 'Places')
-const ClimbWishlist = page(() => import('./projects/climb-wishlist/ClimbWishlist'), 'ClimbWishlist')
 const Tarocchi = page(() => import('./projects/tarocchi/Tarocchi'), 'Tarocchi')
-const Climbing = page(() => import('./projects/climbing/Climbing'), 'Climbing')
 const MealDiary = page(() => import('./projects/meal-diary/MealDiary'), 'MealDiary')
 const Habits = page(() => import('./projects/habits/Habits'), 'Habits')
 const HabitsImport = page(() => import('./projects/habits/HabitsImport'), 'HabitsImport')
@@ -58,11 +52,7 @@ const Lezione = page(() => import('./projects/cucina/Tecniche'), 'Lezione')
 const Zine = page(() => import('./projects/zine/Zine'), 'Zine')
 const LocalTransfer = page(() => import('./projects/local-transfer/LocalTransfer'), 'LocalTransfer')
 const Settings = page(() => import('./projects/settings/Settings'), 'Settings')
-const Todo = page(() => import('./projects/todo/Todo'), 'Todo')
-const Trips = page(() => import('./projects/trips/Trips'), 'Trips')
 const Sharing = page(() => import('./projects/sharing/Sharing'), 'Sharing')
-const JoinArea = page(() => import('./projects/shop-list/JoinArea'), 'JoinArea')
-const ShopList = page(() => import('./projects/shop-list/ShopList'), 'ShopList')
 
 // Hash-based routing so deep links work on GitHub Pages without a server.
 export default function App() {
@@ -93,22 +83,13 @@ export default function App() {
           <Route path="/cucina/tecniche" element={<Tecniche />} />
           <Route path="/cucina/tecniche/:id" element={<Lezione />} />
           <Route path="/zine" element={<Zine />} />
-          <Route path="/shop-list" element={<ShopList />} />
-          <Route path="/todo" element={<Todo />} />
-          <Route path="/climbing" element={<Climbing />} />
           <Route path="/habits" element={<Habits />} />
           <Route path="/habits/import" element={<HabitsImport />} />
           {/* Static /habits/import ranks above this param route (and is listed first). */}
           <Route path="/habits/:id" element={<HabitPage />} />
           <Route path="/meal-diary" element={<MealDiary />} />
-          <Route path="/book-ideas" element={<BookIdeas />} />
-          <Route path="/gift-ideas" element={<GiftIdeas />} />
-          <Route path="/places" element={<Places />} />
-          <Route path="/climb-wishlist" element={<ClimbWishlist />} />
           <Route path="/tarocchi" element={<Tarocchi />} />
-          <Route path="/boardgame-ideas" element={<BoardgameIdeas />} />
           <Route path="/links" element={<Links />} />
-          <Route path="/trips" element={<Trips />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/shows" element={<Shows />} />
           <Route path="/events/interests" element={<EventInterests />} />
@@ -135,7 +116,6 @@ export default function App() {
           <Route path="/import" element={<ImportHub />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/sharing" element={<Sharing />} />
-          <Route path="/join/:token" element={<JoinArea />} />
           <Route path="/join/p/:token" element={<JoinProject />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

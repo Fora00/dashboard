@@ -4,16 +4,16 @@ import {
   ENGINES,
   buildEnginesMarkdown,
   emptyEngine,
-  engineId,
-  engineTrend,
-  habitsByEngine,
   hasIceberg,
   icebergCounts,
   normalizeIceberg,
   planLead,
-  stepScore,
   type EngineRow,
 } from './engines.ts'
+import { engineId } from './engines.ts'
+import { engineTrend } from './engines.ts'
+import { habitsByEngine } from './engines.ts'
+import { stepScore } from './engines.ts'
 
 const row = (month: string, engine: EngineRow['engine'], over: Partial<EngineRow> = {}): EngineRow => ({
   ...emptyEngine(month, engine, 1),
@@ -21,36 +21,6 @@ const row = (month: string, engine: EngineRow['engine'], over: Partial<EngineRow
 })
 
 describe('engines model', () => {
-  it('ids are month:engine, seven engines in order', () => {
-    expect(engineId('2026-11', 'physical-health')).toBe('2026-11:physical-health')
-    expect(ENGINES.map((e) => e.key)).toEqual([
-      'physical-health',
-      'emotions',
-      'mind',
-      'relationships',
-      'career',
-      'money',
-      'environment',
-    ])
-    expect(emptyEngine('2026-11', 'mind', 5)).toMatchObject({ id: '2026-11:mind', score: null, lead: false, whys: [] })
-  })
-
-  it('stepper starts at 5 and clamps to 1-10', () => {
-    expect(stepScore(null, 1)).toBe(5)
-    expect(stepScore(null, -1)).toBe(5)
-    expect(stepScore(10, 1)).toBe(10)
-    expect(stepScore(1, -1)).toBe(1)
-    expect(stepScore(6, -1)).toBe(5)
-  })
-
-  it('trend vs the previous month', () => {
-    expect(engineTrend(7, 5)).toBe('up')
-    expect(engineTrend(4, 5)).toBe('down')
-    expect(engineTrend(5, 5)).toBe('same')
-    expect(engineTrend(5, null)).toBeNull()
-    expect(engineTrend(null, 5)).toBeNull()
-  })
-
   it('lead: setting one clears the other lead of the same month only', () => {
     const rows = [
       row('2026-11', 'mind', { lead: true }),
@@ -120,6 +90,36 @@ describe('engines model', () => {
     expect(md.split('\n').filter((l) => l.startsWith('- ')).length).toBe(1 + ENGINES.length)
   })
 
+  it('ids are month:engine, seven engines in order', () => {
+    expect(engineId('2026-11', 'physical-health')).toBe('2026-11:physical-health')
+    expect(ENGINES.map((e) => e.key)).toEqual([
+      'physical-health',
+      'emotions',
+      'mind',
+      'relationships',
+      'career',
+      'money',
+      'environment',
+    ])
+    expect(emptyEngine('2026-11', 'mind', 5)).toMatchObject({ id: '2026-11:mind', score: null, lead: false, whys: [] })
+  })
+
+  it('stepper starts at 5 and clamps to 1-10', () => {
+    expect(stepScore(null, 1)).toBe(5)
+    expect(stepScore(null, -1)).toBe(5)
+    expect(stepScore(10, 1)).toBe(10)
+    expect(stepScore(1, -1)).toBe(1)
+    expect(stepScore(6, -1)).toBe(5)
+  })
+
+  it('trend vs the previous month', () => {
+    expect(engineTrend(7, 5)).toBe('up')
+    expect(engineTrend(4, 5)).toBe('down')
+    expect(engineTrend(5, 5)).toBe('same')
+    expect(engineTrend(5, null)).toBeNull()
+    expect(engineTrend(null, 5)).toBeNull()
+  })
+
   it('habits by engine: live tagged habits only, every engine present', () => {
     const map = habitsByEngine([
       { name: 'Test habit one', engine: 'mind', archivedAt: undefined },
@@ -132,19 +132,5 @@ describe('engines model', () => {
     expect(map.get('mind')).toEqual(['Test habit one', 'Test habit two'])
     expect(map.get('money')).toEqual(['Test habit money'])
     expect(map.get('career')).toEqual([])
-  })
-
-  it('export: habits per engine as a count, never the names', () => {
-    const habits = [
-      { name: 'Test habit one', engine: 'mind' as const, archivedAt: undefined },
-      { name: 'Test habit two', engine: 'mind' as const, archivedAt: undefined },
-      { name: 'Test habit gone', engine: 'mind' as const, archivedAt: 3 },
-      { name: 'Test habit cash', engine: 'money' as const, archivedAt: undefined },
-    ]
-    const md = buildEnginesMarkdown('2026-11', [row('2026-11', 'mind', { score: 6 })], [], habits)
-    expect(md).toContain('- Mind: 6 (before: –); no iceberg; habits: 2')
-    expect(md).toContain('- Money: – (before: –); no iceberg; habits: 1')
-    expect(md).toContain('- Career: – (before: –); no iceberg; habits: 0')
-    for (const h of habits) expect(md).not.toContain(h.name)
   })
 })

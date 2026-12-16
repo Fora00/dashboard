@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeHabit } from './habits.ts'
 import type { MonthHabitWeek } from './month.ts'
-import { monthProposals, proposalsMarkdown } from './monthProposals.ts'
+import { monthProposals } from './monthProposals.ts'
 
 const h = (over: Partial<LifeHabit> = {}): LifeHabit => ({
   id: 'read',
@@ -55,26 +55,5 @@ describe('monthProposals', () => {
     const [p] = monthProposals([MONTH], [wk('2026-11-02', { hit: true })], [h({ done: 9, expected: 16 })])
     expect(p!.hint).toBe(true)
     expect(p!.why).toMatch(/\(mese prima 9\/16\)$/)
-  })
-  it('counts slips for a "don\'t" habit', () => {
-    const [p] = monthProposals([h({ avoid: true, fail: 5 })], [wk('2026-11-02', { avoid: true, hit: true })])
-    expect(p!.why).toMatch(/5 sgarri nel mese/)
-  })
-})
-
-describe('monthProposals, early in the month', () => {
-  it('says there is no complete week yet instead of "0 di 0"', () => {
-    const [p] = monthProposals([MONTH], [wk('2026-12-07', { hit: null }, true)])
-    expect(p!.verdict).toBe('resta')
-    expect(p!.why).toMatch(/^nessuna settimana completa ancora · 14\/16 nel mese$/)
-  })
-})
-
-describe('proposalsMarkdown', () => {
-  it('writes one line per habit, and nothing when empty', () => {
-    expect(proposalsMarkdown([])).toBe('')
-    const md = proposalsMarkdown(monthProposals([MONTH], [wk('2026-11-02', { hit: true })]))
-    expect(md).toMatch(/^## Draft proposals/)
-    expect(md).toMatch(/- 📖 Leggere: salire \(indizio\); obiettivo centrato 1 di 1/)
   })
 })

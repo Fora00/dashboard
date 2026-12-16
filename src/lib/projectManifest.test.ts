@@ -6,18 +6,18 @@ const SHARED = { theme_color: '#0f172a', background_color: '#0f172a', display: '
 
 describe('projectManifest', () => {
   it('opens the project, with its tile and name, inside the whole app scope', () => {
-    const climbing = projects.find((p) => p.id === 'climbing')!
-    expect(projectManifest(climbing, '/dashboard/', SHARED)).toEqual({
-      id: '/dashboard/app/climbing',
-      name: climbing.name,
-      short_name: climbing.name,
-      description: climbing.description,
-      start_url: '/dashboard/#/climbing',
+    const tarot = projects.find((p) => p.id === 'tarocchi')!
+    expect(projectManifest(tarot, '/dashboard/', SHARED)).toEqual({
+      id: '/dashboard/app/tarocchi',
+      name: tarot.name,
+      short_name: tarot.name,
+      description: tarot.description,
+      start_url: '/dashboard/#/tarocchi',
       scope: '/dashboard/',
       theme_color: '#0f172a',
       background_color: '#0f172a',
       display: 'standalone',
-      icons: [{ src: '/dashboard/icons/projects/climbing.png', sizes: '180x180', type: 'image/png' }],
+      icons: [{ src: '/dashboard/icons/projects/tarocchi.png', sizes: '180x180', type: 'image/png' }],
     })
   })
 
@@ -34,7 +34,7 @@ describe('projectManifest', () => {
   })
 
   it('serves from manifests/<id>.webmanifest under the base', () => {
-    expect(projectManifestHref('todo', '/dashboard/')).toBe('/dashboard/manifests/todo.webmanifest')
-    expect(projectManifestHref('todo', '')).toBe('manifests/todo.webmanifest')
+    expect(projectManifestHref('links', '/dashboard/')).toBe('/dashboard/manifests/links.webmanifest')
+    expect(projectManifestHref('links', '')).toBe('manifests/links.webmanifest')
   })
 })

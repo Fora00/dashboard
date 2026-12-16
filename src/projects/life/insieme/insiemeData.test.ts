@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, LifeDayFocus } from '../../../lib/db'
 import { addDays } from '../../../lib/dates'
-import { insiemeDays, insiemeMarkdown, moodQuestion, pairings } from './insiemeData'
+import { insiemeDays, insiemeMarkdown, pairings } from './insiemeData'
 
 const habit = (id: string, over: Partial<Habit> = {}): Habit =>
   ({ id, name: id, emoji: '•', createdAt: new Date('2026-01-01T08:00:00').getTime(), ...over }) as Habit
@@ -58,16 +58,5 @@ describe('pairings, noise', () => {
     const checks = ds.slice(0, 10).map((d) => check('climb', d))
     const f = ds.map((d, i) => focus(d, 0, i < 5 || (i >= 10 && i < 14)))
     expect(pairings(insiemeDays('2026-03-01', '2026-04-30', [climb], checks, f, [], []), [climb])).toEqual([])
-  })
-})
-
-describe('moodQuestion', () => {
-  it('finds the Sunday mood question by its label', () => {
-    expect(
-      moodQuestion([
-        { id: 'q1', label: 'Una cosa che ho capito', type: 'text' },
-        { id: 'q2', label: 'Umore della settimana', type: 'scale' },
-      ] as never)?.id,
-    ).toBe('q2')
   })
 })

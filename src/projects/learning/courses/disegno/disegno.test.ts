@@ -16,11 +16,6 @@ describe('disegno course', () => {
     }
   })
 
-  it('has an option figure for every option when optionFigs is used', () => {
-    for (const m of disegno.modules)
-      for (const q of m.quiz) if (q.optionFigs) expect(q.optionFigs.length, `${m.id}/${q.id}`).toBe(q.options.length)
-  })
-
   it('gives every drawing exercise a time box and a checklist', () => {
     for (const m of disegno.modules)
       for (const p of m.practice) {

@@ -101,6 +101,14 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      # KS2: the few smoke e2e specs (offline, login, sync switch, one path
+      # per big project) on desktop and iPhone viewports. A failure stops the
+      # deploy; the live site stays as it was.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       # Artifact named github-pages (the default), retained 1 day by the
       # action; the deploy job below picks it up from this run.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

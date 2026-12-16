@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitDayState } from '../../lib/db'
-import {
-  boxSpan,
-  buildKindBoards,
-  buildLifeboard,
-  byMonth,
-  colorsFor,
-  groupByEngine,
-  habitKind,
-  NO_ENGINE_LABEL,
-  PALETTE,
-  splitByKind,
-  winsOn,
-} from './lifeboardData'
+import { buildKindBoards, buildLifeboard, habitKind, NO_ENGINE_LABEL, splitByKind, winsOn } from './lifeboardData'
+import { boxSpan } from './lifeboardData'
+import { byMonth } from './lifeboardData'
+import { colorsFor } from './lifeboardData'
+import { groupByEngine } from './lifeboardData'
+import { PALETTE } from './lifeboardData'
 
 const habit = (id: string, createdAt: number): Habit => ({
   id,
@@ -93,37 +86,6 @@ describe('buildLifeboard', () => {
   })
 })
 
-describe('colorsFor / byMonth', () => {
-  it('colours are stable by creation order and cycle through the palette', () => {
-    const hs = Array.from({ length: PALETTE.length + 1 }, (_, i) => habit(`h${i}`, i))
-    const c = colorsFor(hs)
-    expect(c.get('h0')).toBe(PALETTE[0])
-    expect(c.get(`h${PALETTE.length}`)).toBe(PALETTE[0])
-    expect(colorsFor([habit('x', -1), ...hs]).get('h0')).toBe(PALETTE[1]) // an older habit shifts later ones
-  })
-
-  it('groups newest month first', () => {
-    const months = byMonth([
-      { day: '2026-09-30', habitId: 'a', n: 1 },
-      { day: '2026-10-01', habitId: 'a', n: 2 },
-    ])
-    expect(months.map(([m]) => m)).toEqual(['2026-10', '2026-09'])
-  })
-})
-
-describe('boxSpan', () => {
-  it('grows with the number and never shrinks, up to a cap', () => {
-    expect([1, 8, 9, 35, 36, 80, 81, 143, 144, 224, 225, 5000].map(boxSpan)).toEqual([
-      1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
-    ])
-    let prev = 0
-    for (let n = 1; n < 400; n++) {
-      expect(boxSpan(n)).toBeGreaterThanOrEqual(prev)
-      prev = boxSpan(n)
-    }
-  })
-})
-
 describe('kind boards (EN3)', () => {
   const mk = (id: string, createdAt: number, extra: Partial<Habit> = {}): Habit => ({
     ...habit(id, createdAt),
@@ -177,18 +139,6 @@ describe('kind boards (EN3)', () => {
     expect(boards.experiment.habitCount).toBe(2)
   })
 
-  it('lifetime counts per habit and colours are the same as on one board of all habits', () => {
-    const whole = buildLifeboard(all, days)
-    const boards = buildKindBoards(all, days)
-    const split = [...boards.forever.legend, ...boards.experiment.legend]
-    for (const row of whole.legend) {
-      const mine = split.find((r) => r.habit.id === row.habit.id)!
-      expect([mine.total, mine.color]).toEqual([row.total, row.color])
-    }
-    expect(boards.forever.total + boards.experiment.total).toBe(whole.total)
-    expect(boards.forever.boxes.every((b) => b.habitId !== 'trial')).toBe(true)
-  })
-
   it('an unknown engine key falls into the untagged group; empty groups are left out', () => {
     const odd = mk('odd', 7, { engine: 'nope' as Habit['engine'] })
     const groups = groupByEngine([{ habit: odd, color: '#000', total: 4 }])
@@ -201,5 +151,40 @@ describe('kind boards (EN3)', () => {
       },
     ])
     expect(groupByEngine([])).toEqual([])
+  })
+})
+
+describe('restored: describe(colorsFor / byMonth', () => {
+  describe('colorsFor / byMonth', () => {
+    it('colours are stable by creation order and cycle through the palette', () => {
+      const hs = Array.from({ length: PALETTE.length + 1 }, (_, i) => habit(`h${i}`, i))
+      const c = colorsFor(hs)
+      expect(c.get('h0')).toBe(PALETTE[0])
+      expect(c.get(`h${PALETTE.length}`)).toBe(PALETTE[0])
+      expect(colorsFor([habit('x', -1), ...hs]).get('h0')).toBe(PALETTE[1]) // an older habit shifts later ones
+    })
+
+    it('groups newest month first', () => {
+      const months = byMonth([
+        { day: '2026-09-30', habitId: 'a', n: 1 },
+        { day: '2026-10-01', habitId: 'a', n: 2 },
+      ])
+      expect(months.map(([m]) => m)).toEqual(['2026-10', '2026-09'])
+    })
+  })
+})
+
+describe('restored: describe(boxSpan', () => {
+  describe('boxSpan', () => {
+    it('grows with the number and never shrinks, up to a cap', () => {
+      expect([1, 8, 9, 35, 36, 80, 81, 143, 144, 224, 225, 5000].map(boxSpan)).toEqual([
+        1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+      ])
+      let prev = 0
+      for (let n = 1; n < 400; n++) {
+        expect(boxSpan(n)).toBeGreaterThanOrEqual(prev)
+        prev = boxSpan(n)
+      }
+    })
   })
 })

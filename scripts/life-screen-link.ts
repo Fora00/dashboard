@@ -19,7 +19,6 @@
 // is saved after the links are made. --open opens each link in Chrome; --queue
 // puts each part in the import queue (scripts/importQueue.ts) for
 // `npm run sync:open`.
-import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -31,59 +30,31 @@ import {
   isScreenDay,
   parseScreenFileJson,
 } from '../src/projects/life/model/screenDays.ts'
-import { queuePart } from './importQueue.ts'
+import { chunksOrFail, emitParts, fail, linkArgs } from './linkCli.ts'
 
-const args = process.argv.slice(2)
-const onlyChanged = args.includes('--changed')
-const open = args.includes('--open')
-const queue = args.includes('--queue')
-const sinceAt = args.indexOf('--since')
-const since = sinceAt >= 0 ? args[sinceAt + 1] : undefined
-if (sinceAt >= 0 && !isScreenDay(since)) {
-  console.error('--since needs a day: --since YYYY-MM-DD')
-  process.exit(1)
-}
-const file =
-  args.find((a, i) => !a.startsWith('--') && (sinceAt < 0 || i !== sinceAt + 1)) ??
-  join(homedir(), 'life/_sync/screentime/dashboard.json')
-
-const result = parseScreenFileJson(readFileSync(file, 'utf8'))
-if (!result.ok) {
-  console.error(result.errors.join('\n'))
-  process.exit(1)
-}
-let days = result.days.filter((d) => !since || d.date >= since)
-const snapshot = join(dirname(file), '.dashboard.last-link.json')
-if (onlyChanged) {
+const args = linkArgs(join(homedir(), 'life/_sync/screentime/dashboard.json'), isScreenDay, 'YYYY-MM-DD')
+const result = parseScreenFileJson(readFileSync(args.file, 'utf8'))
+if (!result.ok) fail(result.errors)
+let days = result.days.filter((d) => !args.since || d.date >= args.since)
+const snapshot = join(dirname(args.file), '.dashboard.last-link.json')
+if (args.onlyChanged) {
   const before = existsSync(snapshot) ? parseScreenFileJson(readFileSync(snapshot, 'utf8')) : null
   const changed = new Set(changedScreenDays(before?.ok ? before.days : [], days, dayKey(new Date())))
   days = days.filter((d) => changed.has(d.date))
 }
 if (days.length === 0) {
   console.log('Tempo schermo: nessun giorno cambiato, niente da importare.')
-  if (onlyChanged) copyFileSync(file, snapshot)
+  if (args.onlyChanged) copyFileSync(args.file, snapshot)
   process.exit(0)
 }
-let chunks
-try {
-  chunks = await chunkScreenDays(days)
-} catch (err) {
-  console.error(err instanceof Error ? err.message : String(err))
-  process.exit(1)
-}
+const chunks = await chunksOrFail(() => chunkScreenDays(days))
 const what = `${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}`
-if (queue) {
-  for (const c of chunks) queuePart('screen', c.param)
-  const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Tempo schermo: ${what}, in coda${n} (npm run sync:open).`)
-} else
-  for (const [i, c] of chunks.entries()) {
-    if (chunks.length > 1)
-      console.log(`# ${i + 1}/${chunks.length}: ${c.days[0]!.date} → ${c.days[c.days.length - 1]!.date}`)
-    const url = buildHubLink([{ kind: 'screen', d: c.param }])
-    if (open) {
-      execFileSync('open', ['-a', 'Google Chrome', url])
-      console.log(`aperto in Chrome: ${c.days[0]!.date} → ${c.days[c.days.length - 1]!.date}`)
-    } else console.log(url)
-  }
-if (onlyChanged) copyFileSync(file, snapshot)
+const parts = chunks.map((c) => ({
+  param: c.param,
+  from: c.days[0]!.date,
+  to: c.days[c.days.length - 1]!.date,
+  url: () => buildHubLink([{ kind: 'screen', d: c.param }]),
+}))
+// The day count is the queue line's note only (a plain run prints just the links).
+await emitParts('Tempo schermo', 'screen', parts, args, args.queue ? what : null)
+if (args.onlyChanged) copyFileSync(args.file, snapshot)

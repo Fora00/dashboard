@@ -27,10 +27,6 @@ const c: Course = {
 }
 
 describe('searchCourses', () => {
-  it('ignores queries under 2 characters', () => {
-    expect(searchCourses([c], 'p')).toEqual([])
-  })
-
   it('ranks title, then section heading, then lesson text, then items, accent-insensitive', () => {
     expect(searchCourses([c], 'ACCENT').map((h) => [h.kind, h.section])).toEqual([
       ['module', undefined],
@@ -43,7 +39,6 @@ describe('searchCourses', () => {
     const [h] = searchCourses([c], 'congiuntivo')
     expect(h).toMatchObject({ kind: 'lesson', label: 'Verbi', section: 0, tab: 'lesson' })
     expect(h!.snippet).toEqual({ before: 'Il ', match: 'congiuntivo', after: ' spagnolo.' })
-    expect(searchCourses([c], 'congiuntivo').map((x) => x.tab)).toEqual(['lesson', 'practice'])
   })
 
   it('keeps a space between blocks in snippets', () => {

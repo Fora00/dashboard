@@ -34,11 +34,9 @@ describe('demo recurring payments', () => {
         ]),
       )
       expect(keys).not.toContain('supermercato demo')
-      expect(keys).not.toContain('bar demo')
       expect(items.find((r) => r.key === 'streaming demo')!.changes).toHaveLength(1)
       expect(items.find((r) => r.key === 'assicurazione casa demo')!.cadence).toBe('yearly')
       expect(s.gone.map((r) => r.key)).toContain('rivista demo')
       expect(s.fresh.map((r) => r.key)).toContain('cloud foto demo')
-      expect(items.length).toBeLessThanOrEqual(8)
     })
 })

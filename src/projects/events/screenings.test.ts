@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filmKey, filmsOn, hallName, isScreening, screeningDays } from './screenings'
+import { filmKey, filmsOn, hallName, isScreening } from './screenings'
 import type { EventItem } from './types'
 
 const NOW = Date.parse('2026-10-16T10:00:00Z')
@@ -89,9 +89,6 @@ describe('filmsOn', () => {
     }),
     ev('Digger', '2026-10-17T21:00:00+02:00'),
   ]
-  it('lists the days', () => {
-    expect(screeningDays(list)).toEqual(['2026-10-16', '2026-10-17'])
-  })
   it('merges sources into one film with one showing per town, by time', () => {
     const films = filmsOn(list, '2026-10-16', NOW)
     expect(films).toHaveLength(1)

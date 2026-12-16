@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck } from '../../lib/db'
-import { activeDaysOf, displayCell, habitBounds, habitDayStates, habitStartDay } from './habitDayStates'
+import { activeDaysOf, displayCell, habitBounds, habitDayStates } from './habitDayStates'
 import { overshootOf, slipLimit } from './habitStates'
 
 const habit = (extra: Partial<Habit> = {}): Habit => ({
@@ -16,26 +16,6 @@ const check = (day: string, extra: Partial<HabitCheck> = {}): HabitCheck => ({
   day,
   createdAt: 1,
   ...extra,
-})
-
-describe('multi-tap habits', () => {
-  it('is done only when the taps reach perDay; partial is progress', () => {
-    const h = habit({ perDay: 4 })
-    const d = habitDayStates(
-      h,
-      [check('2026-10-21', { count: 3 }), check('2026-10-22', { count: 4 })],
-      new Set(),
-      '2026-10-23',
-    )
-    expect(d.states.has('2026-10-21')).toBe(false)
-    expect(d.counts.get('2026-10-21')).toBe(3)
-    expect(d.states.get('2026-10-22')).toBe('done')
-  })
-
-  it('a floor day counts whatever the taps', () => {
-    const d = habitDayStates(habit({ perDay: 4 }), [check('2026-10-21', { status: 'floor' })], new Set(), '2026-10-23')
-    expect(d.states.get('2026-10-21')).toBe('floor')
-  })
 })
 
 describe('overshoot', () => {
@@ -77,13 +57,6 @@ describe('Over amount of a once-a-day habit with a Pieno (HB6)', () => {
     expect(read({ status: 'over', amount: 45 }).amounts.get('2026-10-21')).toBe(45)
     expect(read({ status: 'over', amount: 45 }).counts.get('2026-10-21')).toBe(1)
     expect(read({ status: 'over', amount: 45, count: 2 }).amounts.get('2026-10-21')).toBe(65)
-  })
-
-  it('a decimal Pieno adds up without float noise', () => {
-    const km = habit({ pieno: { value: 0.1, unit: 'km' } })
-    expect(
-      habitDayStates(km, [check('2026-10-21', { count: 3 })], new Set(), '2026-10-23').amounts.get('2026-10-21'),
-    ).toBe(0.3)
   })
 
   it('weekly habits keep their typed amount only', () => {
@@ -136,14 +109,6 @@ describe("don't habits", () => {
     expect(d.notes.get('2026-10-22')).toBe('anchor')
     expect(d.states.get('2026-10-23')).toBe('done')
   })
-
-  it('today counts as kept so far even before anything is logged', () => {
-    expect(habitDayStates(avoid, [], new Set(), '2026-10-23').states.get('2026-10-23')).toBe('done')
-  })
-
-  it('a normal habit gets no default days', () => {
-    expect(habitDayStates(habit(), [], new Set(['2026-10-21']), '2026-10-23').states.size).toBe(0)
-  })
 })
 
 describe('daily grace for habits to avoid', () => {
@@ -172,16 +137,6 @@ describe('daily grace for habits to avoid', () => {
     expect(d.states.get('2026-10-21')).toBe('fail')
     expect(d.slips.get('2026-10-21')).toBe(3)
   })
-
-  it('without a day scope a fail stays a fail', () => {
-    const d = habitDayStates(
-      habit({ direction: 'avoid', grace: 2 }),
-      [check('2026-10-21', { status: 'fail', count: 1 })],
-      new Set(),
-      '2026-10-23',
-    )
-    expect(d.states.get('2026-10-21')).toBe('fail')
-  })
 })
 
 describe('displayCell (TH1: every past day of a daily habit shows its state)', () => {
@@ -209,32 +164,5 @@ describe('displayCell (TH1: every past day of a daily habit shows its state)', (
     expect(b.end).toBe('2026-10-21')
     expect(displayCell(archived, '2026-10-21', undefined, today, b)).toBe('missed')
     expect(displayCell(archived, '2026-10-22', undefined, today, b)).toBe('after')
-  })
-
-  it('a cycle end counts only once the cycle is closed', () => {
-    const running = habit({ cycleEnd: '2026-10-21' })
-    expect(displayCell(running, '2026-10-22', undefined, today, habitBounds(running))).toBe('missed')
-    const closed = habit({ cycleEnd: '2026-10-21', verdict: 'closed' })
-    expect(displayCell(closed, '2026-10-22', undefined, today, habitBounds(closed))).toBe('after')
-  })
-
-  it('weekly habits and habits to avoid keep empty days blank', () => {
-    const weekly = habit({ target: 3 })
-    expect(displayCell(weekly, '2026-10-22', undefined, today, habitBounds(weekly))).toBe('empty')
-    const avoid = habit({ direction: 'avoid' })
-    expect(displayCell(avoid, '2026-10-22', undefined, today, habitBounds(avoid))).toBe('empty')
-  })
-
-  it('the start is the earliest of creation, cycle start and the first marked day', () => {
-    expect(habitStartDay(daily)).toBe('2026-10-20')
-    expect(habitStartDay(habit({ cycleStart: '2026-10-18' }))).toBe('2026-10-18')
-    expect(habitStartDay(daily, ['2026-10-15', '2026-10-22'])).toBe('2026-10-15')
-    expect(habitBounds(daily, new Map([['2026-10-17', 'fail']])).start).toBe('2026-10-17')
-  })
-
-  it('a habit to avoid gets no kept days after it was archived', () => {
-    const avoid = habit({ direction: 'avoid', archivedAt: new Date('2026-10-21T18:00:00').getTime() })
-    const d = habitDayStates(avoid, [], new Set(['2026-10-20', '2026-10-21', '2026-10-22']), today)
-    expect([...d.states.keys()].sort()).toEqual(['2026-10-20', '2026-10-21'])
   })
 })

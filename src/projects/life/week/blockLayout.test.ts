@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BLOCK_IDS, DEFAULT_LAYOUT, moveHorizontal, moveVertical, sanitizeLayout, type BlockId } from './blockLayout'
+import { BLOCK_IDS, DEFAULT_LAYOUT, moveVertical, sanitizeLayout, type BlockId } from './blockLayout'
+import { moveHorizontal } from './blockLayout'
 
 const all = new Set<BlockId>(BLOCK_IDS)
 const flat = (l: BlockId[][]) => l.flat().sort()
@@ -25,6 +26,7 @@ describe('moves', () => {
     expect(b[1]?.slice(0, 2)).toEqual(['things', 'rules'])
     expect(flat(b)).toEqual([...BLOCK_IDS].sort())
   })
+
   it('skips blocks that are not on screen', () => {
     const present = new Set<BlockId>(all)
     present.delete('focus')
@@ -34,13 +36,15 @@ describe('moves', () => {
       'playbook',
     ])
   })
-  it('is a no-op at the very top and bottom', () => {
-    expect(moveVertical(DEFAULT_LAYOUT, 'playbook', -1, all)).toBe(DEFAULT_LAYOUT)
-    expect(moveVertical(DEFAULT_LAYOUT, 'progress', 1, all)).toBe(DEFAULT_LAYOUT)
-  })
+
   it('moves between columns', () => {
     const l = moveHorizontal(DEFAULT_LAYOUT, 'focus', 1)
     expect(l[1]).toEqual(['things', 'focus', 'checkins', 'sunday', 'notes', 'upgrades'])
     expect(moveHorizontal(DEFAULT_LAYOUT, 'playbook', -1)).toBe(DEFAULT_LAYOUT)
+  })
+
+  it('is a no-op at the very top and bottom', () => {
+    expect(moveVertical(DEFAULT_LAYOUT, 'playbook', -1, all)).toBe(DEFAULT_LAYOUT)
+    expect(moveVertical(DEFAULT_LAYOUT, 'progress', 1, all)).toBe(DEFAULT_LAYOUT)
   })
 })

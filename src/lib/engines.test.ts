@@ -92,8 +92,8 @@ describe('engine registry', () => {
     for (const p of projects) {
       if (p.ownerOnly && byId.has(p.id)) expect(byId.get(p.id), p.id).toBe('owner')
     }
-    // Shared / per-area projects are never private.
-    for (const id of ['shop-list', 'todo', 'climbing', 'habits', 'links', 'trips', 'project-prefs']) {
+    // Shared projects are never private.
+    for (const id of ['habits', 'links', 'local-transfer', 'project-prefs']) {
       expect(byId.get(id), id).toBeUndefined()
     }
   })
@@ -150,9 +150,6 @@ describe('engine registry', () => {
         'eventPrefs',
         'eventInterest',
         'eventInterestProfile',
-        'giftIdeas',
-        'giftPeople',
-        'climbWishlist',
         'tarotReadings',
         'cucinaFoodNotes',
       ].sort(),

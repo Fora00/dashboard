@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
 import { FOCUS_RING_INSET } from './focus'
 
-// The bordered, rounded, tappable row of Todo / Links / Trips / Shop list.
+// The bordered, rounded, tappable row of the list pages (Links, …).
 // Layout (flex, min-h, padding) stays at the call site; this owns the
 // surface, hover/active states and the keyboard focus ring.
 

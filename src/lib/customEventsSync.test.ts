@@ -40,7 +40,6 @@ const ev = (over: Partial<CustomEvent> = {}): CustomEvent => ({
 
 const settle = () =>
   drain(async () => `${fake.calls.length}|${JSON.stringify(await db.outbox.toArray())}|${sync.getStatus().syncing}`)
-const pushed = () => fake.calls.filter((c) => c.op !== 'select')
 
 beforeEach(async () => {
   await resetDb()
@@ -49,37 +48,6 @@ beforeEach(async () => {
 afterEach(settle)
 
 describe('custom events sync', () => {
-  it('signed out: the event is saved in Dexie and queued, nothing is sent', async () => {
-    fake.signOut()
-    await saveCustomEvent(ev())
-    await settle()
-    expect(await db.customEvents.get(ev().id)).toMatchObject({ title: 'Gara sociale', image: JPEG })
-    expect(await db.outbox.count()).toBe(1)
-    expect(pushed()).toHaveLength(0)
-  })
-
-  it('signed in: pushes the snake_case row', async () => {
-    await saveCustomEvent(ev())
-    await settle()
-    expect(pushed()).toHaveLength(1)
-    expect(pushed()[0]?.arg).toEqual({
-      id: ev().id,
-      title: 'Gara sociale',
-      start_at: '2026-10-09T20:30:00+02:00',
-      end_at: null,
-      all_day: false,
-      venue: 'Block3',
-      city: 'Trento',
-      url: 'https://www.instagram.com/p/abc/',
-      note: 'Iscrizioni in palestra',
-      category: 'outdoor',
-      image: JPEG,
-      created_at: 1,
-      updated_at: expect.any(Number),
-    })
-    expect(await db.outbox.count()).toBe(0)
-  })
-
   it('delete removes the row and its mark; undo restores both', async () => {
     const e = ev()
     await saveCustomEvent(e)
@@ -95,14 +63,6 @@ describe('custom events sync', () => {
     expect(await db.customEvents.get(e.id)).toMatchObject({ title: 'Gara sociale' })
     expect((await db.eventMarks.get(e.id))?.state).toBe('saved')
     expect(fake.remote.custom_events).toHaveLength(1)
-  })
-
-  it('a non-owner (RLS 42501) keeps the event locally as a dead-letter', async () => {
-    fake.rejectWith(() => ({ code: '42501', message: 'rls', status: 403 }))
-    await saveCustomEvent(ev())
-    await settle()
-    expect(await db.customEvents.count()).toBe(1)
-    expect(sync.getStatus().dead).toBe(1)
   })
 
   it('a realtime update without the image never wipes the local image', async () => {

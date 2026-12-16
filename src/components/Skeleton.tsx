@@ -19,7 +19,7 @@ interface SkeletonListProps {
 
 // N stacked row-height blocks — drop-in for a list that renders nothing
 // while useLiveQuery is still `undefined`. Matches the `space-y-2` rhythm
-// used by the real todo/shop-item lists.
+// used by the real list pages.
 export function SkeletonList({ rows = 3, rowClassName = 'h-12', className = '' }: SkeletonListProps) {
   return (
     <div className={`space-y-2 ${className}`} aria-hidden>

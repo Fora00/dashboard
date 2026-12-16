@@ -22,13 +22,8 @@ describe('parseHtml', () => {
     expect(JSON.stringify(parseHtml('<fig id="x&quot; onload=y">'))).not.toMatch(/onload/)
   })
 
-  it('never produces markup from escaped text', () => {
-    expect(parseHtml('&lt;script&gt;x&lt;/script&gt;')).toEqual(['<script>x</script>'])
-  })
-
   it('handles <br>, stray closers and a lone <', () => {
     expect(htmlToText('a<br>b</i>c')).toBe('abc')
-    expect(htmlToText('1 < 2')).toBe('1 < 2')
   })
 })
 

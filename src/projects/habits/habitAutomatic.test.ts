@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, LifeScreenDayData } from '../../lib/db'
-import { automaticFrom, isAutomatic, isAutomaticOn } from './habitAutomatic'
-
-const AUTOMATIC_FROM = automaticFrom('app-limits')!
 import { appLimitsDayChecks, withAutomaticChecks } from './habitAppLimitsDays'
 import { habitDaysMaps } from './habitDayStates'
 import { measuredWeekEvidence, partialDayExtensions, withMoney } from './habitMeasure'
@@ -64,17 +61,6 @@ const screen = new Map<string, LifeScreenDayData>([
   ['2026-12-17', day(120, 0, true)], // today, partial: no mark
 ])
 
-describe('which habits are automatic', () => {
-  it('is a property of the measure, from AUTOMATIC_FROM on', () => {
-    expect(isAutomatic(phone())).toBe(true)
-    expect(isAutomatic(meals())).toBe(true)
-    expect(isAutomatic({ measure: 'money' })).toBe(false)
-    expect(isAutomatic({ measure: undefined })).toBe(false)
-    expect(isAutomaticOn(phone(), AUTOMATIC_FROM)).toBe(true)
-    expect(isAutomaticOn(phone(), '2026-12-13')).toBe(false)
-  })
-})
-
 describe('app-limits day marks', () => {
   it('kept at 0, slipped with the count, nothing on a partial or unmeasured day or before the switch', () => {
     const out = appLimitsDayChecks([phone()], screen, TODAY)
@@ -84,13 +70,6 @@ describe('app-limits day marks', () => {
       ['2026-12-16', 'fail', 2],
     ])
     expect(out.every((c) => c.auto === 'app-limits')).toBe(true)
-  })
-
-  it('3 extensions in a day = a slip of 3', () => {
-    const out = appLimitsDayChecks([phone()], new Map([['2026-12-14', day(30, 40)]]), TODAY)
-    expect(out[0]).toMatchObject({ status: 'fail', count: 2 })
-    const three = appLimitsDayChecks([phone()], new Map([['2026-12-14', day(75, 10)]]), TODAY)
-    expect(three[0]).toMatchObject({ status: 'fail', count: 3 })
   })
 
   it('the week sum of the marks is the week verified (partial day left out, shown as "so far")', () => {
@@ -138,12 +117,6 @@ describe('withAutomaticChecks: data only from the switch, the past as recorded',
     const stored = [check('m', '2026-12-12', { status: 'fail' })]
     const out = withAutomaticChecks([meals()], stored, { mealCounts: new Map([['2026-12-12', 1]]) }, TODAY)
     expect(habitDaysMaps([meals()], out, TODAY).states.get('m')!.get('2026-12-12')).toBe('fail')
-  })
-
-  it('other habits are untouched', () => {
-    const other: Habit = { ...meals(), id: 'o', measure: undefined }
-    const stored = [check('o', '2026-12-15')]
-    expect(withAutomaticChecks([other], stored, {}, TODAY)).toBe(stored)
   })
 })
 

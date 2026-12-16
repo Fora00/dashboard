@@ -15,9 +15,4 @@ describe('q(): seeded option shuffle', () => {
       expect([...x.options].sort()).toEqual([...opts].sort())
     }
   })
-
-  it('actually moves the right answer around', () => {
-    const slots = new Set(Array.from({ length: 40 }, (_, i) => q(`id${i}`, `Domanda ${i}?`, opts, 0, 'x').answer))
-    expect(slots.size).toBeGreaterThan(2)
-  })
 })

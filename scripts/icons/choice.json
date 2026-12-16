@@ -54,11 +54,6 @@
       "color": "#475569",
       "area": "utility"
     },
-    "shop-list": {
-      "icon": "shopping-cart",
-      "color": "#f59e0b",
-      "area": "casa"
-    },
     "cucina": {
       "icon": "carrot",
       "color": "#f97316",
@@ -68,11 +63,6 @@
       "icon": "apple",
       "color": "#ef4444",
       "area": "casa"
-    },
-    "todo": {
-      "icon": "list-checks",
-      "color": "#0ea5e9",
-      "area": "organizzazione"
     },
     "habits": {
       "icon": "flame",
@@ -84,30 +74,10 @@
       "color": "#a855f7",
       "area": "organizzazione"
     },
-    "climbing": {
-      "icon": "mountain-snow",
-      "color": "#e11d48",
-      "area": "sport"
-    },
-    "trips": {
-      "icon": "plane",
-      "color": "#3b82f6",
-      "area": "sport"
-    },
     "events": {
       "icon": "map-pin",
       "color": "#f59e0b",
       "area": "sport"
-    },
-    "book-ideas": {
-      "icon": "book-open",
-      "color": "#6366f1",
-      "area": "svago"
-    },
-    "boardgame-ideas": {
-      "icon": "dice-5",
-      "color": "#ef4444",
-      "area": "svago"
     },
     "learning": {
       "icon": "graduation-cap",
@@ -123,21 +93,6 @@
       "icon": "globe",
       "color": "#10b981",
       "area": "utility"
-    },
-    "gift-ideas": {
-      "icon": "gift",
-      "color": "#e11d48",
-      "area": "svago"
-    },
-    "places": {
-      "icon": "map-pinned",
-      "color": "#0d9488",
-      "area": "svago"
-    },
-    "climb-wishlist": {
-      "icon": "target",
-      "color": "#f97316",
-      "area": "sport"
     },
     "tarocchi": {
       "icon": "sparkles",

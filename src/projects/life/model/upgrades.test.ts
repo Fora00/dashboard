@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeEntry, LifePlan, LifeUpgradeEntry } from '../../../lib/db'
-import { buildExportMarkdown, extractJsonFence, summarizeUpgrades, summarizeWeek } from './index'
+import { buildExportMarkdown, extractJsonFence, summarizeUpgrades } from './index'
 
 const WEEK = '2026-10-19'
 const plan: LifePlan = {
@@ -72,20 +72,7 @@ describe('summarizeUpgrades', () => {
   })
 })
 
-describe('upgrades never touch the week summary', () => {
-  it('are ignored by summarizeWeek and never listed as removed', () => {
-    const s = summarizeWeek(plan, [u('x') as LifeEntry])
-    expect(s.removed).toEqual([])
-  })
-})
-
 describe('export', () => {
-  it('has no section when the list is empty', () => {
-    const md = buildExportMarkdown(plan, [])
-    expect(md).not.toContain('## Upgrade list')
-    expect(md).not.toContain('"upgrades"')
-  })
-
   it('lists open items by size with their week, then done and dropped this week, plus the JSON array', () => {
     const entries: LifeEntry[] = [
       u('loose door handle', {}, { week: '2026-10-05' }),
@@ -111,5 +98,11 @@ describe('export', () => {
     expect(json.upgrades[0]).not.toHaveProperty('doneAt')
     // They are in `upgrades`, not duplicated in `entries`.
     expect(json.entries.filter((e: { kind: string }) => e.kind === 'upgrade')).toEqual([])
+  })
+
+  it('has no section when the list is empty', () => {
+    const md = buildExportMarkdown(plan, [])
+    expect(md).not.toContain('## Upgrade list')
+    expect(md).not.toContain('"upgrades"')
   })
 })

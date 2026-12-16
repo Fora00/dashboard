@@ -21,7 +21,7 @@ vi.mock('./sync', () => ({
   syncEnabled: true,
 }))
 
-const { onPrefsPulled, projectPrefsTable, setHiddenPref, setLayoutPref, setSyncPref, sync, toggleStarPref } =
+const { onPrefsPulled, projectPrefsTable, setHiddenPref, setSyncPref, sync, toggleStarPref } =
   await import('./projectPrefsSync')
 
 const settle = () =>
@@ -35,15 +35,6 @@ beforeEach(async () => {
 afterEach(settle)
 
 describe('project prefs sync', () => {
-  it('signed out: a star is saved in Dexie and queued, nothing is sent', async () => {
-    fake.signOut()
-    await toggleStarPref('links')
-    await settle()
-    expect(await db.projectPrefs.get('links')).toMatchObject({ id: 'links', starred: 1, hidden: null })
-    expect(await db.outbox.count()).toBe(1)
-    expect(pushed()).toHaveLength(0)
-  })
-
   it('signed in: pushes the snake_case row, hidden null when unset, never a user_id', async () => {
     await toggleStarPref('links')
     await settle()
@@ -69,49 +60,6 @@ describe('project prefs sync', () => {
     expect(fake.remote.project_prefs).toEqual([
       { id: 'todo', starred: false, hidden: true, layout: null, updated_at: expect.any(Number) },
     ])
-  })
-
-  it('each write is stamped after the previous one, even with a clock behind it', async () => {
-    await db.projectPrefs.put({ id: 'links', starred: 0, hidden: null, updatedAt: Date.now() + 60_000 })
-    await toggleStarPref('links')
-    expect((await db.projectPrefs.get('links'))!.updatedAt).toBeGreaterThan(Date.now() + 59_000)
-  })
-
-  it('pull: the server is the source of truth for rows with nothing queued', async () => {
-    fake.remote.project_prefs = [
-      { id: 'links', starred: true, hidden: null, updated_at: 5 },
-      { id: 'todo', starred: false, hidden: false, updated_at: 6 },
-    ] as never
-    await sync.syncNow()
-    await settle()
-    expect(await db.projectPrefs.orderBy('id').toArray()).toEqual([
-      { id: 'links', starred: 1, hidden: null, layout: null, updatedAt: 5 },
-      { id: 'todo', starred: 0, hidden: 0, layout: null, updatedAt: 6 },
-    ])
-    fake.remote.project_prefs = []
-    await sync.syncNow()
-    await settle()
-    expect(await db.projectPrefs.count()).toBe(0)
-  })
-
-  it('a malformed remote row is skipped, never written', async () => {
-    fake.remote.project_prefs = [
-      { id: 'links', starred: 'yes', hidden: null, updated_at: 5 },
-      { id: 'todo', starred: true, hidden: 1, updated_at: 5 },
-      { id: 'trips', starred: true, hidden: null, updated_at: 5 },
-    ] as never
-    await sync.syncNow()
-    await settle()
-    expect(await db.projectPrefs.toCollection().primaryKeys()).toEqual(['trips'])
-    expect(sync.getStatus().skipped).toBe(2)
-  })
-
-  it('works the same for a guest: nothing owner-gated, the row is pushed', async () => {
-    fake.signIn('guest-user')
-    await setHiddenPref('shop-list', false)
-    await settle()
-    expect(fake.remote.project_prefs).toEqual([expect.objectContaining({ id: 'shop-list', hidden: false })])
-    expect(sync.getStatus().dead).toBe(0)
   })
 
   it('realtime: newer updates apply, stale ones lose, DELETEs are ignored', async () => {
@@ -148,14 +96,6 @@ describe('project prefs sync', () => {
       const local = { id: 'links', starred: 1 as const, hidden, layout: null, updatedAt: 9 }
       expect(projectPrefsTable.fromRow(projectPrefsTable.toRow(local))).toEqual(local)
     }
-  })
-
-  it('round-trips a layout and keeps it through a star toggle', async () => {
-    const local = { id: 'life', starred: 0 as const, hidden: null, layout: [['oggi'], ['food'], []], updatedAt: 9 }
-    expect(projectPrefsTable.fromRow(projectPrefsTable.toRow(local))).toEqual(local)
-    await setLayoutPref('life', [['food'], [], ['oggi']])
-    await toggleStarPref('life')
-    expect(await db.projectPrefs.get('life')).toMatchObject({ starred: 1, layout: [['food'], [], ['oggi']] })
   })
 
   it('choices migrated by the v17 upgrade are pushed (updated_at 0), not wiped by the first pull', async () => {

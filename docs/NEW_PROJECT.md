@@ -27,10 +27,13 @@ code — the generic engine (`src/lib/cloudSync.ts`) does the hard part once.
 > `src/lib/cloudSync.ts` (or the shared components) so the next project stays a
 > pattern-copy. Never fork the sync logic per project.
 
-The **reference integration is `src/lib/todoSync.ts`** — a single-table synced
-project. `shopSync.ts` / `climbSync.ts` / `habitSync.ts` show the two-table
-shape (parent + child with a cascade delete). When in doubt, copy `todoSync.ts`
-and rename.
+**The model is a made-up project**, not a real one: the `<id>` / `<things>`
+templates below, the same files `npm run new-project` generates. A real project
+can change or disappear (Todo was the model until KS5 removed it); the model
+cannot. The engine's own tests use a made-up table the same way
+(`src/test/syncModel.ts`, `test_items`). Real projects to read, not to copy:
+`linksSync.ts` (one table), `sitiSync.ts` / `habitSync.ts` (parent + child with
+a cascade delete).
 
 Local-first is non-negotiable: **every step below must leave the page fully
 usable signed out, against Dexie only.** Cloud sync is a layer on top, never a
@@ -123,7 +126,7 @@ from it, and it's what makes `engine.upsert('<things>', row)` accept only a
 
 ```ts
 export interface OutboxMap {
-  shop_items: ShopItem
+  links: LinkItem
   // …existing…
   <things>: <Thing>     // remote table name → local row type
 }
@@ -150,8 +153,8 @@ db.version(<N>).stores({
 })
 ```
 
-**The upgrade/backfill pattern** (see the `todos.updatedAt` v5 upgrade in
-`db.ts`): if you add a *field* to an *existing* table that must be non-null
+**The upgrade/backfill pattern** (see the v5 `updatedAt` upgrade in
+`db.ts`, written for the old Todo table): if you add a *field* to an *existing* table that must be non-null
 before it can sync (e.g. a new `updatedAt`), attach a `.upgrade()` that
 backfills existing rows. It runs once per device. Never delete data in an
 upgrade.
@@ -172,19 +175,19 @@ Adding a brand-new empty table needs no `.upgrade()` — just the new
 ## 4. Sync wrapper — `src/lib/<idCamel>Sync.ts`
 
 The filename is the **camelCase** id + `Sync.ts` — hyphenated ids flatten
-(`shop-list` → `shopSync.ts`, `book-ideas` → `bookIdeasSync.ts`); the generator
+(`meal-diary` → `mealDiarySync.ts`, `local-transfer` → `localTransferSync.ts`); the generator
 does this for you.
 
 One file. Define the remote row shape, one `TableSync` per table, create the
 engine, and export mutation helpers the UI calls **instead of raw Dexie
-writes**. This is `todoSync.ts` verbatim — the canonical single-table example:
+writes**. The model single-table wrapper:
 
 ```ts
-import { db, type Todo } from './db'
+import { db, type <Thing> } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 
 // The remote (Supabase) row shape — snake_case columns, booleans as booleans.
-interface TodoRow {
+interface <Thing>Row {
   id: string
   text: string
   done: boolean
@@ -192,9 +195,9 @@ interface TodoRow {
   updated_at: number
 }
 
-const todosTable: TableSync<Todo, TodoRow> = {
-  remote: 'todos',                                  // == OutboxTable name == SQL table
-  table: () => db.todos,                            // lazy: db must be built first
+const <things>Table: TableSync<<Thing>, <Thing>Row> = {
+  remote: '<things>',                               // == OutboxTable name == SQL table
+  table: () => db.<things>,                           // lazy: db must be built first
   columns: 'id, text, done, created_at, updated_at', // explicit — never select('*')
   realtime: true,                                   // live cross-device updates
   updatedAt: (t) => t.updatedAt,                    // enables last-writer-wins
@@ -215,17 +218,17 @@ const todosTable: TableSync<Todo, TodoRow> = {
 }
 
 const engine = createCloudSync({
-  projectId: 'todo',        // MUST match the registry id AND is_member('<id>') in SQL
-  tables: [todosTable],
+  projectId: '<id>',        // MUST match the registry id AND is_member('<id>') in SQL
+  tables: [<things>Table],
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
 // Always go through engine.upsert / engine.remove / engine.removeMany: they
 // write Dexie + enqueue the outbox in ONE transaction, then flush if online.
 
-export async function addTodo(text: string): Promise<void> {
+export async function add<Thing>(text: string): Promise<void> {
   const now = Date.now()
-  await engine.upsert('todos', {
+  await engine.upsert('<things>', {
     id: crypto.randomUUID(),
     text,
     done: 0,
@@ -234,17 +237,17 @@ export async function addTodo(text: string): Promise<void> {
   })
 }
 
-export async function toggleTodo(todo: Todo): Promise<void> {
-  await engine.upsert('todos', { ...todo, done: todo.done === 0 ? 1 : 0, updatedAt: Date.now() })
+export async function toggle<Thing>(t: <Thing>): Promise<void> {
+  await engine.upsert('<things>', { ...t, done: t.done === 0 ? 1 : 0, updatedAt: Date.now() })
 }
 
-export async function deleteTodo(id: string): Promise<void> {
-  await engine.remove('todos', id)
+export async function delete<Thing>(id: string): Promise<void> {
+  await engine.remove('<things>', id)
 }
 
-export async function clearDoneTodos(): Promise<void> {
-  const done = await db.todos.where('done').equals(1).toArray()
-  await engine.removeMany('todos', done.map((t) => t.id))
+export async function clearDone<Things>(): Promise<void> {
+  const done = await db.<things>.where('done').equals(1).toArray()
+  await engine.removeMany('<things>', done.map((t) => t.id))
 }
 
 // --- Sync engine ------------------------------------------------------------
@@ -275,6 +278,10 @@ import { sync as <idCamel> } from './<idCamel>Sync'
 - `start` only when starting needs more than `sync.start` (see Learning).
 - `src/lib/engines.test.ts` fails if a `*Sync.ts` that calls `createCloudSync`
   is missing here, or if a private scope disagrees with the RPC.
+- `src/lib/engines.contract.test.ts` checks every table's `columns` against
+  `database.types.ts` and round-trips the mappers; if your `fromRow` validates
+  a format (a month key, an enum), add one line to its `OVERRIDES`. Your own
+  `*Sync.test.ts` tests only your project's rules (see WORKFLOW.md, Tests).
 
 **Optional engine options.** `TableSync.uniqueViolationIsDone: true` — when a
 push hits a unique violation (23505) another device already created the same
@@ -291,7 +298,7 @@ delete of its children (the server removes those itself), in one transaction —
 the engine can't know about the FK, so you name the child table and its
 parent-id field. Both tables must be in this engine's `tables`. Never hand-roll
 `db.outbox.add` — it skips the engine's pending-count refresh. Same as
-`deleteSession` in `climbSync.ts` / `deleteArea` in `shopSync.ts`:
+`deleteHabit` in `habitSync.ts`:
 
 ```ts
 export async function delete<Parent>(id: string): Promise<void> {
@@ -301,7 +308,7 @@ export async function delete<Parent>(id: string): Promise<void> {
 
 Wrappers MAY wrap several engine calls in their own
 `db.transaction('rw', …tables, db.outbox, …)` for atomic multi-row changes
-(see `deleteCompanion` in `tripsSync.ts`); the engine defers its flush until
+(see `deleteSite` in `sitiSync.ts`); the engine defers its flush until
 that transaction commits.
 
 `TableSync` options recap:
@@ -401,7 +408,7 @@ Notes:
 
 A simple list project needs **no page component of its own**: the page is one
 `ListPageConfig` object passed to `<ListPage>`
-(`src/components/ListPage/ListPage.tsx`). ListPage renders the header, the
+(`src/components/ListPage.tsx`). ListPage renders the header, the
 `SyncCard`, the add field, the list (skeleton while loading, swipe right =
 done, swipe left = delete, Undo snackbar), the empty state (with the guest
 copy, via `ListEmptyState`) and the `/` and `n` hotkeys. Every mutation is a
@@ -410,7 +417,7 @@ function from step 4, so the page stays local-first.
 ```tsx
 import { db, type <Thing> } from '../../lib/db'
 import { add<Thing>, delete<Thing>, MAX_TEXT_LENGTH, sync } from '../../lib/<idCamel>Sync'
-import { ListPage, type ListPageConfig } from '../../components/ListPage/ListPage'
+import { ListPage, type ListPageConfig } from '../../components/ListPage'
 
 const config: ListPageConfig<<Thing>> = {
   emoji: '📖',
@@ -431,32 +438,32 @@ export function <Name>() {
 }
 ```
 
-Rows need `id` and `text`. Optional features, each one config key:
+Rows need `id` and `text`. Optional config keys:
 
-| Key | What it adds | Example |
-| --- | --- | --- |
-| `done` | open/done sections, tap or swipe right toggles, optional "Clear done" with Undo | `src/projects/todo/Todo.tsx` |
-| `notes` | notes textarea in the expanded row, one-line preview under the title | `src/projects/book-ideas/BookIdeas.tsx` |
-| `updateText` | editable title in the expanded row | book/boardgame ideas |
-| `tags` | tag editor in the expanded row + AND filter chips (Links pattern) | — |
-| `people` | people picked from another table + AND filter chips (Trips pattern) | — |
-| `groups` | open rows in titled sections by a key | — |
-| `randomPick` | "🎲 Pick one" among the open rows shown | — |
-| `layout` | `'grid'` (default, 1/2/3 columns) or `'stack'` | Todo uses `'stack'` |
-| `kbdHint`, `addLabel` | the `/` key hint, a custom accessible name for the add field | Todo |
+| Key | What it adds |
+| --- | --- |
+| `done` | open/done sections, tap or swipe right toggles, optional "Clear done" with Undo |
+| `notes` | notes textarea in the expanded row, one-line preview under the title |
+| `updateText` | editable title in the expanded row |
+| `layout` | `'grid'` (default, 1/2/3 columns) or `'stack'` |
+| `kbdHint`, `addLabel` | the `/` key hint, a custom accessible name for the add field |
+
+Tags, people, groups, a random pick and translated labels existed until KS5
+removed them with the projects that used them (git history has them): add an
+option back only when a project needs it.
 
 A **local-only project** omits `sync`/`table` (no `SyncCard`) and passes
 `restore: (row) => …put(row)` for Undo; the scaffolder generates exactly that.
 If a project needs something ListPage can't express, prefer adding an option
 to ListPage over forking the page (same engine-debt principle as the sync).
 
-A page that is **not** a simple list (Habits, Climbing, Shop list…) renders
+A page that is **not** a simple list (Habits, Links, Life…) renders
 the shared sign-in / status card near the top itself, and uses
 `ListEmptyState` (it swaps in the guest hint) for its empty list:
 
 ```tsx
 import { SyncCard } from '../../components/SyncCard'
-import { ListEmptyState } from '../../components/ListPage/ListEmptyState'
+import { ListEmptyState } from '../../components/ListEmptyState'
 import { sync } from '../../lib/<idCamel>Sync'
 
 // …inside the page…

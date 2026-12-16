@@ -7,12 +7,12 @@ const byId = (id: string) => projects.find((p) => p.id === id)!
 
 describe('navSections', () => {
   it('puts starred first, then areas in areas.ts order, registry order inside', () => {
-    const visible = ['todo', 'events', 'links', 'habits', 'settings'].map(byId)
+    const visible = ['habits', 'events', 'links', 'life', 'settings'].map(byId)
     const s = navSections(visible, (id) => id === 'events')
     expect(s.map((x) => x.id)).toEqual(['starred', 'utility', 'organizzazione'])
     expect(s[0]?.projects.map((p) => p.id)).toEqual(['events'])
     expect(s[1]?.projects.map((p) => p.id)).toEqual(['links', 'settings'])
-    expect(s[2]?.projects.map((p) => p.id)).toEqual(['todo', 'habits'])
+    expect(s[2]?.projects.map((p) => p.id)).toEqual(['habits', 'life'])
   })
 
   it('shows nothing for an empty list', () => {
@@ -21,29 +21,29 @@ describe('navSections', () => {
 })
 
 describe('navSections with a current page that is not listed', () => {
-  const visible = ['todo', 'links'].map(byId)
+  const visible = ['life', 'links'].map(byId)
 
   it('adds it at the top of its existing area section', () => {
     const s = navSections(visible, () => false, byId('habits'))
-    expect(s.find((x) => x.id === 'organizzazione')?.projects.map((p) => p.id)).toEqual(['habits', 'todo'])
+    expect(s.find((x) => x.id === 'organizzazione')?.projects.map((p) => p.id)).toEqual(['habits', 'life'])
   })
 
   it('creates the area section in areas.ts order when it would be empty', () => {
-    const s = navSections(visible, () => false, byId('climbing'))
-    expect(s.map((x) => x.id)).toEqual(['utility', 'organizzazione', byId('climbing').area])
-    expect(s[s.length - 1]?.projects.map((p) => p.id)).toEqual(['climbing'])
+    const s = navSections(visible, () => false, byId('tarocchi'))
+    expect(s.map((x) => x.id)).toEqual(['utility', 'organizzazione', byId('tarocchi').area])
+    expect(s[s.length - 1]?.projects.map((p) => p.id)).toEqual(['tarocchi'])
   })
 
   it('does nothing when the page is already listed or there is none', () => {
     const plain = navSections(visible, () => false)
-    expect(navSections(visible, () => false, byId('todo'))).toEqual(plain)
+    expect(navSections(visible, () => false, byId('life'))).toEqual(plain)
     expect(navSections(visible, () => false, null)).toEqual(plain)
   })
 })
 
 describe('activeProjectId', () => {
   it('matches a project route and its sub-pages', () => {
-    expect(activeProjectId('/climbing')).toBe('climbing')
+    expect(activeProjectId('/tarocchi')).toBe('tarocchi')
     expect(activeProjectId('/life/edit')).toBe('life')
   })
 
@@ -56,29 +56,20 @@ describe('activeProjectId', () => {
     expect(activeProjectId('/')).toBeNull()
     expect(activeProjectId('/join/p/abc')).toBeNull()
     expect(activeProjectId('/nope')).toBeNull()
-    expect(activeProjectId('/todos')).toBeNull()
+    expect(activeProjectId('/lifes')).toBeNull()
   })
 })
 
 describe('isHomePath', () => {
   it('is true only for the root', () => {
     expect(isHomePath('/')).toBe(true)
-    expect(isHomePath('/todo')).toBe(false)
+    expect(isHomePath('/links')).toBe(false)
   })
 })
 
 describe('layoutForPath', () => {
   it('is wide for Home and the dense pages, including sub-pages', () => {
-    for (const path of [
-      '/',
-      '/events',
-      '/meal-diary',
-      '/sharing',
-      '/links',
-      '/trips',
-      '/book-ideas',
-      '/boardgame-ideas',
-    ])
+    for (const path of ['/', '/events', '/meal-diary', '/sharing', '/links'])
       expect(layoutForPath(path), path).toBe('wide')
   })
 
@@ -87,17 +78,7 @@ describe('layoutForPath', () => {
   })
 
   it('is narrow for capture pages, join pages and unknown routes', () => {
-    for (const path of [
-      '/todo',
-      '/shop-list',
-      '/habits',
-      '/climbing',
-      '/local-transfer',
-      '/settings',
-      '/join/xyz',
-      '/join/p/xyz',
-      '/nope',
-    ])
+    for (const path of ['/habits', '/local-transfer', '/settings', '/join/xyz', '/join/p/xyz', '/nope'])
       expect(layoutForPath(path), path).toBe('narrow')
   })
 })

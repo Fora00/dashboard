@@ -13,8 +13,8 @@ import { PageHeader } from '../../components/PageHeader'
 import { runSafe } from '../../lib/runSafe'
 import { grantLabel } from '../learning/engine/access'
 
-// Landing page for a per-project invite link (…#/join/p/<token>), the
-// project-level twin of shop-list/JoinArea.tsx. The link IS the invitation:
+// Landing page for a per-project invite link (…#/join/p/<token>). The link IS
+// the invitation:
 // a new guest enters her email, gets whitelisted for THIS project only
 // (redeem_project_invite RPC → a project_members row), signs in with the
 // emailed code, and lands on the project. Someone already signed in joins

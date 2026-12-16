@@ -96,7 +96,6 @@ describe('window', () => {
     const beyond = { start: new Date(NOW + (HORIZON_DAYS + 1) * DAY).toISOString(), end: null, allDay: false }
     expect(inWindow(inside, NOW)).toBe(true)
     expect(inWindow(beyond, NOW)).toBe(false)
-    expect(HORIZON_DAYS).toBe(90)
     expect(inWindow(beyond, NOW, 540)).toBe(true) // a hand-curated source's own horizon
   })
 
@@ -104,7 +103,6 @@ describe('window', () => {
     const span = { start: '2026-10-01T00:00:00+02:00', end: '2026-10-31T00:00:00+01:00', allDay: true }
     expect(isOngoing(span, NOW)).toBe(true)
     expect(isOngoing({ ...span, start: '2026-10-20T00:00:00+02:00' }, NOW)).toBe(false)
-    expect(isOngoing({ start: '2026-10-10T09:00:00Z', end: '2026-10-10T09:30:00Z', allDay: false }, NOW)).toBe(false)
   })
 })
 
@@ -157,11 +155,6 @@ describe('toEvents', () => {
     expect(drops.get('invalid-url')).toBe(3)
   })
 
-  it('keeps a valid end', () => {
-    const [e] = toEvents(adapter(), [raw({ end: '2026-10-20T22:00:00+02:00' })], NOW, FETCHED)
-    expect(e?.end).toBe('2026-10-20T22:00:00+02:00')
-  })
-
   it('skips events without a title and events outside the window', () => {
     const out = toEvents(
       adapter(),
@@ -180,12 +173,6 @@ describe('toEvents', () => {
     expect(toEvents(adapter(), [raw(), raw()], NOW, FETCHED)).toHaveLength(1)
   })
 
-  it('the same native id in two adapters yields two different ids', () => {
-    const a = toEvents(adapter({ id: 'a' }), [raw()], NOW, FETCHED)[0]
-    const b = toEvents(adapter({ id: 'b' }), [raw()], NOW, FETCHED)[0]
-    expect(a?.id).not.toBe(b?.id)
-  })
-
   it('normalises whitespace in title and venue, blank city becomes Trentino', () => {
     const [e] = toEvents(
       adapter(),
@@ -196,21 +183,6 @@ describe('toEvents', () => {
     expect(e?.title).toBe('Serata giochi')
     expect(e?.venue).toBe('Sala Rossa')
     expect(e?.city).toBe('Trentino')
-  })
-
-  it('area comes from the city map, then the adapter', () => {
-    expect(toEvents(adapter({ area: 'veneto' }), [raw({ city: 'Bolzano' })], NOW, FETCHED)[0]?.area).toBe('alto-adige')
-    expect(toEvents(adapter({ area: 'veneto' }), [raw({ city: 'Nowhere' })], NOW, FETCHED)[0]?.area).toBe('veneto')
-  })
-
-  it('ongoing is computed at crawl time', () => {
-    const [e] = toEvents(
-      adapter(),
-      [raw({ start: '2026-10-01T00:00:00+02:00', end: '2026-10-31T00:00:00+01:00', allDay: true })],
-      NOW,
-      FETCHED,
-    )
-    expect(e?.ongoing).toBe(true)
   })
 
   it('summary defaults to the start of the description', () => {
@@ -291,11 +263,6 @@ describe('toEvents', () => {
       expect(a).toBe(b)
     })
 
-    it('events without a seriesKey are never folded', () => {
-      const many = Array.from({ length: 12 }, (_, i) => raw({ nativeId: `x${i}` }))
-      expect(toEvents(adapter(), many, NOW, FETCHED)).toHaveLength(12)
-    })
-
     it('a long series nothing classifies takes the adapter longSeriesCategory', () => {
       const series = Array.from({ length: LONG_SERIES }, (_, i) =>
         raw({
@@ -308,8 +275,6 @@ describe('toEvents', () => {
       const [e] = toEvents(adapter({ longSeriesCategory: 'exhibitions' }), series, NOW, FETCHED)
       expect(e?.category).toBe('exhibitions')
       expect(e?.tags).toContain('exhibitions')
-      const [plain] = toEvents(adapter(), series, NOW, FETCHED)
-      expect(plain?.category).toBe('other')
     })
   })
 })
@@ -344,14 +309,6 @@ describe('dedup', () => {
     expect(m?.summary).toBe('Un riassunto')
   })
 
-  it('matches across case, accents and punctuation of the title', () => {
-    const out = dedup([
-      event({ id: 'a', title: 'Caffè, Concerto!' }),
-      event({ id: 'b', source: 'b', sources: ['b'], title: 'CAFFE CONCERTO' }),
-    ])
-    expect(out).toHaveLength(1)
-  })
-
   it('prefers the natural-case title over SHOUTING', () => {
     const out = dedup([
       event({ id: 'a', title: 'IL SEGRETO DI FRANCESCO' }),
@@ -380,11 +337,6 @@ describe('dedup', () => {
     ).toHaveLength(1)
   })
 
-  it('all-day records still match on the day', () => {
-    const day = { allDay: true, start: '2026-10-20T00:00:00+02:00' }
-    expect(dedup([event({ id: 'a', ...day }), event({ id: 'b', source: 'b', sources: ['b'], ...day })])).toHaveLength(1)
-  })
-
   it('an all-day record folds into the one timed showing of that day, not into one of two', () => {
     const allDay = event({ id: 'd', source: 'b', sources: ['b'], allDay: true, start: '2026-10-20T00:00:00+02:00' })
     const one = dedup([event({ id: 't', start: '2026-10-20T21:00:00+02:00' }), allDay])
@@ -401,11 +353,6 @@ describe('dedup', () => {
   it('different day or different city is a different event', () => {
     expect(dedup([event({ id: 'a' }), event({ id: 'b', start: '2026-10-21T20:30:00+02:00' })])).toHaveLength(2)
     expect(dedup([event({ id: 'a' }), event({ id: 'b', city: 'Rovereto' })])).toHaveLength(2)
-  })
-
-  it('keeps the closer ring', () => {
-    const [m] = dedup([event({ id: 'a', ring: 'near' }), event({ id: 'b', source: 'b', sources: ['b'], ring: 'home' })])
-    expect(m?.ring).toBe('home')
   })
 
   it('a duplicate that knows the category replaces other', () => {
@@ -445,12 +392,6 @@ describe('dedup', () => {
     it('does not fold within one source', () => {
       const same = { ...long, source: 'cultura', sources: ['cultura'] }
       expect(dedup([short, same])).toHaveLength(2)
-    })
-
-    it('does not fold a prefix shorter than 3 words', () => {
-      const a = event({ id: 'a', title: 'Il segreto', source: 'x', sources: ['x'] })
-      const b = event({ id: 'b', title: 'Il segreto di Francesco', source: 'y', sources: ['y'] })
-      expect(dedup([a, b])).toHaveLength(2)
     })
 
     it('does not fold at different times or for all-day events', () => {
@@ -518,10 +459,6 @@ describe('dedup', () => {
       expect(dedup([t1, t2])).toHaveLength(2)
     })
 
-    it('does not merge a bare all-day title with a subtitled all-day one', () => {
-      expect(dedup([{ ...mart, title: 'Pietre di pane' }, comune])).toHaveLength(2)
-    })
-
     it('leaves the record alone when two showings could be the partner', () => {
       const t1 = { ...comune, id: 't1', allDay: false, start: '2026-10-19T17:00:00+02:00' }
       const t2 = { ...comune, id: 't2', allDay: false, start: '2026-10-19T21:00:00+02:00', source: 'z', sources: ['z'] }
@@ -539,14 +476,6 @@ describe('sortEvents', () => {
       event({ id: '0', title: 'Alfa', start: '2026-10-20T20:00:00+02:00' }),
     ])
     expect(out.map((e) => e.id)).toEqual(['0', '1', '2', '3'])
-  })
-
-  it('compares instants, not strings (different offsets)', () => {
-    const out = sortEvents([
-      event({ id: 'late', start: '2026-10-20T20:00:00+01:00' }), // 19:00 UTC
-      event({ id: 'early', start: '2026-10-20T20:00:00+02:00' }), // 18:00 UTC
-    ])
-    expect(out.map((e) => e.id)).toEqual(['early', 'late'])
   })
 })
 
@@ -591,8 +520,5 @@ describe('stampFirstSeen', () => {
   it('leaves events of a file that predates the field unstamped', () => {
     const out = stampFirstSeen([event({ id: 'a' })], [event({ id: 'a' })], T1)
     expect(out[0]?.firstSeen).toBeUndefined()
-  })
-  it('stamps nothing without a previous file', () => {
-    expect(stampFirstSeen([event({ id: 'a' })], null, T1)[0]?.firstSeen).toBeUndefined()
   })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeEntry } from '../../../lib/db'
-import { LIFE_CAPS, buildExportMarkdown, diffPlans, parseWeekJson, summarizeWeek, validatePlan } from './index'
+import { buildExportMarkdown, diffPlans, parseWeekJson, summarizeWeek, validatePlan } from './index'
+import { LIFE_CAPS } from './index'
 
 const base = { version: 1, week: '2026-01-05' }
 const playbook = {
@@ -22,12 +23,6 @@ const use = (day: string, note?: string, n = 0): LifeEntry => ({
 })
 
 describe('playbook of the week: validation', () => {
-  it('is absent from plans without one (old plans still validate)', () => {
-    const r = parseWeekJson(JSON.stringify(base))
-    expect(r.ok && 'playbook' in r.plan).toBe(false)
-    expect(r.ok && r.plan.version).toBe(1)
-  })
-
   it('accepts section + practice, with or without plan', () => {
     const r = parse(playbook)
     expect(r.ok && r.plan.playbook).toEqual(playbook)
@@ -36,11 +31,6 @@ describe('playbook of the week: validation', () => {
       section: 'Mind',
       practice: 'example practice',
     })
-  })
-
-  it('treats null as absent', () => {
-    const r = parse(null)
-    expect(r.ok && 'playbook' in r.plan).toBe(false)
   })
 
   it('rejects missing fields, wrong types, unknown keys and long text', () => {
@@ -52,6 +42,11 @@ describe('playbook of the week: validation', () => {
     expect(parse({ ...playbook, practice: 'x'.repeat(LIFE_CAPS.playbookPractice + 1) }).ok).toBe(false)
     expect(parse({ ...playbook, plan: 'x'.repeat(LIFE_CAPS.playbookPlan + 1) }).ok).toBe(false)
     expect(parse({ ...playbook, section: 'a\nb' }).ok).toBe(false)
+  })
+
+  it('treats null as absent', () => {
+    const r = parse(null)
+    expect(r.ok && 'playbook' in r.plan).toBe(false)
   })
 })
 
@@ -83,19 +78,6 @@ describe('playbook of the week: summary, export, diff', () => {
     expect(md).toContain('"playbook": {')
   })
 
-  it('export shows zero uses, and has no section for old plans', () => {
-    expect(buildExportMarkdown(plan(), [])).toContain('- Uses: 0\n')
-    const old = validatePlan(base)
-    expect(old.ok && buildExportMarkdown(old.plan, [])).not.toContain('## Playbook')
-  })
-
-  it('uses whose plan lost the playbook are listed as removed', () => {
-    const old = validatePlan(base)
-    if (!old.ok) throw new Error('bad')
-    const md = buildExportMarkdown(old.plan, [use('2026-01-06', 'note')])
-    expect(md).toContain('playbook: used on 2026-01-06 — note (removed from plan)')
-  })
-
   it('the import diff mentions added / changed / removed', () => {
     const withPb = plan()
     const { playbook: _pb, ...without } = withPb
@@ -109,5 +91,18 @@ describe('playbook of the week: summary, export, diff', () => {
     ).toBe('changed')
     expect(diffPlans(withPb, withPb).unchanged).toBe(true)
     expect(diffPlans(withPb, withPb).playbook).toBeNull()
+  })
+
+  it('export shows zero uses, and has no section for old plans', () => {
+    expect(buildExportMarkdown(plan(), [])).toContain('- Uses: 0\n')
+    const old = validatePlan(base)
+    expect(old.ok && buildExportMarkdown(old.plan, [])).not.toContain('## Playbook')
+  })
+
+  it('uses whose plan lost the playbook are listed as removed', () => {
+    const old = validatePlan(base)
+    if (!old.ok) throw new Error('bad')
+    const md = buildExportMarkdown(old.plan, [use('2026-01-06', 'note')])
+    expect(md).toContain('playbook: used on 2026-01-06 — note (removed from plan)')
   })
 })

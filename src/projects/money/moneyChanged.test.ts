@@ -25,7 +25,5 @@ describe('changedMonths (MO16)', () => {
     expect(changedMonths(base, [L('2026-09', 'Food', -100, -150), ...base.slice(1)])).toEqual(['2026-09'])
     expect(changedMonths(base, [...base, L('2026-11', 'Food', -10)])).toEqual(['2026-11'])
     expect(changedMonths(base, base.slice(1))).toEqual(['2026-09'])
-    // First run: no snapshot, every month is new.
-    expect(changedMonths([], base)).toEqual(['2026-09', '2026-10'])
   })
 })

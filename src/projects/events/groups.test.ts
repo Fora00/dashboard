@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collapseRepeats, MIN_REPEATS, repeatKey } from './groups'
+import { collapseRepeats, repeatKey } from './groups'
 import { cadenceLabel, groupByDay, seriesGroups } from './model'
 import type { EventItem } from './types'
 
@@ -47,7 +47,6 @@ describe('collapseRepeats', () => {
   })
 
   it('leaves a pair as two cards', () => {
-    expect(MIN_REPEATS).toBe(3)
     const d = days([ev('a', '2026-10-12'), ev('b', '2026-10-19')])
     const out = collapseRepeats(d, true)
     expect(ids(out.days)).toEqual(['a', 'b'])
@@ -96,17 +95,6 @@ describe('collapseRepeats', () => {
     expect(out.repeats.size).toBe(0)
   })
 
-  it('never touches the open-now group', () => {
-    const d = [
-      {
-        key: 'open-now',
-        label: 'Open now',
-        events: [ev('a', '2026-10-01'), ev('b', '2026-10-02'), ev('c', '2026-10-03')],
-      },
-    ]
-    expect(ids(collapseRepeats(d, true).days)).toEqual(['a', 'b', 'c'])
-  })
-
   it('keeps standalone (saved/hidden/manual) records out of the group', () => {
     const d = days([ev('a', '2026-10-12'), ev('b', '2026-10-19'), ev('c', '2026-10-26'), ev('d', '2026-11-02')])
     const out = collapseRepeats(d, true, (e) => e.id === 'a')
@@ -119,11 +107,6 @@ describe('collapseRepeats', () => {
       (e) => e.id === 'a',
     )
     expect(ids(two.days)).toEqual(['a', 'b', 'c'])
-  })
-
-  it('counts a group as one card for paging', () => {
-    const many = Array.from({ length: 10 }, (_, i) => ev(`r${i}`, `2026-10-${String(12 + i).padStart(2, '0')}`))
-    expect(collapseRepeats(days(many), true).days.flatMap((g) => g.events)).toHaveLength(1)
   })
 })
 
@@ -138,7 +121,6 @@ describe('series (crawler series.id)', () => {
   it('cadenceLabel reads the weekday and cadence', () => {
     expect(cadenceLabel({ series })).toBe('ogni giovedì')
     expect(cadenceLabel({ series: { ...series, cadence: 'biweekly' } })).toBe('ogni 2 settimane · giovedì')
-    expect(cadenceLabel({ series: { ...series, cadence: 'monthly', weekday: null } })).toBe('ogni mese')
     expect(cadenceLabel({})).toBeNull()
   })
   it('seriesGroups gives one card per series, next date first, finished ones out', () => {

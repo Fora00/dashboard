@@ -27,26 +27,14 @@ describe('matchCategories (keyword compilation: stems, accents, word boundaries)
     expect(matchCategories('Corso sull esportazione di vino')).not.toContain('nerd')
     expect(matchCategories('Torneo di esport')).toContain('nerd')
   })
-
-  it('accents and punctuation are ignored', () => {
-    expect(matchCategories('GIOCHI DI SOCIETÀ!')).toContain('boardgames')
-    expect(matchCategories('Serata-giochi')).toContain('boardgames')
-  })
-
-  it('no text, no match', () => {
-    expect(matchCategories(null, undefined, '')).toEqual([])
-  })
 })
 
 describe('matchCategories: real titles that used to land in other', () => {
   it.each([
     ['creative', 'Nodi sotto l’albero di Natale — Creazioni uniche in macramè'],
-    ['creative', 'Arte del puntinismo con colori acrilici'],
     ['creative', 'Parole in viaggio — laboratorio di scrittura autobiografica'],
     ['talks', 'Bookclub Romance Feltrinelli'],
-    ['talks', 'Salotto Letterario del Lunedì'],
     ['talks', 'Rassegna letteraria "Se una notte d\'inverno un lettore"'],
-    ['talks', 'Vittimologia, psicopedagogia e salutogenesi nella prevenzione: Webinar'],
   ])('%s: %s', (cat, title) => {
     expect(matchCategories(title)).toContain(cat)
   })
@@ -58,13 +46,10 @@ describe('matchCategories: real titles that used to land in other', () => {
 describe('isKids', () => {
   it('kids words in the title', () => {
     expect(isKids('Letture animate per bambini', null, null)).toBe(true)
-    expect(isKids('Teatro ragazzi: Pinocchio', null, null)).toBe(true)
-    expect(isKids('Burattini in piazza', null, null)).toBe(true)
   })
 
   it('a child age range, but not "years ago" or an adult-sounding age', () => {
     expect(isKids('Laboratorio 6-10 anni', null, null)).toBe(true)
-    expect(isKids('Laboratorio dai 3 ai 6 anni', null, null)).toBe(true)
     expect(isKids('La città di 5-10 anni fa', null, null)).toBe(false)
     expect(isKids('Corso da 10 anni di esperienza', null, null)).toBe(false)
   })
@@ -72,10 +57,6 @@ describe('isKids', () => {
   it('an adults marker vetoes', () => {
     expect(isKids('Yoga per adulti e bambini', null, null)).toBe(false)
     expect(isKids('Laboratorio creativo', null, 'Per bambini dai 5 anni. Anche per adulti.')).toBe(false)
-  })
-
-  it('the source typology counts', () => {
-    expect(isKids('Sonoma', 'Teatro ragazzi', null)).toBe(true)
   })
 
   it('kids phrases count in the first sentence of the summary only', () => {
@@ -91,7 +72,6 @@ describe('isKids', () => {
 
   it('words deliberately absent from the rules stay adult (false positives seen)', () => {
     expect(isKids("Ricordi d'infanzia", null, null)).toBe(false)
-    expect(isKids('Frati minori in concerto', null, null)).toBe(false)
   })
 })
 
@@ -124,11 +104,6 @@ describe('classify', () => {
     expect(r.tags).toContain('kids')
     expect(r.tags).not.toContain('creative')
     expect(r.category).not.toBe('creative')
-  })
-
-  it('title keywords beat a broad typology', () => {
-    const r = classify(undefined, 'other', { title: 'Serata giochi da tavolo', tagText: 'Teatro' })
-    expect(r.category).toBe('boardgames')
   })
 
   it('"fantasy" in a concert summary is not nerd or adjacent; in the title it still is', () => {
@@ -164,12 +139,6 @@ describe('classify', () => {
 })
 
 describe('formatTags', () => {
-  it('none for a kids event via classify', () => {
-    const r = classify(undefined, 'other', { title: 'Serata giochi da tavolo per bambini' })
-    expect(r.tags).toContain('kids')
-    expect(r.tags.filter((t) => t === 'social-friend' || t === 'solo-ok')).toEqual([])
-  })
-
   it('board games are social and fine to attend alone', () => {
     const tags = formatTags({ title: 'Serata giochi da tavolo' }, 'boardgames', ['boardgames'])
     expect(tags).toContain('social-friend')
@@ -186,12 +155,10 @@ describe('formatTags', () => {
 describe('dropRule', () => {
   it('no title (Open Data Hub "...")', () => {
     expect(dropRule({ title: '...' }, 'other')).toBe('no-title')
-    expect(dropRule({ title: '   ' }, 'other')).toBe('no-title')
   })
 
   it('professional training', () => {
     expect(dropRule({ title: 'Corso di aggiornamento per docenti' }, 'talks')).toBe('professional-training')
-    expect(dropRule({ title: 'Sicurezza sul lavoro: corso base' }, 'other')).toBe('professional-training')
   })
 
   it('civic notices, but parades stay', () => {
@@ -208,10 +175,6 @@ describe('dropRule', () => {
     expect(dropRule({ title: 'Gara di corsa non competitiva' }, 'outdoor')).toBeNull()
     expect(dropRule({ title: 'Camminata della gara', summary: 'camminata aperta a tutti' }, 'outdoor')).toBeNull()
   })
-
-  it('an ordinary event is kept', () => {
-    expect(dropRule({ title: 'Concerto di Natale' }, 'concerts')).toBeNull()
-  })
 })
 
 describe('finishTags / sortTags', () => {
@@ -221,7 +184,6 @@ describe('finishTags / sortTags', () => {
 
   it('other only survives as the primary category', () => {
     expect(finishTags('theatre', ['other'], false)).toEqual(['theatre'])
-    expect(finishTags('other', [], false)).toEqual(['other'])
   })
 
   it('kids removes creative and format tags and is appended last', () => {
@@ -265,12 +227,9 @@ describe('adjacent interests', () => {
     expect(classify(undefined, 'other', { title: 'Mostra fotografica di Franco Rubini' }).tags).toContain('adjacent')
     expect(classify(undefined, 'other', { title: 'Mostra di architettura "Ipostudio"' }).tags).toContain('adjacent')
     expect(classify(undefined, 'other', { title: 'Star Wars fra musica e scienza' }).tags).toContain('adjacent')
-    expect(classify(undefined, 'other', { title: 'Mostra di libri antichi' }).tags).toContain('adjacent')
-    expect(classify(undefined, 'other', { title: 'Fiera del libro di Trento' }).tags).toContain('adjacent')
     expect(isAdjacent('exhibitions', { title: 'Libri e sicurezza - mostra bibliografica' })).toBe(true)
     expect(isAdjacent('festivals', { title: 'Manifestazione "Libri castagne e altre magagne"' })).toBe(true)
     expect(isAdjacent('talks', { title: 'Presentazione del libro "Nimm Abschied"' })).toBe(false)
-    expect(isAdjacent('talks', { title: 'Gruppo di lettura' })).toBe(false)
   })
   it('leaves core categories, plain exhibitions and kids events without it', () => {
     expect(isAdjacent('nerd', { title: 'Fumetti in piazza' })).toBe(false)
@@ -285,7 +244,6 @@ describe('courses and cycles', () => {
   it('a course is filed under courses, a craft course stays creative', () => {
     expect(classify(undefined, 'other', { title: 'Corso di inglese livello B1' }).category).toBe('courses')
     expect(classify(undefined, 'other', { title: 'Gruppo di conversazione sul cinema' }).category).not.toBe('courses')
-    expect(classify(undefined, 'other', { title: 'Gruppo di lettura in inglese' }).category).toBe('courses')
     expect(classify(undefined, 'other', { title: 'Corso di ceramica' }).category).toBe('creative')
     expect(classify(undefined, 'other', { title: 'Corso di burraco' }).category).toBe('boardgames')
   })

@@ -42,7 +42,7 @@ export const shortcuts: Shortcut[] = [
     id: 'search',
     combo: '/',
     label: 'Focus the search field',
-    description: 'Focus the search or add field on Events, Links, Todo, Shop List and Habits.',
+    description: 'Focus the search or add field on Events, Links and Habits.',
     scope: 'lists',
   },
   {
@@ -84,7 +84,7 @@ export const shortcuts: Shortcut[] = [
 
 export const scopeTitles: Record<ShortcutScope, string> = {
   global: 'Everywhere',
-  lists: 'Lists (Events, Links, Todo, Shop List, Habits)',
+  lists: 'Lists (Events, Links, Habits)',
   events: 'Events',
   'local-transfer': 'Local Transfer',
 }

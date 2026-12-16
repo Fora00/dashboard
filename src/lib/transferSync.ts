@@ -3,7 +3,7 @@ import { db, type TransferFile } from './db'
 import { supabase } from './sync'
 
 // Cloud layer for local-transfer, on top of the same local-first idea as the
-// shop list: files always live in IndexedDB; while signed in they also upload
+// synced projects: files always live in IndexedDB; while signed in they also upload
 // to the private Supabase Storage bucket "transfer", so other devices (and
 // invited guests, via project_members) can fetch them or get a signed link.
 //

@@ -9,7 +9,7 @@ import { normalizeEmail } from './email'
 //   instead of magic links because on iOS a link opens Safari, not the
 //   installed PWA, so the session would land in the wrong context.
 // - The app always works fully offline against IndexedDB; signing in only
-//   adds sync on top (see shopSync.ts).
+//   adds sync on top (see linksSync.ts).
 //
 // Config comes from .env.local (dev) / repo Actions secrets (Pages build):
 //   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY

@@ -13,14 +13,7 @@ import { useOwner } from './useOwner'
 // Projects hidden from the home grid until the owner says otherwise (the
 // owner's choice, 2026-09-28). Anything not listed — including projects added
 // later — defaults to visible.
-export const DEFAULT_HIDDEN: ReadonlySet<string> = new Set([
-  'todo',
-  'habits',
-  'climbing',
-  'shop-list',
-  'boardgame-ideas',
-  'book-ideas',
-])
+export const DEFAULT_HIDDEN: ReadonlySet<string> = new Set(['habits'])
 
 // Always on the grid: hiding these would leave no way back to the switches.
 export const NEVER_HIDDEN: ReadonlySet<string> = new Set(['settings', 'sharing'])
@@ -35,7 +28,7 @@ export function isHidden(id: string, pref: ProjectPref | undefined, applyDefault
 }
 
 // DEFAULT_HIDDEN is the owner's layout, so a signed-in guest never gets it —
-// otherwise a guest's phone would open with Shop List hidden. Signed-out and
+// otherwise a guest's phone would open with the owner's hidden tiles. Signed-out and
 // still-loading both apply it (the owner is the common case; no flash of
 // every tile before the owner check resolves).
 export function useApplyHiddenDefaults(): boolean {

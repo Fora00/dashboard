@@ -17,11 +17,11 @@ describe('dataView', () => {
     expect(counts.map((c) => c.name)).toEqual([...counts.map((c) => c.name)].sort((a, b) => a.localeCompare(b)))
   })
   it('groups outbox entries by table into pending and dead', async () => {
-    await db.outbox.bulkAdd([entry('meals', 'a'), entry('meals', 'b', 1, 5), entry('todos', 'c', 0)])
+    await db.outbox.bulkAdd([entry('meals', 'a'), entry('meals', 'b', 1, 5), entry('tarot_readings', 'c', 0)])
     const all = await db.outbox.toArray()
     expect(groupOutbox(all)).toEqual([
       { table: 'meals', pending: 1, dead: 1 },
-      { table: 'todos', pending: 1, dead: 0 },
+      { table: 'tarot_readings', pending: 1, dead: 0 },
     ])
     expect(deadEntries(all).map((e) => [e.rowId, e.tries])).toEqual([['b', 5]])
   })

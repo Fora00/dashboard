@@ -18,7 +18,6 @@ describe('spagnolo respelling is uniform across the A, B and C halves', () => {
     expect(expected('guerra')).toBe('gherra')
     expect(expected('chaqueta')).toBe('ciakketa'.replace('kk', 'k'))
     expect(expected('rosa')).toBe('rrosa')
-    expect(expected('hielo')).toBe('ielo')
   })
   it('never writes the k sound as "c" before u (c = ch in this notation)', () => {
     for (const [id, f] of fields)

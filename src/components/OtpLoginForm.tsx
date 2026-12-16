@@ -5,8 +5,8 @@ import { requestLoginCode, verifyLoginCode } from '../lib/sync'
 import { Button } from './Button'
 import { INPUT } from './field'
 
-// The one email -> code sign-in form (C7), used by SyncCard and the two invite
-// pages (JoinProject, JoinArea). Email OTP, not magic links: on iOS a link
+// The one email -> code sign-in form (C7), used by SyncCard and the invite
+// page (JoinProject). Email OTP, not magic links: on iOS a link
 // opens Safari instead of the installed PWA. The email is normalised once
 // (lib/email.ts) and that same string is used for the request and the verify.
 //

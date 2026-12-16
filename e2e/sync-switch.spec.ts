@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type Request } from '@playwright/test'
 
-// SY1 sync switch: a signed-in GUEST starts with cloud sync OFF (role default), so a todo she adds stays on her
-// device and nothing is written to the todos table; turning "Sincronizza tra dispositivi" on stores the choice
+// SY1 sync switch: a signed-in GUEST starts with cloud sync OFF (role default), so a link she adds stays on her
+// device and nothing is written to the links table; turning "Sincronizza tra dispositivi" on stores the choice
 // (project_prefs.sync = true) and pushes the row. No real account and no data leaves the browser: the session is
 // a made-up one in localStorage and every request to the Supabase host is answered here (like learning-guest).
 
@@ -72,28 +72,28 @@ test.skip(!url, 'the build has no Supabase config: there is no signed-in guest t
 test('guest: sync is off by default (nothing written), turning it on pushes the rows', async ({ page }) => {
   const { writes, prefsPulled } = await signInAsGuest(page)
 
-  await page.goto('#/todo')
+  await page.goto('#/links')
   const toggle = page.getByRole('switch', { name: /Sincronizza tra dispositivi/ })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByText('Solo su questo dispositivo').first()).toBeVisible()
 
-  await page.getByRole('textbox', { name: 'Add a todo' }).fill('Latte e-2-e')
-  await page.getByRole('button', { name: 'Add' }).click()
-  await expect(page.getByText('Latte e-2-e')).toBeVisible()
-  // The switch had its fresh answer (prefs pulled), and a sync cycle ran: still nothing written to todos.
+  await page.getByRole('textbox', { name: 'Link URL' }).fill('example.org/latte-e2e')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByText(/latte-e2e/).first()).toBeVisible()
+  // The switch had its fresh answer (prefs pulled), and a sync cycle ran: still nothing written to links.
   await expect.poll(prefsPulled).toBe(true)
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await page.waitForTimeout(1000)
-  expect(tableWrites(writes, 'todos')).toHaveLength(0)
+  expect(tableWrites(writes, 'links')).toHaveLength(0)
 
-  // Turn it on: the choice is stored on the account, then the todo goes up.
+  // Turn it on: the choice is stored on the account, then the link goes up.
   const pushed = page.waitForRequest(
-    (r) => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/rest/v1/todos'),
+    (r) => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/rest/v1/links'),
   )
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
   const req = await pushed
-  expect(req.postData()).toContain('Latte e-2-e')
+  expect(req.postData()).toContain('latte-e2e')
   const prefs = tableWrites(writes, 'project_prefs').map((r) => r.postDataJSON() as { id: string; sync?: boolean })
-  expect(prefs.flat()).toContainEqual(expect.objectContaining({ id: 'todo', sync: true }))
+  expect(prefs.flat()).toContainEqual(expect.objectContaining({ id: 'links', sync: true }))
 })

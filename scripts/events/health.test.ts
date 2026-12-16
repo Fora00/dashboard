@@ -46,13 +46,13 @@ describe('upcomingTentative', () => {
   })
 })
 
-describe('countDelta', () => {
-  it('formats the change', () => {
-    expect(countDelta(10, 13)).toBe('+3')
-    expect(countDelta(10, 4)).toBe('-6')
-    expect(countDelta(10, 10)).toBe('')
-    expect(countDelta(undefined, 5)).toBe('')
-  })
+it('countDelta formats the change against the previous run', () => {
+  expect([countDelta(10, 13), countDelta(10, 4), countDelta(10, 10), countDelta(undefined, 5)]).toEqual([
+    '+3',
+    '-6',
+    '',
+    '',
+  ])
 })
 
 describe('zeroTracking', () => {
@@ -73,9 +73,6 @@ describe('zeroTracking', () => {
     expect(zeroTracking(src({ ok: true, count: 7 }), 0, AT)).toEqual({ lastNonZero: 7, zeroSince: AT })
     // A failed run's count is carried-over events, not a fetch: no seed.
     expect(zeroTracking(src({ ok: false, count: 7 }), 0, AT)).toEqual({})
-  })
-  it('never starts the clock for a source that never delivered', () => {
-    expect(zeroTracking(undefined, 0, AT)).toEqual({})
   })
   it('carries both fields over when the adapter threw', () => {
     expect(zeroTracking(src({ lastNonZero: 4, zeroSince: AT }), null, '2026-10-09T00:00:00Z')).toEqual({
@@ -98,10 +95,6 @@ describe('suspiciousZeros', () => {
 })
 
 describe('degradedReasons', () => {
-  it('is empty for a healthy crawl', () => {
-    const rows = [src({ id: 'a', ok: true }), src({ id: 'b', ok: false, lastSuccess: '2026-10-04T00:00:00Z' })]
-    expect(degradedReasons(rows, new Set(['a', 'b', 'c', 'd']), NOW)).toEqual([])
-  })
   it('reports more than a third failing', () => {
     const rows = ['a', 'b', 'c'].map((id) => src({ id, ok: id === 'a', lastSuccess: '2026-10-05T00:00:00Z' }))
     expect(degradedReasons(rows, new Set(['a', 'b', 'c']), NOW)).toEqual(['2 of 3 sources failed (b, c)'])

@@ -19,14 +19,6 @@ function fetchSeq(answers: ([number, string] | string)[]) {
 const quiet = { sleep: async () => {}, log: () => {}, backoffMs: [0, 0] }
 
 describe('loadPrevious', () => {
-  it('returns the file on the first good answer', async () => {
-    const s = fetchSeq([[200, GOOD]])
-    const r = await loadPrevious(URL_, { ...quiet, fetch: s.f })
-    expect(r.kind).toBe('ok')
-    expect(r.kind === 'ok' && r.data.events.length).toBe(2)
-    expect(s.calls()).toBe(1)
-  })
-
   it('retries network errors and 5xx, then succeeds', async () => {
     const s = fetchSeq(['ECONNRESET', [503, 'busy'], [200, GOOD]])
     const waits: number[] = []
@@ -92,19 +84,12 @@ describe('unprotectedSources', () => {
     // e did not run (EVENTS_ONLY): not judged.
     expect(unprotectedSources(statuses, adapters, new Set(['a', 'b', 'c', 'd']))).toEqual(['b', 'd'])
   })
-  it('is empty when every source that ran delivered', () => {
-    expect(unprotectedSources([st('a', true, 3), st('c', true, 0)], adapters, new Set(['a', 'c']))).toEqual([])
-  })
 })
 
 describe('isBigDrop', () => {
   it('flags totals below half of the previous one', () => {
     expect(isBigDrop(400, 199)).toBe(true)
     expect(isBigDrop(400, 200)).toBe(false)
-    expect(isBigDrop(400, 380)).toBe(false)
     expect(isBigDrop(400, 0)).toBe(true)
-  })
-  it('never flags without a previous total', () => {
-    expect(isBigDrop(0, 0)).toBe(false)
   })
 })

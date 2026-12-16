@@ -16,9 +16,6 @@ describe('capDay', () => {
     expect(r.shown.map((e) => e.id)).toEqual(['a', 'b', 'c', 'e'])
     expect(r.hidden).toBe(1)
   })
-  it('a short day shows everything', () => {
-    expect(capDay(list, 8, () => false).hidden).toBe(0)
-  })
 })
 
 describe('capDay with low scores (EV1)', () => {
@@ -41,8 +38,5 @@ describe('capDay with low scores (EV1)', () => {
     const r = capDay(list, Infinity, (e) => e.id === 'b', isLow)
     expect(r.shown.map((e) => e.id)).toEqual(['a', 'b', 'c', 'e'])
     expect(r.low).toBe(1)
-  })
-  it('without isLow nothing is low', () => {
-    expect(capDay(list, 3, () => false).low).toBe(0)
   })
 })

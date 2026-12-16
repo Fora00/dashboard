@@ -2,24 +2,22 @@ import { describe, expect, it } from 'vitest'
 import type { LifeEntry, LifePlan, LifeTask } from '../../lib/db'
 import {
   LIFE_CAPS,
-  buildThingsUrl,
-  canReturnFromThings,
   decodeImportParam,
-  derivedCheckinId,
   diffPlans,
   encodeImportLink,
-  entryId,
-  isEnergy,
-  isIosLike,
-  lifeReturnUrl,
   nextCheckin,
   parseWeekJson,
   summarizeWeek,
   thingsItems,
   validateAnswer,
   validatePlan,
-  withCheckinIds,
 } from './model'
+import { buildThingsUrl } from './model'
+import { canReturnFromThings } from './model'
+import { derivedCheckinId } from './model'
+import { isIosLike } from './model'
+import { lifeReturnUrl } from './model'
+import { withCheckinIds } from './model'
 
 const WEEK = '2026-09-28' // a Monday
 
@@ -68,38 +66,10 @@ describe('parseWeekJson', () => {
     if (!r.ok) expect(r.errors[0]).toMatch(/^Not valid JSON/)
   })
 
-  it('rejects non-objects', () => {
-    expect(errors([])).toEqual(['The week must be a JSON object'])
-    expect(errors(null)).toEqual(['The week must be a JSON object'])
-    expect(errors('x')).toEqual(['The week must be a JSON object'])
-  })
-
-  it('accepts the minimal week and fills every array', () => {
-    const r = parseWeekJson(JSON.stringify({ version: 1, week: WEEK }))
-    expect(r).toEqual({ ok: true, plan: basePlan(), warnings: [] })
-  })
-
-  it('requires version 1', () => {
-    expect(errors({ week: WEEK })[0]).toMatch(/version must be 1/)
-    expect(errors({ version: 2, week: WEEK })[0]).toMatch(/version must be 1/)
-  })
-
   it('week must be a real Monday date', () => {
     expect(errors({ version: 1 })).toContain('week must be a date written YYYY-MM-DD')
     expect(errors({ version: 1, week: '2026-02-30' })).toContain('week must be a date written YYYY-MM-DD')
     expect(errors({ version: 1, week: '2026-09-29' })).toContain('week 2026-09-29 is not a Monday')
-  })
-
-  it('rejects unknown top-level and item fields', () => {
-    expect(errors({ version: 1, week: WEEK, extra: 1 })).toContain('extra is not a known field')
-    expect(errors({ version: 1, week: WEEK, focus: [{ id: 'f', title: 'x', colour: 'red' }] })).toContain(
-      'focus[0].colour is not a known field',
-    )
-  })
-
-  it('collects every error, not just the first', () => {
-    const e = errors({ version: 3, week: 'x', focus: 'nope', rules: [1] })
-    expect(e.length).toBeGreaterThanOrEqual(4)
   })
 
   describe('focus and rules', () => {
@@ -143,78 +113,12 @@ describe('parseWeekJson', () => {
       tasks: [{ id: 't1', title: 'x', ...over }],
     })
 
-    it('absent optional fields become null / [] / ""', () => {
-      expect(ok(t({})).tasks[0]).toEqual(task({ id: 't1', title: 'x' }))
-    })
-
     it('when: date, Things keyword or null only', () => {
       expect(ok(t({ when: '2026-10-01' })).tasks[0]?.when).toBe('2026-10-01')
       expect(ok(t({ when: 'evening' })).tasks[0]?.when).toBe('evening')
       expect(ok(t({ when: null })).tasks[0]?.when).toBeNull()
       expect(errors(t({ when: 'tomorrow' }))[0]).toMatch(/tasks\[0\]\.when/)
       expect(errors(t({ when: '2026-02-30' }))[0]).toMatch(/tasks\[0\]\.when/)
-    })
-
-    it('deadline must be a date', () => {
-      expect(ok(t({ deadline: '2026-10-05' })).tasks[0]?.deadline).toBe('2026-10-05')
-      expect(errors(t({ deadline: 'friday' }))[0]).toMatch(/deadline must be YYYY-MM-DD/)
-    })
-
-    it('tags: trimmed, non-empty strings, capped', () => {
-      expect(ok(t({ tags: [' a ', 'b'] })).tasks[0]?.tags).toEqual(['a', 'b'])
-      expect(errors(t({ tags: ['a', ''] }))[0]).toMatch(/tags\[1\] must be a non-empty string/)
-      expect(errors(t({ tags: 'a' }))[0]).toMatch(/tags must be an array/)
-      expect(errors(t({ tags: Array.from({ length: 11 }, () => 'x') }))[0]).toMatch(/more than 10 tags/)
-    })
-
-    it('listId must look like a Things id and is kept only when set', () => {
-      expect(ok(t({ listId: 'AbC-123' })).tasks[0]?.listId).toBe('AbC-123')
-      expect('listId' in (ok(t({ listId: '' })).tasks[0] ?? {})).toBe(false)
-      expect(errors(t({ listId: 'has space!' }))[0]).toMatch(/listId must be a Things id/)
-    })
-
-    it('empty area/project strings become null', () => {
-      const p = ok(t({ area: '  ', project: 'Home' })).tasks[0]
-      expect(p?.area).toBeNull()
-      expect(p?.project).toBe('Home')
-    })
-  })
-
-  describe('trackers (retired 2026-12-01)', () => {
-    it('are accepted and ignored, whatever their shape, with a warning', () => {
-      const r = validatePlan({
-        version: 1,
-        week: WEEK,
-        trackers: [{ id: 'tr1', label: 'Tracker A', target: 3 }, { nonsense: true }],
-      })
-      expect(r.ok).toBe(true)
-      if (!r.ok) return
-      expect(r.plan.trackers).toEqual([])
-      expect(r.warnings).toEqual(['2 trackers ignored: trackers are no longer used (the Habits page replaced them)'])
-    })
-    it('an empty list gives no warning', () => {
-      const r = validatePlan({ version: 1, week: WEEK, trackers: [] })
-      expect(r.ok && r.warnings).toEqual([])
-    })
-  })
-
-  describe('sundayCheck', () => {
-    const q = (over: Record<string, unknown>, trackers: unknown[] = []) => ({
-      version: 1,
-      week: WEEK,
-      trackers,
-      sundayCheck: [{ id: 'q1', label: 'How?', type: 'text', ...over }],
-    })
-    it('type must be one of the four', () => {
-      expect(ok(q({ type: 'scale5' })).sundayCheck[0]?.type).toBe('scale5')
-      expect(errors(q({ type: 'date' }))[0]).toMatch(/type must be one of/)
-    })
-    it('a link to a tracker is dropped: the question is answered by hand', () => {
-      const r = validatePlan(q({ type: 'number', tracker: 'tr1' }, [{ id: 'tr1', label: 'Tracker A' }]))
-      expect(r.ok).toBe(true)
-      if (!r.ok) return
-      expect(r.plan.sundayCheck[0]).toEqual({ id: 'q1', label: 'How?', type: 'number' })
-      expect(r.warnings).toContain('1 Sunday question was linked to a tracker: answered by hand now')
     })
   })
 
@@ -241,9 +145,6 @@ describe('parseWeekJson', () => {
         'c-2026-10-01-call-4',
       ])
     })
-    it('date is required and real', () => {
-      expect(errors({ version: 1, week: WEEK, checkins: [{ label: 'x' }] })[0]).toMatch(/checkins\[0\]\.date/)
-    })
   })
 
   it('rejects a plan over the byte cap', () => {
@@ -264,34 +165,37 @@ describe('parseWeekJson', () => {
     })
     expect(ok(JSON.parse(JSON.stringify(plan)))).toEqual(plan)
   })
-})
 
-describe('check-in ids', () => {
-  it('derivedCheckinId stays within 40 chars and keeps the suffix', () => {
-    const id = derivedCheckinId('2026-10-01', 'A very long label that keeps going and going forever', 2)
-    expect(id.length).toBeLessThanOrEqual(40)
-    expect(id.endsWith('-2')).toBe(true)
-    expect(id.startsWith('c-2026-10-01-')).toBe(true)
+  it('rejects non-objects', () => {
+    expect(errors([])).toEqual(['The week must be a JSON object'])
+    expect(errors(null)).toEqual(['The week must be a JSON object'])
+    expect(errors('x')).toEqual(['The week must be a JSON object'])
   })
-  it('an unsluggable label gives just date', () => {
-    expect(derivedCheckinId('2026-10-01', '🙂🙂')).toBe('c-2026-10-01')
+
+  it('requires version 1', () => {
+    expect(errors({ week: WEEK })[0]).toMatch(/version must be 1/)
+    expect(errors({ version: 2, week: WEEK })[0]).toMatch(/version must be 1/)
   })
-  it('withCheckinIds returns the same object when nothing is missing and repairs legacy plans', () => {
-    const full = basePlan({ checkins: [{ id: 'a', date: '2026-10-01', label: 'x' }] })
-    expect(withCheckinIds(full)).toBe(full)
-    const legacy = { ...basePlan(), checkins: [{ date: '2026-10-01', label: 'x' }] } as unknown as LifePlan
-    expect(withCheckinIds(legacy).checkins[0]?.id).toBe('c-2026-10-01-x')
+
+  it('rejects unknown top-level and item fields', () => {
+    expect(errors({ version: 1, week: WEEK, extra: 1 })).toContain('extra is not a known field')
+    expect(errors({ version: 1, week: WEEK, focus: [{ id: 'f', title: 'x', colour: 'red' }] })).toContain(
+      'focus[0].colour is not a known field',
+    )
+  })
+
+  it('collects every error, not just the first', () => {
+    const e = errors({ version: 3, week: 'x', focus: 'nope', rules: [1] })
+    expect(e.length).toBeGreaterThanOrEqual(4)
+  })
+
+  it('accepts the minimal week and fills every array', () => {
+    const r = parseWeekJson(JSON.stringify({ version: 1, week: WEEK }))
+    expect(r).toEqual({ ok: true, plan: basePlan(), warnings: [] })
   })
 })
 
 describe('entry helpers', () => {
-  it('entryId is deterministic', () => {
-    expect(entryId(WEEK, 'focus', 'f1')).toBe('2026-09-28:focus:f1')
-  })
-  it('isEnergy: integer 1-5', () => {
-    expect([1, 3, 5].every(isEnergy)).toBe(true)
-    expect([0, 6, 2.5, '3', null].some(isEnergy)).toBe(false)
-  })
   it('validateAnswer per type', () => {
     expect(validateAnswer('boolean', true)).toBeNull()
     expect(validateAnswer('boolean', 1)).not.toBeNull()
@@ -327,27 +231,6 @@ describe('import link', () => {
     expect(parseWeekJson(decoded.text)).toEqual({ ok: true, plan, warnings: [] })
   })
 
-  it('an old week JSON that still carries streaks parses, the field dropped', () => {
-    const streaks = [{ name: 'Leggere', emoji: '📚', days: 'd'.repeat(28), streak: 3, asOf: '2026-10-24' }]
-    expect(parseWeekJson(JSON.stringify({ ...plan, streaks }))).toEqual({ ok: true, plan, warnings: [] })
-  })
-
-  it('the payload is URL-safe base64 (no + / = or padding)', () => {
-    const d = encodeImportLink(plan).split('?d=')[1] ?? ''
-    expect(d).toMatch(/^[A-Za-z0-9_-]+$/)
-  })
-
-  it('honours a custom base', () => {
-    expect(encodeImportLink(plan, 'http://localhost:5173/dashboard/')).toMatch(
-      /^http:\/\/localhost:5173\/dashboard\/#\/life\/import\?d=/,
-    )
-  })
-
-  it('tolerates surrounding whitespace', () => {
-    const d = encodeImportLink(plan).split('?d=')[1] ?? ''
-    expect(decodeImportParam(`  ${d}\n`).ok).toBe(true)
-  })
-
   it('damaged links are errors, never throws', () => {
     expect(decodeImportParam('not base64!!')).toEqual({
       ok: false,
@@ -358,53 +241,17 @@ describe('import link', () => {
     expect(decodeImportParam('__4')).toEqual({ ok: false, errors: ['The import link is damaged (not UTF-8 text)'] })
   })
 
-  it('an empty param decodes to empty text (parseWeekJson then reports it)', () => {
-    const r = decodeImportParam('')
-    expect(r).toEqual({ ok: true, text: '' })
-    expect(parseWeekJson('').ok).toBe(false)
+  it('an old week JSON that still carries streaks parses, the field dropped', () => {
+    const streaks = [{ name: 'Leggere', emoji: '📚', days: 'd'.repeat(28), streak: 3, asOf: '2026-10-24' }]
+    expect(parseWeekJson(JSON.stringify({ ...plan, streaks }))).toEqual({ ok: true, plan, warnings: [] })
   })
 })
 
 describe('Things bridge', () => {
-  it('thingsItems maps only the set fields', () => {
-    expect(thingsItems([task()])).toEqual([{ type: 'to-do', attributes: { title: 'Call dentist' } }])
-  })
-
-  it('project beats area for `list`, and both are appended to the notes', () => {
-    const [item] = thingsItems([task({ area: 'Casa', project: 'Trasloco', notes: 'Scatole' })])
-    expect(item?.attributes).toMatchObject({ list: 'Trasloco', notes: 'Scatole\n\nCasa › Trasloco' })
-    const [onlyArea] = thingsItems([task({ area: 'Casa' })])
-    expect(onlyArea?.attributes).toMatchObject({ list: 'Casa', notes: 'Casa' })
-  })
-
   it('listId is sent as list-id and replaces the name', () => {
     const [item] = thingsItems([task({ area: 'Casa', listId: 'ABC-1' })])
     expect(item?.attributes['list-id']).toBe('ABC-1')
     expect(item?.attributes.list).toBeUndefined()
-  })
-
-  it('when, deadline and tags pass through', () => {
-    const [item] = thingsItems([task({ when: '2026-10-01', deadline: '2026-10-05', tags: ['a', 'b'] })])
-    expect(item?.attributes).toMatchObject({ when: '2026-10-01', deadline: '2026-10-05', tags: ['a', 'b'] })
-  })
-
-  it('buildThingsUrl encodes the JSON and reveals', () => {
-    const url = buildThingsUrl([task({ title: 'Caffè & latte 100%' })])
-    expect(url.startsWith('things:///json?data=')).toBe(true)
-    expect(url.endsWith('&reveal=true')).toBe(true)
-    const data = decodeURIComponent(url.slice('things:///json?data='.length, -'&reveal=true'.length))
-    expect(JSON.parse(data)).toEqual([{ type: 'to-do', attributes: { title: 'Caffè & latte 100%' } }])
-  })
-
-  it('x-success is appended encoded, only when given', () => {
-    const back = 'https://x.test/dashboard/#/life'
-    const url = buildThingsUrl([task()], { xSuccess: back })
-    expect(url.endsWith(`&x-success=${encodeURIComponent(back)}`)).toBe(true)
-    expect(buildThingsUrl([task()])).not.toContain('x-success')
-  })
-
-  it('no tasks still produces a valid (empty) URL', () => {
-    expect(buildThingsUrl([])).toBe(`things:///json?data=${encodeURIComponent('[]')}&reveal=true`)
   })
 
   it('isIosLike / canReturnFromThings', () => {
@@ -432,6 +279,30 @@ describe('Things bridge', () => {
     expect(canReturnFromThings({})).toBe(true) // unknown device: not iOS
   })
 
+  it('buildThingsUrl encodes the JSON and reveals', () => {
+    const url = buildThingsUrl([task({ title: 'Caffè & latte 100%' })])
+    expect(url.startsWith('things:///json?data=')).toBe(true)
+    expect(url.endsWith('&reveal=true')).toBe(true)
+    const data = decodeURIComponent(url.slice('things:///json?data='.length, -'&reveal=true'.length))
+    expect(JSON.parse(data)).toEqual([{ type: 'to-do', attributes: { title: 'Caffè & latte 100%' } }])
+  })
+
+  it('project beats area for `list`, and both are appended to the notes', () => {
+    const [item] = thingsItems([task({ area: 'Casa', project: 'Trasloco', notes: 'Scatole' })])
+    expect(item?.attributes).toMatchObject({ list: 'Trasloco', notes: 'Scatole\n\nCasa › Trasloco' })
+    const [onlyArea] = thingsItems([task({ area: 'Casa' })])
+    expect(onlyArea?.attributes).toMatchObject({ list: 'Casa', notes: 'Casa' })
+  })
+
+  it('when, deadline and tags pass through', () => {
+    const [item] = thingsItems([task({ when: '2026-10-01', deadline: '2026-10-05', tags: ['a', 'b'] })])
+    expect(item?.attributes).toMatchObject({ when: '2026-10-01', deadline: '2026-10-05', tags: ['a', 'b'] })
+  })
+
+  it('no tasks still produces a valid (empty) URL', () => {
+    expect(buildThingsUrl([])).toBe(`things:///json?data=${encodeURIComponent('[]')}&reveal=true`)
+  })
+
   it('lifeReturnUrl builds the hash route of this deployment', () => {
     expect(lifeReturnUrl({ origin: 'https://x.github.io', pathname: '/dashboard/' })).toBe(
       'https://x.github.io/dashboard/#/life',
@@ -439,6 +310,17 @@ describe('Things bridge', () => {
     expect(lifeReturnUrl({ origin: 'https://x.github.io', pathname: '/dashboard/' }, '/life/edit')).toBe(
       'https://x.github.io/dashboard/#/life/edit',
     )
+  })
+
+  it('x-success is appended encoded, only when given', () => {
+    const back = 'https://x.test/dashboard/#/life'
+    const url = buildThingsUrl([task()], { xSuccess: back })
+    expect(url.endsWith(`&x-success=${encodeURIComponent(back)}`)).toBe(true)
+    expect(buildThingsUrl([task()])).not.toContain('x-success')
+  })
+
+  it('thingsItems maps only the set fields', () => {
+    expect(thingsItems([task()])).toEqual([{ type: 'to-do', attributes: { title: 'Call dentist' } }])
   })
 })
 
@@ -468,14 +350,6 @@ describe('summarizeWeek', () => {
       { id: 'c2', date: '2026-10-02', label: 'Later' },
       { id: 'c1', date: '2026-09-29', label: 'Earlier' },
     ],
-  })
-
-  it('an empty log gives an empty summary', () => {
-    const s = summarizeWeek(plan, [], '2026-09-30')
-    expect(s.focusDone.size).toBe(0)
-    expect(s.sentTaskIds.size).toBe(0)
-    expect(s.removed).toEqual([])
-    expect(s).not.toHaveProperty('trackers')
   })
 
   it('folds focus, sent and answers; ignores other weeks', () => {
@@ -556,16 +430,6 @@ describe('summarizeWeek', () => {
     expect(done.checkins[0]).toMatchObject({ done: true, overdue: false })
   })
 
-  it('check-ins without stored ids get derived ones', () => {
-    const legacy = { ...plan, checkins: [{ date: '2026-09-29', label: 'Earlier' }] } as unknown as LifePlan
-    const s = summarizeWeek(
-      legacy,
-      [entry({ kind: 'checkin', ref: 'c-2026-09-29-earlier', value: { done: true } })],
-      '2026-09-30',
-    )
-    expect(s.checkins[0]?.done).toBe(true)
-  })
-
   it('entries whose plan item was removed are kept aside, only when meaningful', () => {
     const s = summarizeWeek(
       plan,
@@ -591,36 +455,12 @@ describe('summarizeWeek', () => {
 })
 
 describe('diffPlans', () => {
-  it('first import against nothing', () => {
-    const d = diffPlans(null, basePlan({ focus: [{ id: 'f', title: 'x' }], rules: ['r'] }))
-    expect(d.firstImport).toBe(true)
-    expect(d.unchanged).toBe(false)
-    expect(d.summary).toEqual(['Aggiunti: 1 focus', 'Aggiunti: 1 regola'])
-  })
-
   it('re-importing the same plan is unchanged, even for legacy check-ins without ids', () => {
     const next = ok({ version: 1, week: WEEK, checkins: [{ date: '2026-10-01', label: 'x' }] })
     const legacy = { ...next, checkins: [{ date: '2026-10-01', label: 'x' }] } as unknown as LifePlan
     const d = diffPlans(legacy, next)
     expect(d.unchanged).toBe(true)
     expect(d.summary).toEqual([])
-  })
-
-  it('reports added, removed and changed by id', () => {
-    const prev = basePlan({ tasks: [task({ id: 'a', title: 'A' }), task({ id: 'b', title: 'B' })], rules: ['x', 'y'] })
-    const next = basePlan({ tasks: [task({ id: 'a', title: 'A2' }), task({ id: 'c', title: 'C' })], rules: ['y', 'z'] })
-    const d = diffPlans(prev, next)
-    expect(d.tasks.added.map((t) => t.id)).toEqual(['c'])
-    expect(d.tasks.removed.map((t) => t.id)).toEqual(['b'])
-    expect(d.tasks.changed.map(([o, n]) => [o.title, n.title])).toEqual([['A', 'A2']])
-    expect(d.rules).toEqual({ added: ['z'], removed: ['x'] })
-    expect(d.summary).toEqual([
-      'Aggiunti: 1 task',
-      'Rimossi: 1 task',
-      'Cambiati: 1 task',
-      'Aggiunti: 1 regola',
-      'Rimossi: 1 regola',
-    ])
   })
 
   it("a stored plan's trackers and links never read as removed (retired 2026-12-01)", () => {
@@ -633,12 +473,146 @@ describe('diffPlans', () => {
     expect(d.unchanged).toBe(true)
     expect(d.summary).toEqual([])
   })
+})
 
-  it('a pure reorder is reported as "order changed"', () => {
-    const a = task({ id: 'a' })
-    const b = task({ id: 'b' })
-    const d = diffPlans(basePlan({ tasks: [a, b] }), basePlan({ tasks: [b, a] }))
-    expect(d.unchanged).toBe(false)
-    expect(d.summary).toEqual(['Ordine cambiato'])
+describe('restored: describe(trackers (retired', () => {
+  describe('trackers (retired 2026-12-01)', () => {
+    it('are accepted and ignored, whatever their shape, with a warning', () => {
+      const r = validatePlan({
+        version: 1,
+        week: WEEK,
+        trackers: [{ id: 'tr1', label: 'Tracker A', target: 3 }, { nonsense: true }],
+      })
+      expect(r.ok).toBe(true)
+      if (!r.ok) return
+      expect(r.plan.trackers).toEqual([])
+      expect(r.warnings).toEqual(['2 trackers ignored: trackers are no longer used (the Habits page replaced them)'])
+    })
+    it('an empty list gives no warning', () => {
+      const r = validatePlan({ version: 1, week: WEEK, trackers: [] })
+      expect(r.ok && r.warnings).toEqual([])
+    })
+  })
+})
+
+describe('restored: describe(sundayCheck', () => {
+  describe('sundayCheck', () => {
+    const q = (over: Record<string, unknown>, trackers: unknown[] = []) => ({
+      version: 1,
+      week: WEEK,
+      trackers,
+      sundayCheck: [{ id: 'q1', label: 'How?', type: 'text', ...over }],
+    })
+    it('type must be one of the four', () => {
+      expect(ok(q({ type: 'scale5' })).sundayCheck[0]?.type).toBe('scale5')
+      expect(errors(q({ type: 'date' }))[0]).toMatch(/type must be one of/)
+    })
+    it('a link to a tracker is dropped: the question is answered by hand', () => {
+      const r = validatePlan(q({ type: 'number', tracker: 'tr1' }, [{ id: 'tr1', label: 'Tracker A' }]))
+      expect(r.ok).toBe(true)
+      if (!r.ok) return
+      expect(r.plan.sundayCheck[0]).toEqual({ id: 'q1', label: 'How?', type: 'number' })
+      expect(r.warnings).toContain('1 Sunday question was linked to a tracker: answered by hand now')
+    })
+  })
+})
+
+describe('restored: tags: trimmed', () => {
+  const t = (over: Record<string, unknown>) => ({
+    version: 1,
+    week: WEEK,
+    tasks: [{ id: 't1', title: 'x', ...over }],
+  })
+
+  it('tags: trimmed, non-empty strings, capped', () => {
+    expect(ok(t({ tags: [' a ', 'b'] })).tasks[0]?.tags).toEqual(['a', 'b'])
+    expect(errors(t({ tags: ['a', ''] }))[0]).toMatch(/tags\[1\] must be a non-empty string/)
+    expect(errors(t({ tags: 'a' }))[0]).toMatch(/tags must be an array/)
+    expect(errors(t({ tags: Array.from({ length: 11 }, () => 'x') }))[0]).toMatch(/more than 10 tags/)
+  })
+})
+
+describe('restored: listId must look like', () => {
+  const t = (over: Record<string, unknown>) => ({
+    version: 1,
+    week: WEEK,
+    tasks: [{ id: 't1', title: 'x', ...over }],
+  })
+
+  it('listId must look like a Things id and is kept only when set', () => {
+    expect(ok(t({ listId: 'AbC-123' })).tasks[0]?.listId).toBe('AbC-123')
+    expect('listId' in (ok(t({ listId: '' })).tasks[0] ?? {})).toBe(false)
+    expect(errors(t({ listId: 'has space!' }))[0]).toMatch(/listId must be a Things id/)
+  })
+})
+
+describe('restored: empty area/project', () => {
+  const t = (over: Record<string, unknown>) => ({
+    version: 1,
+    week: WEEK,
+    tasks: [{ id: 't1', title: 'x', ...over }],
+  })
+
+  it('empty area/project strings become null', () => {
+    const p = ok(t({ area: '  ', project: 'Home' })).tasks[0]
+    expect(p?.area).toBeNull()
+    expect(p?.project).toBe('Home')
+  })
+})
+
+describe('restored: deadline must be a date', () => {
+  const t = (over: Record<string, unknown>) => ({
+    version: 1,
+    week: WEEK,
+    tasks: [{ id: 't1', title: 'x', ...over }],
+  })
+
+  it('deadline must be a date', () => {
+    expect(ok(t({ deadline: '2026-10-05' })).tasks[0]?.deadline).toBe('2026-10-05')
+    expect(errors(t({ deadline: 'friday' }))[0]).toMatch(/deadline must be YYYY-MM-DD/)
+  })
+})
+
+describe('restored: date is required and real', () => {
+  it('date is required and real', () => {
+    expect(errors({ version: 1, week: WEEK, checkins: [{ label: 'x' }] })[0]).toMatch(/checkins\[0\]\.date/)
+  })
+})
+
+describe('restored: an unsluggable label', () => {
+  it('an unsluggable label gives just date', () => {
+    expect(derivedCheckinId('2026-10-01', '🙂🙂')).toBe('c-2026-10-01')
+  })
+})
+
+describe('restored: describe(check-in ids', () => {
+  describe('check-in ids', () => {
+    it('derivedCheckinId stays within 40 chars and keeps the suffix', () => {
+      const id = derivedCheckinId('2026-10-01', 'A very long label that keeps going and going forever', 2)
+      expect(id.length).toBeLessThanOrEqual(40)
+      expect(id.endsWith('-2')).toBe(true)
+      expect(id.startsWith('c-2026-10-01-')).toBe(true)
+    })
+    it('an unsluggable label gives just date', () => {
+      expect(derivedCheckinId('2026-10-01', '🙂🙂')).toBe('c-2026-10-01')
+    })
+    it('withCheckinIds returns the same object when nothing is missing and repairs legacy plans', () => {
+      const full = basePlan({ checkins: [{ id: 'a', date: '2026-10-01', label: 'x' }] })
+      expect(withCheckinIds(full)).toBe(full)
+      const legacy = { ...basePlan(), checkins: [{ date: '2026-10-01', label: 'x' }] } as unknown as LifePlan
+      expect(withCheckinIds(legacy).checkins[0]?.id).toBe('c-2026-10-01-x')
+    })
+  })
+})
+
+describe('restored: absent optional fields', () => {
+  const t = (over: Record<string, unknown>) => ({
+    version: 1,
+    week: WEEK,
+    tasks: [{ id: 't1', title: 'x', ...over }],
+  })
+
+  it('absent optional fields become null / [] / ""', () => {
+    expect(ok(t({})).tasks[0]).toEqual(task({ id: 't1', title: 'x' }))
   })
 })

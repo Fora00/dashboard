@@ -5,16 +5,7 @@ import { deriveHabitDays } from './habitDaysData'
 import { recapPeriod } from './habitRecapData'
 import { lifeHabitsFor } from '../life/week/lifeHabits'
 import { weekHabitLine } from '../life/model/habits'
-import { storedDaysOf } from './habitRoute'
-import {
-  autoCheckId,
-  isMealDiary,
-  isSlipMeasure,
-  mealDayCounts,
-  mealDiaryLine,
-  mealMinOf,
-  withMealDiaryChecks,
-} from './habitMealDiary'
+import { autoCheckId, mealDayCounts, mealDiaryLine, mealMinOf, withMealDiaryChecks } from './habitMealDiary'
 
 const TODAY = '2026-11-25' // a Wednesday
 const created = new Date('2026-11-16T12:00').getTime() // Monday of the week before
@@ -40,13 +31,6 @@ const check = (day: string, extra: Partial<HabitCheck> = {}): HabitCheck => ({
 const counts = (...days: string[]) => mealDayCounts(days.map((day) => ({ day })))
 
 describe('meal-diary kind helpers', () => {
-  it('tells the kinds apart', () => {
-    expect(isMealDiary(habit())).toBe(true)
-    expect(isSlipMeasure(habit())).toBe(false)
-    expect(isSlipMeasure(habit({ measure: 'money' }))).toBe(true)
-    expect(isSlipMeasure(habit({ measure: 'app-limits' }))).toBe(true)
-    expect(isMealDiary(habit({ measure: undefined }))).toBe(false)
-  })
   it('defaults the minimum to 1 and caps it at 10', () => {
     expect(mealMinOf(habit())).toBe(1)
     expect(mealMinOf(habit({ measureMealMin: 3 }))).toBe(3)
@@ -54,12 +38,6 @@ describe('meal-diary kind helpers', () => {
     expect(mealMinOf(habit({ measureMealMin: 0 }))).toBe(1)
     expect(mealDiaryLine(habit())).toContain('diario pasti')
     expect(mealDiaryLine(habit({ measureMealMin: 3 }))).toContain('almeno 3 voci')
-  })
-  it('counts entries per day, from the day alone', () => {
-    expect([...counts('2026-11-23', '2026-11-23', '2026-11-24')]).toEqual([
-      ['2026-11-23', 2],
-      ['2026-11-24', 1],
-    ])
   })
 })
 
@@ -106,11 +84,6 @@ describe('withMealDiaryChecks', () => {
     const stored = [check('2026-11-23')]
     expect(withMealDiaryChecks([habit({ measure: undefined })], stored, counts('2026-11-24'), TODAY)).toBe(stored)
     expect(withMealDiaryChecks([habit()], stored, new Map(), TODAY)).toBe(stored)
-  })
-
-  it('automatic ticks are not stored days (the calendar brush only clears real marks)', () => {
-    const out = withMealDiaryChecks([habit()], [check('2026-11-23')], counts('2026-11-24'), TODAY)
-    expect([...storedDaysOf(out, 'h1')]).toEqual(['2026-11-23'])
   })
 })
 

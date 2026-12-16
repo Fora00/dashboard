@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { LifePlan, LifeWeek } from '../../../lib/db'
-import { attentionBars, attentionLine, attentionSegments, buildExportMarkdown, engineExportLines } from './index'
+import { attentionBars, attentionLine, engineExportLines } from './index'
+import { attentionSegments } from './index'
+import { buildExportMarkdown } from './index'
 
 const plan = (engines?: unknown, week = '2026-12-07'): LifePlan =>
   ({
@@ -32,6 +34,7 @@ describe('attention line', () => {
   it('no lead extra when the lead is in the top 2; no lens when null', () => {
     expect(attentionLine(row('2026-12-07', { ...E, lens: null }), 'mind')).toBe('Attenzione: Rel 55% · Mind 30%')
   })
+
   it('null without engines', () => {
     expect(attentionLine(row('2026-12-07'), 'mind')).toBeNull()
   })
@@ -48,6 +51,7 @@ describe('attention bars', () => {
     expect(bars[7]!.hasEngines).toBe(true)
     expect(bars[0]).toMatchObject({ hasEngines: false, segments: [] })
   })
+
   it('segments in key order, widths sum to 100 at most', () => {
     const segs = attentionSegments(row('2026-12-07', E))
     expect(segs.map((s) => s.key)).toEqual(['mind', 'relationships', 'environment', 'system'])
@@ -68,6 +72,7 @@ describe('week export engines', () => {
       '',
     ])
   })
+
   it('nothing when absent, and buildExportMarkdown echoes it', () => {
     expect(engineExportLines(plan())).toEqual([])
     expect(buildExportMarkdown(plan(), [])).not.toContain('## Engines')

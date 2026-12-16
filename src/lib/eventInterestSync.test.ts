@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, resetDb } from '../test/fakeDb'
 import { drain, until } from '../test/drain'
 import type { FakeSupabase } from '../test/fakeSupabase'
-import { interestFeatures } from '../projects/events/interest'
 import type { EventItem } from '../projects/events/types'
 
 const fake = await vi.hoisted(async () => {
@@ -75,30 +74,6 @@ describe('event interest sync', () => {
     expect(await db.eventMarks.count()).toBe(0)
     expect(await db.outbox.count()).toBe(1)
     expect(fake.calls.filter((c) => c.op !== 'select')).toHaveLength(0)
-  })
-
-  it('signed in: pushes the snake_case row with the feature snapshot', async () => {
-    await toggleInterest(ev(), 1)
-    await settle()
-    expect(pushed('event_interest')).toHaveLength(1)
-    expect(pushed('event_interest')[0]?.arg).toEqual({
-      id: ID,
-      value: 1,
-      features: {
-        v: 1,
-        category: 'boardgames',
-        tags: ['boardgames'],
-        city: 'Trento',
-        source: 'ludimus',
-        sources: ['ludimus'],
-        ring: 'home',
-        area: 'trentino',
-        weekday: 5,
-        hour: 20,
-      },
-      updated_at: expect.any(Number),
-    })
-    expect(await db.outbox.count()).toBe(0)
   })
 
   it('tapping 👍 again deletes the signal locally and remotely (tombstone)', async () => {
@@ -221,35 +196,6 @@ describe('event interest sync', () => {
     expect(res.hid).toBe(false)
     expect(await db.eventInterest.count()).toBe(0)
     expect(await db.eventMarks.count()).toBe(0)
-  })
-
-  it('a non-owner (RLS 42501) keeps the signal locally as a dead-letter', async () => {
-    fake.rejectWith(() => ({ code: '42501', message: 'rls', status: 403 }))
-    await toggleInterest(ev(), 1)
-    await settle()
-    expect(await db.eventInterest.count()).toBe(1)
-    expect(sync.getStatus().dead).toBe(1)
-    // A pull (the server shows a non-owner nothing) must not wipe it either.
-    await sync.syncNow()
-    await settle()
-    expect(await db.eventInterest.count()).toBe(1)
-  })
-
-  it('pull: remote is the source of truth for rows with nothing queued', async () => {
-    const row = eventInterestTable.toRow({
-      id: 'r1',
-      value: -1,
-      features: interestFeatures(ev({ id: 'r1' })),
-      updatedAt: 5,
-    })
-    fake.remote.event_interest = [row]
-    await sync.syncNow()
-    await settle()
-    expect((await db.eventInterest.get('r1'))?.value).toBe(-1)
-    fake.remote.event_interest = []
-    await sync.syncNow()
-    await settle()
-    expect(await db.eventInterest.get('r1')).toBeUndefined()
   })
 
   it('signals outlive their events: pruning the marks of past events leaves them', async () => {

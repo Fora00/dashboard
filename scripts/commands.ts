@@ -8,7 +8,7 @@
 // `sync:<kind>:link` only validate one file and print (or --queue) its import
 // link; `sync:open` opens the page; `sync:close`, `sync:budgets` and
 // `sync:week:*` go the other way (dashboard → Things / ~/life).
-// Old names (before 2026-12-14) are aliases running the same command.
+// The old names (life:*-link, sites:link, …) were removed in KS4 (2026-12-16).
 
 export const GROUPS = ['Da ricordare', 'Ogni tanto', 'Li usa Claude', 'Sviluppo', 'Manutenzione'] as const
 /** The groups `npm run help` shows without --tutti: the owner's own commands. */
@@ -124,27 +124,7 @@ export const COMMANDS: Command[] = [
 ]
 
 /** Old name → new name. Each old name runs exactly the new one's command. */
-export const ALIASES: Record<string, string> = {
-  'life:link': 'sync:week:link',
-  'life:oggi-link': 'sync:oggi:link',
-  'life:habits-link': 'sync:habits-plan:link',
-  'life:habit-history-link': 'sync:habit-history:link',
-  'life:engines-link': 'sync:engines:link',
-  'life:money-link': 'sync:soldi:link',
-  'life:money-balances-link': 'sync:patrimonio:link',
-  'life:money-tx-link': 'sync:transazioni:link',
-  'life:screen-link': 'sync:screen:link',
-  'life:auto-link': 'sync:auto:link',
-  'life:auto-refresh': 'sync:habits',
-  'sites:link': 'sync:sites:link',
-  'life:money-budgets': 'sync:budgets',
-  'import:open': 'sync:open',
-  'things:close': 'sync:close',
-  'life:things-lists': 'sync:week:things',
-  'life:things-status': 'sync:week:status',
-}
-
-/** The help text: the owner's groups, or with `all` every group and the old names. */
+/** The help text: the owner's groups, or with `all` every group. */
 export function helpText(all = false): string {
   const shown = all ? COMMANDS : COMMANDS.filter((c) => OWNER_GROUPS.includes(c.group))
   const width = Math.max(...shown.map((c) => c.name.length))
@@ -155,9 +135,6 @@ export function helpText(all = false): string {
     out.push('', g)
     for (const c of cmds) out.push(`  ${c.name.padEnd(width)}  ${c.desc}`)
   }
-  if (all) {
-    out.push('', 'Vecchi nomi (funzionano ancora)')
-    for (const [a, b] of Object.entries(ALIASES)) out.push(`  ${a} → ${b}`)
-  } else out.push('', 'Quelli di Claude, di sviluppo e i vecchi nomi: npm run help -- --tutti')
+  if (!all) out.push('', 'Quelli di Claude e di sviluppo: npm run help -- --tutti')
   return out.join('\n')
 }

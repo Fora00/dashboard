@@ -22,6 +22,13 @@ Hard rules:
 - Never touch `supabase/migrations/` unless the brief explicitly includes a
   migration; NEVER run `supabase db push` or `config push`.
 - Mobile-first: min ~40px touch targets, safe-area insets respected.
+- Tests (KS3): before adding one, ask "if I delete it, which bug gets
+  through that no other test catches?". None: don't write it. The sync engine
+  is tested once (`cloudSync.test.ts`, and `engines.contract.test.ts` for
+  every table's columns and mappers): never re-test queueing, pull, realtime
+  or RLS errors per project. Domain rules go in `it.each` case tables; UI
+  gets no unit tests (a few smoke e2e cover it). No tests that pin content
+  counts or copy text.
 - Verify with `npm run build` before declaring done.
 - Update ROADMAP.md checkboxes for what you completed.
 - Do NOT commit unless the brief explicitly says to. If you do commit: never

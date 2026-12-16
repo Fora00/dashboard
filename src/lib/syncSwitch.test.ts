@@ -152,31 +152,15 @@ describe('union on resume and delete scope', () => {
     const t = setup()
     expect(t.sw.resumeAsUnion?.('learning')).toBe(true)
     expect(t.sw.resumeAsUnion?.('life')).toBe(true)
-    expect(t.sw.resumeAsUnion?.('shop-list')).toBe(false)
-    expect(t.sw.resumeAsUnion?.('todo')).toBe(false)
+    expect(t.sw.resumeAsUnion?.('links')).toBe(false)
   })
 
-  it('cloudDeleteAllowed mirrors delete_my_cloud_copy', () => {
-    for (const id of ['climb-wishlist', 'events', 'gift-ideas', 'life', 'meal-diary', 'money', 'siti', 'tarocchi']) {
-      expect(cloudDeleteAllowed(id, true)).toBe(true)
-      expect(cloudDeleteAllowed(id, false)).toBe(false)
-    }
+  // The full list is checked against the SQL in engines.test; here one case per kind.
+  it('cloudDeleteAllowed: owner-only projects for the owner, Learning for anyone, shared never', () => {
+    expect(cloudDeleteAllowed('life', true)).toBe(true)
+    expect(cloudDeleteAllowed('life', false)).toBe(false)
     expect(cloudDeleteAllowed('learning', false)).toBe(true)
-    expect(cloudDeleteAllowed('learning', true)).toBe(true)
-    for (const id of [
-      'shop-list',
-      'todo',
-      'climbing',
-      'habits',
-      'book-ideas',
-      'boardgame-ideas',
-      'links',
-      'trips',
-      'places',
-    ]) {
-      expect(cloudDeleteAllowed(id, true)).toBe(false)
-      expect(cloudDeleteAllowed(id, false)).toBe(false)
-    }
+    expect(cloudDeleteAllowed('links', true)).toBe(false)
   })
 
   it('effectiveSync reports the default', () => {

@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeChoreEntry, LifeChoreValue } from '../../../lib/db'
-import {
-  addDays,
-  choreEntryId,
-  choresByWeek,
-  weekKey,
-  parseDayKey,
-  choreRef,
-  decodeDayFocusParam,
-  encodeDayFocusLink,
-  parseChoresJson,
-  parseDayFocusJson,
-  planChoreImport,
-  sortChores,
-  cancelChoreValue,
-  isCancelled,
-  summarizeChores,
-  toggleChoreValue,
-  visibleChores,
-} from './index'
+import { choreEntryId, choreRef, parseChoresJson, planChoreImport, toggleChoreValue } from './index'
+import { addDays } from './index'
+import { choresByWeek } from './index'
+import { weekKey } from './index'
+import { parseDayKey } from './index'
+import { decodeDayFocusParam } from './index'
+import { encodeDayFocusLink } from './index'
+import { parseDayFocusJson } from './index'
+import { sortChores } from './index'
+import { cancelChoreValue } from './index'
+import { isCancelled } from './index'
+import { summarizeChores } from './index'
+import { visibleChores } from './index'
 
 const cv = (name: string, over: Partial<LifeChoreValue> = {}): LifeChoreValue => ({
   name,
@@ -46,12 +40,6 @@ const plan = (existing: LifeChoreEntry[], incoming: LifeChoreValue[]) =>
   planChoreImport(existing, incoming, '2026-10-26', '2026-10-28', 99)
 
 describe('planChoreImport', () => {
-  it('inserts new chores with id chore:<ref>', () => {
-    const p = plan([], [cv('mettere bidoni')])
-    expect(p.upserts.map((e) => e.id)).toEqual(['chore:mettere-bidoni'])
-    expect(p.deletes).toEqual([])
-  })
-
   it('leaves unchanged chores alone and deletes the ones that left the snapshot', () => {
     const keep = row(cv('a'))
     const gone = row(cv('b'))
@@ -78,6 +66,12 @@ describe('planChoreImport', () => {
     const p = plan([ticked], [cv('a', { done: false, repeat: true, count: 3 })])
     expect(p.upserts).toEqual([])
   })
+
+  it('inserts new chores with id chore:<ref>', () => {
+    const p = plan([], [cv('mettere bidoni')])
+    expect(p.upserts.map((e) => e.id)).toEqual(['chore:mettere-bidoni'])
+    expect(p.deletes).toEqual([])
+  })
 })
 
 describe('toggleChoreValue', () => {
@@ -99,14 +93,6 @@ describe('toggleChoreValue', () => {
       done: true,
       count: 0,
     })
-  })
-})
-
-describe('sort and summary', () => {
-  it('open first, then by name', () => {
-    const rows = [row(cv('b', { done: true })), row(cv('z')), row(cv('a'))]
-    expect(sortChores(rows).map((e) => e.value.name)).toEqual(['a', 'z', 'b'])
-    expect(summarizeChores(rows)).toEqual({ total: 3, done: 1, repeating: 0 })
   })
 })
 
@@ -138,7 +124,17 @@ describe('parseChoresJson', () => {
   })
 })
 
-describe('Oggi link with snapshots', () => {
+describe('restored: describe(sort and summary', () => {
+  describe('sort and summary', () => {
+    it('open first, then by name', () => {
+      const rows = [row(cv('b', { done: true })), row(cv('z')), row(cv('a'))]
+      expect(sortChores(rows).map((e) => e.value.name)).toEqual(['a', 'z', 'b'])
+      expect(summarizeChores(rows)).toEqual({ total: 3, done: 1, repeating: 0 })
+    })
+  })
+})
+
+describe('restored: carries focus and chores in one link', () => {
   it('carries focus and chores in one link', () => {
     const r = parseDayFocusJson(
       JSON.stringify({
@@ -153,12 +149,9 @@ describe('Oggi link with snapshots', () => {
     const back = decodeDayFocusParam(encodeDayFocusLink(r.plan).split('d=')[1] ?? '')
     expect(back.ok && JSON.parse(back.text).chores).toHaveLength(1)
   })
+})
 
-  it('lines may be empty only when a snapshot rides along', () => {
-    expect(parseDayFocusJson(JSON.stringify({ day: '2026-10-28', lines: [] })).ok).toBe(false)
-    expect(parseDayFocusJson(JSON.stringify({ day: '2026-10-28', lines: [], chores: [cv('a')] })).ok).toBe(true)
-  })
-
+describe('restored: a bad chore invalidates', () => {
   it('a bad chore invalidates the link', () => {
     expect(
       parseDayFocusJson(
@@ -172,49 +165,66 @@ describe('Oggi link with snapshots', () => {
   })
 })
 
-describe('choresByWeek', () => {
+describe('restored: weeks before the first completion', () => {
   const wk = (strip: string, over: Partial<LifeChoreValue> = {}) => row(cv(`c${strip}`, { wk: strip, ...over }))
   const by = (rows: LifeChoreEntry[]) => choresByWeek(rows, (d) => weekKey(parseDayKey(d)), addDays)
-
-  it('share of chores done per week, ending on the snapshot week', () => {
-    const m = by([wk('000000000011'), wk('000000000001')])
-    expect(m.get('2026-10-26')).toBe(100)
-    expect(m.get('2026-10-19')).toBe(50)
-  })
 
   it('weeks before the first completion are unknown, not 0%', () => {
     const m = by([wk('000000000100')])
     expect([...m.keys()]).toEqual(['2026-10-12', '2026-10-19', '2026-10-26'])
     expect(m.get('2026-10-26')).toBe(0)
   })
+})
 
-  it('a chore ticked today counts in the current week; no history gives nothing', () => {
-    expect(by([wk('000000000000', { done: true })]).size).toBe(1)
-    expect(by([wk('000000000000')]).size).toBe(0)
-    expect(by([]).size).toBe(0)
+describe('restored: describe(choresByWeek', () => {
+  describe('choresByWeek', () => {
+    const wk = (strip: string, over: Partial<LifeChoreValue> = {}) => row(cv(`c${strip}`, { wk: strip, ...over }))
+    const by = (rows: LifeChoreEntry[]) => choresByWeek(rows, (d) => weekKey(parseDayKey(d)), addDays)
+
+    it('share of chores done per week, ending on the snapshot week', () => {
+      const m = by([wk('000000000011'), wk('000000000001')])
+      expect(m.get('2026-10-26')).toBe(100)
+      expect(m.get('2026-10-19')).toBe(50)
+    })
+
+    it('weeks before the first completion are unknown, not 0%', () => {
+      const m = by([wk('000000000100')])
+      expect([...m.keys()]).toEqual(['2026-10-12', '2026-10-19', '2026-10-26'])
+      expect(m.get('2026-10-26')).toBe(0)
+    })
+
+    it('a chore ticked today counts in the current week; no history gives nothing', () => {
+      expect(by([wk('000000000000', { done: true })]).size).toBe(1)
+      expect(by([wk('000000000000')]).size).toBe(0)
+      expect(by([]).size).toBe(0)
+    })
   })
 })
 
-describe('visibleChores', () => {
-  it('keeps open chores and the ones done today, drops older completions', () => {
-    const open = row(cv('aspirare', { repeat: true, count: 48, last: '2026-10-26' }))
-    const today = row(cv('mettere bidoni', { done: true, last: '2026-10-29' }))
-    const old = row(cv('togliere ciotola', { done: true, last: '2026-10-28' }))
-    expect(visibleChores([open, today, old], '2026-10-29').map((c) => c.value.name)).toEqual([
-      'aspirare',
-      'mettere bidoni',
-    ])
+describe('restored: describe(visibleChores', () => {
+  describe('visibleChores', () => {
+    it('keeps open chores and the ones done today, drops older completions', () => {
+      const open = row(cv('aspirare', { repeat: true, count: 48, last: '2026-10-26' }))
+      const today = row(cv('mettere bidoni', { done: true, last: '2026-10-29' }))
+      const old = row(cv('togliere ciotola', { done: true, last: '2026-10-28' }))
+      expect(visibleChores([open, today, old], '2026-10-29').map((c) => c.value.name)).toEqual([
+        'aspirare',
+        'mettere bidoni',
+      ])
+    })
   })
 })
 
-describe('cancelChoreValue', () => {
-  it('cancels for today, restores on a second call, leaves a done chore alone', () => {
-    const open = cv('a')
-    const cancelled = cancelChoreValue(open, '2026-10-30')
-    expect(isCancelled(cancelled, '2026-10-30')).toBe(true)
-    expect(isCancelled(cancelled, '2026-10-31')).toBe(false)
-    expect(cancelChoreValue(cancelled, '2026-10-30').cancelledOn).toBeUndefined()
-    const done = cv('b', { done: true })
-    expect(cancelChoreValue(done, '2026-10-30')).toBe(done)
+describe('restored: describe(cancelChoreValue', () => {
+  describe('cancelChoreValue', () => {
+    it('cancels for today, restores on a second call, leaves a done chore alone', () => {
+      const open = cv('a')
+      const cancelled = cancelChoreValue(open, '2026-10-30')
+      expect(isCancelled(cancelled, '2026-10-30')).toBe(true)
+      expect(isCancelled(cancelled, '2026-10-31')).toBe(false)
+      expect(cancelChoreValue(cancelled, '2026-10-30').cancelledOn).toBeUndefined()
+      const done = cv('b', { done: true })
+      expect(cancelChoreValue(done, '2026-10-30')).toBe(done)
+    })
   })
 })

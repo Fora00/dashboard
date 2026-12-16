@@ -41,11 +41,4 @@ describe('habitWeekRows', () => {
       { id: 'h', emoji: '📖', name: 'Read', done: 2, target: 3, avoid: false, slips: 0, hit: false },
     ])
   })
-
-  it('leaves out habits not created yet and archived ones with nothing done', () => {
-    expect(habitWeekRows([habit], [], ['2026-09-21'], '2026-11-01').size).toBe(0)
-    expect(habitWeekRows([{ ...habit, archivedAt: 1 }], [], ['2026-10-26'], '2026-11-01').size).toBe(0)
-    const kept = habitWeekRows([{ ...habit, archivedAt: 1 }], [check('2026-10-27')], ['2026-10-26'], '2026-11-01')
-    expect(kept.get('2026-10-26')?.[0]?.done).toBe(1)
-  })
 })

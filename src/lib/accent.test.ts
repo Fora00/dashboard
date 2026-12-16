@@ -84,7 +84,7 @@ describe('ensureContrast / mixHex', () => {
 
 describe('projectForPath', () => {
   it('matches a project page and its sub-pages', () => {
-    expect(projectForPath('/todo')?.id).toBe('todo')
+    expect(projectForPath('/links')?.id).toBe('links')
     expect(projectForPath('/life/edit')?.id).toBe('life')
   })
   it('does not match Home, join pages or a mere prefix', () => {

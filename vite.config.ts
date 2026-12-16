@@ -165,8 +165,8 @@ export default defineConfig({
           [
             ['Events', 'events'],
             ['Life', 'life'],
-            ['Todo', 'todo'],
-            ['Shop List', 'shop-list'],
+            ['Habits', 'habits'],
+            ['Links', 'links'],
           ] as const
         ).map(([name, id]) => ({
           name,

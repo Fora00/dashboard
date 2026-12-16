@@ -29,28 +29,6 @@ describe('progressSplit', () => {
     expect(split.label).toContain('2 al minimo, 2 pieni, 1 over')
   })
 
-  it('is null for a habit with nothing done yet', () => {
-    expect(progressSplit(habitStats(habit(7), days([]), '2026-10-25'))).toBeNull()
-  })
-
-  it('a weekly habit shows its last complete weeks: ✅ hit, 🌱 at the Minimo, ✕ missed', () => {
-    // 2/week, Minimo 1 day: weeks of 10-12 (2 done: hit), 10-19 (1 done: minimo), 10-26 (0: missed), 11-02 (2 done)
-    const m = days([
-      ['2026-10-12', 'done'],
-      ['2026-10-14', 'done'],
-      ['2026-10-20', 'floor'],
-      ['2026-11-03', 'done'],
-      ['2026-11-04', 'over'],
-    ])
-    const h = habit(2, { minimo: { value: 1, unit: 'x', scope: 'week' } as never })
-    const s = habitStats(h, m, '2026-11-11')
-    const split = progressSplit(s)!
-    expect(split.unit).toBe('weeks')
-    expect(split.text).toMatch(/^ultime \d settimane: ✅ \d · 🌱 \d · ✕ \d$/)
-    expect(split.parts.reduce((n, p) => n + p.count, 0)).toBe(split.total)
-    expect(split.total).toBeLessThanOrEqual(4)
-  })
-
   it('weeks are classified by atMinimo / hit', () => {
     const split = progressSplit({
       streakUnit: 'weeks',

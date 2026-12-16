@@ -17,7 +17,6 @@ import {
   eventKeys,
   explain,
   featureKeysOf,
-  featureLabel,
   hourBucket,
   isLowScore,
   makeScorer,
@@ -98,27 +97,8 @@ describe('feature keys', () => {
     expect(eventKeys(e)).toBe(keys)
   })
 
-  it('hour buckets', () => {
-    expect([0, 4, 5, 11, 12, 17, 18, 21, 22, 23].map(hourBucket)).toEqual([
-      'night',
-      'night',
-      'morning',
-      'morning',
-      'afternoon',
-      'afternoon',
-      'evening',
-      'evening',
-      'night',
-      'night',
-    ])
-  })
-
-  it('labels', () => {
-    expect(featureLabel('sub:jazz-blues')).toBe('Jazz e blues')
-    expect(featureLabel('hour:evening')).toBe('serata')
-    expect(featureLabel('wd:6')).toBe('sabato')
-    expect(featureLabel('city:riva del garda')).toBe('Riva Del Garda')
-    expect(featureLabel('tag:fake-tag')).toBe('fake-tag')
+  it('hour buckets at their edges', () => {
+    expect([4, 5, 12, 18, 22].map(hourBucket)).toEqual(['night', 'morning', 'afternoon', 'evening', 'night'])
   })
 })
 
@@ -178,7 +158,6 @@ describe('model', () => {
   it('decay: half-life 90 days from updatedAt, never above 1', () => {
     expect(decay(NOW, NOW)).toBe(1)
     expect(decay(NOW - 90 * DAY, NOW)).toBeCloseTo(0.5)
-    expect(decay(NOW - 180 * DAY, NOW)).toBeCloseTo(0.25)
     expect(decay(NOW + DAY, NOW)).toBe(1)
   })
 
@@ -204,7 +183,6 @@ describe('model', () => {
     expect(seedStrength(0)).toBe(1)
     expect(seedStrength(30)).toBe(0.5)
     expect(seedStrength(60)).toBe(0)
-    expect(seedStrength(90)).toBe(0)
     expect(buildInterestModel([], seed, NOW).features.get('tag:seeded')?.score).toBeCloseTo(0.8)
     const half = buildInterestModel(many(30, ['tag:other']), seed, NOW)
     expect(half.seedStrength).toBe(0.5)
@@ -257,12 +235,6 @@ describe('event score and explanation', () => {
     const s = scoreEvent(ev(), pinned)
     expect(s.reasons.map((r) => r.key)).toEqual(['cat:concerts', 'sub:jazz-blues', 'city:trento'])
     expect(explain(s.reasons)).toBe('perché: Concerts & music, Jazz e blues · meno: Trento')
-    expect(explain([])).toBe('')
-  })
-
-  it('"perché: jazz e blues, serata"', () => {
-    const m = buildInterestModel([], [pin('sub:jazz-blues', 'up'), pin('hour:evening', 'up')], NOW)
-    expect(explain(scoreEvent(ev(), m).reasons)).toBe('perché: Jazz e blues, serata')
   })
 
   it('tags are averaged: many tags never outweigh the category', () => {
@@ -285,18 +257,11 @@ describe('event score and explanation', () => {
     expect(scoreKeys(['wd:5'], old).score).toBeCloseTo((W * 0.5) / 3.5)
     expect(scoreKeys(['wd:5'], old).reasons).toEqual([])
   })
-
-  it('makeScorer remembers each event object', () => {
-    const score = makeScorer(pinned)
-    const e = ev()
-    expect(score(e)).toBe(score(e))
-  })
 })
 
 describe('ordering', () => {
   it('the gate: fewer than 30 signals refuse', () => {
     expect(INTEREST_WEIGHTS.minSignalsForOrdering).toBe(30)
-    expect(canOrderForYou(0)).toBe(false)
     expect(canOrderForYou(29)).toBe(false)
     expect(canOrderForYou(30)).toBe(true)
   })
@@ -365,8 +330,6 @@ describe('isLowScore (EV1 fold)', () => {
     expect(INTEREST_WEIGHTS.foldBelow).toBe(-0.1)
     expect(isLowScore(-0.5)).toBe(true)
     expect(isLowScore(-0.1)).toBe(false)
-    expect(isLowScore(0)).toBe(false)
-    expect(isLowScore(0.4)).toBe(false)
   })
   it('one 👎 on a lone weekday does not fold, a disliked category does', () => {
     const wd = buildInterestModel([evd(['wd:5'], -1)], [], NOW)

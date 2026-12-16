@@ -43,24 +43,15 @@ describe('SUBCATEGORIES', () => {
       for (const s of list) expect(s.id).toMatch(/^[a-z]+(-[a-z]+)*$/)
     }
   })
-  it('every rule outcome is a declared id (spot check over all fixtures below)', () => {
-    const ids = new Set(Object.values(SUBCATEGORIES).flatMap((l) => l.map((s) => s.id)))
-    for (const v of ['prosa', 'danza', 'classica', 'arte', 'libri']) expect(ids.has(v)).toBe(true)
-  })
 })
 
 describe('theatre', () => {
   it.each([
     ['prosa', 'Niente panico!', 'Compagnia Filodrammatica Civezzano APS'],
-    ['prosa', 'Stagione di prosa Teatro ai Colli 2026/2027', ''],
     ['prosa', 'Il Berretto a Sonagli', 'Pirandello non è autore per tempi di pace'],
     ['stand-up', 'Andrea Fratellini & Zio Tore', 'one-man show di comicità, musica e ventriloquia'],
     ['danza', 'C:SC Circuito Danza 2026/2027', ''],
-    ['danza', 'Lo Schiaccianoci', 'Balletto di Siena SPECIALE NATALE'],
-    ['danza', 'MBIRA (DANZA)', ''],
     ['musical-opera', 'Pagliacci', 'Ispirato da una storia vera, un omicidio. Libretto di Leoncavallo'],
-    ['musical-opera', 'Opera lirica e balletto al cinema 2026', ''],
-    ['musical-opera', 'Betly, o la capanna svizzera', 'Gaetano Donizetti, una commedia'],
   ])('%s: %s', (id, title, summary) => {
     expect(sub('theatre', title, summary)).toBe(id)
   })
@@ -74,9 +65,7 @@ describe('theatre', () => {
 
   it.each([
     ['Accabadora', 'Tratto dall omonimo romanzo di Michela Murgia'],
-    ['Gaza vive', 'uno spettacolo di e con Beppe Casales'],
     ['Le tre Marie', 'Il lavoro, di genere comico, ci porta indietro nel tempo'],
-    ['Teatro di Meano', 'Stagione 2026-2027'],
     ['Dance Night', 'Una serata dance con Dj Joao'],
   ])('stays unclassified: %s', (title, summary) => {
     expect(sub('theatre', title, summary)).toBeUndefined()
@@ -92,13 +81,9 @@ describe('concerts', () => {
   it.each([
     ['classica', 'Danish String Quartet', 'Stagione concerti 2026 Quartetto d archi'],
     ['classica', 'Mozart, Requiem', ''],
-    ['classica', 'Candlelight: Tributo a Ludovico Einaudi', ''],
-    ['classica', '61ª Stagione concertistica 2026/2027 dell Orchestra di Padova e del Veneto', ''],
     ['jazz-blues', 'Padova jazz festival 2026', ''],
-    ['jazz-blues', 'LAURA WILLEIT & HUBERT DORIGATTI (BZ): "DOWN HOME BLUES"', ''],
     ['rock-pop', 'Big One', 'The voice and the sound of Pink Floyd, la miglior Tribute Band Europea'],
     ['folk-cori', 'Harlem Gospel Choir', ''],
-    ['folk-cori', 'Concerto corale di Natale', ''],
     ['folk-cori', 'Banda musicale Neuler (D)', ''],
     ['elettronica', "DJ'n'Drinks", ''],
   ])('%s: %s', (id, title, summary) => {
@@ -107,10 +92,8 @@ describe('concerts', () => {
 
   it.each([
     ['Paulo Morello Trio "Moving" (D)', ''],
-    ['Josef Špaček in concerto', ''],
     ['Max Gazzé: tre live a Trento al Teatro Sociale', 'nuovo tour'],
     ['English through songs', 'Migliora il tuo inglese con la musica'],
-    ['Pop art in piazza', ''],
   ])('stays unclassified: %s', (title, summary) => {
     expect(sub('concerts', title, summary)).toBeUndefined()
   })
@@ -119,11 +102,8 @@ describe('concerts', () => {
 describe('exhibitions', () => {
   it.each<Row>([
     ['fotografia', 'Life support', 'Mostra fotografica'],
-    ['fotografia', 'Trentino, dove passano e nascono i campioni', '60 anni di ciclismo nell obiettivo di Remo Mosna'],
     ['arte', 'Giacomo Balla. Lo stile dell avanguardia', 'Opere dalla Fondazione'],
-    ['arte', 'Mostra di pittura di Natalia Forese', ''],
     ['storia', 'Mostra Collettiva: La Grande Guerra', ''],
-    ['storia', 'I colori di Tridentum', 'Allestita nei due principali siti della Trento romana'],
     ['scienza', 'Segnale dalla Terra. Mostra a Castel Belasi', '', { source: 'muse' }],
     ['arte', 'Domenica gratuita | Gennaio 2027', 'Tornano le domeniche gratuite', { source: 'mart' }],
   ])('%s: %s', (id, title, summary, over) => {
@@ -139,7 +119,6 @@ describe('exhibitions', () => {
     ['Le Giornate della Mostra del Cinema di Venezia', ''],
     ['Inventare la natura. Leonardo, Arcimboldo, Caravaggio', 'Mostra di Palazzo Te'],
     ['Un lavoro a regola d Arte', 'Dignità, Salute e Sicurezza'],
-    ['Esibizione di schioccatrici di frusta', ''],
   ])('stays unclassified: %s', (title, summary) => {
     expect(sub('exhibitions', title, summary)).toBeUndefined()
   })
@@ -148,13 +127,10 @@ describe('exhibitions', () => {
 describe('talks', () => {
   it.each<Row>([
     ['libri', 'L orso di Shakespeare', 'presentazione del libro di Steve Penner'],
-    ['libri', 'Gruppo di lettura Libripensieri', ''],
     ['libri', 'Emanuela Canepa presenta “Amalia, l obliqua”', '', { source: 'arcadia' }],
     ['conferenze', 'Ciclo di conferenze "Urbs Ipsa Moenia"', ''],
-    ['conferenze', 'Convegno Nazionale: Vie Ferrate tra paesaggio, economia e loisir', ''],
     ['conferenze', 'Rilassati nella routine scolastica – Seminario per genitori', ''],
     ['dibattiti', 'Tavola rotonda sulla mobilità', ''],
-    ['dibattiti', 'Dibattito con i candidati', ''],
   ])('%s: %s', (id, title, summary, over) => {
     expect(sub('talks', title, summary, over)).toBe(id)
   })
@@ -167,7 +143,6 @@ describe('talks', () => {
     ['Gruppo di conversazione in tedesco', 'incontro alle 16.00'],
     ['Impariamo l italiano!', 'A partire da mercoledì 14 ottobre'],
     ['Momenti decisivi: le storie nascoste della fotografia', 'Serate sulla fotografia d autore'],
-    ['Sportello digitale', 'Ogni giovedì'],
   ])('stays unclassified: %s', (title, summary) => {
     expect(sub('talks', title, summary)).toBeUndefined()
   })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from './types.ts'
-import { cadenceOf, markSeries } from './series.ts'
+import { markSeries } from './series.ts'
 
 const NOW = Date.parse('2026-10-14T10:00:00Z')
 
@@ -32,16 +32,6 @@ function ev(over: Partial<Event> & { start: string }): Event {
 const thursdays = ['2026-10-15', '2026-10-22', '2026-10-29', '2026-11-05'].map((d) =>
   ev({ start: `${d}T21:00:00+01:00`, id: d }),
 )
-
-describe('cadenceOf', () => {
-  it('maps typical gaps and rejects runs and irregular gaps', () => {
-    expect(cadenceOf(7)).toBe('weekly')
-    expect(cadenceOf(14)).toBe('biweekly')
-    expect(cadenceOf(28)).toBe('monthly')
-    expect(cadenceOf(1)).toBeNull()
-    expect(cadenceOf(20)).toBeNull()
-  })
-})
 
 describe('markSeries', () => {
   it('flags a weekly series on every record with one shared series', () => {

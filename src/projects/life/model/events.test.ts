@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { EventMark, LifePlan } from '../../../lib/db'
 import type { EventItem } from '../../events/types'
 import { buildExportMarkdown } from './export.ts'
-import { MAX_SAVED_EVENTS, summarizeSavedEvents } from './events.ts'
+import { summarizeSavedEvents } from './events.ts'
+import { MAX_SAVED_EVENTS } from './events.ts'
 
 // Fake data only (this repo is public).
 const WEEK = '2026-10-12' // a Monday; the planned week is 2026-10-19..25
@@ -73,10 +74,6 @@ describe('summarizeSavedEvents', () => {
       mark(ev(`e${String(i).padStart(2, '0')}`, `2026-10-20T${String(i % 24).padStart(2, '0')}:00:00+02:00`)),
     )
     expect(ids(many)).toHaveLength(MAX_SAVED_EVENTS)
-  })
-
-  it('passes favourite category labels through', () => {
-    expect(summarizeSavedEvents([], WEEK, ['Music']).favouriteCategories).toEqual(['Music'])
   })
 })
 

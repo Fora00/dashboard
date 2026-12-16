@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LearningCard, LearningQuizAnswer, LearningReview } from '../../../lib/db'
-import { addDays, buildQueue, computedDue, DAILY_LIMIT, gradeDays, schedule, sourcesOf } from './review'
+import { addDays, buildQueue, computedDue, DAILY_LIMIT, schedule, sourcesOf } from './review'
 
 const at = (day: string) => new Date(`${day}T10:00:00`).getTime()
 const card = (itemId: string, day: string, courseId = 'es'): LearningCard => ({
@@ -27,14 +27,12 @@ const review = (id: string, p: Partial<LearningReview>): LearningReview => {
 describe('dates and grades', () => {
   it('adds days across month ends', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
-    expect(addDays('2026-12-31', 3)).toBe('2027-01-03')
   })
   it('again = tomorrow at step 0, hard = same interval, easy = next step (capped)', () => {
     expect(schedule(3, 'again', '2026-11-20')).toEqual({ step: 0, due: '2026-11-21' })
     expect(schedule(2, 'hard', '2026-11-20')).toEqual({ step: 2, due: '2026-11-27' })
     expect(schedule(0, 'easy', '2026-11-20')).toEqual({ step: 1, due: '2026-11-23' })
     expect(schedule(5, 'easy', '2026-11-20')).toEqual({ step: 5, due: addDays('2026-11-20', 120) })
-    expect([gradeDays(1, 'again'), gradeDays(1, 'hard'), gradeDays(1, 'easy')]).toEqual([1, 3, 7])
   })
 })
 

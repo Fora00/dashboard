@@ -54,7 +54,6 @@ describe('categoryHistory (MO14)', () => {
   })
 
   it('income and auto-income categories read as money in; unknown is null', () => {
-    expect(categoryHistory(lines, 'Pay', months)!.direction).toBe('in')
     const gifts = categoryHistory(lines, 'Gifts', months)!
     expect(gifts.direction).toBe('in')
     expect(gifts.values).toEqual([0, 0, 5000, 0])

@@ -20,7 +20,6 @@
 // send. The copies are saved after the links are made. --open opens each link
 // in Chrome; --queue puts each part in the import queue (scripts/importQueue.ts)
 // for `npm run sync:open`.
-import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -36,30 +35,19 @@ import {
   type AutoFileDay,
   type AutoSource,
 } from '../src/projects/life/model/autoDays.ts'
-import { queuePart } from './importQueue.ts'
+import { chunksOrFail, emitParts, fail, linkArgs } from './linkCli.ts'
 
-const args = process.argv.slice(2)
-const onlyChanged = args.includes('--changed')
-const open = args.includes('--open')
-const queue = args.includes('--queue')
-const valueOf = (flag: string): string | undefined => {
-  const i = args.indexOf(flag)
-  return i >= 0 ? args[i + 1] : undefined
-}
-const since = valueOf('--since')
-if (args.includes('--since') && !isAutoDay(since)) {
-  console.error('--since needs a day: --since YYYY-MM-DD')
-  process.exit(1)
-}
+// No positional file here: --sessions and --reach name the two files.
+const args = linkArgs('', isAutoDay, 'YYYY-MM-DD', ['--sessions', '--reach'])
 const files: { kind: AutoSource; file: string; label: string }[] = [
   {
     kind: 'sessions',
-    file: valueOf('--sessions') ?? join(homedir(), 'life/_sync/notion-sessions/dashboard.json'),
+    file: args.valueOf('--sessions') ?? join(homedir(), 'life/_sync/notion-sessions/dashboard.json'),
     label: 'Sessioni Notion',
   },
   {
     kind: 'reach',
-    file: valueOf('--reach') ?? join(homedir(), 'life/_sync/chats-reach/dashboard.json'),
+    file: args.valueOf('--reach') ?? join(homedir(), 'life/_sync/chats-reach/dashboard.json'),
     label: 'Chat',
   },
 ]
@@ -73,24 +61,22 @@ for (const { kind, file, label } of files) {
     continue
   }
   const result = parseAutoFileJson(readFileSync(file, 'utf8'))
-  if (!result.ok || result.kind !== kind) {
-    console.error(`${label}: ${result.ok ? `kind "${result.kind}", serve "${kind}"` : result.errors.join('\n')}`)
-    process.exit(1)
-  }
+  if (!result.ok || result.kind !== kind)
+    fail([`${label}: ${result.ok ? `kind "${result.kind}", serve "${kind}"` : result.errors.join('\n')}`])
   let days = result.days
   // `.dashboard.last-link.json` for the default files (one per folder), named after the file otherwise.
   const snapshot = join(dirname(file), `.${basename(file, '.json')}.last-link.json`)
-  if (onlyChanged) {
+  if (args.onlyChanged) {
     const before = existsSync(snapshot) ? parseAutoFileJson(readFileSync(snapshot, 'utf8')) : null
     days = changedAutoDays(kind, before?.ok && before.kind === kind ? before.days : [], days, today)
   }
-  if (since) days = days.filter((d) => d.date >= since)
+  if (args.since) days = days.filter((d) => d.date >= args.since!)
   lists.push(days)
   snapshots.push({ file, snapshot })
 }
 
 const saveSnapshots = () => {
-  if (onlyChanged) for (const s of snapshots) copyFileSync(s.file, s.snapshot)
+  if (args.onlyChanged) for (const s of snapshots) copyFileSync(s.file, s.snapshot)
 }
 const days = mergeAutoDays(...lists)
 if (days.length === 0) {
@@ -98,13 +84,7 @@ if (days.length === 0) {
   saveSnapshots()
   process.exit(0)
 }
-let chunks
-try {
-  chunks = await chunkAutoDays(days)
-} catch (err) {
-  console.error(err instanceof Error ? err.message : String(err))
-  process.exit(1)
-}
+const chunks = await chunksOrFail(() => chunkAutoDays(days))
 const t = autoDaysTotals(days)
 const what = [
   `${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}`,
@@ -113,20 +93,11 @@ const what = [
 ]
   .filter(Boolean)
   .join(', ')
-if (queue) {
-  for (const c of chunks) queuePart('auto-days', c.param)
-  const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Abitudini automatiche: ${what}, in coda${n} (npm run sync:open).`)
-} else {
-  console.log(`Abitudini automatiche: ${what}.`)
-  for (const [i, c] of chunks.entries()) {
-    if (chunks.length > 1)
-      console.log(`# ${i + 1}/${chunks.length}: ${c.days[0]!.date} → ${c.days[c.days.length - 1]!.date}`)
-    const url = buildHubLink([{ kind: 'auto-days', d: c.param }])
-    if (open) {
-      execFileSync('open', ['-a', 'Google Chrome', url])
-      console.log(`aperto in Chrome: ${c.days[0]!.date} → ${c.days[c.days.length - 1]!.date}`)
-    } else console.log(url)
-  }
-}
+const parts = chunks.map((c) => ({
+  param: c.param,
+  from: c.days[0]!.date,
+  to: c.days[c.days.length - 1]!.date,
+  url: () => buildHubLink([{ kind: 'auto-days', d: c.param }]),
+}))
+await emitParts('Abitudini automatiche', 'auto-days', parts, args, what)
 saveSnapshots()

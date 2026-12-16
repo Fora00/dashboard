@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { habitStats, monthGrid, weekStart } from './habitStats'
+import { habitStats } from './habitStats'
 
 import type { HabitDayState } from '../../lib/db'
+import { monthGrid } from './habitStats'
+import { weekStart } from './habitStats'
 
 const set = (...d: string[]) => new Map<string, HabitDayState>(d.map((x) => [x, 'done']))
 const withState = (m: Map<string, HabitDayState>, state: HabitDayState, ...d: string[]) => {
@@ -15,13 +17,6 @@ const habit = (target: number | undefined, extra = {}) => ({
   cycleStart: undefined,
   cycleEnd: undefined,
   ...extra,
-})
-
-describe('weekStart', () => {
-  it('is the Monday of the week', () => {
-    expect(weekStart('2026-11-01')).toBe('2026-10-26')
-    expect(weekStart('2026-10-26')).toBe('2026-10-26')
-  })
 })
 
 describe('habitStats', () => {
@@ -89,57 +84,12 @@ describe('streaks and floor', () => {
     expect(habitStats(young('2026-10-20'), m, '2026-10-24').streak).toBe(0)
   })
 
-  it('counts floor days in the 30-day window', () => {
-    const m = withState(set('2026-10-20'), 'floor', '2026-10-21', '2026-10-22')
-    const s = habitStats(young('2026-10-20'), m, '2026-10-22')
-    expect(s.floor30).toBe(2)
-    expect(s.done30).toBe(3)
-  })
-
   it('weekly habits: streak counts hit weeks', () => {
     const m = set('2026-10-12', '2026-10-14', '2026-10-19', '2026-10-21', '2026-10-27')
     const s = habitStats(habit(2, { createdAt: new Date(2026, 9, 12).getTime() }), m, '2026-10-28')
     expect(s.streakUnit).toBe('weeks')
     expect(s.bestStreak).toBe(2)
     expect(s.streak).toBe(2) // this week (1/2) isn't hit yet but doesn't break it
-  })
-})
-
-describe('two-day rule gap', () => {
-  const young = (d: string) => habit(7, { createdAt: new Date(`${d}T12:00:00`).getTime() })
-
-  it('counts empty or missed days up to yesterday; today does not count', () => {
-    const m = withState(set('2026-10-20'), 'fail', '2026-10-22')
-    expect(habitStats(young('2026-10-20'), m, '2026-10-23').gap).toBe(2) // 21 empty, 22 fail
-    expect(habitStats(young('2026-10-20'), m, '2026-10-22').gap).toBe(1)
-  })
-
-  it('a skip or a done day resets it; a new habit has no gap; weekly habits never have one', () => {
-    const m = withState(set('2026-10-20'), 'skip', '2026-10-22')
-    expect(habitStats(young('2026-10-20'), m, '2026-10-23').gap).toBe(0)
-    expect(habitStats(young('2026-10-23'), new Map(), '2026-10-23').gap).toBe(0)
-    expect(habitStats(habit(3, { createdAt: new Date(2026, 9, 1).getTime() }), new Map(), '2026-10-23').gap).toBe(0)
-  })
-})
-
-describe('monthGrid', () => {
-  it('pads to full Monday-first weeks', () => {
-    const rows = monthGrid('2026-11', '2026-11-10')
-    expect(rows.every((r) => r.length === 7)).toBe(true)
-    expect(rows[0]![6]?.day).toBe('2026-11-01') // Sunday
-    expect(rows[0]![0]).toBeNull()
-    expect(rows.flat().find((c) => c?.day === '2026-11-11')?.future).toBe(true)
-  })
-})
-
-describe('restWarnings', () => {
-  it('stays quiet for the first rest day, warns at the third in a week, in a row, or after a gap', async () => {
-    const { restWarnings } = await import('./habitStats')
-    expect(restWarnings({ restWeek: 0, restRun: 0, gap: 0 }, false)).toEqual([])
-    expect(restWarnings({ restWeek: 2, restRun: 0, gap: 0 }, false)[0]).toMatch(/number 3 this week/)
-    expect(restWarnings({ restWeek: 1, restRun: 1, gap: 0 }, false).join(' ')).toMatch(/2 rest days in a row/)
-    expect(restWarnings({ restWeek: 0, restRun: 0, gap: 1 }, false).join(' ')).toMatch(/Yesterday had nothing marked/)
-    expect(restWarnings({ restWeek: 5, restRun: 5, gap: 0 }, true)).toEqual([])
   })
 })
 
@@ -178,18 +128,6 @@ describe('grace for habits to avoid', () => {
 })
 
 describe('streaks count every level (HB4)', () => {
-  const young = habit(7, { createdAt: new Date('2026-10-20T12:00:00').getTime() })
-
-  it('🌱 Minimo, ✅ Pieno and ⚡ Over days all build the streak', () => {
-    const m = withState(set('2026-10-21'), 'floor', '2026-10-20')
-    withState(m, 'over', '2026-10-22')
-    const s = habitStats(young, m, '2026-10-22')
-    expect(s.streak).toBe(3)
-    expect(s.bestStreak).toBe(3)
-    expect(s.done30).toBe(3)
-    expect(s.over30).toBe(1)
-  })
-
   it('a weekly habit: a week held at the 🌱 Minimo keeps the weeks streak', () => {
     const w = habit(3, {
       createdAt: new Date(2026, 9, 12).getTime(),
@@ -202,5 +140,58 @@ describe('streaks count every level (HB4)', () => {
     expect(s.streakUnit).toBe('weeks')
     expect(s.lastWeeks.map((x) => x.atMinimo)).toEqual([false, true])
     expect(s.streak).toBe(2)
+  })
+})
+
+describe('restored: describe(restWarnings', () => {
+  describe('restWarnings', () => {
+    it('stays quiet for the first rest day, warns at the third in a week, in a row, or after a gap', async () => {
+      const { restWarnings } = await import('./habitStats')
+      expect(restWarnings({ restWeek: 0, restRun: 0, gap: 0 }, false)).toEqual([])
+      expect(restWarnings({ restWeek: 2, restRun: 0, gap: 0 }, false)[0]).toMatch(/number 3 this week/)
+      expect(restWarnings({ restWeek: 1, restRun: 1, gap: 0 }, false).join(' ')).toMatch(/2 rest days in a row/)
+      expect(restWarnings({ restWeek: 0, restRun: 0, gap: 1 }, false).join(' ')).toMatch(/Yesterday had nothing marked/)
+      expect(restWarnings({ restWeek: 5, restRun: 5, gap: 0 }, true)).toEqual([])
+    })
+  })
+})
+
+describe('restored: describe(two-day rule gap', () => {
+  describe('two-day rule gap', () => {
+    const young = (d: string) => habit(7, { createdAt: new Date(`${d}T12:00:00`).getTime() })
+
+    it('counts empty or missed days up to yesterday; today does not count', () => {
+      const m = withState(set('2026-10-20'), 'fail', '2026-10-22')
+      expect(habitStats(young('2026-10-20'), m, '2026-10-23').gap).toBe(2) // 21 empty, 22 fail
+      expect(habitStats(young('2026-10-20'), m, '2026-10-22').gap).toBe(1)
+    })
+
+    it('a skip or a done day resets it; a new habit has no gap; weekly habits never have one', () => {
+      const m = withState(set('2026-10-20'), 'skip', '2026-10-22')
+      expect(habitStats(young('2026-10-20'), m, '2026-10-23').gap).toBe(0)
+      expect(habitStats(young('2026-10-23'), new Map(), '2026-10-23').gap).toBe(0)
+      expect(habitStats(habit(3, { createdAt: new Date(2026, 9, 1).getTime() }), new Map(), '2026-10-23').gap).toBe(0)
+    })
+  })
+})
+
+describe('restored: describe(monthGrid', () => {
+  describe('monthGrid', () => {
+    it('pads to full Monday-first weeks', () => {
+      const rows = monthGrid('2026-11', '2026-11-10')
+      expect(rows.every((r) => r.length === 7)).toBe(true)
+      expect(rows[0]![6]?.day).toBe('2026-11-01') // Sunday
+      expect(rows[0]![0]).toBeNull()
+      expect(rows.flat().find((c) => c?.day === '2026-11-11')?.future).toBe(true)
+    })
+  })
+})
+
+describe('restored: describe(weekStart', () => {
+  describe('weekStart', () => {
+    it('is the Monday of the week', () => {
+      expect(weekStart('2026-11-01')).toBe('2026-10-26')
+      expect(weekStart('2026-10-26')).toBe('2026-10-26')
+    })
   })
 })

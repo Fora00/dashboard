@@ -1,30 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import {
-  MAX_APP_ROWS,
-  MAX_APPS,
-  MAX_LIMITED_APPS,
-  missingApps,
-  parseApps,
-  serializeApps,
-  validateApps,
-} from './apps.ts'
+import { missingApps, parseApps, serializeApps } from './apps.ts'
+import { MAX_APP_ROWS } from './apps.ts'
+import { MAX_APPS } from './apps.ts'
+import { MAX_LIMITED_APPS } from './apps.ts'
+import { validateApps } from './apps.ts'
 
 const rows = (n: number, prefix = 'App') => Array.from({ length: n }, (_, i) => ({ app: `${prefix} ${i}`, minutes: i }))
 
 describe('apps answer (top list + limited apps)', () => {
-  it('holds the top list plus every limited app, and no more', () => {
-    expect(MAX_APP_ROWS).toBe(MAX_APPS + MAX_LIMITED_APPS)
-    const stored = serializeApps(rows(MAX_APP_ROWS + 3))!
-    expect(parseApps(stored)).toHaveLength(MAX_APP_ROWS)
-    expect(validateApps(stored)).toBeNull()
-  })
-
-  it('parse, serialize and validate agree on a full answer', () => {
-    const stored = serializeApps(rows(MAX_APP_ROWS))!
-    expect(serializeApps(parseApps(stored))).toBe(stored)
-    expect(validateApps(stored)).toBeNull()
-  })
-
   it('keeps 0 minutes (a limited app not used) and drops the same app typed twice', () => {
     const stored = serializeApps([
       { app: 'App A', minutes: 0 },
@@ -39,5 +22,18 @@ describe('apps answer (top list + limited apps)', () => {
     expect(missingApps(stored, ['App A', 'App B'])).toEqual(['App B'])
     expect(missingApps(null, ['App A'])).toEqual(['App A'])
     expect(missingApps(stored, [])).toEqual([])
+  })
+
+  it('holds the top list plus every limited app, and no more', () => {
+    expect(MAX_APP_ROWS).toBe(MAX_APPS + MAX_LIMITED_APPS)
+    const stored = serializeApps(rows(MAX_APP_ROWS + 3))!
+    expect(parseApps(stored)).toHaveLength(MAX_APP_ROWS)
+    expect(validateApps(stored)).toBeNull()
+  })
+
+  it('parse, serialize and validate agree on a full answer', () => {
+    const stored = serializeApps(rows(MAX_APP_ROWS))!
+    expect(serializeApps(parseApps(stored))).toBe(stored)
+    expect(validateApps(stored)).toBeNull()
   })
 })

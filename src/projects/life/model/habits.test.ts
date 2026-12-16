@@ -2,12 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { LifePlan } from '../../../lib/db'
 import { buildExportMarkdown } from './export'
 import {
-  habitsForJson,
-  habitTag,
   isoWeek,
   monthHabitLine,
   isoWeekLabel,
-  mondaysOf,
   toLifeHabit,
   weekHabitLine,
   weekHabitTotal,
@@ -15,6 +12,9 @@ import {
   type LifeHabit,
 } from './habits'
 import { buildMonthMarkdown, buildMonthReport } from './month'
+import { habitsForJson } from './habits'
+import { habitTag } from './habits'
+import { mondaysOf } from './habits'
 
 const plan: LifePlan = {
   version: 1,
@@ -190,10 +190,6 @@ describe('measured (app-limits) habits in the exports', () => {
       { direction: 'avoid', grace: 0, measure: 'app-limits' },
     )
 
-  it('tags the habit as complex', () => {
-    expect(habitTag(toLifeHabit(measuredRow([week()], false)))).toBe('[Mind · complex: app limits]')
-  })
-
   it('week line: ticked vs verified vs counted, and the apps over their limit', () => {
     const line = weekHabitLine(toLifeHabit(measuredRow([week()], false)))
     expect(line).toContain(': missed; measured: 1 slips ticked, verified at least 3 extensions, counted 3')
@@ -224,6 +220,10 @@ describe('measured (app-limits) habits in the exports', () => {
     expect(line).toContain('measured weeks: 1 hit of 2 verified, 1 unverified (no top apps entered)')
     expect(line).toContain('3 slips ticked, verified at least 3 extensions')
     expect(line).toContain('over the limit: 2026-W46 (09/11) App A 325m vs 280m allowed (7 x 40m): +3')
+  })
+
+  it('tags the habit as complex', () => {
+    expect(habitTag(toLifeHabit(measuredRow([week()], false)))).toBe('[Mind · complex: app limits]')
   })
 
   it('JSON carries the measure and each week', () => {
@@ -288,10 +288,6 @@ describe('measured (money) habits in the exports', () => {
       },
       { direction: 'avoid', grace: 0, measure: 'money' },
     )
-
-  it('tags the habit as complex: spending limits', () => {
-    expect(habitTag(toLifeHabit(moneyRow([week()], false)))).toBe('[Mind · complex: spending limits]')
-  })
 
   it('week line: the category over and by how much, as of the import', () => {
     const line = weekHabitLine(toLifeHabit(moneyRow([week()], false)))

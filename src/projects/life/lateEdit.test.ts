@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canEditLate, countsAsExport, exportedAt, lateEditState, markExported } from './lateEdit'
+import { canEditLate, exportedAt, markExported } from './lateEdit'
+import { countsAsExport } from './lateEdit'
+import { lateEditState } from './lateEdit'
 
 const WEEK = '2026-09-28' // a Monday; its Sunday is 2026-10-04
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min)
@@ -35,24 +37,6 @@ describe('canEditLate', () => {
     // Week of 2026-10-19, Sunday 2026-10-25 is the change day in the EU.
     expect(canEditLate('2026-10-19', at(2026, 10, 27, 23, 30), null)).toBe(true)
     expect(canEditLate('2026-10-19', at(2026, 10, 28, 0, 0), null)).toBe(false)
-  })
-})
-
-describe('countsAsExport', () => {
-  it('needs a finite timestamp on or after the Sunday', () => {
-    expect(countsAsExport(WEEK, null)).toBe(false)
-    expect(countsAsExport(WEEK, Number.NaN)).toBe(false)
-    expect(countsAsExport(WEEK, at(2026, 10, 3, 23, 59).getTime())).toBe(false)
-    expect(countsAsExport(WEEK, at(2026, 10, 4, 0, 0).getTime())).toBe(true)
-  })
-})
-
-describe('lateEditState', () => {
-  it('tells exported apart from the window being over', () => {
-    expect(lateEditState(WEEK, at(2026, 10, 5), null)).toBe('open')
-    expect(lateEditState(WEEK, at(2026, 10, 5), at(2026, 10, 4, 20).getTime())).toBe('exported')
-    expect(lateEditState(WEEK, at(2026, 10, 7), null)).toBe('closed')
-    expect(lateEditState(WEEK, at(2026, 10, 7), at(2026, 10, 4, 20).getTime())).toBe('closed')
   })
 })
 
@@ -94,5 +78,27 @@ describe('export marks', () => {
     })
     expect(() => markExported(WEEK)).not.toThrow()
     expect(exportedAt(WEEK)).toBeNull()
+  })
+})
+
+describe('restored: describe(countsAsExport', () => {
+  describe('countsAsExport', () => {
+    it('needs a finite timestamp on or after the Sunday', () => {
+      expect(countsAsExport(WEEK, null)).toBe(false)
+      expect(countsAsExport(WEEK, Number.NaN)).toBe(false)
+      expect(countsAsExport(WEEK, at(2026, 10, 3, 23, 59).getTime())).toBe(false)
+      expect(countsAsExport(WEEK, at(2026, 10, 4, 0, 0).getTime())).toBe(true)
+    })
+  })
+})
+
+describe('restored: describe(lateEditState', () => {
+  describe('lateEditState', () => {
+    it('tells exported apart from the window being over', () => {
+      expect(lateEditState(WEEK, at(2026, 10, 5), null)).toBe('open')
+      expect(lateEditState(WEEK, at(2026, 10, 5), at(2026, 10, 4, 20).getTime())).toBe('exported')
+      expect(lateEditState(WEEK, at(2026, 10, 7), null)).toBe('closed')
+      expect(lateEditState(WEEK, at(2026, 10, 7), at(2026, 10, 4, 20).getTime())).toBe('closed')
+    })
   })
 })

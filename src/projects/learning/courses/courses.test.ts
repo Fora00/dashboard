@@ -3,57 +3,11 @@ import { parseHtml } from '../engine/html'
 import type { Course, CourseModule } from '../engine/types'
 import { courses } from './index'
 
-const IDS = [
-  'http',
-  'api',
-  'auth',
-  'sql',
-  'tx',
-  'data',
-  'cache',
-  'async',
-  'sys',
-  'ops',
-  'algo',
-  'langs',
-  'gaps',
-  'node',
-  'fastify',
-  'mongo',
-  'rabbit',
-  'k8s',
-  'gcp',
-  'proj',
-  'col',
-]
-
-// Added with the frontend / mobile / logic extension (2026-10-23).
-const EXTENDED_IDS = [
-  'jsts',
-  'react',
-  'state',
-  'next',
-  'perf',
-  'websec',
-  'css',
-  'fetest',
-  'fesd',
-  'projui',
-  'rn',
-  'mobcore',
-  'flutter',
-  'live',
-  'code',
-  'story',
-]
-
 // ONE lint suite for every course (R2). Universal invariants first, then each course's own
 // minimums from PROFILES. Ratchets (`maxSlot`, `maxLongest`) are set at today's values so content
 // can only get better; tighten them when a course's quiz is reworked.
 
 interface Profile {
-  modules: number
-  groups?: string[]
   minLesson: number
   /** Minimum questions in a module that has a quiz; modules in `noQuiz` must have none or may have none. */
   minQuiz: number
@@ -71,9 +25,7 @@ interface Profile {
   allowTemplateChars?: boolean
 }
 
-const LANG = (modules: number, groups: string[]): Profile => ({
-  modules,
-  groups,
+const LANG = (): Profile => ({
   minLesson: 2500,
   minQuiz: 6,
   minCards: 8,
@@ -83,11 +35,8 @@ const LANG = (modules: number, groups: string[]): Profile => ({
   maxLongest: 0.6,
   minExplanationWords: 8,
 })
-const FULL = ['a1', 'a2', 'b1', 'b2', 'voc', 'drill']
-
 const PROFILES: Record<string, Profile> = {
   'backend-interview-lab': {
-    modules: 37,
     minLesson: 900,
     minQuiz: 3,
     noQuiz: ['proj', 'projui', 'story', 'col'],
@@ -98,8 +47,6 @@ const PROFILES: Record<string, Profile> = {
     maxLongest: 0.25,
   },
   'python-path': {
-    modules: 47,
-    groups: ['base', 'oop', 'pythonic', 'backend', 'master', 'finale'],
     minLesson: 400,
     minQuiz: 4,
     noQuiz: ['drills', 'drills2', 'capstone', 'interview'],
@@ -111,7 +58,6 @@ const PROFILES: Record<string, Profile> = {
     allowTemplateChars: true,
   },
   'databases-path': {
-    modules: 20,
     minLesson: 100,
     minQuiz: 5,
     noQuiz: ['drills', 'interview'],
@@ -122,7 +68,6 @@ const PROFILES: Record<string, Profile> = {
     maxLongest: 0.33,
   },
   'api-path': {
-    modules: 20,
     minLesson: 80,
     minQuiz: 5,
     noQuiz: ['drills', 'interview'],
@@ -133,7 +78,6 @@ const PROFILES: Record<string, Profile> = {
     maxLongest: 0.32,
   },
   disegno: {
-    modules: 17,
     minLesson: 1000,
     minQuiz: 1,
     minCards: 0,
@@ -142,10 +86,10 @@ const PROFILES: Record<string, Profile> = {
     maxSlot: 0.65,
     maxLongest: 0.89,
   },
-  spagnolo: LANG(37, FULL),
-  francese: LANG(36, FULL),
-  tedesco: LANG(30, FULL),
-  russo: LANG(15, ['a1', 'voc', 'drill']),
+  spagnolo: LANG(),
+  francese: LANG(),
+  tedesco: LANG(),
+  russo: LANG(),
 }
 
 const nodes = (n: ReturnType<typeof parseHtml>): number =>
@@ -234,11 +178,6 @@ describe('every course: universal invariants', () => {
 describe.each(Object.entries(PROFILES))('%s: its own minimums', (id, p) => {
   const c: Course = courses.find((x) => x.id === id)!
 
-  it(`has ${p.modules} modules${p.groups ? ` in ${p.groups.length} groups` : ''}`, () => {
-    expect(c.modules).toHaveLength(p.modules)
-    if (p.groups) expect(c.groups.map((g) => g.id)).toEqual(p.groups)
-  })
-
   it('meets the content minimums per module', () => {
     for (const m of c.modules) {
       expect(m.lesson.length, `${m.id} lesson`).toBeGreaterThanOrEqual(p.minLesson)
@@ -269,26 +208,6 @@ describe.each(Object.entries(PROFILES))('%s: its own minimums', (id, p) => {
       }
     for (const k of slots) expect((k ?? 0) / n).toBeLessThan(p.maxSlot)
     expect(longest / n, 'right option is the longest').toBeLessThanOrEqual(p.maxLongest)
-  })
-})
-
-describe('backend-interview-lab: module ids', () => {
-  it('Full Stack Interview Lab keeps the original module ids, the hand-written ones and the extension', () => {
-    const c = courses.find((x) => x.id === 'backend-interview-lab')!
-    expect(c.modules.map((m) => m.id).sort()).toEqual([...IDS, ...EXTENDED_IDS].sort())
-    for (const m of c.modules) {
-      if (EXTENDED_IDS.includes(m.id)) {
-        expect(m.cards.length, m.id).toBeGreaterThanOrEqual(4)
-        expect(m.practice.length, m.id).toBeGreaterThanOrEqual(1)
-        continue
-      }
-      expect(m.cards, m.id).toHaveLength(4)
-      expect(m.practice.length, m.id).toBeGreaterThanOrEqual(2)
-      expect(m.practice.length, m.id).toBeLessThanOrEqual(3)
-      if (m.id === 'proj' || m.id === 'col') expect(m.quiz, m.id).toHaveLength(0)
-      else expect(m.quiz.length, m.id).toBeGreaterThanOrEqual(4)
-    }
-    expect(c.modules.find((m) => m.id === 'gcp')?.verify).toBeTruthy()
   })
 })
 

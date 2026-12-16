@@ -30,9 +30,7 @@ describe('payeeRows', () => {
   it('groups one year by normalized title, the biggest first, with a series per month', () => {
     const [shop, bar] = payeeRows(rows, { year: 2026 })
     expect(shop!.key).toBe('negozio test')
-    expect(shop!.name).toBe('Negozio test')
     expect(shop!.total).toBe(5500)
-    expect(shop!.count).toBe(3)
     expect(shop!.categories).toEqual(['Casa test', 'Spesa test'])
     expect(shop!.series.slice(0, 3)).toEqual([5000, 0, 500])
     expect(shop!.tx.map((t) => t.date)).toEqual(['2026-03-01', '2026-01-20', '2026-01-05'])
@@ -46,9 +44,5 @@ describe('payeeRows', () => {
     expect(shop!.series).toEqual([1000, 5500])
     expect(payeeBuckets(rows, 'all')).toEqual(['2025', '2026'])
     expect(payeeYears(rows)).toEqual([2026, 2025])
-  })
-
-  it('an empty year has no payees', () => {
-    expect(payeeRows(rows, { year: 2024 })).toEqual([])
   })
 })

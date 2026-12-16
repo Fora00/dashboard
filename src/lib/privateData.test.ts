@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, resetDb } from '../test/fakeDb'
 import { clearPrivateData, PRIVATE_DATA_LABEL, privateDataSummary } from './privateData'
-import type { EventInterest, EventMark, LifeWeek, MealEntry, Todo } from './db'
+import type { EventInterest, EventMark, LifeWeek, MealEntry, LinkItem } from './db'
 
 beforeEach(resetDb)
 
@@ -25,7 +25,16 @@ const meal: MealEntry = {
 const week = { id: '2026-10-05', week: '2026-10-05', plan: {}, importedAt: 1, updatedAt: 1 } as unknown as LifeWeek
 const mark = { id: 'e1', state: 'saved', event: {}, updatedAt: 1 } as unknown as EventMark
 const signal = { id: 'e1', value: -1, features: {}, updatedAt: 1 } as unknown as EventInterest
-const todo: Todo = { id: 't1', text: 'shared', done: 0, createdAt: 1, updatedAt: 1 }
+const link: LinkItem = {
+  id: 't1',
+  url: 'https://a.b',
+  title: 'shared',
+  notes: '',
+  read: 0,
+  tags: [],
+  createdAt: 1,
+  updatedAt: 1,
+}
 
 async function seed() {
   await db.meals.put(meal)
@@ -34,11 +43,11 @@ async function seed() {
   await db.eventPrefs.put({ id: 'prefs', favouriteCategories: ['music'], updatedAt: 1 })
   await db.eventInterest.put(signal)
   await db.eventInterestProfile.put({ id: 'tag:fake', seed: 0.5, pin: 'up', updatedAt: 1 })
-  await db.todos.put(todo)
+  await db.links.put(link)
   await db.outbox.bulkAdd([
     { table: 'meal_entries', op: 'upsert', rowId: 'm1', payload: meal, ts: 1 },
     { table: 'life_weeks', op: 'upsert', rowId: week.id, payload: week, ts: 2, dead: 1 },
-    { table: 'todos', op: 'upsert', rowId: 't1', payload: todo, ts: 3 },
+    { table: 'links', op: 'upsert', rowId: 't1', payload: link, ts: 3 },
     { table: 'event_interest', op: 'delete', rowId: 'e2', ts: 4, dead: 1 },
     { table: 'event_interest_profile', op: 'delete', rowId: 'tag:gone', ts: 5 },
   ])
@@ -55,8 +64,8 @@ describe('private data on this device', () => {
     await seed()
     await clearPrivateData()
     expect(await privateDataSummary()).toEqual({ rows: 0, unsynced: 0 })
-    expect(await db.todos.get('t1')).toBeDefined()
-    expect((await db.outbox.toArray()).map((e) => e.table)).toEqual(['todos'])
+    expect(await db.links.get('t1')).toBeDefined()
+    expect((await db.outbox.toArray()).map((e) => e.table)).toEqual(['links'])
   })
 
   it('removes the synced Learning ticks but never the local-only photo diary (no cloud copy to fall back on)', async () => {
@@ -81,7 +90,7 @@ describe('private data on this device', () => {
 describe('PRIVATE_DATA_LABEL', () => {
   it('lists the private engines once each, from the registry', () => {
     expect(PRIVATE_DATA_LABEL).toBe(
-      'Life, Learning, Meal diary, Soldi, Siti, Idee regalo, Vie da fare, Tarocchi, Events, Event interests, Interest profile e Note di Cucina',
+      'Life, Learning, Meal diary, Soldi, Siti, Tarocchi, Events, Event interests, Interest profile e Note di Cucina',
     )
   })
 })

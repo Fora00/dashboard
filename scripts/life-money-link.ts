@@ -23,53 +23,31 @@
 // ~/life (category-macros.tsv and category-groups.tsv next to the CSV; the map
 // never enters the repo). With --changed, a change in the map sends the whole
 // history (its copy is saved as `.money-groups.last-link.tsv`).
-import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { changedMonths } from '../src/projects/money/moneyChanged.ts'
 import { isMonthKey, parseMoneyCsv } from '../src/projects/money/moneyCsv.ts'
-import { chunkPayloads, encodeMoneyLink } from '../src/projects/money/moneyLink.ts'
 import { parseGroupMap, withGroups } from '../src/projects/money/moneyGroups.ts'
-import { writeFileSync } from 'node:fs'
-import { queuePart } from './importQueue.ts'
+import { chunkPayloads, encodeMoneyLink } from '../src/projects/money/moneyLink.ts'
+import { changedMonthsNote, chunksOrFail, emitParts, fail, linkArgs } from './linkCli.ts'
 
-const args = process.argv.slice(2)
-const onlyChanged = args.includes('--changed')
-const open = args.includes('--open')
-const queue = args.includes('--queue')
-const sinceAt = args.indexOf('--since')
-let since = sinceAt >= 0 ? args[sinceAt + 1] : undefined
-if (sinceAt >= 0 && !isMonthKey(since)) {
-  console.error('--since needs a month: --since YYYY-MM')
-  process.exit(1)
-}
-const file =
-  args.find((a, i) => !a.startsWith('--') && (sinceAt < 0 || i !== sinceAt + 1)) ??
-  join(homedir(), 'life/money/data/monthly-totals.csv')
-
-const result = parseMoneyCsv(readFileSync(file, 'utf8'))
-if (!result.ok) {
-  console.error(result.errors.join('\n'))
-  process.exit(1)
-}
-const macrosFile = join(dirname(file), 'category-macros.tsv')
-const ubersFile = join(dirname(file), 'category-groups.tsv')
-if (!existsSync(macrosFile) || !existsSync(ubersFile)) {
-  console.error(`Missing ${macrosFile} or ${ubersFile} (the category map)`)
-  process.exit(1)
-}
+const args = linkArgs(join(homedir(), 'life/money/data/monthly-totals.csv'), isMonthKey, 'YYYY-MM')
+const result = parseMoneyCsv(readFileSync(args.file, 'utf8'))
+if (!result.ok) fail(result.errors)
+const macrosFile = join(dirname(args.file), 'category-macros.tsv')
+const ubersFile = join(dirname(args.file), 'category-groups.tsv')
+if (!existsSync(macrosFile) || !existsSync(ubersFile))
+  fail([`Missing ${macrosFile} or ${ubersFile} (the category map)`])
 const groupsText = readFileSync(macrosFile, 'utf8') + '\n\u0000\n' + readFileSync(ubersFile, 'utf8')
 const groups = parseGroupMap(readFileSync(macrosFile, 'utf8'), readFileSync(ubersFile, 'utf8'))
-if (!groups.ok) {
-  console.error(groups.errors.join('\n'))
-  process.exit(1)
-}
+if (!groups.ok) fail(groups.errors)
 const lines = withGroups(result.lines, groups.map)
-let changedNote: string | null = null
-const snapshot = join(dirname(file), '.monthly-totals.last-link.csv')
-const groupsSnapshot = join(dirname(file), '.money-groups.last-link.tsv')
-if (onlyChanged) {
+let since = args.since
+let note: string | null = null
+const snapshot = join(dirname(args.file), '.monthly-totals.last-link.csv')
+const groupsSnapshot = join(dirname(args.file), '.money-groups.last-link.tsv')
+if (args.onlyChanged) {
   const before = existsSync(snapshot) ? parseMoneyCsv(readFileSync(snapshot, 'utf8')) : null
   const mapChanged = !existsSync(groupsSnapshot) || readFileSync(groupsSnapshot, 'utf8') !== groupsText
   const changed = mapChanged
@@ -79,33 +57,18 @@ if (onlyChanged) {
     console.log('Soldi: nessun mese cambiato, niente da importare.')
     process.exit(0)
   }
-  changedNote = mapChanged
-    ? 'mappa delle categorie cambiata, tutto lo storico'
-    : `${changed.length} ${changed.length === 1 ? 'mese cambiato' : 'mesi cambiati'} (da ${changed[0]})`
-  if (!queue) console.log(`Soldi: ${changedNote}.`)
+  note = mapChanged ? 'mappa delle categorie cambiata, tutto lo storico' : changedMonthsNote(changed)
   if (!since || changed[0]! > since) since = changed[0]
 }
-let chunks
-try {
-  chunks = await chunkPayloads(lines, since ? { since } : {})
-} catch (err) {
-  console.error(err instanceof Error ? err.message : String(err))
-  process.exit(1)
-}
-if (queue) {
-  for (const c of chunks) queuePart('money', c.param)
-  const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Soldi: ${changedNote ? `${changedNote}, ` : ''}in coda${n} (npm run sync:open).`)
-} else
-  for (const [i, c] of chunks.entries()) {
-    if (chunks.length > 1) console.log(`# ${i + 1}/${chunks.length}: ${c.payload.from} → ${c.payload.to}`)
-    const url = await encodeMoneyLink(c.payload)
-    if (open) {
-      execFileSync('open', ['-a', 'Google Chrome', url])
-      console.log(`aperto in Chrome: ${c.payload.from} → ${c.payload.to}`)
-    } else console.log(url)
-  }
-if (onlyChanged) {
-  copyFileSync(file, snapshot)
+const chunks = await chunksOrFail(() => chunkPayloads(lines, since ? { since } : {}))
+const parts = chunks.map((c) => ({
+  param: c.param,
+  from: c.payload.from,
+  to: c.payload.to,
+  url: () => encodeMoneyLink(c.payload),
+}))
+await emitParts('Soldi', 'money', parts, args, note)
+if (args.onlyChanged) {
+  copyFileSync(args.file, snapshot)
   writeFileSync(groupsSnapshot, groupsText)
 }

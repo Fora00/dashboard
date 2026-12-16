@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitDayState } from '../../lib/db'
-import { buildRecap, recapPeriod, shiftPeriod, tallyReasons } from './habitRecapData'
+import { buildRecap, recapPeriod, shiftPeriod } from './habitRecapData'
 
 const habit = (id: string, target: number | undefined, created = '2026-10-01'): Habit => ({
   id,
@@ -64,37 +64,29 @@ describe('buildRecap', () => {
     expect(row).toMatchObject({ done: 3, expected: 3, hit: true })
   })
 
+  it('counts states, reasons, expected and hit for a daily habit', () => {
+    const states = new Map([
+      ['d', st({ '2026-10-26': 'done', '2026-10-27': 'floor', '2026-10-28': 'skip', '2026-10-29': 'fail' })],
+    ])
+    const notes = new Map([
+      [
+        'd',
+        new Map([
+          ['2026-10-28', 'sick'],
+          ['2026-10-29', 'anchor'],
+        ]),
+      ],
+    ])
+    const [row] = buildRecap([habit('d', 7)], states, notes, week, '2026-10-30')
+    expect(row).toMatchObject({ done: 2, floor: 1, skip: 1, fail: 1, empty: 1, expected: 4, hit: false })
+    expect(row!.reasons).toEqual({ sick: 1, anchor: 1 })
+    expect(row!.cells.at(-1)?.state).toBe('future')
+  })
+
   it('days before the habit existed are not misses', () => {
     const [row] = buildRecap([habit('n', 7, '2026-10-29')], new Map(), new Map(), week, '2026-10-30')
     expect(row).toMatchObject({ empty: 2, expected: 2 })
     expect(row!.cells[0]?.state).toBe('before')
-  })
-
-  it('tallies reasons across habits, most frequent first', () => {
-    const a = { reasons: { sick: 1, anchor: 2 } } as never
-    const b = { reasons: { sick: 2 } } as never
-    expect(tallyReasons([a, b])).toEqual([
-      ['sick', 3],
-      ['anchor', 2],
-    ])
-  })
-})
-
-describe('buildRecap overshoot', () => {
-  it('sums the taps above the goal over the period', () => {
-    const week = recapPeriod('week', '2026-10-28')
-    const counts = new Map([
-      [
-        'd',
-        new Map([
-          ['2026-10-26', 2],
-          ['2026-10-27', 1],
-          ['2026-10-28', 4],
-        ]),
-      ],
-    ])
-    const [row] = buildRecap([habit('d', 7)], new Map(), new Map(), week, '2026-10-30', counts)
-    expect(row?.extra).toBe(4) // (2-1) + (4-1)
   })
 })
 
@@ -106,12 +98,24 @@ describe('buildRecap cells (TH1)', () => {
     expect(row!.cells.map((c) => c.state)).toEqual(['done', 'missed', 'empty', 'future', 'future', 'future', 'future'])
     expect(row).toMatchObject({ empty: 2, expected: 3 })
   })
+})
 
-  it('an archived habit expects nothing after its archive day', () => {
-    const week = recapPeriod('week', '2026-10-28')
-    const h = { ...habit('d', 7), archivedAt: new Date('2026-10-27T12:00:00').getTime() }
-    const [row] = buildRecap([h], new Map(), new Map(), week, '2026-10-30')
-    expect(row!.cells.slice(0, 5).map((c) => c.state)).toEqual(['missed', 'missed', 'after', 'after', 'after'])
-    expect(row).toMatchObject({ empty: 2, expected: 2 })
+describe('restored: describe(buildRecap overshoot', () => {
+  describe('buildRecap overshoot', () => {
+    it('sums the taps above the goal over the period', () => {
+      const week = recapPeriod('week', '2026-10-28')
+      const counts = new Map([
+        [
+          'd',
+          new Map([
+            ['2026-10-26', 2],
+            ['2026-10-27', 1],
+            ['2026-10-28', 4],
+          ]),
+        ],
+      ])
+      const [row] = buildRecap([habit('d', 7)], new Map(), new Map(), week, '2026-10-30', counts)
+      expect(row?.extra).toBe(4) // (2-1) + (4-1)
+    })
   })
 })

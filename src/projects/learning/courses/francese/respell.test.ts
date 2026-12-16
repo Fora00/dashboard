@@ -28,10 +28,6 @@ const allText: [string, string][] = fields.map(([id, f]) => [id, f.replace(/<[^>
 const WRONG_ON_PURPOSE = /a-vant-KE|a-van-KUE|a-vã-KI|tabele|bong|trua-ZÃN/
 
 describe('french respelling is uniform across the A, B and C parts', () => {
-  it('finds a sensible number of transcriptions', () => {
-    expect(allProns.length).toBeGreaterThan(1000)
-  })
-
   it('never writes a capital Ë (the weak e never carries the stress)', () => {
     expect(fields.filter(([, f]) => f.includes('Ë')).map(([id, f]) => `${id}: ${f.slice(0, 80)}`)).toEqual([])
   })

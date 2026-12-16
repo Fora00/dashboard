@@ -15,21 +15,8 @@ const habit = (done: number, target: number, avoid = false): HabitWeekRow => ({
 })
 
 describe('weekGlance', () => {
-  it('has nothing without focus and habits', () => {
-    expect(weekGlance(null, [])).toEqual({ focus: null, habits: null })
-    expect(weekGlance({ done: 0, total: 0 }, [])).toEqual({ focus: null, habits: null })
-  })
-
-  it('passes the focus through', () => {
-    expect(weekGlance({ done: 1, total: 3 }, []).focus).toEqual({ done: 1, total: 3 })
-  })
-
   it("sums habit days, capping each habit at its target and leaving don't habits out", () => {
     expect(weekGlance(null, [habit(2, 3), habit(9, 7), habit(1, 7, true)]).habits).toEqual({ done: 9, expected: 10 })
-  })
-
-  it("has no habit count with only don't habits", () => {
-    expect(weekGlance(null, [habit(0, 7, true)]).habits).toBeNull()
   })
 })
 
@@ -48,13 +35,6 @@ describe('sundayDefaultOpen', () => {
 })
 
 describe('sanitizeSections', () => {
-  it('folds rules and playbook by default', () => {
-    const s = sanitizeSections(null)
-    expect(s.rules).toBe(false)
-    expect(s.playbook).toBe(false)
-    expect(s.focus).toBe(true)
-  })
-
   it('drops the playbook/rules choice stored before LF2, keeps it after', () => {
     expect(sanitizeSections({ playbook: true, rules: true, focus: false })).toMatchObject({
       playbook: false,

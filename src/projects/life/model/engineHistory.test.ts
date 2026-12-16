@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeEngineWeek, LifePlan, LifeWeek } from '../../../lib/db'
 import {
-  attentionBars,
-  attentionLine,
-  engineHistoryWire,
-  healthWeeks,
   historyEngines,
   isoWeekMonday,
   mondayIsoWeek,
-  normalizeEngineWeek,
-  parseEngineHistoryJson,
+  engineHistoryWire,
   planEngineHistoryImport,
-  talkWeeks,
   validateEngineHistory,
   weekAttention,
   type EngineHistory,
 } from './index'
+import { attentionBars } from './index'
+import { attentionLine } from './index'
+import { healthWeeks } from './index'
+import { normalizeEngineWeek } from './index'
+import { parseEngineHistoryJson } from './index'
+import { talkWeeks } from './index'
 
 // EA1b: engine history validator, upsert-by-week plan, and the precedence of
 // the plan's `engines` over the history's `work`. Synthetic numbers only.
@@ -43,6 +43,7 @@ describe('ISO weeks', () => {
     expect(mondayIsoWeek('2026-11-23')).toBe('2026-W48')
     expect(mondayIsoWeek('2025-12-29')).toBe('2026-W01')
   })
+
   it('refuses weeks that do not exist', () => {
     expect(isoWeekMonday('2025-W53')).toBeNull()
     expect(isoWeekMonday('2026-W53')).toBe('2026-12-28')
@@ -61,11 +62,25 @@ describe('validateEngineHistory', () => {
     expect(h.weeks[1]).toMatchObject({ habitsDone: { emotions: 3 }, health })
     expect(engineHistoryWire(h)).not.toContain('free text')
   })
+
   it('accepts an empty share, a null vote and null meal days', () => {
     const h = history({ ...rawWeek('2026-W27', {}), health: { ...health, climbVote: null, mealDays: null } })
     expect(h.weeks[0]!.work.share).toEqual({})
     expect(h.weeks[0]!.health).toMatchObject({ climbVote: null, mealDays: null })
   })
+
+  it('caps the number of weeks and refuses non-JSON', () => {
+    const many = Array.from({ length: 261 }, () => rawWeek('2026-W01'))
+    expect(validateEngineHistory({ weeks: many })).toEqual({ ok: false, errors: ['Too many weeks: 261 (max 260)'] })
+    expect(parseEngineHistoryJson('{').ok).toBe(false)
+  })
+
+  it('round-trips through the link wire', () => {
+    const h = history(rawWeek('2026-W48'), rawWeek('2026-W49'))
+    const back = parseEngineHistoryJson(engineHistoryWire(h))
+    expect(back).toEqual({ ok: true, history: h })
+  })
+
   it('reports every error with its path', () => {
     const r = validateEngineHistory({
       weeks: [
@@ -87,16 +102,6 @@ describe('validateEngineHistory', () => {
       'weeks[2].health.mealDays must be null or a whole number from 0 to 7',
       'weeks[4]: 2026-W42 appears twice',
     ])
-  })
-  it('caps the number of weeks and refuses non-JSON', () => {
-    const many = Array.from({ length: 261 }, () => rawWeek('2026-W01'))
-    expect(validateEngineHistory({ weeks: many })).toEqual({ ok: false, errors: ['Too many weeks: 261 (max 260)'] })
-    expect(parseEngineHistoryJson('{').ok).toBe(false)
-  })
-  it('round-trips through the link wire', () => {
-    const h = history(rawWeek('2026-W48'), rawWeek('2026-W49'))
-    const back = parseEngineHistoryJson(engineHistoryWire(h))
-    expect(back).toEqual({ ok: true, history: h })
   })
 })
 
@@ -120,16 +125,6 @@ describe('planEngineHistoryImport (upsert by week)', () => {
     expect(changed.changed).toEqual(['2026-11-23'])
     expect(changed.upserts).toHaveLength(1)
     expect(changed.upserts[0]!.work.share).toEqual({ mind: 50, me: 50 })
-  })
-})
-
-describe('normalizeEngineWeek (pulled rows)', () => {
-  it('keeps a good row and refuses a malformed one', () => {
-    const row = planEngineHistoryImport(history(rawWeek('2026-W48')), [], 5).upserts[0]!
-    expect(normalizeEngineWeek(row)).toEqual(row)
-    expect(normalizeEngineWeek({ ...row, id: '2026-11-24' })).toBeNull() // not a Monday
-    expect(normalizeEngineWeek({ ...row, work: { lines: 1, share: { bogus: 5 } } })).toBeNull()
-    expect(normalizeEngineWeek(null)).toBeNull()
   })
 })
 
@@ -173,6 +168,22 @@ describe('precedence: plan engines win, history fills the weeks without', () => 
     expect(historyEngines({ ...rows[0]!, work: { lines: 0, share: {} } })).toBeNull()
   })
 
+  it('health and talk selectors, oldest first', () => {
+    expect(healthWeeks([rows[1]!, rows[0]!]).map((w) => [w.week, w.health.climbs])).toEqual([
+      ['2026-11-16', 2],
+      ['2026-11-23', 2],
+    ])
+    const talky = { ...rows[0]!, talk: { messages: 5, share: { mind: 100 } } }
+    expect(talkWeeks([rows[1]!, talky])).toEqual([{ week: '2026-11-16', messages: 5, share: { mind: 100 } }])
+  })
+
+  it('attentionLine falls back to the history, without a lens', () => {
+    expect(attentionLine(planWeek('2026-11-23'), null, rows[1])).toBe('Attenzione: Mind 60% · Me 40%')
+    expect(attentionLine(planWeek('2026-11-23', planEngines), null, rows[1])).toBe(
+      'Attenzione: Career 80% · Me 20% · Lente: Mind',
+    )
+  })
+
   it('attentionBars: past weeks without a plan get a history bar', () => {
     const bars = attentionBars([planWeek('2026-11-23', planEngines), planWeek('2026-11-30')], 8, rows)
     expect(bars.map((b) => [b.week, b.source])).toEqual([
@@ -184,20 +195,16 @@ describe('precedence: plan engines win, history fills the weeks without', () => 
     expect(bars[1]!.segments.map((s) => s.key)).toEqual(['career', 'me'])
     expect(bars[2]!.hasEngines).toBe(false)
   })
+})
 
-  it('attentionLine falls back to the history, without a lens', () => {
-    expect(attentionLine(planWeek('2026-11-23'), null, rows[1])).toBe('Attenzione: Mind 60% · Me 40%')
-    expect(attentionLine(planWeek('2026-11-23', planEngines), null, rows[1])).toBe(
-      'Attenzione: Career 80% · Me 20% · Lente: Mind',
-    )
-  })
-
-  it('health and talk selectors, oldest first', () => {
-    expect(healthWeeks([rows[1]!, rows[0]!]).map((w) => [w.week, w.health.climbs])).toEqual([
-      ['2026-11-16', 2],
-      ['2026-11-23', 2],
-    ])
-    const talky = { ...rows[0]!, talk: { messages: 5, share: { mind: 100 } } }
-    expect(talkWeeks([rows[1]!, talky])).toEqual([{ week: '2026-11-16', messages: 5, share: { mind: 100 } }])
+describe('restored: describe(normalizeEngineWeek', () => {
+  describe('normalizeEngineWeek (pulled rows)', () => {
+    it('keeps a good row and refuses a malformed one', () => {
+      const row = planEngineHistoryImport(history(rawWeek('2026-W48')), [], 5).upserts[0]!
+      expect(normalizeEngineWeek(row)).toEqual(row)
+      expect(normalizeEngineWeek({ ...row, id: '2026-11-24' })).toBeNull() // not a Monday
+      expect(normalizeEngineWeek({ ...row, work: { lines: 1, share: { bogus: 5 } } })).toBeNull()
+      expect(normalizeEngineWeek(null)).toBeNull()
+    })
   })
 })

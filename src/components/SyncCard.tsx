@@ -23,7 +23,7 @@ import { SyncSwitchRow } from './SyncSwitchRow'
 // (OtpLoginForm, C7). Only whitelisted emails can sign in (enforced server-side).
 // Copy is Italian, like the sync switch.
 //
-// Pass the project's sync engine (e.g. `import { sync } from '../../lib/todoSync'`)
+// Pass the project's sync engine (e.g. `import { sync } from '../../lib/linksSync'`)
 // as `sync` to show live sync state on the signed-in card: pending-changes
 // badge, last-synced time, and a visible error line when a push was rejected,
 // with Retry (requeue the rejected changes) and Discard (drop them, take the

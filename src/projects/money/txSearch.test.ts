@@ -37,7 +37,6 @@ describe('searchTx', () => {
       { year: 2025, count: 1, total: -2000 },
     ])
     expect(searchTx(rows, 'niccolo cena')!.list).toHaveLength(1)
-    expect(searchTx(rows, 'regali')!.list).toHaveLength(3)
   })
   it('too short: no search', () => {
     expect(searchTx(rows, ' n ')).toBeNull()

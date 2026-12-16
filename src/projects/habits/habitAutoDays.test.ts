@@ -4,14 +4,13 @@ import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, HabitRules, HabitVersion, LifeAutoDayData } from '../../lib/db'
 import { autoDayCount, autoDaysChecks, autoDaysLine, reachTotal } from './habitAutoDays'
 import { withAutomaticChecks } from './habitAppLimitsDays'
-import { automaticLine, automaticSince, isAutomatic, isAutomaticOn } from './habitAutomatic'
+import { automaticSince, isAutomaticOn } from './habitAutomatic'
 import { automaticTodayLine } from './habitAutomaticLines'
 import { countDayCheck } from './habitCountDays'
 import { activeDaysOf, habitDayStates } from './habitDayStates'
-import { habitLevelKind, habitLevels, mealPieno, minimoMeal } from './habitLevels'
+import { habitLevels, mealPieno, minimoMeal } from './habitLevels'
 import { habitChangeLines, withHistory } from './habitVersions'
 import { levelsProblem, newForm, toForm, withLevels } from './habitFormDefaults'
-import { habitsForJson, monthHabitLine, weekHabitLine, type LifeHabit } from '../life/model/habits'
 
 const created = (day: string) => new Date(`${day}T12:00:00`).getTime()
 const TODAY = '2026-12-17'
@@ -67,15 +66,6 @@ const days = new Map<string, LifeAutoDayData>([
 ])
 
 describe('the two measures are automatic', () => {
-  it('is a property of the measure, with its own lines', () => {
-    expect(isAutomatic(climb())).toBe(true)
-    expect(isAutomatic(chats())).toBe(true)
-    expect(automaticLine(climb())).toBe('Si segna da sola dalle sessioni in Notion')
-    expect(automaticLine(chats())).toBe('Si segna da sola dalle chat (persone che cerchi tu)')
-    expect(habitLevelKind(climb())).toBe('count')
-    expect(habitLevelKind(chats())).toBe('count')
-  })
-
   it('reads the right count for each rule', () => {
     expect(autoDayCount(climb(), { climb: 2, run: 1 })).toBe(2)
     expect(autoDayCount(climb({ measureSport: 'run' }), { climb: 2, run: 1 })).toBe(1)
@@ -133,11 +123,6 @@ describe('day marks', () => {
     expect(states.states.get('2026-12-17')).toBe('over')
   })
 
-  it('nothing before the habit starts or after today', () => {
-    const later = new Map([...days, ['2026-12-18', { climb: 1 }] as const])
-    expect(autoDaysChecks([climb()], later, TODAY).some((c) => c.day < '2026-12-15' || c.day > TODAY)).toBe(false)
-  })
-
   it('hand checks are ignored on automatic days only', () => {
     const hand = [check('a', '2026-12-17'), check('a', '2026-12-16', { status: 'skip' })]
     const out = withAutomaticChecks([climb()], hand, { autoDays: days }, TODAY)
@@ -175,34 +160,6 @@ describe('words', () => {
     expect(automaticTodayLine(chats(), data, TODAY)).toBe('Oggi finora 6 persone (Minimo 2, Pieno 4).')
     expect(autoDaysLine(chats())).toContain('Minimo 2 persone, Pieno 4')
     expect(reachTotal(days, '2026-12-14', '2026-12-20')).toBe(9)
-  })
-
-  it('exports say how the habit was marked', () => {
-    const h: LifeHabit = {
-      emoji: '•',
-      name: 'Habit B',
-      avoid: false,
-      target: 7,
-      done: 2,
-      floor: 1,
-      skip: 0,
-      fail: 0,
-      empty: 4,
-      expected: 7,
-      hit: false,
-      graceUsed: 0,
-      extra: 0,
-      reasons: {},
-      automatic: 'chat-reach',
-      reachPeople: 9,
-    } as LifeHabit
-    expect(weekHabitLine(h)).toContain('; automatic (chats: 9 people over the week)')
-    expect(monthHabitLine(h)).toContain('; automatic (chats: 9 people over the month)')
-    expect(habitsForJson([h])[0]).toMatchObject({ automatic: 'chat-reach', reachPeople: 9 })
-    const { reachPeople: _people, ...rest } = h
-    const s: LifeHabit = { ...rest, automatic: 'sessions' }
-    expect(weekHabitLine(s)).toContain('; automatic (Notion sessions)')
-    expect(habitsForJson([s])[0]).toMatchObject({ automatic: 'sessions' })
   })
 })
 

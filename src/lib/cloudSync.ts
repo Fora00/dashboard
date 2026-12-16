@@ -11,7 +11,7 @@ import { supabase } from './sync'
 // in, an engine instance flushes its outbox entries to Supabase, pulls the
 // remote tables as source of truth, and subscribes to realtime changes.
 //
-// One instance drives one project (shop-list, todo, climbing, habits…). Create
+// One instance drives one project (links, habits, life…). Create
 // it with createCloudSync(config); the project's *Sync.ts wrapper re-exports the
 // returned helpers so the UI stays local-first and unchanged.
 //
@@ -80,8 +80,7 @@ export interface TableSync<L extends { id: string } = { id: string }, R = unknow
   /** Remote row → local row. */
   fromRow(row: R): L
   /** Explicit column list for pull selects (never select('*') — keeps secret
-   *  or capability columns out of the client; e.g. the area share token lives
-   *  in the owner-only shop_area_tokens table, not on shop_areas). */
+   *  or capability columns out of the client, like an invite token). */
   columns: string
   /** Subscribe to realtime changes on this table. */
   realtime?: boolean
@@ -234,6 +233,8 @@ export interface CloudSync {
   /** The local tables this engine syncs, in config order (parents before
    *  children, so queueing them in this order respects foreign keys). */
   localTables: () => SyncedLocalTable[]
+  /** The table configs as given (mappers included): for the contract test. */
+  tables: readonly AnyTableSync[]
   /** Current status snapshot (stable identity until it changes). */
   getStatus: () => SyncStatus
   /** Subscribe to status changes. Returns an unsubscribe function.
@@ -1166,6 +1167,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     retryDead,
     discardDead,
     localTables,
+    tables: config.tables,
     getStatus,
     subscribe,
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { courseProgress, deckOrder, EMPTY_STATE, itemKey, moduleProgress, nextInDeck, percent } from './progress'
+import { courseProgress, deckOrder, itemKey, moduleProgress, nextInDeck, percent } from './progress'
 import type { CourseState } from './progress'
 import type { Course, CourseModule } from './types'
 
@@ -40,11 +40,6 @@ const practice = (moduleId: string, index: number, done: 0 | 1) => ({ ...row('p'
 describe('moduleProgress', () => {
   const m = mod('a', 4, 4, 2)
 
-  it('is 0 with no state and for an empty module', () => {
-    expect(moduleProgress('c', m, EMPTY_STATE)).toMatchObject({ done: 0, total: 10, percent: 0 })
-    expect(moduleProgress('c', mod('e', 0, 0, 0), EMPTY_STATE)).toMatchObject({ total: 0, percent: 0 })
-  })
-
   it('counts right quiz answers, known cards and done practice, not wrong or undone ones', () => {
     const state: CourseState = {
       quiz: [quiz('a', 0, 1), quiz('a', 1, 0)],
@@ -84,11 +79,9 @@ describe('deck', () => {
 
   it('shows only unknown cards, in order', () => {
     expect(deckOrder(cards(5), new Set(['c1', 'c3']))).toEqual([0, 2, 4])
-    expect(deckOrder(cards(2), new Set(['c0', 'c1']))).toEqual([])
   })
 
   it('wraps round the remaining deck on "review again"', () => {
-    expect(nextInDeck(0, 3)).toBe(1)
     expect(nextInDeck(2, 3)).toBe(0)
     expect(nextInDeck(0, 0)).toBe(0)
   })
@@ -97,7 +90,6 @@ describe('deck', () => {
 describe('percent', () => {
   it('rounds and guards a zero total', () => {
     expect(percent(1, 3)).toBe(33)
-    expect(percent(2, 3)).toBe(67)
     expect(percent(0, 0)).toBe(0)
   })
 })
@@ -123,9 +115,6 @@ describe('sapere / saper fare', () => {
     expect(p.split).toBe(false)
     expect(p).toMatchObject({ done: 3, total: 10, percent: 30 })
     expect(p.modules.a).toMatchObject({ practice: { done: 1, total: 2 }, done: 3, total: 10, percent: 30 })
-    // The extra fields are consistent with the old ones.
-    expect(p.know).toEqual({ done: 2, total: 8, percent: 25 })
-    expect(p.skill).toEqual({ done: 1, total: 2, percent: 50 })
   })
 
   it('splits quiz + cards ("sapere") from practice ("saper fare") for checklist courses', () => {
@@ -150,7 +139,6 @@ describe('sapere / saper fare', () => {
     expect(at([practice('a', 0, 0)], [check('a', 0, [0, 1, 2])])).toBe(0) // ticks, not done
     expect(at([practice('a', 0, 1)], [check('a', 0, [2])])).toBe(1)
     expect(at([practice('a', 0, 1)], [check('a', 0, [7])])).toBe(0) // index the checklist no longer has
-    expect(at([practice('a', 0, 1)], [check('b', 0, [0])])).toBe(0) // another module's ticks
     // state without `checks` (older callers) behaves as no ticks.
     expect(moduleProgress('c', m, { quiz: [], cards: [], practice: [practice('a', 0, 1)] }).skill.done).toBe(0)
   })

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Shared "destructive action, then Undo" pattern for pages with deletes/clears
-// (todo, shop-list, local-transfer). The semantics are fixed on purpose:
+// (links, local-transfer, …). The semantics are fixed on purpose:
 //   1. the caller performs the destructive write immediately, through the
 //      exact same code path it always used (outbox flow untouched) —
 //      this hook never defers or debounces the delete itself;

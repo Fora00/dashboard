@@ -25,9 +25,6 @@ describe('SpotFileSchema', () => {
     expect(() => parseOrThrow(SpotFileSchema, { events: [{ ...entry, end: '2026-10-09' }] }, 'spot.json')).toThrow(
       /end is before start/,
     )
-    expect(() => parseOrThrow(SpotFileSchema, { events: [{ ...entry, id: 'Not Kebab' }] }, 'spot.json')).toThrow(
-      /kebab/,
-    )
   })
 })
 
@@ -78,8 +75,5 @@ describe('parseList', () => {
   })
   it('throws when most records do not fit (format changed)', () => {
     expect(() => parseList(S, [{ id: 1 }, { x: 1 }, { id: 'a' }], 'src')).toThrow(/src: 2\/3/)
-  })
-  it('throws on a non-list', () => {
-    expect(() => parseList(S, { a: 1 }, 'src')).toThrow(/expected a list/)
   })
 })

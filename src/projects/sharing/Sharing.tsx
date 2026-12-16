@@ -15,7 +15,7 @@ import { grantLabel } from '../learning/engine/access'
 import { GuestCard } from './GuestCard'
 import { ProjectInviteRow, PublicLinkRow } from './InviteRows'
 import { LearningInvites } from './LearningInvites'
-import { listBox, type Area, type Guest, type LearningInvite } from './shared'
+import { listBox, type Guest, type LearningInvite } from './shared'
 import { Card } from '../../components/Card'
 import { Chip } from '../../components/Chip'
 import { PageHeader } from '../../components/PageHeader'
@@ -26,16 +26,6 @@ import { SyncCard } from '../../components/SyncCard'
 // can use. Guests then just open the app and sign in with their email — the
 // code email is sent automatically. All writes go through RLS policies that
 // only allow the owner, so this page is a convenience, not a security gate.
-//
-// Shop List is special: since the areas migration, `shop_items` access is
-// gated by `shop_area_members` (via can_access_area), NOT by project_members.
-// So granting shop-list access here means granting AREA membership — a
-// project_members row alone would leave the guest unable to see/add/complete
-// items. We default-grant the "Groceries" area and expose per-area toggles.
-
-// The fixed-id default area created by the shop_areas migration (matches the
-// id the client uses when migrating pre-area local data).
-const DEFAULT_AREA_ID = '00000000-0000-0000-0000-000000000001'
 
 // Learning is shared per course (learning_course_grants) with its own per-course links (learning_invites), not
 // the single project link; every other invitable project keeps one link each.
@@ -50,11 +40,9 @@ export function Sharing() {
   const session = useAuth()
   const owner = useOwner()
   const [guests, setGuests] = useState<Guest[] | null>(null)
-  const [areas, setAreas] = useState<Area[]>([])
   const [learningInvites, setLearningInvites] = useState<LearningInvite[]>([])
   const [email, setEmail] = useState('')
   const [selected, setSelected] = useState<string[]>([])
-  const [shopOn, setShopOn] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Per-project feedback after a share/copy ("Copied").
@@ -62,24 +50,16 @@ export function Sharing() {
 
   const load = useCallback(async () => {
     if (!supabase) return
-    const [allowed, members, areaRows, areaMembers, grants, invites] = await Promise.all([
+    const [allowed, members, grants, invites] = await Promise.all([
       supabase.from('allowed_emails').select('email').eq('role', 'guest'),
       supabase.from('project_members').select('project_id, email'),
-      supabase.from('shop_areas').select('id, name, created_at').order('created_at'),
-      supabase.from('shop_area_members').select('area_id, email'),
       supabase.from('learning_course_grants').select('email, course_id'),
       supabase.from('learning_invites').select('id, share_token, course_ids, created_at').order('created_at'),
     ])
-    if (allowed.error || members.error || areaRows.error || areaMembers.error) {
-      setError(friendlyError((allowed.error ?? members.error ?? areaRows.error ?? areaMembers.error)!))
+    if (allowed.error || members.error) {
+      setError(friendlyError((allowed.error ?? members.error)!))
       return
     }
-    setAreas(
-      areaRows.data.map((a) => ({
-        id: a.id as string,
-        name: a.name as string,
-      })),
-    )
     // The Learning tables are best effort: before their migration is applied they just read as empty.
     setLearningInvites(
       (invites.error ? [] : invites.data).map((i) => ({ id: i.id, token: i.share_token, courses: i.course_ids })),
@@ -87,18 +67,12 @@ export function Sharing() {
     const course = new Map<string, string[]>()
     for (const g of grants.error ? [] : grants.data) course.set(g.email, [...(course.get(g.email) ?? []), g.course_id])
     const proj = new Map<string, string[]>()
-    const area = new Map<string, string[]>()
-    for (const g of allowed.data) {
-      proj.set(g.email, [])
-      area.set(g.email, [])
-    }
+    for (const g of allowed.data) proj.set(g.email, [])
     for (const m of members.data) proj.get(m.email)?.push(m.project_id)
-    for (const m of areaMembers.data) area.get(m.email)?.push(m.area_id)
     setGuests(
       [...proj.entries()].map(([e, p]) => ({
         email: e,
         memberships: p,
-        areas: area.get(e) ?? [],
         courses: (course.get(e) ?? []).sort(),
       })),
     )
@@ -123,40 +97,6 @@ export function Sharing() {
     }
   }
 
-  // Grant a guest access to one shop area, and keep the (vestigial but tidy)
-  // project_members['shop-list'] row present so is_member('shop-list') is true.
-  async function grantArea(guest: string, areaId: string) {
-    const { error: e1 } = await supabase!
-      .from('shop_area_members')
-      .upsert({ area_id: areaId, email: guest }, { onConflict: 'area_id,email', ignoreDuplicates: true })
-    if (e1) throw e1
-    const { error: e2 } = await supabase!
-      .from('project_members')
-      .upsert({ project_id: 'shop-list', email: guest }, { onConflict: 'project_id,email', ignoreDuplicates: true })
-    if (e2) throw e2
-  }
-
-  // Remove ALL shop access for a guest: every area membership plus the
-  // project_members row. This is what "disable shop-list" must do, otherwise
-  // area RLS would still let the guest in.
-  // Each area goes through revoke_area_guest (rotates that area's invite link
-  // and cleans up an invite-created whitelist row), not a direct delete.
-  async function revokeAllShop(guest: Guest) {
-    for (const aid of guest.areas) {
-      const { error: e1 } = await supabase!.rpc('revoke_area_guest', {
-        aid,
-        guest_email: guest.email,
-      })
-      if (e1) throw e1
-    }
-    const { error: e2 } = await supabase!
-      .from('project_members')
-      .delete()
-      .eq('project_id', 'shop-list')
-      .eq('email', guest.email)
-    if (e2) throw e2
-  }
-
   async function invite(e: FormEvent) {
     e.preventDefault()
     const guest = email.trim().toLowerCase()
@@ -177,8 +117,6 @@ export function Sharing() {
         })
         if (e2) throw e2
       }
-      // Shop List access = area membership (default-grant Groceries).
-      if (shopOn) await grantArea(guest, DEFAULT_AREA_ID)
       setEmail('')
     })
   }
@@ -199,42 +137,6 @@ export function Sharing() {
     })
   }
 
-  // Master Shop List toggle: on = grant default area, off = revoke everything.
-  async function toggleShop(guest: Guest, on: boolean) {
-    await run(async () => {
-      if (on) await revokeAllShop(guest)
-      else {
-        const fallback = areas.find((a) => a.id === DEFAULT_AREA_ID) ?? areas[0]
-        if (!fallback) throw new Error('No shop areas exist yet — create one in the Shop List first.')
-        await grantArea(guest.email, fallback.id)
-      }
-    })
-  }
-
-  async function toggleArea(guest: Guest, areaId: string) {
-    await run(async () => {
-      const has = guest.areas.includes(areaId)
-      if (has) {
-        const { error: err } = await supabase!.rpc('revoke_area_guest', {
-          aid: areaId,
-          guest_email: guest.email,
-        })
-        if (err) throw err
-        // Last area removed → drop the project_members['shop-list'] row too.
-        if (guest.areas.length === 1) {
-          const { error: e2 } = await supabase!
-            .from('project_members')
-            .delete()
-            .eq('project_id', 'shop-list')
-            .eq('email', guest.email)
-          if (e2) throw e2
-        }
-      } else {
-        await grantArea(guest.email, areaId)
-      }
-    })
-  }
-
   // The guest's Learning courses, exactly (set_learning_courses also keeps her a 'learning' member).
   async function setCourses(guest: Guest, courses: string[]) {
     await run(async () => {
@@ -249,17 +151,10 @@ export function Sharing() {
   async function removeGuest(guest: Guest) {
     await run(async () => {
       // Revoke through the RPCs first so every invite link that could re-add
-      // this guest (each project they're in, each shop area) is rotated.
+      // this guest (each project they're in) is rotated.
       for (const pid of guest.memberships) {
         const { error: err } = await supabase!.rpc('revoke_project_guest', {
           pid,
-          guest_email: guest.email,
-        })
-        if (err) throw err
-      }
-      for (const aid of guest.areas) {
-        const { error: err } = await supabase!.rpc('revoke_area_guest', {
-          aid,
           guest_email: guest.email,
         })
         if (err) throw err
@@ -269,8 +164,6 @@ export function Sharing() {
         const { error: eg } = await supabase!.from('learning_course_grants').delete().eq('email', guest.email)
         if (eg) throw eg
       }
-      const { error: e0 } = await supabase!.from('shop_area_members').delete().eq('email', guest.email)
-      if (e0) throw e0
       const { error: e1 } = await supabase!.from('project_members').delete().eq('email', guest.email)
       if (e1) throw e1
       const { error: e2 } = await supabase!.from('allowed_emails').delete().eq('email', guest.email)
@@ -380,13 +273,7 @@ export function Sharing() {
     await shareFor(p.id, `${p.emoji} ${p.name}: ${projectUrl(p.path)}`).catch((err) => setError(friendlyError(err)))
   }
 
-  const header = (
-    <PageHeader
-      emoji="👥"
-      title="Sharing"
-      subtitle="Guests and their project access. Shop List access grants a shopping area so guests can actually see and edit items."
-    />
-  )
+  const header = <PageHeader emoji="👥" title="Sharing" subtitle="Guests and their project access." />
 
   if (!syncEnabled) {
     return (
@@ -439,14 +326,11 @@ export function Sharing() {
                 required
                 className={INPUT}
               />
-              <Button type="submit" disabled={busy || !email.trim() || (selected.length === 0 && !shopOn)}>
+              <Button type="submit" disabled={busy || !email.trim() || selected.length === 0}>
                 Invite
               </Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Chip active={shopOn} onClick={() => setShopOn((s) => !s)}>
-                🛒 Shop List
-              </Chip>
               {shareable.map((p) => {
                 const on = selected.includes(p.id)
                 return (
@@ -476,12 +360,9 @@ export function Sharing() {
                 <GuestCard
                   key={g.email}
                   guest={g}
-                  areas={areas}
                   busy={busy}
                   onRemove={() => void runSafe(removeGuest)(g)}
-                  onToggleShop={(on) => void runSafe(toggleShop)(g, on)}
                   onToggleMembership={(pid) => void runSafe(toggleMembership)(g, pid)}
-                  onToggleArea={(aid) => void runSafe(toggleArea)(g, aid)}
                   onSetCourses={(courses) => void runSafe(setCourses)(g, courses)}
                 />
               ))}
@@ -494,7 +375,7 @@ export function Sharing() {
             <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
               One link per project. Whoever opens it enters their email and gets that project only. Removing a guest
               resets the link; Reset kills links you already sent. Learning has one link per set of courses (removing a
-              Learning guest resets all of them). Shop areas have their own links in the Shop List.
+              Learning guest resets all of them).
             </p>
             <div className={listBox}>
               {learningProject && (

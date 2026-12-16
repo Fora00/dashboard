@@ -172,14 +172,6 @@ export function Home() {
     setCustomIds(all)
     setOrder('custom')
   }
-  const shopStats = useLiveQuery(async () => {
-    const open = await db.shopItems.where('done').equals(0).count()
-    return { open }
-  })
-  const todoStats = useLiveQuery(async () => {
-    const open = await db.todos.where('done').equals(0).count()
-    return { open }
-  })
   const today = useToday()
   const habitStats = useLiveQuery(async () => {
     const { habits, checks } = await readHabitsWithChecks(today)
@@ -189,18 +181,11 @@ export function Home() {
     const unread = await db.links.where('read').equals(0).count()
     return { unread }
   })
-  const tripsStats = useLiveQuery(async () => {
-    const open = await db.tripIdeas.where('done').equals(0).count()
-    return { open }
-  })
 
   // Small live counts shown as a pill on the tile; hidden entirely at zero.
   const badgeFor = (id: string): number | null => {
-    if (id === 'shop-list') return shopStats && shopStats.open > 0 ? shopStats.open : null
-    if (id === 'todo') return todoStats && todoStats.open > 0 ? todoStats.open : null
     if (id === 'habits') return habitStats && habitStats.remaining > 0 ? habitStats.remaining : null
     if (id === 'links') return linksStats && linksStats.unread > 0 ? linksStats.unread : null
-    if (id === 'trips') return tripsStats && tripsStats.open > 0 ? tripsStats.open : null
     return null
   }
 

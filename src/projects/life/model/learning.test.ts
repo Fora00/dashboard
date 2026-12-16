@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { LearningCard, LearningPractice, LearningQuizAnswer } from '../../../lib/db'
 import type { Course } from '../../learning/engine/types'
-import { buildExportMarkdown, describeLearningActivity, summarizeLearningWeek } from './index'
+import { describeLearningActivity, summarizeLearningWeek } from './index'
+import { buildExportMarkdown } from './index'
 
 const WEEK = '2026-10-19' // a Monday
 const at = (day: string) => new Date(`${day}T12:00:00`).getTime()
@@ -61,23 +62,6 @@ describe('summarizeLearningWeek', () => {
     expect(describeLearningActivity(c)).toBe('2 quiz (1 right) · 1 card')
   })
 
-  it('points to the first unfinished module; none when everything is done', () => {
-    const none = summarizeLearningWeek([course], state([], []), WEEK)
-    expect(none.active).toBe(false)
-    expect(none.courses[0]!.next).toMatchObject({ moduleId: 'm1', percent: 0 })
-    expect(describeLearningActivity(none.courses[0]!)).toBe('nothing this week')
-    const all = summarizeLearningWeek(
-      [course],
-      state(
-        [quiz('m1', 'q0', 1, '2026-10-12'), quiz('m2', 'q0', 1, '2026-10-12'), quiz('m2', 'q1', 1, '2026-10-12')],
-        [card('m1', 'c0', '2026-10-12'), card('m2', 'c0', '2026-10-12')],
-      ),
-      WEEK,
-    )
-    expect(all.courses[0]!.next).toBeNull()
-    expect(all.courses[0]!.percent).toBe(100)
-  })
-
   it('goes into the export, and old callers without it still work', () => {
     const plan = {
       version: 1 as const,
@@ -95,5 +79,22 @@ describe('summarizeLearningWeek', () => {
     expect(md).toContain('🎓 Lab: 20% overall (1/5) · this week: 1 quiz (1 right) on 1 day')
     expect(md).toContain('  - next: Module m1 (50%)')
     expect(buildExportMarkdown(plan, [])).not.toContain('## Learning')
+  })
+
+  it('points to the first unfinished module; none when everything is done', () => {
+    const none = summarizeLearningWeek([course], state([], []), WEEK)
+    expect(none.active).toBe(false)
+    expect(none.courses[0]!.next).toMatchObject({ moduleId: 'm1', percent: 0 })
+    expect(describeLearningActivity(none.courses[0]!)).toBe('nothing this week')
+    const all = summarizeLearningWeek(
+      [course],
+      state(
+        [quiz('m1', 'q0', 1, '2026-10-12'), quiz('m2', 'q0', 1, '2026-10-12'), quiz('m2', 'q1', 1, '2026-10-12')],
+        [card('m1', 'c0', '2026-10-12'), card('m2', 'c0', '2026-10-12')],
+      ),
+      WEEK,
+    )
+    expect(all.courses[0]!.next).toBeNull()
+    expect(all.courses[0]!.percent).toBe(100)
   })
 })

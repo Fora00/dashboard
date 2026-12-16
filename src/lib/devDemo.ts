@@ -8,7 +8,7 @@ import { seedDemoHabits } from '../projects/habits/demoHabits'
 import { seedDemoBalances } from '../projects/money/demoBalances'
 import { seedDemoMoney } from '../projects/money/demoMoney'
 import { dayKey, weekKey as mondayOf } from './dates'
-import { db, DEFAULT_AREA_ID, type LifeEntry, type LifePlan, type MealKind } from './db'
+import { db, type LifeEntry, type LifePlan, type MealKind } from './db'
 import { syncEnabled } from './sync'
 
 const FLAG = 'dashboard.dev-demo-seeded'
@@ -30,48 +30,7 @@ export async function seedDemoData(): Promise<void> {
   const id = () => crypto.randomUUID()
   const base = (i = 0) => ({ createdAt: now - i * 3_600_000, updatedAt: now - i * 3_600_000 })
 
-  // Shop list
-  const fridge = { id: id(), name: 'Pharmacy', createdAt: now }
-  await db.shopAreas.bulkPut([{ id: DEFAULT_AREA_ID, name: 'Groceries', createdAt: now }, fridge])
-  await db.shopItems.bulkPut(
-    [
-      ['Oat milk', DEFAULT_AREA_ID, 0],
-      ['Spinach', DEFAULT_AREA_ID, 0],
-      ['Pasta', DEFAULT_AREA_ID, 1],
-      ['Coffee beans', DEFAULT_AREA_ID, 0],
-      ['Ibuprofen', fridge.id, 0],
-    ].map(([text, areaId, done], i) => ({
-      id: id(),
-      text: text as string,
-      areaId: areaId as string,
-      done: done as 0 | 1,
-      ...base(i),
-    })),
-  )
-
-  // Todo, ideas, links
-  await db.todos.bulkPut(
-    ['Renew passport', 'Book dentist', 'Call the landlord', 'Fix the bike light'].map((text, i) => ({
-      id: id(),
-      text,
-      done: (i === 3 ? 1 : 0) as 0 | 1,
-      ...base(i),
-    })),
-  )
-  await db.bookIdeas.bulkPut(
-    [
-      ['Piranesi', 'Recommended by a friend'],
-      ['The Overstory', ''],
-      ['Deep Work', 'Re-read the second half'],
-    ].map(([text, notes], i) => ({ id: id(), text: text!, notes: notes!, ...base(i) })),
-  )
-  await db.boardgameIdeas.bulkPut(
-    [
-      ['Wingspan', 'Calm, nice with 2'],
-      ['Azul', ''],
-      ['Spirit Island', 'Co-op, long evening'],
-    ].map(([text, notes], i) => ({ id: id(), text: text!, notes: notes!, ...base(i) })),
-  )
+  // Links
   await db.links.bulkPut([
     {
       id: id(),
@@ -101,53 +60,6 @@ export async function seedDemoData(): Promise<void> {
       ...base(1),
     },
   ])
-
-  // Trips
-  const ana = { id: id(), name: 'Ana', emoji: '🧗', ...base() }
-  const leo = { id: id(), name: 'Leo', emoji: '🚲', ...base() }
-  await db.tripCompanions.bulkPut([ana, leo])
-  await db.tripIdeas.bulkPut([
-    {
-      id: id(),
-      title: 'Fontainebleau bouldering',
-      notes: 'Autumn, sandstone',
-      companionIds: [ana.id],
-      done: 0,
-      ...base(2),
-    },
-    { id: id(), title: 'Lisbon long weekend', notes: '', companionIds: [ana.id, leo.id], done: 0, ...base(1) },
-    { id: id(), title: 'Dolomites hut-to-hut', notes: 'Done in 2025', companionIds: [leo.id], done: 1, ...base(0) },
-  ])
-
-  // Climbing
-  const sessions = [
-    { n: 2, location: 'Block3', discipline: 'boulder' as const, grades: ['6A', '6A+', '6B', '6B+', '6C'] },
-    { n: 5, location: 'Block3', discipline: 'boulder' as const, grades: ['6A', '6A', '6B', '6B+'] },
-    { n: 9, location: 'Kletterhalle', discipline: 'lead' as const, grades: ['6a', '6a+', '6b'] },
-    { n: 13, location: 'Block3', discipline: 'boulder' as const, grades: ['5C', '6A', '6A+', '6B'] },
-  ]
-  for (const [i, s] of sessions.entries()) {
-    const sessionId = id()
-    const date = ago(s.n)
-    await db.climbSessions.put({
-      id: sessionId,
-      date,
-      location: s.location,
-      discipline: s.discipline,
-      createdAt: now - i,
-    })
-    await db.climbs.bulkPut(
-      s.grades.map((grade, j) => ({
-        id: id(),
-        sessionId,
-        date,
-        discipline: s.discipline,
-        grade,
-        sent: (j === s.grades.length - 1 && i % 2 === 0 ? 0 : 1) as 0 | 1,
-        createdAt: now - i * 100 - j,
-      })),
-    )
-  }
 
   // Meal diary: three days
   const meal = (
@@ -294,7 +206,7 @@ export async function seedDemoDataOnce(): Promise<void> {
   } catch {
     return // storage blocked: skip rather than re-seed on every load
   }
-  const [habits, todos, meals] = await Promise.all([db.habits.count(), db.todos.count(), db.meals.count()])
-  if (habits + todos + meals > 0) return // already has data; leave it alone
+  const [habits, links, meals] = await Promise.all([db.habits.count(), db.links.count(), db.meals.count()])
+  if (habits + links + meals > 0) return // already has data; leave it alone
   await seedDemoData()
 }

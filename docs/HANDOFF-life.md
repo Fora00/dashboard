@@ -98,7 +98,7 @@ marked `≈`; `/meal-reconcile` fills missing values before exporting.
 Up to 3 free-text lines for the current day, shown as an amber "☀️ Oggi" card
 right above the weekly Focus on `#/life` (also when the week has no plan).
 There is no input: the `/oggi` command picks the lines from Things and prints a
-link `#/life/oggi?d=<base64url {day,lines}>` (`npm run life:oggi-link`). The
+link `#/life/oggi?d=<base64url {day,lines}>` (`npm run sync:oggi:link`). The
 owner opens it on the Mac, previews, taps Save (replaces that day's lines,
 keeps ticks of unchanged lines); sync carries it to the phone. On the page the
 lines can be ticked or deleted. Only today's list is shown; nothing carries
@@ -321,7 +321,7 @@ per Life Engine (`AttentionLine`, `model/attentionView.ts`; the week plan's
 `engines`, else the imported engine history). The **Life Engines** monthly
 audit (scores, iceberg, lead) lives in the month review, Life → Timeline →
 Rivedi il mese (`EnginesSection` in `MonthView.tsx`, table `life_engines`); the
-per-week history comes from `npm run life:engines-link` (`life_engine_weeks`).
+per-week history comes from `npm run sync:engines:link` (`life_engine_weeks`).
 See `docs/ARCHITECTURE.md` for both.
 
 ## 2.3 Send tasks to Things
@@ -398,7 +398,7 @@ Code: `model/habits.ts` (`toLifeHabit`, line formatters, `isoWeekLabel`,
 
 `~/life/_sync/screentime.py` measures Mac, iPhone (and iPad) Screen Time, night time and Claude
 Code sessions per day and writes `~/life/_sync/screentime/dashboard.json` (the contract, v1).
-`npm run life:screen-link -- --changed --queue` (from `~/life/_sync/pull.sh`) sends the changed
+`npm run sync:screen:link -- --changed --queue` (from `~/life/_sync/pull.sh`) sends the changed
 days (today and yesterday always) to the import hub (`screen`), which upserts them into
 `life_screen_days` (never deletes). Validation and all reading helpers: `life/model/screenDays.ts`.
 Used by the week's Tempo schermo section (measured view + "Usa i valori misurati" for the

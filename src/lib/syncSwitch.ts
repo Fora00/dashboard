@@ -25,17 +25,7 @@ import { useOwner } from './useOwner'
 // gate notifies (prefs pulled or changed).
 
 /** Projects synced to owner-only tables (Events and Cucina are public pages with owner-only data). */
-const OWNER_ONLY_SYNCED = new Set([
-  'climb-wishlist',
-  'cucina',
-  'events',
-  'gift-ideas',
-  'life',
-  'meal-diary',
-  'money',
-  'siti',
-  'tarocchi',
-])
+const OWNER_ONLY_SYNCED = new Set(['cucina', 'events', 'life', 'meal-diary', 'money', 'siti', 'tarocchi'])
 
 /** Pure: may this user delete `projectId`'s cloud copy? Mirrors the scope of
  *  the delete_my_cloud_copy RPC (latest definition: migration

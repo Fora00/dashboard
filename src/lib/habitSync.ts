@@ -66,7 +66,7 @@ export {
 } from './habitCaps'
 
 // Local-first sync for the habits project, built on the generic engine in
-// cloudSync.ts. Copies the todo reference integration (src/lib/todoSync.ts):
+// cloudSync.ts. Follows the model in docs/NEW_PROJECT.md:
 //   1. define the remote row type + a TableSync per table (mappers, columns),
 //   2. createCloudSync({ projectId, tables }),
 //   3. export mutation helpers the UI calls instead of raw Dexie writes,

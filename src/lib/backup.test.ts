@@ -1,13 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, resetDb } from '../test/fakeDb'
 import { buildBackup, parseBackup, restoreBackup, type Backup } from './backup'
-import { DEFAULT_AREA_ID } from './db'
 
 const backupOf = (tables: Record<string, unknown[]>, version = 25): Backup => ({
   format: 'dashboard-backup',
   version,
   exportedAt: '',
   tables,
+})
+const link = (id: string, title = id, updatedAt = 1) => ({
+  id,
+  url: `https://example.org/${id}`,
+  title,
+  notes: '',
+  read: 0 as const,
+  tags: [] as string[],
+  createdAt: 1,
+  updatedAt,
 })
 const queued = async (table: string) =>
   (await db.outbox.toArray())
@@ -42,7 +51,7 @@ describe('backup', () => {
             { id: 'events', opens: 3, starred: 1, lastOpenedAt: 9 },
             { id: 'links', opens: 1, starred: 0, lastOpenedAt: 9, hidden: 1 },
             { id: 'life', opens: 2, starred: 1, lastOpenedAt: 9 },
-            { id: 'todo', opens: 0, starred: 0, lastOpenedAt: 9 },
+            { id: 'siti', opens: 0, starred: 0, lastOpenedAt: 9 },
           ],
         },
       }),
@@ -51,7 +60,7 @@ describe('backup', () => {
     expect(await db.projectPrefs.get('events')).toMatchObject({ starred: 1, hidden: null, updatedAt: 0 })
     expect(await db.projectPrefs.get('links')).toMatchObject({ starred: 0, hidden: 1 })
     expect(await db.projectPrefs.get('life')).toMatchObject({ starred: 0, hidden: 1, updatedAt: 5 }) // kept
-    expect(await db.projectPrefs.get('todo')).toBeUndefined() // no choice
+    expect(await db.projectPrefs.get('siti')).toBeUndefined() // no choice
     expect(await db.projectStats.get('events')).toEqual({ id: 'events', opens: 3, lastOpenedAt: 9 })
     expect((await db.outbox.toArray()).filter((e) => e.table === 'project_prefs').length).toBe(2)
   })
@@ -99,66 +108,48 @@ describe('backup', () => {
   it('queues restored rows of synced tables (parents first); local-only tables are not queued', async () => {
     const r = await restoreBackup(
       backupOf({
-        shopItems: [{ id: 'i1', text: 'milk', done: 0, areaId: 'a1', createdAt: 1, updatedAt: 1 }],
-        shopAreas: [{ id: 'a1', name: 'Pharmacy', createdAt: 1 }],
-        todos: [{ id: 't1', text: 'x', done: 0, createdAt: 1, updatedAt: 1 }],
-        projectStats: [{ id: 'todo', opens: 2, lastOpenedAt: 3 }],
+        habitChecks: [{ id: 'c1', habitId: 'h1', day: '2026-10-01', createdAt: 1 }],
+        habits: [{ id: 'h1', name: 'Read', emoji: '📖', createdAt: 1 }],
+        links: [link('l1')],
+        projectStats: [{ id: 'links', opens: 2, lastOpenedAt: 3 }],
       }),
     )
     expect(r).toEqual({ restored: 4, kept: 0 })
-    expect(await db.todos.get('t1')).toMatchObject({ text: 'x' })
-    expect(await queued('todos')).toEqual(['t1'])
-    expect(await queued('shop_items')).toEqual(['i1'])
-    // The area is queued before the item that references it.
+    expect(await db.links.get('l1')).toMatchObject({ title: 'l1' })
+    expect(await queued('links')).toEqual(['l1'])
+    expect(await queued('habit_checks')).toEqual(['c1'])
+    // The habit is queued before the check that references it.
     const order = (await db.outbox.orderBy('seq').toArray()).map((e) => e.table)
-    expect(order.indexOf('shop_areas')).toBeLessThan(order.indexOf('shop_items'))
-    expect(await db.projectStats.get('todo')).toMatchObject({ opens: 2 })
+    expect(order.indexOf('habits')).toBeLessThan(order.indexOf('habit_checks'))
+    expect(await db.projectStats.get('links')).toMatchObject({ opens: 2 })
     expect((await db.outbox.toArray()).map((e) => e.table)).not.toContain('projectStats')
   })
-  it('upgrades old row shapes (v3 areaId, v5 todo updatedAt, v9 tags, v15 prefs updatedAt) before merging', async () => {
+  it('upgrades old row shapes (v9 tags, v15 prefs updatedAt) before merging', async () => {
+    const { tags: _, ...untagged } = link('l1')
     await restoreBackup(
-      backupOf(
-        {
-          shopItems: [{ id: 'i1', text: 'milk', done: 0, createdAt: 1, updatedAt: 1 }],
-          todos: [{ id: 't1', text: 'x', done: 0, createdAt: 7 }],
-          links: [{ id: 'l1', url: 'https://a.b', title: 'a', notes: '', read: 0, createdAt: 1, updatedAt: 1 }],
-          eventPrefs: [{ id: 'prefs', favouriteCategories: ['music'] }],
-        },
-        2,
-      ),
+      backupOf({ links: [untagged], eventPrefs: [{ id: 'prefs', favouriteCategories: ['music'] }] }, 2),
     )
-    expect(await db.shopItems.get('i1')).toMatchObject({ areaId: DEFAULT_AREA_ID })
-    expect(await db.todos.get('t1')).toMatchObject({ updatedAt: 7 })
     expect(await db.links.get('l1')).toMatchObject({ tags: [] })
     expect(await db.links.where('tags').equals('x').count()).toBe(0) // the index works
     expect(await db.eventPrefs.get('prefs')).toMatchObject({ updatedAt: 0 })
     // The queued payloads carry the upgraded shape too.
-    const payload = (await db.outbox.toArray()).find((e) => e.table === 'todos')?.payload
-    expect(payload).toMatchObject({ updatedAt: 7 })
+    const payload = (await db.outbox.toArray()).find((e) => e.table === 'links')?.payload
+    expect(payload).toMatchObject({ tags: [] })
   })
   it('a newer (or identical) local row wins and is not queued; an older one is replaced and queued', async () => {
-    await db.todos.bulkPut([
-      { id: 'newer', text: 'mine', done: 1, createdAt: 1, updatedAt: 50 },
-      { id: 'older', text: 'mine', done: 0, createdAt: 1, updatedAt: 5 },
-      { id: 'same', text: 'same', done: 0, createdAt: 1, updatedAt: 9 },
-    ])
+    await db.links.bulkPut([link('newer', 'mine', 50), link('older', 'mine', 5), link('same', 'same', 9)])
     const r = await restoreBackup(
-      backupOf({
-        todos: [
-          { id: 'newer', text: 'backup', done: 0, createdAt: 1, updatedAt: 10 },
-          { id: 'older', text: 'backup', done: 1, createdAt: 1, updatedAt: 10 },
-          { id: 'same', text: 'same', done: 0, createdAt: 1, updatedAt: 9 },
-        ],
-      }),
+      backupOf({ links: [link('newer', 'backup', 10), link('older', 'backup', 10), link('same', 'same', 9)] }),
     )
     expect(r).toEqual({ restored: 1, kept: 2 })
-    expect(await db.todos.get('newer')).toMatchObject({ text: 'mine', updatedAt: 50 })
-    expect(await db.todos.get('older')).toMatchObject({ text: 'backup', updatedAt: 10 })
-    expect(await queued('todos')).toEqual(['older'])
+    expect(await db.links.get('newer')).toMatchObject({ title: 'mine', updatedAt: 50 })
+    expect(await db.links.get('older')).toMatchObject({ title: 'backup', updatedAt: 10 })
+    expect(await queued('links')).toEqual(['older'])
   })
   it('does not mutate the parsed backup', async () => {
-    const b = backupOf({ todos: [{ id: 't1', text: 'x', done: 0, createdAt: 7 }] }, 4)
+    const { tags: _, ...untagged } = link('l1')
+    const b = backupOf({ links: [untagged] }, 4)
     await restoreBackup(b)
-    expect(b.tables.todos![0]).not.toHaveProperty('updatedAt')
+    expect(b.tables.links![0]).not.toHaveProperty('tags')
   })
 })

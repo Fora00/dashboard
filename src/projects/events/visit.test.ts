@@ -3,10 +3,7 @@ import { SAME_VISIT_MS, nextVisit, recordVisit } from './visit'
 
 describe('nextVisit', () => {
   it('first ever visit: nothing is new, this open is stored', () => {
-    expect(nextVisit(null, 1000)).toEqual({
-      since: null,
-      next: { since: 1000, at: 1000 },
-    })
+    expect(nextVisit(null, 1000)).toEqual({ since: null, next: { since: 1000, at: 1000 } })
   })
   it('a reload inside the same visit keeps the baseline', () => {
     const r = nextVisit({ since: 100, at: 5000 }, 5000 + SAME_VISIT_MS - 1)

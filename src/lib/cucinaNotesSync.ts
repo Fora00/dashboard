@@ -2,7 +2,7 @@ import { db, type CucinaFoodNote } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 
 // Local-first sync for the Cucina glossary's favourites and notes (CU7), built
-// on the generic engine in cloudSync.ts like giftIdeasSync.ts:
+// on the generic engine in cloudSync.ts:
 //   cucina_food_notes  one row per glossary food (id = the food id of
 //                      src/projects/cucina/foods.ts): the star and one free note.
 // OWNER ONLY (20261215120000_cucina_food_notes.sql, is_owner() on every
@@ -71,7 +71,7 @@ export function filterFavourites<T extends { id: string }>(
 /**
  * Edit a food's row as stored right now (or a fresh empty one), not the
  * caller's copy: a note blur and a tap on the star in one gesture must not undo
- * each other (as patchIdea in giftIdeasSync.ts). No-op when nothing changes.
+ * each other. No-op when nothing changes.
  */
 async function patchNote(
   foodId: string,

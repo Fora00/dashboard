@@ -58,7 +58,7 @@ test('sign-in form: normalised email, numeric one-time code, signs in', async ({
     },
   )
 
-  await page.goto('#/todo')
+  await page.goto('#/links')
   await page.getByRole('textbox', { name: 'Email' }).fill('  Guest@Example.COM ')
   await page.getByRole('button', { name: 'Invia codice' }).click()
 

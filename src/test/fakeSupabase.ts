@@ -14,11 +14,11 @@
 //   fake.setNetwork('down')              // every request fails like a fetch failure (status 0, no code)
 //   fake.rejectWith((t, op, id) => ...)  // persistent per-call rejection (returns a FakeError or null)
 //   const release = fake.holdSelects()   // selects snapshot NOW, deliver on release() (pull race)
-//   fake.selectOverride.todos = [...]    // raw rows select() returns, malformed ones included
+//   fake.selectOverride.test_items = [...]    // raw rows select() returns, malformed ones included
 //   select(cols).gt('id', x).order('id').limit(n) // keyset paging, honoured (as is .range(a, b) and .eq(col, v));
 //                                        // any response is capped at fake.limits.maxRows (1000)
 //   fake.signIn('other-user', 'a@b.c')   // switch the session's user (optionally with an email)
-//   fake.emit('todos', { eventType: 'UPDATE', new: row, old: null })  // a realtime event
+//   fake.emit('test_items', { eventType: 'UPDATE', new: row, old: null })  // a realtime event
 // Responses carry `status` like supabase-js (201/204/200; errors default to 400).
 export interface FakeError {
   code?: string

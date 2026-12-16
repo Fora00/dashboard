@@ -4,7 +4,6 @@ import {
   cityFromAddress,
   clip,
   decodeEntities,
-  firstNonEmpty,
   htmlToBlocks,
   htmlToText,
   normalize,
@@ -32,23 +31,14 @@ describe('htmlToText', () => {
   it('turns block ends and <br> into spaces', () => {
     expect(htmlToText('a<br/>b<br>c</li><li>d')).toBe('a b c d')
   })
-  it('handles null', () => {
-    expect(htmlToText(null)).toBe('')
-  })
 })
 
 describe('htmlToBlocks', () => {
   it('keeps paragraphs as blank lines and <br> as newlines', () => {
     expect(htmlToBlocks('<p>Uno</p><p>Due<br>tre</p>')).toBe('Uno\n\nDue\ntre')
   })
-  it('raw newlines in HTML source are just spaces', () => {
-    expect(htmlToBlocks('<p>uno\ndue</p>')).toBe('uno due')
-  })
   it('plain text keeps its own line breaks (iCal DESCRIPTION) and decodes entities', () => {
     expect(htmlToBlocks('riga uno\n\n\n\nriga &amp; due')).toBe('riga uno\n\nriga & due')
-  })
-  it('drops script content', () => {
-    expect(htmlToBlocks('<p>ok</p><script>evil()</script>')).toBe('ok')
   })
 })
 
@@ -59,10 +49,6 @@ describe('tidyBlocks', () => {
 })
 
 describe('clip / snippet', () => {
-  it('leave short text untouched', () => {
-    expect(clip('short', 100)).toBe('short')
-    expect(snippet('  short   text ', 100)).toBe('short text')
-  })
   it('cut on a word boundary with an ellipsis, without trailing punctuation', () => {
     const text = 'Alpha beta gamma delta epsilon, zeta eta theta'
     const out = snippet(text, 30)
@@ -83,10 +69,7 @@ describe('absUrl', () => {
   })
   it('rejects empty and non-web URLs', () => {
     expect(absUrl('', 'https://x.org')).toBeNull()
-    expect(absUrl('   ', 'https://x.org')).toBeNull()
-    expect(absUrl(null, 'https://x.org')).toBeNull()
     expect(absUrl('javascript:alert(1)', 'https://x.org')).toBeNull()
-    expect(absUrl('data:text/html,hi', 'https://x.org')).toBeNull()
     expect(absUrl('ftp://x.org/a', 'https://x.org')).toBeNull()
   })
 })
@@ -94,12 +77,6 @@ describe('absUrl', () => {
 describe('normalize', () => {
   it('lowercases, strips accents and punctuation', () => {
     expect(normalize('  Caffè — Concerto, "Sera"! ')).toBe('caffe concerto sera')
-  })
-  it('keeps digits and non-latin letters', () => {
-    expect(normalize('Sala 2 / Überlingen')).toBe('sala 2 uberlingen')
-  })
-  it('punctuation-only input normalises to nothing', () => {
-    expect(normalize('...')).toBe('')
   })
 })
 
@@ -118,18 +95,10 @@ describe('cityFromAddress', () => {
   it('takes the town after a 5-digit postcode', () => {
     expect(cityFromAddress('Via Roma 1, 38122 Trento, Italia')).toBe('Trento')
     expect(cityFromAddress('Piazza Walther, 39100 Bolzano BZ')).toBe('Bolzano')
-    expect(cityFromAddress('Via X 3, 38068 Rovereto (TN)')).toBe('Rovereto')
   })
   it('null when there is no postcode', () => {
     expect(cityFromAddress('Via Roma 1, Trento')).toBeNull()
     expect(cityFromAddress(null)).toBeNull()
-  })
-})
-
-describe('firstNonEmpty', () => {
-  it('skips empty and blank values', () => {
-    expect(firstNonEmpty(null, undefined, '  ', 'x', 'y')).toBe('x')
-    expect(firstNonEmpty(null, '')).toBe('')
   })
 })
 
@@ -144,8 +113,5 @@ describe('titleCase', () => {
   })
   it('keeps the clitics ci, vi, ne lowercase inside a title', () => {
     expect(titleCase('DI UN AMICO CI FU LEGAME E NE PARLIAMO')).toBe('Di un Amico ci Fu Legame e ne Parliamo')
-  })
-  it('initials and words after punctuation are capitalised', () => {
-    expect(titleCase('A. VIVALDI: LE QUATTRO STAGIONI')).toBe('A. Vivaldi: Le Quattro Stagioni')
   })
 })

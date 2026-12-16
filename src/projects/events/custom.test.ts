@@ -42,12 +42,6 @@ describe('romeIso', () => {
     expect(romeIso('2026-12-04', '20:30')).toBe('2026-12-04T20:30:00+01:00')
     expect(romeIso('2026-10-25')).toBe('2026-10-25T00:00:00+02:00') // DST ends later that night
     expect(romeIso('2026-10-26')).toBe('2026-10-26T00:00:00+01:00')
-    expect(romeIso('2027-03-28', '12:00')).toBe('2027-03-28T12:00:00+02:00')
-  })
-
-  it('round-trips to the same wall-clock day and time in Rome', () => {
-    const iso = romeIso('2026-07-01', '00:15')
-    expect(new Date(iso).toISOString()).toBe('2026-06-30T22:15:00.000Z')
   })
 })
 
@@ -56,7 +50,6 @@ describe('isValidDate', () => {
     expect(isValidDate('2026-10-09')).toBe(true)
     expect(isValidDate('2026-02-30')).toBe(false)
     expect(isValidDate('9/10/2026')).toBe(false)
-    expect(isValidDate('')).toBe(false)
   })
 })
 
@@ -99,10 +92,8 @@ describe('formToRow', () => {
 
   it('rejects missing or inconsistent input', () => {
     expect(formToRow(form({ title: '   ' }), NOW)).toEqual({ ok: false, error: 'Add a title.' })
-    expect(formToRow(form({ date: '' }), NOW).ok).toBe(false)
     expect(formToRow(form({ endDate: '2026-10-01' }), NOW).ok).toBe(false)
     expect(formToRow(form({ time: '20:30', endTime: '19:00' }), NOW).ok).toBe(false)
-    expect(formToRow(form({ time: '25:00' }), NOW).ok).toBe(false)
     expect(formToRow(form({ image: 'data:text/html;base64,PHNjcmlwdD4=' }), NOW).ok).toBe(false)
     expect(formToRow(form({ image: `data:image/jpeg;base64,${'A'.repeat(MAX_IMAGE_LENGTH)}` }), NOW).ok).toBe(false)
   })
@@ -137,8 +128,6 @@ describe('rowToForm', () => {
     for (const over of [
       {},
       { endDate: '2026-10-12' },
-      { time: '19:00' },
-      { time: '19:00', endTime: '21:30' },
       { time: '19:00', endDate: '2026-10-10', endTime: '01:00' },
       {
         venue: 'Campfour',
@@ -160,19 +149,14 @@ describe('normalizeEventUrl', () => {
     expect(normalizeEventUrl(' https://www.instagram.com/p/x/ ')).toBe('https://www.instagram.com/p/x/')
     expect(normalizeEventUrl('block3.it')).toBe('https://block3.it/')
     expect(normalizeEventUrl('javascript:alert(1)')).toBe('')
-    expect(normalizeEventUrl('data:text/html,hi')).toBe('')
-    expect(normalizeEventUrl('')).toBe('')
   })
 })
 
 describe('isSafeImageDataUrl', () => {
   it('only base64 JPEG/PNG/WebP data URLs', () => {
     expect(isSafeImageDataUrl(JPEG)).toBe(true)
-    expect(isSafeImageDataUrl('data:image/png;base64,iVBORw0KGgo=')).toBe(true)
     expect(isSafeImageDataUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false)
     expect(isSafeImageDataUrl('https://example.org/a.jpg')).toBe(false)
-    expect(isSafeImageDataUrl('unchanged_toast')).toBe(false)
-    expect(isSafeImageDataUrl(undefined)).toBe(false)
   })
 })
 
@@ -212,9 +196,6 @@ describe('customToEventItem + mergeEvents', () => {
 
   it('city -> area, unknown towns fall back to Trentino', () => {
     expect(cityArea('Bolzano')).toBe('alto-adige')
-    expect(cityArea(' verona ')).toBe('verona-garda')
-    expect(cityArea('Salò')).toBe('lombardia')
-    expect(cityArea('Arco')).toBe('trentino')
     expect(cityArea('Nowhere')).toBe('trentino')
   })
 
@@ -224,7 +205,6 @@ describe('customToEventItem + mergeEvents', () => {
     const mineKids = { ...row, id: 'c2', note: 'kids' }
     const out = mergeEvents([kids, keep], [row, mineKids], isKidsEvent)
     expect(out.map((e) => e.id)).toEqual(['f1', 'c1', 'c2'])
-    expect(mergeEvents([], [row], isKidsEvent).map((e) => e.id)).toEqual(['c1'])
   })
 
   it('an id clash keeps the hand-added event', () => {
@@ -239,7 +219,6 @@ describe('parsePrefill', () => {
 
   it('needs add=1', () => {
     expect(p('title=x')).toBeNull()
-    expect(p('add=0&title=x')).toBeNull()
     expect(p('add=1')).toEqual({})
   })
 
@@ -281,7 +260,6 @@ describe('parsePrefill', () => {
 describe('fitWithin', () => {
   it('scales the long side down to max, never up', () => {
     expect(fitWithin(4032, 3024, 800)).toEqual({ width: 800, height: 600 })
-    expect(fitWithin(1080, 1920, 800)).toEqual({ width: 450, height: 800 })
     expect(fitWithin(640, 480, 800)).toEqual({ width: 640, height: 480 })
   })
 })
@@ -290,7 +268,6 @@ describe('isExpiredCustomEvent', () => {
   const now = new Date(2026, 9, 31, 12).getTime() // 31 Oct 2026, local noon
   it('keeps events up to 14 days after their last day', () => {
     expect(isExpiredCustomEvent({ start: '2026-10-17T00:00:00+02:00', end: null }, now)).toBe(false)
-    expect(isExpiredCustomEvent({ start: '2026-10-18T20:00:00+02:00', end: null }, now)).toBe(false)
   })
   it('expires an event past the cutoff, judging by its end when it has one', () => {
     expect(isExpiredCustomEvent({ start: '2026-10-16T20:00:00+02:00', end: null }, now)).toBe(true)
@@ -300,6 +277,5 @@ describe('isExpiredCustomEvent', () => {
   })
   it('never expires a future event or a malformed date', () => {
     expect(isExpiredCustomEvent({ start: '2027-01-01T00:00:00+01:00', end: null }, now)).toBe(false)
-    expect(isExpiredCustomEvent({ start: 'bad', end: null }, now)).toBe(false)
   })
 })

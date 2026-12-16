@@ -28,16 +28,6 @@ const recap = [
 const parse = (r: unknown) => parseWeekJson(JSON.stringify({ ...base, recap: r }))
 
 describe('recap', () => {
-  it('is absent from plans without one', () => {
-    const r = parseWeekJson(JSON.stringify(base))
-    expect(r.ok && 'recap' in r.plan).toBe(false)
-  })
-
-  it('accepts the proposed shape', () => {
-    const r = parse(recap)
-    expect(r.ok && r.plan.recap).toHaveLength(2)
-  })
-
   it('rejects bad shapes without saving anything', () => {
     const bad = (mut: (c: any) => void) => {
       const c = structuredClone(recap)
@@ -63,6 +53,16 @@ describe('recap', () => {
     expect(md).toContain('## Recap')
     expect(md).toContain('Habit A: 5/7, 4/7')
     expect(md).toContain('8 → 9 rep')
+  })
+
+  it('is absent from plans without one', () => {
+    const r = parseWeekJson(JSON.stringify(base))
+    expect(r.ok && 'recap' in r.plan).toBe(false)
+  })
+
+  it('accepts the proposed shape', () => {
+    const r = parse(recap)
+    expect(r.ok && r.plan.recap).toHaveLength(2)
   })
 })
 

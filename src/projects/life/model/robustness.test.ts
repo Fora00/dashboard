@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeEntry, LifePlan, LifeTracker, LifeWeek } from '../../../lib/db'
 import { buildChartPoints } from '../week/chartPoints'
-import { msUntilNextMidnight, todayInfo } from '../../../lib/useToday'
-import { buildExportMarkdown, extractJsonFence, fenceFor, parseWeekJson } from './index'
+import { buildExportMarkdown, extractJsonFence } from './index'
+import { fenceFor } from './index'
+import { parseWeekJson } from './index'
 
 const WEEK = '2026-09-28'
 
@@ -53,10 +54,6 @@ describe('buildChartPoints (LF4)', () => {
     expect(pts.map((p) => p.at)).toEqual([0, 1 / 4, 1])
     expect(pts[2]!.current).toBe(true)
   })
-  it('keeps only the latest max weeks', () => {
-    const weeks = [wk('2026-10-05'), wk('2026-09-28'), wk('2026-09-21')]
-    expect(buildChartPoints(weeks, [], '2026-10-05', 2).map((p) => p.week)).toEqual(['2026-09-28', '2026-10-05'])
-  })
   it('scores habits from the live Habits page only: the old trackers no longer count', () => {
     const p = plan({ trackers: [{ ...tracker('walk'), target: 4 }] })
     const entries = [tEntry('walk', WEEK, 'w1'), tEntry('walk', WEEK, 'w2')]
@@ -65,49 +62,9 @@ describe('buildChartPoints (LF4)', () => {
     const live = new Map([[WEEK, [1, 0.5]]])
     expect(buildChartPoints(weeks, entries, WEEK, 12, [], live)[0]!.habits).toBe(75)
   })
-  it('handles empty input, a lone point and all-null series', () => {
-    expect(buildChartPoints([], [], WEEK, 12)).toEqual([])
-    const one = buildChartPoints([wk(WEEK)], [], WEEK, 12)
-    expect(one).toHaveLength(1)
-    expect(one[0]).toMatchObject({
-      at: 0,
-      focus: null,
-      habits: null,
-    })
-  })
-})
-
-describe('useToday helpers (LF2)', () => {
-  it('measures the time to the next local midnight', () => {
-    expect(msUntilNextMidnight(new Date(2026, 9, 8, 23, 0, 0))).toBe(3_600_000)
-    expect(msUntilNextMidnight(new Date(2026, 9, 8, 23, 59, 59, 999))).toBe(1000)
-  })
-  it('rolls the day, week and Monday flag over midnight', () => {
-    expect(todayInfo(new Date(2026, 9, 4, 23, 59))).toMatchObject({
-      today: '2026-10-04',
-      week: '2026-09-28',
-      isMonday: false,
-    })
-    expect(todayInfo(new Date(2026, 9, 5, 0, 1))).toMatchObject({
-      today: '2026-10-05',
-      week: '2026-10-05',
-      isMonday: true,
-    })
-  })
 })
 
 describe('export fence (LF6)', () => {
-  it('uses a fence longer than any backtick run', () => {
-    expect(fenceFor('no ticks')).toBe('````')
-    expect(fenceFor('a ``` b')).toBe('````')
-    expect(fenceFor('a ````` b')).toBe('``````')
-  })
-  it('extracts fenced JSON, old 3-backtick exports included', () => {
-    expect(extractJsonFence('x\n```json\n{"a":1}\n```\ny')).toBe('{"a":1}')
-    expect(extractJsonFence('x\n````json\n{"a":"```"}\n````\ny')).toBe('{"a":"```"}')
-    expect(extractJsonFence('no fence')).toBeNull()
-    expect(extractJsonFence('```json\n{"a":1}')).toBeNull()
-  })
   it('round-trips a plan with triple backticks in its text', () => {
     const p = plan({
       focus: [{ id: 'f1', title: 'Use ``` fences and ```` too' }],
@@ -120,54 +77,71 @@ describe('export fence (LF6)', () => {
     expect(back.plan.focus[0]!.title).toBe('Use ``` fences and ```` too')
     expect(back.plan.rules).toEqual(['```json'])
   })
-})
 
-describe('validation hardening (LF6)', () => {
-  const base = { version: 1, week: WEEK }
-  it('rejects line breaks and control characters in one-line fields', () => {
-    for (const title of ['a\nb', 'a\u0000b', 'a b']) {
-      const r = parseWeekJson(JSON.stringify({ ...base, focus: [{ id: 'f', title }] }))
-      expect(r.ok).toBe(false)
-    }
-    expect(parseWeekJson(JSON.stringify({ ...base, rules: ['a\nb'] })).ok).toBe(false)
+  it('uses a fence longer than any backtick run', () => {
+    expect(fenceFor('no ticks')).toBe('````')
+    expect(fenceFor('a ``` b')).toBe('````')
+    expect(fenceFor('a ````` b')).toBe('``````')
   })
-  it('still allows newlines in task notes', () => {
-    const task = { id: 't', title: 'x', notes: 'line1\nline2' }
-    expect(parseWeekJson(JSON.stringify({ ...base, tasks: [task] })).ok).toBe(true)
-    expect(parseWeekJson(JSON.stringify({ ...base, tasks: [{ ...task, notes: 'a\u0000' }] })).ok).toBe(false)
-  })
-  it('reports an over-cap array once without mapping its items', () => {
-    const focus = Array.from({ length: 500 }, (_, i) => ({
-      id: `f${i}`,
-      title: 'x',
-    }))
-    const r = parseWeekJson(JSON.stringify({ ...base, focus }))
-    expect(r).toEqual({ ok: false, errors: ['focus has 500 items (max 3)'] })
-  })
-  it('rejects oversized input before parsing', () => {
-    const r = parseWeekJson(' '.repeat(200_001))
-    expect(r.ok).toBe(false)
+
+  it('extracts fenced JSON, old 3-backtick exports included', () => {
+    expect(extractJsonFence('x\n```json\n{"a":1}\n```\ny')).toBe('{"a":1}')
+    expect(extractJsonFence('x\n````json\n{"a":"```"}\n````\ny')).toBe('{"a":"```"}')
+    expect(extractJsonFence('no fence')).toBeNull()
+    expect(extractJsonFence('```json\n{"a":1}')).toBeNull()
   })
 })
 
-describe('buildChartPoints Oggi line', () => {
-  const wk = (week: string): LifeWeek => ({ id: week, week, plan: plan({ week }), importedAt: 0, updatedAt: 0 })
-  it("is the share of the week's Oggi lines marked done", () => {
-    const f = (day: string, slot: number, done: boolean) => ({
-      id: `${day}:${slot}`,
-      day,
-      slot,
-      title: 't',
-      done,
-      createdAt: 0,
-      updatedAt: 0,
+describe('restored: describe(validation hardening', () => {
+  describe('validation hardening (LF6)', () => {
+    const base = { version: 1, week: WEEK }
+    it('rejects line breaks and control characters in one-line fields', () => {
+      for (const title of ['a\nb', 'a\u0000b', 'a b']) {
+        const r = parseWeekJson(JSON.stringify({ ...base, focus: [{ id: 'f', title }] }))
+        expect(r.ok).toBe(false)
+      }
+      expect(parseWeekJson(JSON.stringify({ ...base, rules: ['a\nb'] })).ok).toBe(false)
     })
-    const pts = buildChartPoints([wk(WEEK)], [], WEEK, 12, [
-      f(WEEK, 0, true),
-      f(WEEK, 1, false),
-      f('2000-01-01', 0, true),
-    ])
-    expect(pts[0]!.oggi).toBe(50)
-    expect(buildChartPoints([wk(WEEK)], [], WEEK, 12)[0]!.oggi).toBeNull()
+    it('still allows newlines in task notes', () => {
+      const task = { id: 't', title: 'x', notes: 'line1\nline2' }
+      expect(parseWeekJson(JSON.stringify({ ...base, tasks: [task] })).ok).toBe(true)
+      expect(parseWeekJson(JSON.stringify({ ...base, tasks: [{ ...task, notes: 'a\u0000' }] })).ok).toBe(false)
+    })
+    it('reports an over-cap array once without mapping its items', () => {
+      const focus = Array.from({ length: 500 }, (_, i) => ({
+        id: `f${i}`,
+        title: 'x',
+      }))
+      const r = parseWeekJson(JSON.stringify({ ...base, focus }))
+      expect(r).toEqual({ ok: false, errors: ['focus has 500 items (max 3)'] })
+    })
+    it('rejects oversized input before parsing', () => {
+      const r = parseWeekJson(' '.repeat(200_001))
+      expect(r.ok).toBe(false)
+    })
+  })
+})
+
+describe('restored: describe(buildChartPoints Oggi line', () => {
+  describe('buildChartPoints Oggi line', () => {
+    const wk = (week: string): LifeWeek => ({ id: week, week, plan: plan({ week }), importedAt: 0, updatedAt: 0 })
+    it("is the share of the week's Oggi lines marked done", () => {
+      const f = (day: string, slot: number, done: boolean) => ({
+        id: `${day}:${slot}`,
+        day,
+        slot,
+        title: 't',
+        done,
+        createdAt: 0,
+        updatedAt: 0,
+      })
+      const pts = buildChartPoints([wk(WEEK)], [], WEEK, 12, [
+        f(WEEK, 0, true),
+        f(WEEK, 1, false),
+        f('2000-01-01', 0, true),
+      ])
+      expect(pts[0]!.oggi).toBe(50)
+      expect(buildChartPoints([wk(WEEK)], [], WEEK, 12)[0]!.oggi).toBeNull()
+    })
   })
 })

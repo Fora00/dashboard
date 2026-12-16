@@ -2268,6 +2268,70 @@ Below 6–8 weeks of data, label patterns "indizio" (hint), the way `/month` doe
       X giorni" (tap → Sync health). Remember the last successful flush time per device (localStorage).
       Signed out: hidden. Reference: `src/components/SyncHealth.tsx`. Test: the time/label function.
 
+## Semplificazione (KISS) (owner, 2026-12-16)
+
+Why: the owner feels the system, and above all the tests, has grown bloated. Snapshot on 2026-12-16:
+2475 unit tests in 245 files plus 54 e2e specs (38k test lines, about a quarter of the real code
+without course and food content). The suite runs in 9 s, so speed is not the problem. The cost is
+writing, reading and updating them for every feature, which burns agent tokens. The core stays as it
+is (Dexie, `cloudSync.ts`, the single list in `engines.ts`). Order: the tests first (KS1, KS2, KS3),
+then KS4; KS5 only if still wanted. Rule: no coverage of a real behaviour is lost; what goes is
+repetition.
+
+Decisions (owner, 2026-12-16): **medium cut** of the unit tests (the engine duplicates, trivial CRUD
+tests and pinned counts go; domain rules are merged into `it.each` tables; target about -30/40% of
+the test lines) and **e2e down to 5-8 smoke specs that run in CI** (the rest deleted). The test for
+each test: "if I delete it, which bug gets through that no other test catches?" None: delete. A real
+one: keep, merged into a case table. A closer look (2026-12-16) at the 271 per-engine sync tests:
+~30 repeat `cloudSync`, ~15 are row round-trips, ~20 are trivial CRUD; the rest are real domain rules
+(👍/👎 with undo, habit levels, Ripasso, cascades). KS1 is worth ~1-1.5k lines; the bigger weight is
+the e2e (6.3k lines) and the domain tests of habits, life, events and money (~1060 tests, 100 files).
+
+- [x] **KS1 Sync tests: one contract test for every engine, drop the duplicates** **DONE 2026-12-16**: `src/lib/engines.contract.test.ts` walks every table of every engine (`CloudSync.tables` now exposes the configs): `columns` exist in `database.types.ts`, two generated rows (values differ, so a dropped or hard-coded field fails; checked by breaking `todos.done` on purpose) go row → local → row unchanged; per-table `OVERRIDES` for validated formats, the four JSON-document tables only get the column check. Removed 33 per-engine tests (signed out/in, 42501, pull, stale realtime, clock behind, plain round-trips, trivial toggles/deletes): `src/lib/*Sync*.test.ts` 5386 → 5012 lines, `db.upgrade.test.ts` 841 → 376 (the 16 "an empty table appears" upgrades went; fresh install = every upgrade path stays, plus v2, v4, v14, v16, v23). Original brief: [opus, M] — the 25
+      `src/lib/*Sync*.test.ts` files (245 tests, ~5.4k lines) re-test, engine by engine, what
+      `cloudSync.test.ts` already covers: signed out saves + queues, pull is the source of truth, stale
+      realtime loses, clock behind, RLS 42501 dead-letter, snake_case rows (at least 47 tests by title).
+      Add `src/lib/engines.contract.test.ts` that walks every engine and table in `engines.ts`:
+      `fromRow(toRow(x))` round-trips a sample row, `columns` equals the keys of `toRow`, and the remote
+      table exists in `database.types.ts`. Then each `*Sync.test.ts` keeps only its domain rules (caps,
+      prune, undo, id rules, merges); the ~20 trivial CRUD tests (todo, shop, meal-diary adds/toggles) go.
+- [x] **KS2 Tests: lean db.upgrade, e2e down to smoke, merged files, no pinned counts** **DONE 2026-12-16**: two sonnet lanes (habits + life; events + money + learning + scripts/events), then a coverage check against HEAD (`@vitest/coverage-v8`, installed with `--no-save` for the measure only). Their first cut lost 436 covered source lines (validators in screenDays, autoDays, chores, habitMeasure…): restored as compact `it.each` rows and one `describe.each` over the three money link flavours (`money/linkFlavours.test.ts`); `habitSuggestions.test.ts` and the `pastTrackers` test put back as they were. Final: 89 covered lines fewer in 39 files, all label/copy text or the removed aliases. habits -31% test lines (31 → 22 files: `habitLevels.test.ts` and the new `habitLists.test.ts` absorb the small ones), life -34%, events/money/learning/scripts-events -9% (most of it was already real rules). e2e: 52 specs → 8 smoke (offline, otp-login, sync-switch, import-hub, habits-panel, life-timeline, money-balances, learning; 44 tests, ~30 s, desktop + iPhone), run in CI before the deploy (`_site.yml`, `docs/CI.md`). Totals: test lines 38.3k → 29.9k (-22%), unit tests 2475 → 2209 (vitest count, `it.each` rows included), e2e lines 6323 → 865. Original brief: [sonnet, M] —
+      `db.upgrade.test.ts`: keep "fresh install = every upgrade path" and the upgrades that move data
+      (v2, v4, v14, v16, v23), drop the ~15 "an empty table appears; outbox kept" tests. e2e (not run in
+      CI): keep 5–8 smoke specs (offline, OTP login, sync switch, import hub, one path per big project),
+      delete the rest, and add the smoke run to the CI workflow before the deploy. Habits (31 files) and Life (34 files): merge test files by topic, use `it.each`
+      tables for near-identical cases. Content tests (courses, event subcategories): keep invariants,
+      drop count-pinning cases ("has N modules").
+- [x] **KS3 Test rule in WORKFLOW.md and the worker briefs** **DONE 2026-12-16**: `WORKFLOW.md` "Tests: what to write", a pointer in `docs/NEW_PROJECT.md` (the contract test's `OVERRIDES`), one rule in both `.claude/agents/` builders. Original brief: [orchestrator, XS] — the engine is tested
+      once (`cloudSync.test.ts` + the contract test); domain rules with case tables; UI with a few smoke
+      e2e. No test repeats what `cloudSync` does. Add it to `WORKFLOW.md`, `docs/NEW_PROJECT.md` and the
+      `.claude/agents/` builders.
+- [x] **KS4 Commands: drop the old aliases, shared helper for the `*-link` scripts** **DONE 2026-12-16**: the 17 old names are gone from `package.json`, `scripts/commands.ts` (`ALIASES`) and its test (nothing in ~/life or the skills still called them; `docs/HANDOFF-life.md` and `docs/ARCHITECTURE.md` updated). `scripts/linkCli.ts` (flags, `fail`, `chunksOrFail`, `emitParts`) now runs the five chunked link scripts (soldi, patrimonio, transazioni, screen, auto): -252/+99 lines plus the 106-line helper; same output, checked on the real files. The small single-link scripts (oggi, week, engines, habits-plan, habit-history, sites) were left as they are: a few lines each, nothing left to share. Original brief: [sonnet, S] — the
+      18 old names kept by CMD1 in `package.json` go (and the `scripts/commands.test.ts` lines for them);
+      the 12 `scripts/*-link.ts` (~2k lines) share one argument parser (`--since`, `--changed`, `--open`,
+      `--queue`, default file) and become their own configuration only.
+- [x] **KS5 Remove the unused projects; engine tests on a test-only model** **DONE 2026-12-16**
+      (server migration: see the last line) [opus, L] — decisions (owner, 2026-12-16): the owner uses
+      Life, Habits, Meal diary, Soldi, Learning, Events, Cucina, Siti, Links, Tarocchi, Zine, Strumenti,
+      Local Transfer (+ Settings, Sharing). **Removed**: Book ideas, Boardgame ideas, Posti da provare,
+      Vie da fare, Todo, Shop List (with the per-area sharing: `shop_area_members`, area invite links,
+      `/join/<token>`; its 2 guests lose access, owner OK), Idee regalo, Climbing, Trips. Cloud backup
+      first (`npm run backup:cloud` → `~/Backups/dashboard-cloud/2026-12-16`: todos 1, shop 3 areas /
+      5 items / 2 area guests, trip_ideas 1, the rest empty). Done: pages, registry, routes, engines,
+      icons, demo data, Home badges and the Today card gone; Dexie v46 nulls the 13 local tables;
+      Sharing has two systems (project_members, learning_course_grants), the shop-area UI is gone;
+      migration `20261216120000_remove_unused_projects.sql` drops the 15 tables and the area
+      functions (plain drops, no cascade), rewrites `revoke_project_guest` and `delete_my_cloud_copy`,
+      deletes the removed ids from `shareable_projects`, `project_members`, `project_prefs`. Tests: the
+      engine runs on a made-up table (`src/test/syncModel.ts`, `test_items`, Dexie v1000 in tests
+      only); the other tests that need a real table use Links/Habits. **The model in
+      `docs/NEW_PROJECT.md` and `scripts/new-project.mjs` is a made-up project** (`<id>` /
+      `<things>`), not a real one (owner: "un progetto modello non esistente"); Links, Siti, Habits are
+      named only as real examples to read. The camelCase ↔ snake_case `autoMap` idea is dropped (few
+      small engines left). `ListPage` slimmed (owner: "ottimizziamo"): ~1,490 → ~290 lines, kept for the
+      generator with done / notes / editable title only; Links' tag chips and editor moved to
+      `src/projects/links/LinkTagParts.tsx`, `ListEmptyState` to `src/components/`. Pushed 2026-12-16 (owner OK), db:types regenerated.
+
 ## Ideas / later
 
 - [x] **⌨️ CMD1 Commands review: a clearer, more granular set** **DONE 2026-12-14** [opus

@@ -12,7 +12,7 @@ Shared steps (`_site.yml`), split in two jobs (2026-10-08, audit E5):
 
 | job | permissions | steps |
 |---|---|---|
-| `build` | `contents: read` | checkout, setup-node, `npm ci`, `npm run lint`, `npm test --if-present`, events step (crawl or reuse), "Require events.json", `npm run build`, `upload-pages-artifact` (`dist`, artifact `github-pages`) |
+| `build` | `contents: read` | checkout, setup-node, `npm ci`, `npm run lint`, `npm test --if-present`, events step (crawl or reuse), "Require events.json", `npm run build`, smoke e2e (`npx playwright install --with-deps chromium`, `npm run e2e`: a failure stops the deploy), `upload-pages-artifact` (`dist`, artifact `github-pages`) |
 | `deploy` (`needs: build`, environment `github-pages`) | `pages: write`, `id-token: write` | `configure-pages`, `deploy-pages` |
 
 So nothing from npm, the repo or the crawled sites ever runs with a token

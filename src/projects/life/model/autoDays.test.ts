@@ -4,16 +4,16 @@ import { describe, expect, it } from 'vitest'
 import {
   autoDaysTotals,
   changedAutoDays,
-  chunkAutoDays,
   decodeAutoParam,
   encodeAutoParam,
   mergeAutoDays,
-  normalizeAutoDay,
   parseAutoFileJson,
-  parseAutoPayloadJson,
   planAutoImport,
   type AutoFileDay,
 } from './autoDays'
+import { chunkAutoDays } from './autoDays'
+import { normalizeAutoDay } from './autoDays'
+import { parseAutoPayloadJson } from './autoDays'
 
 const sessionsFile = {
   version: 1,
@@ -44,15 +44,6 @@ describe('the two files', () => {
     ])
   })
 
-  it('parses the reach file: every day, 0 included', () => {
-    const r = ok(JSON.stringify(reachFile))
-    expect(r.days.map((d) => [d.date, d.data.reach])).toEqual([
-      ['2026-12-15', 3],
-      ['2026-12-16', 0],
-      ['2026-12-17', 2],
-    ])
-  })
-
   it('refuses bad files with one error per problem', () => {
     expect(parseAutoFileJson('nope')).toEqual({ ok: false, errors: ['The file is not JSON'] })
     expect(parseAutoFileJson(JSON.stringify({ ...reachFile, version: 2 })).ok).toBe(false)
@@ -74,6 +65,15 @@ describe('the two files', () => {
       { date: '2026-12-17', data: { reach: 2 } },
     ])
     expect(autoDaysTotals(merged)).toEqual({ sessionDays: 2, climb: 3, run: 1, reachDays: 3, reach: 5 })
+  })
+
+  it('parses the reach file: every day, 0 included', () => {
+    const r = ok(JSON.stringify(reachFile))
+    expect(r.days.map((d) => [d.date, d.data.reach])).toEqual([
+      ['2026-12-15', 3],
+      ['2026-12-16', 0],
+      ['2026-12-17', 2],
+    ])
   })
 })
 

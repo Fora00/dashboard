@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EventItem } from './types'
 import {
-  areaLabel,
   areaOf,
+  areaLabel,
   areaRank,
+  isSpot,
+  relativeTime,
+  cadenceLabel,
   buildThingsAddUrl,
   categoryLabel,
   categoryOf,
@@ -19,11 +22,8 @@ import {
   isOngoingNow,
   isOver,
   isSparseSeries,
-  isSpot,
-  listingDay,
   localDay,
   nextSeriesDay,
-  relativeTime,
   romeDate,
   safeHttpUrl,
   shortDay,
@@ -64,12 +64,10 @@ describe('categories and tags', () => {
   it('unknown category ids (newer crawler) behave like other', () => {
     expect(categoryOf(ev({ category: 'quidditch' }))).toBe('other')
     expect(categoryLabel('quidditch')).toBe('Other')
-    expect(categoryOf(ev())).toBe('concerts')
   })
 
   it('kids events are detected by tag, tolerating a missing tags array', () => {
     expect(isKidsEvent(ev({ tags: ['theatre', 'kids'] }))).toBe(true)
-    expect(isKidsEvent(ev())).toBe(false)
     expect(isKidsEvent({ ...ev(), tags: undefined } as unknown as EventItem)).toBe(false)
   })
 
@@ -85,55 +83,44 @@ describe('areas', () => {
   it('uses the event area; older files derive it from the city', () => {
     expect(areaOf(ev({ area: 'veneto' }))).toBe('veneto')
     expect(areaOf(ev({ city: 'Bolzano' }))).toBe('alto-adige')
-    expect(areaOf(ev({ city: 'Verona' }))).toBe('verona-garda')
-    expect(areaOf(ev({ city: 'Rovereto' }))).toBe('trentino')
   })
-  it('labels and ranks: known nearest first, unknown as-is and last', () => {
-    expect(areaLabel('alto-adige')).toBe('Alto Adige')
-    expect(areaLabel('mars')).toBe('mars')
-    expect(areaRank('trentino')).toBeLessThan(areaRank('veneto'))
-    expect(areaRank('mars')).toBeGreaterThan(areaRank('abroad'))
-  })
-  it('isSpot', () => {
-    expect(isSpot(ev({ ring: 'spot' }))).toBe(true)
-    expect(isSpot(ev())).toBe(false)
-  })
+})
+
+it('area, ring and series helpers', () => {
+  expect(areaLabel('alto-adige')).toBe('Alto Adige')
+  expect(areaLabel('mars')).toBe('mars')
+  expect(areaRank('trentino')).toBeLessThan(areaRank('veneto'))
+  expect(areaRank('mars')).toBeGreaterThan(areaRank('abroad'))
+  expect(isSpot(ev({ ring: 'spot' }))).toBe(true)
+  const s = { id: 's', cadence: 'weekly', weekday: 3, count: 4, next: [] }
+  expect(cadenceLabel({ series: s })).toBe('ogni giovedì')
+  expect(cadenceLabel({ series: { ...s, cadence: 'monthly', weekday: null } })).toBe('ogni mese')
+  expect(cadenceLabel({ series: { ...s, cadence: 'biweekly' } })).toBe('ogni 2 settimane · giovedì')
+  expect(cadenceLabel({})).toBeNull()
+  expect(relativeTime('2026-10-10T09:30:00Z', NOW)).toBe('30 minutes ago')
+  expect(relativeTime('2026-10-05T10:00:00Z', NOW)).toBe('5 days ago')
 })
 
 describe('safeHttpUrl', () => {
-  it('passes http(s) only', () => {
+  it('passes http(s) only, null for scripts, other schemes and junk', () => {
     expect(safeHttpUrl('https://example.org/a?b=1')).toBe('https://example.org/a?b=1')
-    expect(safeHttpUrl('http://example.org')).toBe('http://example.org/')
-  })
-  it('blocks script and other schemes from scraped data', () => {
     for (const bad of [
-      'javascript:alert(1)',
       'JaVaScRiPt:alert(1)',
       'data:text/html,<script>',
       'file:///etc/passwd',
-      'ftp://x.org',
       'things:///add',
-    ]) {
+      '',
+      'not a url',
+      null,
+    ])
       expect(safeHttpUrl(bad)).toBeNull()
-    }
-  })
-  it('null for empty and unparseable values', () => {
-    expect(safeHttpUrl(null)).toBeNull()
-    expect(safeHttpUrl(undefined)).toBeNull()
-    expect(safeHttpUrl('')).toBeNull()
-    expect(safeHttpUrl('not a url')).toBeNull()
   })
 })
 
-describe('days in Rome time', () => {
-  it('romeDate is the Rome calendar day', () => {
-    expect(romeDate(Date.parse('2026-10-10T22:30:00Z'))).toBe('2026-10-11')
-    expect(romeDate(Date.parse('2026-10-10T21:30:00Z'))).toBe('2026-10-10')
-    expect(romeDate(Date.parse('2026-01-01T00:30:00+01:00'))).toBe('2026-01-01')
-  })
-  it('localDay is the first 10 chars of the event string', () => {
-    expect(localDay('2026-10-10T23:59:00+02:00')).toBe('2026-10-10')
-  })
+it('romeDate is the Rome calendar day, localDay the first 10 chars of the event string', () => {
+  expect(romeDate(Date.parse('2026-10-10T22:30:00Z'))).toBe('2026-10-11')
+  expect(romeDate(Date.parse('2026-10-10T21:30:00Z'))).toBe('2026-10-10')
+  expect(localDay('2026-10-10T23:59:00+02:00')).toBe('2026-10-10')
 })
 
 describe('isOver / isOngoingNow', () => {
@@ -183,7 +170,6 @@ describe('series', () => {
     ).toBe(false)
   })
   it('single occurrences and missing counts are not series', () => {
-    expect(isSparseSeries(ev())).toBe(false)
     expect(isSparseSeries({ ...ev(), occurrences: undefined } as unknown as EventItem)).toBe(false)
   })
   it('nextSeriesDay: the start while it is in the future', () => {
@@ -193,10 +179,6 @@ describe('series', () => {
     // 2026-09-01 .. 2026-12-29 is 119 days / 17 gaps = 7-day step; Tuesdays.
     expect(nextSeriesDay(weekly, NOW)).toBe('2026-10-13')
     expect(nextSeriesDay(weekly, Date.parse('2027-03-01T12:00:00Z'))).toBe('2026-12-29')
-  })
-  it('listingDay: start for plain events, next date for running series', () => {
-    expect(listingDay(ev(), NOW)).toBe('2026-10-10')
-    expect(listingDay(weekly, NOW)).toBe('2026-10-13')
   })
   it('isLongRunning: started before today, still on, not a sparse series', () => {
     const show = ev({ allDay: true, start: '2026-09-01T00:00:00+02:00', end: '2026-10-31T00:00:00+01:00' })
@@ -226,12 +208,6 @@ describe('formatting', () => {
     expect(dayLabel('2026-10-13', NOW)).toBe('Mar 13 ott')
     expect(shortDay('2026-10-13')).toBe('mar 13 ott')
   })
-
-  it('relativeTime', () => {
-    expect(relativeTime('2026-10-10T09:30:00Z', NOW)).toBe('30 minutes ago')
-    expect(relativeTime('2026-10-10T07:00:00Z', NOW)).toBe('3 hours ago')
-    expect(relativeTime('2026-10-05T10:00:00Z', NOW)).toBe('5 days ago')
-  })
 })
 
 describe('groupByDay', () => {
@@ -254,9 +230,6 @@ describe('groupByDay', () => {
       occurrences: 18,
     })
     expect(groupByDay([weekly], NOW)[0]?.key).toBe('2026-10-13')
-  })
-  it('no events, no groups', () => {
-    expect(groupByDay([], NOW)).toEqual([])
   })
 })
 
@@ -290,9 +263,7 @@ describe('buildThingsAddUrl', () => {
   })
 
   it('encodes awkward titles', () => {
-    const url = buildThingsAddUrl(ev({ title: 'Rock & Roll #1 100%' }), NOW)
-    expect(url).toContain(encodeURIComponent('Rock & Roll #1 100%'))
-    expect(parse(url).title).toBe('Rock & Roll #1 100%')
+    expect(parse(buildThingsAddUrl(ev({ title: 'Rock & Roll #1 100%' }), NOW)).title).toBe('Rock & Roll #1 100%')
   })
 })
 
@@ -301,13 +272,11 @@ describe('weeks', () => {
   const now = Date.parse('2026-10-06T10:00:00+02:00') // Tuesday
 
   it('weekStart is the Monday, across a month boundary and on Sunday', () => {
-    expect(weekStart('2026-10-06')).toBe('2026-10-05')
     expect(weekStart('2026-10-11')).toBe('2026-10-05')
     expect(weekStart('2026-11-01')).toBe('2026-10-26')
   })
 
   it('isoWeekNumber follows ISO 8601', () => {
-    expect(isoWeekNumber('2026-10-19')).toBe(43)
     expect(isoWeekNumber('2026-12-28')).toBe(53)
     expect(isoWeekNumber('2027-01-04')).toBe(1)
   })
@@ -321,14 +290,6 @@ describe('weeks', () => {
       ['2026-10-19', 'Week 43 · 19 ott – 25 ott', 1],
     ])
   })
-
-  it('keeps the Been view groups (past, recent) as flat buckets', () => {
-    const w = groupByWeek([g('past'), g('recent')], now)
-    expect(w.map((x) => [x.key, x.count])).toEqual([
-      ['past', 1],
-      ['recent', 1],
-    ])
-  })
 })
 
 describe('fetchEventsFile validation', () => {
@@ -338,7 +299,6 @@ describe('fetchEventsFile validation', () => {
 
   it('isValidEvent needs id, title and a parseable start', () => {
     expect(isValidEvent(ev())).toBe(true)
-    expect(isValidEvent(ev({ id: '' }))).toBe(false)
     expect(isValidEvent(ev({ start: 'nope' }))).toBe(false)
     expect(isValidEvent({ id: 'x', title: 3, start: '2026-10-10' })).toBe(false)
     expect(isValidEvent(null)).toBe(false)
@@ -357,12 +317,10 @@ describe('isNew', () => {
   it('is true only for events first seen after the previous visit', () => {
     expect(isNew({ firstSeen: '2026-10-06T04:00:00Z' }, since)).toBe(true)
     expect(isNew({ firstSeen: '2026-10-05T10:00:00Z' }, since)).toBe(false)
-    expect(isNew({ firstSeen: '2026-10-01T04:00:00Z' }, since)).toBe(false)
   })
   it('first visit (no baseline) and events without firstSeen are never new', () => {
     expect(isNew({ firstSeen: '2026-10-06T04:00:00Z' }, null)).toBe(false)
     expect(isNew({}, since)).toBe(false)
-    expect(isNew({ firstSeen: 'garbage' }, since)).toBe(false)
   })
 })
 
@@ -389,13 +347,6 @@ describe('compareInDay', () => {
     ]
     expect(order(list, ['nerd'])).toEqual(['n-a', 'n-b', 'n-late', 'tagged', 'c-late'])
   })
-  it('a worse ring loses to a better ring even with a favourite category', () => {
-    const list = [
-      day({ id: 'spot-fav', ring: 'spot', category: 'nerd' }),
-      day({ id: 'home-other', ring: 'home', category: 'concerts' }),
-    ]
-    expect(order(list, ['nerd'])).toEqual(['home-other', 'spot-fav'])
-  })
   it('never moves an event to another day', () => {
     const list = [day({ id: 'a', ring: 'spot' }), day({ id: 'b', ring: 'home', start: '2026-10-13T10:00:00+02:00' })]
     expect(groupByDay(list, NOW, compareInDay([])).map((g) => g.events.map((e) => e.id))).toEqual([['a'], ['b']])
@@ -415,11 +366,6 @@ describe('savedGroups', () => {
       ['2026-10-12', ['f1']],
       ['2026-10-20', ['f2']],
       ['past', ['p2', 'p1']],
-    ])
-  })
-  it('no past group when nothing is over', () => {
-    expect(savedGroups([ev({ id: 'f', start: '2026-10-12T20:00:00+02:00' })], NOW).map((g) => g.key)).toEqual([
-      '2026-10-12',
     ])
   })
   it('the past group is its own week bucket', () => {

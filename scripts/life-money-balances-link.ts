@@ -20,65 +20,36 @@
 // in the import queue instead (scripts/importQueue.ts): `npm run sync:open`
 // then opens one page with everything queued. If a link is left unopened, a plain
 // run (whole history) catches up.
-import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { changedBalanceMonths, parseBalancesCsv } from '../src/projects/money/balancesCsv.ts'
 import { chunkBalancesPayloads, encodeBalancesLink } from '../src/projects/money/balancesLink.ts'
 import { isMonthKey } from '../src/projects/money/moneyCsv.ts'
-import { queuePart } from './importQueue.ts'
+import { changedMonthsNote, chunksOrFail, emitParts, fail, linkArgs } from './linkCli.ts'
 
-const args = process.argv.slice(2)
-const onlyChanged = args.includes('--changed')
-const open = args.includes('--open')
-const queue = args.includes('--queue')
-const sinceAt = args.indexOf('--since')
-let since = sinceAt >= 0 ? args[sinceAt + 1] : undefined
-if (sinceAt >= 0 && !isMonthKey(since)) {
-  console.error('--since needs a month: --since YYYY-MM')
-  process.exit(1)
-}
-const file =
-  args.find((a, i) => !a.startsWith('--') && (sinceAt < 0 || i !== sinceAt + 1)) ??
-  join(homedir(), 'life/money/data/account-balances.csv')
-
-const result = parseBalancesCsv(readFileSync(file, 'utf8'))
-if (!result.ok) {
-  console.error(result.errors.join('\n'))
-  process.exit(1)
-}
-let changedNote: string | null = null
-const snapshot = join(dirname(file), '.account-balances.last-link.csv')
-if (onlyChanged) {
+const args = linkArgs(join(homedir(), 'life/money/data/account-balances.csv'), isMonthKey, 'YYYY-MM')
+const result = parseBalancesCsv(readFileSync(args.file, 'utf8'))
+if (!result.ok) fail(result.errors)
+let since = args.since
+let note: string | null = null
+const snapshot = join(dirname(args.file), '.account-balances.last-link.csv')
+if (args.onlyChanged) {
   const before = existsSync(snapshot) ? parseBalancesCsv(readFileSync(snapshot, 'utf8')) : null
   const changed = changedBalanceMonths(before?.ok ? before.lines : [], result.lines)
   if (changed.length === 0) {
     console.log('Patrimonio: nessun mese cambiato, niente da importare.')
     process.exit(0)
   }
-  changedNote = `${changed.length} ${changed.length === 1 ? 'mese cambiato' : 'mesi cambiati'} (da ${changed[0]})`
-  if (!queue) console.log(`Patrimonio: ${changedNote}.`)
+  note = changedMonthsNote(changed)
   if (!since || changed[0]! > since) since = changed[0]
 }
-let chunks
-try {
-  chunks = await chunkBalancesPayloads(result.lines, since ? { since } : {})
-} catch (err) {
-  console.error(err instanceof Error ? err.message : String(err))
-  process.exit(1)
-}
-if (queue) {
-  for (const c of chunks) queuePart('balances', c.param)
-  const n = chunks.length > 1 ? ` (${chunks.length} parti)` : ''
-  console.log(`Patrimonio: ${changedNote ? `${changedNote}, ` : ''}in coda${n} (npm run sync:open).`)
-} else
-  for (const [i, c] of chunks.entries()) {
-    if (chunks.length > 1) console.log(`# ${i + 1}/${chunks.length}: ${c.payload.from} → ${c.payload.to}`)
-    const url = await encodeBalancesLink(c.payload)
-    if (open) {
-      execFileSync('open', ['-a', 'Google Chrome', url])
-      console.log(`aperto in Chrome: ${c.payload.from} → ${c.payload.to}`)
-    } else console.log(url)
-  }
-if (onlyChanged) copyFileSync(file, snapshot)
+const chunks = await chunksOrFail(() => chunkBalancesPayloads(result.lines, since ? { since } : {}))
+const parts = chunks.map((c) => ({
+  param: c.param,
+  from: c.payload.from,
+  to: c.payload.to,
+  url: () => encodeBalancesLink(c.payload),
+}))
+await emitParts('Patrimonio', 'balances', parts, args, note)
+if (args.onlyChanged) copyFileSync(args.file, snapshot)

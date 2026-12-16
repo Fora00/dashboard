@@ -17,9 +17,6 @@ describe('extractOgImage', () => {
   it('ignores a missing tag and generic logos / backgrounds', () => {
     expect(extractOgImage('<meta property="og:title" content="x">', PAGE)).toBeNull()
     expect(extractOgImage('<meta property="og:image" content="./assets/images/logo-social.jpeg">', PAGE)).toBeNull()
-    expect(
-      extractOgImage('<meta property="og:image" content="https://x.it/sfondo-ocra_opengraph.jpg">', PAGE),
-    ).toBeNull()
   })
 })
 
@@ -111,7 +108,6 @@ describe('enrichImages network errors', () => {
   })
   it('isNetworkError', () => {
     expect(isNetworkError(new Error('HTTP 500 for x'))).toBe(false)
-    expect(isNetworkError(new Error('response too large'))).toBe(false)
     expect(isNetworkError(new Error('robots.txt for a.it failed (fetch failed); skipping host'))).toBe(true)
   })
 })

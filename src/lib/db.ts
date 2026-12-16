@@ -28,52 +28,6 @@ export interface TransferDelete {
   queuedAt: number
 }
 
-export interface ShopItem {
-  id: string
-  text: string
-  done: 0 | 1
-  areaId: string
-  createdAt: number
-  updatedAt: number
-}
-
-// A sub-area of the shop list ("Groceries", "Pharmacy", …). Sharing with
-// guests happens per-area, never for the whole list.
-export interface ShopArea {
-  id: string
-  name: string
-  createdAt: number
-}
-
-// Fixed id for the area that pre-area local items are migrated into; the
-// server migration uses the same id so local and remote merge cleanly.
-export const DEFAULT_AREA_ID = '00000000-0000-0000-0000-000000000001'
-
-// A climbing session at a gym or crag. Synced via climbSync.ts.
-export type Discipline = 'boulder' | 'lead'
-
-export interface ClimbSession {
-  id: string
-  // 'YYYY-MM-DD' — sortable as a string, month key is date.slice(0, 7).
-  date: string
-  location: string
-  discipline: Discipline
-  notes?: string | undefined
-  createdAt: number
-}
-
-// A single climb logged inside a session. `date` and `discipline` are
-// denormalized from the session so progress stats don't need a join.
-export interface Climb {
-  id: string
-  sessionId: string
-  date: string
-  discipline: Discipline
-  grade: string
-  sent: 0 | 1
-  createdAt: number
-}
-
 // A daily habit ("Stretch", "Read", …). Local-only for now — no cloud sync.
 export interface Habit {
   id: string
@@ -439,44 +393,6 @@ export interface SiteNote {
   updatedAt: number
 }
 
-// Idee regalo (gift-ideas, owner-only sync by giftIdeasSync.ts): one gift idea.
-// personIds = GiftPerson ids it is for (multi-entry index, so removing a person
-// can find their ideas); occasions = free-form occasion tags ("Natale",
-// "Compleanno"). Status: bought ("comprato") then given ("regalato" = done).
-export interface GiftIdea {
-  id: string
-  text: string
-  notes: string
-  personIds: string[]
-  occasions: string[]
-  bought: boolean
-  given: boolean
-  createdAt: number
-  updatedAt: number
-}
-
-// Who a gift is for (gift-ideas). Name unique case-insensitively (enforced by
-// addGiftPerson in giftIdeasSync.ts).
-export interface GiftPerson {
-  id: string
-  name: string
-  createdAt: number
-  updatedAt: number
-}
-
-// Posti da provare (places, shared through project_members, synced by
-// placesSync.ts): a place to try. tags = its kind ("ristorante", "gita"),
-// visited = "visitato" (the ListPage done state).
-export interface Place {
-  id: string
-  text: string
-  notes: string
-  tags: string[]
-  visited: boolean
-  createdAt: number
-  updatedAt: number
-}
-
 // Tarocchi (tarocchi, owner-only sync by tarocchiSync.ts): one reading of the
 // Major Arcana. cards[i] = card id 0..21 in position i of the spread,
 // reversed[i] = that card came out upside down (same length as cards).
@@ -489,19 +405,6 @@ export interface TarotReading {
   cards: number[]
   reversed: boolean[]
   notes: string
-  createdAt: number
-  updatedAt: number
-}
-
-// Vie da fare (climb-wishlist, owner-only sync by climbWishlistSync.ts): a
-// route or boulder to climb. tags = place/crag/gym and grade, closed =
-// "chiusa" (the ListPage done state).
-export interface ClimbWish {
-  id: string
-  text: string
-  notes: string
-  tags: string[]
-  closed: boolean
   createdAt: number
   updatedAt: number
 }
@@ -530,37 +433,6 @@ export interface MealEntry {
   updatedAt: number
 }
 
-// A generic todo. Cloud-syncable via the generic engine (src/lib/cloudSync.ts).
-export interface Todo {
-  id: string
-  text: string
-  done: 0 | 1
-  createdAt: number
-  // Last local mutation time — the engine uses it for last-writer-wins on
-  // realtime/pull. Backfilled from createdAt for pre-v5 rows.
-  updatedAt: number
-}
-
-// A book-writing idea: a title plus optional free-text notes.
-// Cloud-syncable via the generic engine (src/lib/cloudSync.ts).
-export interface BookIdea {
-  id: string
-  text: string
-  notes: string
-  createdAt: number
-  updatedAt: number
-}
-
-// A board game design idea: a title plus optional free-text notes. Same
-// shape as BookIdea — cloud-syncable via the generic engine.
-export interface BoardgameIdea {
-  id: string
-  text: string
-  notes: string
-  createdAt: number
-  updatedAt: number
-}
-
 // A saved link to read later: a URL plus an editable title and optional
 // notes. Cloud-syncable via the generic engine.
 export interface LinkItem {
@@ -573,29 +445,6 @@ export interface LinkItem {
   // normalizeTag/addTag in linksSync.ts), and indexed multi-entry (`*tags`) so
   // Dexie can query by a single tag. Never undefined — v9 backfills [].
   tags: string[]
-  createdAt: number
-  updatedAt: number
-}
-
-// A travel idea. companionIds is the list of TripCompanion ids it is shared
-// with: an EMPTY array means Solo. Always an array (never undefined) and
-// indexed multi-entry (`*companionIds`). Cloud-syncable via the generic engine.
-export interface TripIdea {
-  id: string
-  title: string
-  notes: string
-  companionIds: string[]
-  done: 0 | 1 // been there; Dexie can't index booleans
-  createdAt: number
-  updatedAt: number
-}
-
-// A person one can travel with. Names are unique case-insensitively
-// (enforced by addCompanion/renameCompanion in tripsSync.ts).
-export interface TripCompanion {
-  id: string
-  name: string
-  emoji: string
   createdAt: number
   updatedAt: number
 }
@@ -1206,16 +1055,9 @@ export type LifeEntry =
 // can push: `engine.upsert('todos', row)` only accepts a Todo, so a payload
 // can't drift onto the wrong table. Add one line here per new synced table.
 export interface OutboxMap {
-  shop_items: ShopItem
-  shop_areas: ShopArea
-  todos: Todo
-  climb_sessions: ClimbSession
-  climbs: Climb
   habits: Habit
   habit_checks: HabitCheck
   habit_versions: HabitVersion
-  book_ideas: BookIdea
-  boardgame_ideas: BoardgameIdea
   links: LinkItem
   life_weeks: LifeWeek
   life_entries: LifeEntry
@@ -1231,8 +1073,6 @@ export interface OutboxMap {
   learning_position: LearningPosition
   learning_reviews: LearningReview
   meal_entries: MealEntry
-  trip_ideas: TripIdea
-  trip_companions: TripCompanion
   custom_events: CustomEvent
   event_marks: EventMark
   event_prefs: EventPrefs
@@ -1249,10 +1089,6 @@ export interface OutboxMap {
   money_unusual_dismissals: MoneyUnusualDismissal
   sites: Site
   site_notes: SiteNote
-  gift_ideas: GiftIdea
-  gift_people: GiftPerson
-  places: Place
-  climb_wishlist: ClimbWish
   tarot_readings: TarotReading
   cucina_food_notes: CucinaFoodNote
 }
@@ -1357,17 +1193,10 @@ export interface CustomEvent {
 export const db = new Dexie('dashboard') as Dexie & {
   files: EntityTable<TransferFile, 'id'>
   transferDeletes: EntityTable<TransferDelete, 'path'>
-  shopItems: EntityTable<ShopItem, 'id'>
-  shopAreas: EntityTable<ShopArea, 'id'>
   outbox: EntityTable<OutboxEntry, 'seq'>
-  climbSessions: EntityTable<ClimbSession, 'id'>
-  climbs: EntityTable<Climb, 'id'>
   habits: EntityTable<Habit, 'id'>
   habitChecks: EntityTable<HabitCheck, 'id'>
   habitVersions: EntityTable<HabitVersion, 'id'>
-  todos: EntityTable<Todo, 'id'>
-  bookIdeas: EntityTable<BookIdea, 'id'>
-  boardgameIdeas: EntityTable<BoardgameIdea, 'id'>
   links: EntityTable<LinkItem, 'id'>
   projectStats: EntityTable<ProjectStat, 'id'>
   lifeWeeks: EntityTable<LifeWeek, 'id'>
@@ -1388,8 +1217,6 @@ export const db = new Dexie('dashboard') as Dexie & {
   eventsCache: EntityTable<EventsCacheRow, 'id'>
   eventMarks: EntityTable<EventMark, 'id'>
   eventPrefs: EntityTable<EventPrefs, 'id'>
-  tripIdeas: EntityTable<TripIdea, 'id'>
-  tripCompanions: EntityTable<TripCompanion, 'id'>
   customEvents: EntityTable<CustomEvent, 'id'>
   meals: EntityTable<MealEntry, 'id'>
   projectPrefs: EntityTable<ProjectPref, 'id'>
@@ -1406,10 +1233,6 @@ export const db = new Dexie('dashboard') as Dexie & {
   sites: EntityTable<Site, 'id'>
   siteNotes: EntityTable<SiteNote, 'id'>
   learningAccess: EntityTable<LearningAccessRow, 'id'>
-  giftIdeas: EntityTable<GiftIdea, 'id'>
-  giftPeople: EntityTable<GiftPerson, 'id'>
-  places: EntityTable<Place, 'id'>
-  climbWishlist: EntityTable<ClimbWish, 'id'>
   tarotReadings: EntityTable<TarotReading, 'id'>
 }
 
@@ -1420,14 +1243,6 @@ export const db = new Dexie('dashboard') as Dexie & {
  *  the current shape before it is merged, like the rows on a device would be. */
 type RowShapeUpgrade = (row: Record<string, unknown>) => void
 export const rowShapeUpgrades = {
-  // v3: shop items gain an area; pre-area items go to the default one.
-  shopItems: (r) => {
-    if (r.areaId === undefined) r.areaId = DEFAULT_AREA_ID
-  },
-  // v5: todos gain updatedAt (last-writer-wins), backfilled from createdAt.
-  todos: (r) => {
-    if (r.updatedAt === undefined) r.updatedAt = typeof r.createdAt === 'number' ? r.createdAt : Date.now()
-  },
   // v9: links gain tags (multiEntry index; undefined would break it).
   links: (r) => {
     if (r.tags === undefined) r.tags = []
@@ -1463,12 +1278,15 @@ db.version(3)
     shopAreas: 'id, createdAt',
   })
   .upgrade(async (tx) => {
-    await tx.table('shopAreas').add({
-      id: DEFAULT_AREA_ID,
-      name: 'Groceries',
-      createdAt: Date.now(),
-    })
-    await tx.table('shopItems').toCollection().modify(rowShapeUpgrades.shopItems)
+    // Shop list (removed in v46): pre-area items went to the default area.
+    const defaultArea = '00000000-0000-0000-0000-000000000001'
+    await tx.table('shopAreas').add({ id: defaultArea, name: 'Groceries', createdAt: Date.now() })
+    await tx
+      .table('shopItems')
+      .toCollection()
+      .modify((r: Record<string, unknown>) => {
+        if (r.areaId === undefined) r.areaId = defaultArea
+      })
   })
 
 db.version(4).stores({
@@ -1486,7 +1304,12 @@ db.version(4).stores({
 db.version(5)
   .stores({})
   .upgrade(async (tx) => {
-    await tx.table('todos').toCollection().modify(rowShapeUpgrades.todos)
+    await tx
+      .table('todos')
+      .toCollection()
+      .modify((r: Record<string, unknown>) => {
+        if (r.updatedAt === undefined) r.updatedAt = typeof r.createdAt === 'number' ? r.createdAt : Date.now()
+      })
   })
 
 // v6: adds bookIdeas — a brand-new empty table, so no backfill upgrade needed.
@@ -1820,6 +1643,26 @@ db.version(44).stores({
 // Brand-new and empty.
 db.version(45).stores({
   cucinaFoodNotes: 'id',
+})
+
+// v46 (KS5, 2026-12-16): the unused projects were removed (Todo, Shop List,
+// Climbing, Trips, Idee regalo, Book ideas, Boardgame ideas, Posti da provare,
+// Vie da fare; the cloud copy is in the 2026-12-16 backup). null deletes the
+// tables and their rows on every device.
+db.version(46).stores({
+  todos: null,
+  shopItems: null,
+  shopAreas: null,
+  climbSessions: null,
+  climbs: null,
+  tripIdeas: null,
+  tripCompanions: null,
+  giftIdeas: null,
+  giftPeople: null,
+  bookIdeas: null,
+  boardgameIdeas: null,
+  places: null,
+  climbWishlist: null,
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

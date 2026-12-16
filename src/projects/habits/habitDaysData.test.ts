@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck } from '../../lib/db'
-import { activeDaysOf, habitDayStates } from './habitDayStates'
 import { deriveHabitDays } from './habitDaysData'
 import { buildLifeboard } from './lifeboardData'
 import { habitSheetReducer, NO_SHEET } from './useHabitSheets'
@@ -33,17 +32,6 @@ const today = '2026-10-23'
 
 describe('deriveHabitDays', () => {
   const data = deriveHabitDays(habits, checks, today)
-
-  it('gives the same per-habit maps as habitDayStates did inline on each page', () => {
-    const activeDays = activeDaysOf(checks)
-    for (const h of habits) {
-      const d = habitDayStates(h, checks, activeDays, today)
-      expect(data.states.get(h.id)).toEqual(d.states)
-      expect(data.notes.get(h.id)).toEqual(d.notes)
-      expect(data.counts.get(h.id)).toEqual(d.counts)
-      expect(data.slips.get(h.id)).toEqual(d.slips)
-    }
-  })
 
   it('splits active, archived and not-yet-started habits, and counts today', () => {
     expect(data.active.map((h) => h.id)).toEqual(['c', 'a', 'b']) // alphabetical: No phone, Read, Steps

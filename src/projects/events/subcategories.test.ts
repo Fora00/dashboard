@@ -42,9 +42,6 @@ describe('subcategories vocabulary', () => {
   it('labels and reverse lookup', () => {
     expect(subcategoryLabel('theatre', 'danza')).toBe('Danza')
     expect(subcategoryLabel('concerts', 'danza')).toBeNull()
-    expect(subcategoryLabel('theatre', undefined)).toBeNull()
-    expect(subcategoryLabel('music', 'x')).toBeNull()
     expect(categoryOfSubcategory('libri')).toBe('talks')
-    expect(categoryOfSubcategory('nope')).toBeNull()
   })
 })

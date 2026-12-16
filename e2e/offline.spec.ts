@@ -2,21 +2,21 @@ import { expect, test } from '@playwright/test'
 
 // The non-negotiable: signed out and offline, every page works against Dexie.
 
-test('a todo added offline survives a reload', async ({ page, context }) => {
-  await page.goto('#/todo')
-  const input = page.getByLabel('Add a todo')
+test('a link added offline survives a reload', async ({ page, context }) => {
+  await page.goto('#/links')
+  const input = page.getByLabel('Link URL')
   await expect(input).toBeVisible()
 
   // Wait for the service worker so the shell is cached, then cut the network.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await context.setOffline(true)
 
-  await input.fill('buy stamps')
+  await input.fill('example.org/francobolli')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(page.getByText('buy stamps')).toBeVisible()
+  await expect(page.getByText(/francobolli/).first()).toBeVisible()
 
   await page.reload()
-  await expect(page.getByText('buy stamps')).toBeVisible()
+  await expect(page.getByText(/francobolli/).first()).toBeVisible()
 })
 
 test('every route renders without an error screen, signed out', async ({ page }) => {
@@ -24,14 +24,15 @@ test('every route renders without an error screen, signed out', async ({ page })
   page.on('pageerror', (e) => errors.push(e.message))
   for (const path of [
     '',
-    'todo',
     'habits',
-    'shop-list',
     'links',
-    'gift-ideas',
-    'places',
-    'climb-wishlist',
     'tarocchi',
+    'zine',
+    'cucina',
+    'strumenti',
+    'local-transfer',
+    'soldi',
+    'siti',
     'life',
     'learning',
     'meal-diary',

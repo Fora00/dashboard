@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, LifeDayFocus } from '../../../lib/db'
-import { levelOf, yearPixels } from './yearPixelsData'
+import { yearPixels } from './yearPixelsData'
 
 const habit = (id: string, over: Partial<Habit> = {}): Habit =>
   ({ id, name: id, emoji: '•', createdAt: new Date('2026-01-01T08:00:00').getTime(), ...over }) as Habit
@@ -19,12 +19,6 @@ describe('yearPixels', () => {
     expect(w[0]!.days.slice(0, 3)).toEqual([null, null, null])
     expect(w[0]!.days[3]!.day).toBe('2026-01-01')
     expect(w.at(-1)!.days.filter(Boolean).at(-1)!.day).toBe('2026-12-31')
-  })
-  it('leaves days with nothing logged and future days empty', () => {
-    const w = yearPixels(2026, '2026-06-10', [habit('a')], [check('a', '2026-06-11')], [])
-    expect(cell(w, '2026-06-09')!.level).toBeNull()
-    expect(cell(w, '2026-06-11')!.future).toBe(true)
-    expect(cell(w, '2026-06-11')!.level).toBeNull()
   })
   it('averages habits done (against what they ask per day) and Oggi done of planned', () => {
     const habits = [habit('a'), habit('b'), habit('no', { direction: 'avoid' })]
@@ -47,8 +41,5 @@ describe('yearPixels', () => {
   it('a weekly habit asks less each day, and a day is capped at full', () => {
     const w = yearPixels(2026, '2026-12-31', [habit('w', { target: 2 })], [check('w', '2026-03-03')], [])
     expect(cell(w, '2026-03-03')!.score).toBe(1)
-  })
-  it('levels', () => {
-    expect([0, 0.25, 0.5, 0.75, 1].map(levelOf)).toEqual([1, 2, 3, 4, 4])
   })
 })

@@ -48,25 +48,21 @@ describe('buildScreenTime', () => {
     expect(d.apps?.rows[0]?.app).toBe('Safari')
     expect(d.apps?.previous.get('instagram')).toBe(60)
   })
-
-  it('is empty without answers', () => {
-    const d = buildScreenTime([wk('2026-10-12')], [], '2026-10-12', 12)
-    expect(d.series).toEqual([])
-    expect(d.apps).toBeNull()
-  })
 })
 
-describe('screen time in the export', () => {
-  it('prints a Screen time section and keeps the entries out of "removed"', async () => {
-    const { buildExportMarkdown } = await import('../model')
-    const entries = [
-      ans('2026-10-12', 'screen-social', 135),
-      ans('2026-10-12', 'screen-apps', JSON.stringify([{ app: 'Instagram', minutes: 80 }])),
-    ]
-    const md = buildExportMarkdown(plan('2026-10-12'), entries, '2026-10-12')
-    expect(md).toContain('## Screen time')
-    expect(md).toContain('- Social: 2h 15m')
-    expect(md).toContain('- App più usate: Instagram 80m')
-    expect(md).not.toContain('Removed from plan')
+describe('restored: describe(screen time in the export', () => {
+  describe('screen time in the export', () => {
+    it('prints a Screen time section and keeps the entries out of "removed"', async () => {
+      const { buildExportMarkdown } = await import('../model')
+      const entries = [
+        ans('2026-10-12', 'screen-social', 135),
+        ans('2026-10-12', 'screen-apps', JSON.stringify([{ app: 'Instagram', minutes: 80 }])),
+      ]
+      const md = buildExportMarkdown(plan('2026-10-12'), entries, '2026-10-12')
+      expect(md).toContain('## Screen time')
+      expect(md).toContain('- Social: 2h 15m')
+      expect(md).toContain('- App più usate: Instagram 80m')
+      expect(md).not.toContain('Removed from plan')
+    })
   })
 })

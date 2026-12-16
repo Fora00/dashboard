@@ -64,154 +64,6 @@ export type Database = {
         }
         Relationships: []
       }
-      boardgame_ideas: {
-        Row: {
-          created_at: number
-          id: string
-          notes: string
-          text: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          id: string
-          notes?: string
-          text: string
-          updated_at: number
-        }
-        Update: {
-          created_at?: number
-          id?: string
-          notes?: string
-          text?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
-      book_ideas: {
-        Row: {
-          created_at: number
-          id: string
-          notes: string
-          text: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          id: string
-          notes?: string
-          text: string
-          updated_at: number
-        }
-        Update: {
-          created_at?: number
-          id?: string
-          notes?: string
-          text?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
-      climb_sessions: {
-        Row: {
-          created_at: number
-          date: string
-          discipline: string
-          id: string
-          location: string
-          notes: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          date: string
-          discipline: string
-          id: string
-          location: string
-          notes?: string | null
-        }
-        Update: {
-          created_at?: number
-          date?: string
-          discipline?: string
-          id?: string
-          location?: string
-          notes?: string | null
-        }
-        Relationships: []
-      }
-      climb_wishlist: {
-        Row: {
-          closed: boolean
-          created_at: number
-          id: string
-          notes: string
-          tags: string[]
-          text: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          closed?: boolean
-          created_at: number
-          id: string
-          notes?: string
-          tags?: string[]
-          text: string
-          updated_at: number
-        }
-        Update: {
-          closed?: boolean
-          created_at?: number
-          id?: string
-          notes?: string
-          tags?: string[]
-          text?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
-      climbs: {
-        Row: {
-          created_at: number
-          date: string
-          discipline: string
-          grade: string
-          id: string
-          sent: boolean
-          session_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          date: string
-          discipline: string
-          grade: string
-          id: string
-          sent?: boolean
-          session_id: string
-        }
-        Update: {
-          created_at?: number
-          date?: string
-          discipline?: string
-          grade?: string
-          id?: string
-          sent?: boolean
-          session_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "climbs_session_id_fkey"
-            columns: ["session_id"]
-            isOneToOne: false
-            referencedRelation: "climb_sessions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       cucina_food_notes: {
         Row: {
           favourite: boolean
@@ -364,65 +216,6 @@ export type Database = {
         Update: {
           favourite_categories?: string[]
           id?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
-      gift_ideas: {
-        Row: {
-          bought: boolean
-          created_at: number
-          given: boolean
-          id: string
-          notes: string
-          occasions: string[]
-          person_ids: string[]
-          text: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          bought?: boolean
-          created_at: number
-          given?: boolean
-          id: string
-          notes?: string
-          occasions?: string[]
-          person_ids?: string[]
-          text: string
-          updated_at: number
-        }
-        Update: {
-          bought?: boolean
-          created_at?: number
-          given?: boolean
-          id?: string
-          notes?: string
-          occasions?: string[]
-          person_ids?: string[]
-          text?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
-      gift_people: {
-        Row: {
-          created_at: number
-          id: string
-          name: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          id: string
-          name: string
-          updated_at: number
-        }
-        Update: {
-          created_at?: number
-          id?: string
-          name?: string
           updated_at?: number
         }
         Relationships: []
@@ -1356,37 +1149,6 @@ export type Database = {
         }
         Relationships: []
       }
-      places: {
-        Row: {
-          created_at: number
-          id: string
-          notes: string
-          tags: string[]
-          text: string
-          updated_at: number
-          visited: boolean
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          id: string
-          notes?: string
-          tags?: string[]
-          text: string
-          updated_at: number
-          visited?: boolean
-        }
-        Update: {
-          created_at?: number
-          id?: string
-          notes?: string
-          tags?: string[]
-          text?: string
-          updated_at?: number
-          visited?: boolean
-        }
-        Relationships: []
-      }
       project_invites: {
         Row: {
           created_at: string
@@ -1476,115 +1238,6 @@ export type Database = {
           id?: string
         }
         Relationships: []
-      }
-      shop_area_members: {
-        Row: {
-          area_id: string
-          created_at: string
-          email: string
-        }
-        ComputedFields: never
-        Insert: {
-          area_id: string
-          created_at?: string
-          email: string
-        }
-        Update: {
-          area_id?: string
-          created_at?: string
-          email?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "shop_area_members_area_id_fkey"
-            columns: ["area_id"]
-            isOneToOne: false
-            referencedRelation: "shop_areas"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      shop_area_tokens: {
-        Row: {
-          area_id: string
-          created_at: string
-          share_token: string
-        }
-        ComputedFields: never
-        Insert: {
-          area_id: string
-          created_at?: string
-          share_token?: string
-        }
-        Update: {
-          area_id?: string
-          created_at?: string
-          share_token?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "shop_area_tokens_area_id_fkey"
-            columns: ["area_id"]
-            isOneToOne: true
-            referencedRelation: "shop_areas"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      shop_areas: {
-        Row: {
-          created_at: number
-          id: string
-          name: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: number
-          id?: string
-          name: string
-        }
-        Update: {
-          created_at?: number
-          id?: string
-          name?: string
-        }
-        Relationships: []
-      }
-      shop_items: {
-        Row: {
-          area_id: string
-          created_at: number
-          done: boolean
-          id: string
-          text: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          area_id: string
-          created_at: number
-          done?: boolean
-          id: string
-          text: string
-          updated_at: number
-        }
-        Update: {
-          area_id?: string
-          created_at?: number
-          done?: boolean
-          id?: string
-          text?: string
-          updated_at?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "shop_items_area_fk"
-            columns: ["area_id"]
-            isOneToOne: false
-            referencedRelation: "shop_areas"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       site_notes: {
         Row: {
@@ -1720,98 +1373,11 @@ export type Database = {
         }
         Relationships: []
       }
-      todos: {
-        Row: {
-          created_at: number
-          done: boolean
-          id: string
-          text: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          done?: boolean
-          id: string
-          text: string
-          updated_at: number
-        }
-        Update: {
-          created_at?: number
-          done?: boolean
-          id?: string
-          text?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
-      trip_companions: {
-        Row: {
-          created_at: number
-          emoji: string
-          id: string
-          name: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at: number
-          emoji?: string
-          id: string
-          name: string
-          updated_at: number
-        }
-        Update: {
-          created_at?: number
-          emoji?: string
-          id?: string
-          name?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
-      trip_ideas: {
-        Row: {
-          companion_ids: string[]
-          created_at: number
-          done: boolean
-          id: string
-          notes: string
-          title: string
-          updated_at: number
-        }
-        ComputedFields: never
-        Insert: {
-          companion_ids?: string[]
-          created_at: number
-          done?: boolean
-          id: string
-          notes?: string
-          title: string
-          updated_at: number
-        }
-        Update: {
-          companion_ids?: string[]
-          created_at?: number
-          done?: boolean
-          id?: string
-          notes?: string
-          title?: string
-          updated_at?: number
-        }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      area_share_token: { Args: { aid: string }; Returns: string }
-      can_access_area: { Args: { aid: string }; Returns: boolean }
-      climb_wishlist_tags_within_length: {
-        Args: { tags: string[] }
-        Returns: boolean
-      }
       create_learning_invite: {
         Args: { course_ids: string[] }
         Returns: string
@@ -1822,16 +1388,11 @@ export type Database = {
       }
       delete_my_cloud_copy: { Args: { project: string }; Returns: number }
       event_categories_valid: { Args: { cats: string[] }; Returns: boolean }
-      get_invite: { Args: { token: string }; Returns: string }
       get_learning_invite_courses: {
         Args: { token: string }
         Returns: string[]
       }
       get_project_invite: { Args: { token: string }; Returns: string }
-      gift_occasions_within_length: {
-        Args: { occasions: string[] }
-        Returns: boolean
-      }
       grant_learning_invite: {
         Args: { e: string; token: string }
         Returns: undefined
@@ -1839,39 +1400,27 @@ export type Database = {
       has_course: { Args: { cid: string }; Returns: boolean }
       is_member: { Args: { pid: string }; Returns: boolean }
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
-      join_area: { Args: { token: string }; Returns: undefined }
       join_project: { Args: { token: string }; Returns: string }
       jwt_email: { Args: Record<PropertyKey, never>; Returns: string }
       learning_course_ids_norm: { Args: { ids: string[] }; Returns: string[] }
       learning_course_ids_valid: { Args: { ids: string[] }; Returns: boolean }
       life_engines_whys_ok: { Args: { w: string[] }; Returns: boolean }
       links_tags_within_length: { Args: { tags: string[] }; Returns: boolean }
-      places_tags_within_length: { Args: { tags: string[] }; Returns: boolean }
       project_invite_token: { Args: { pid: string }; Returns: string }
-      redeem_invite: {
-        Args: { guest_email: string; token: string }
-        Returns: undefined
-      }
       redeem_project_invite: {
         Args: { guest_email: string; token: string }
-        Returns: string
-      }
-      revoke_area_guest: {
-        Args: { aid: string; guest_email: string }
         Returns: string
       }
       revoke_project_guest: {
         Args: { guest_email: string; pid: string }
         Returns: string
       }
-      rotate_area_token: { Args: { aid: string }; Returns: string }
       rotate_learning_invite: { Args: { invite_id: string }; Returns: string }
       rotate_project_invite: { Args: { pid: string }; Returns: string }
       set_learning_courses: {
         Args: { course_ids: string[]; guest_email: string }
         Returns: undefined
       }
-      trips_ids_within_length: { Args: { ids: string[] }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

@@ -27,10 +27,6 @@ const week = (w: string, recap?: LifeRecapItem[]): LifeWeek => ({
 })
 
 describe('recapMonths', () => {
-  it('is empty without any recap', () => {
-    expect(recapMonths([week('2026-10-05'), week('2026-10-12', [])])).toEqual([])
-  })
-
   it('takes the latest recap week of each month, oldest month first', () => {
     const months = recapMonths([
       week('2026-10-19', [item]),

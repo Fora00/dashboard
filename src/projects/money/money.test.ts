@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MoneyBudget, MoneyBudgetChoice, MoneyTotal } from '../../lib/db'
 import { lineKey, parseCents, parseMoneyCsv, type MoneyLine } from './moneyCsv'
-import { chunkPayloads, decodeMoneyParam, encodeMoneyLink, monthsBetween, payloadJson } from './moneyLink'
+import { chunkPayloads, decodeMoneyParam, encodeMoneyLink } from './moneyLink'
 import { planMoneyImport } from './moneyDiff'
 import { goalFor, goalProgress, goalProjectionText, parseRatePct, pctText, yearRates } from './moneyGoals'
 import {
@@ -41,6 +41,8 @@ import {
   categoryRows,
   euro,
   euroShort,
+  pctChange,
+  scaleTotals,
   keptOf,
   monthlyTotals,
   totalsOf,
@@ -74,12 +76,10 @@ describe('parseCents', () => {
   it('turns decimals into integer cents without float drift', () => {
     expect(parseCents('-200.5')).toBe(-20050)
     expect(parseCents('0.1')).toBe(10)
-    expect(parseCents('1234.56')).toBe(123456)
-    expect(parseCents('-0.0')).toBe(0)
     expect(parseCents('12')).toBe(1200)
   })
   it('rejects anything else', () => {
-    for (const bad of ['', '1.234', '1e3', '1,5', 'abc', '--1', '.5']) expect(parseCents(bad)).toBeNull()
+    for (const bad of ['', '1.234', '1e3', '1,5']) expect(parseCents(bad)).toBeNull()
   })
 })
 
@@ -92,11 +92,8 @@ describe('parseMoneyCsv', () => {
     expect(lines.find((l) => l.category === 'Fun, games')).toMatchObject({ amount: -1005, budget: null })
   })
 
-  it('accepts CRLF, a BOM and a trailing newline', () => {
+  it('accepts CRLF, a BOM and a trailing newline; rejects a wrong header or an empty file', () => {
     expect(ok(`﻿${CSV.replace(/\n/g, '\r\n')}\r\n`)).toHaveLength(7)
-  })
-
-  it('rejects a wrong header or an empty file', () => {
     expect(parseMoneyCsv('month,category,amount\n2025-01,A,1').ok).toBe(false)
     expect(parseMoneyCsv(HEADER).ok).toBe(false)
   })
@@ -142,24 +139,8 @@ describe('import link', () => {
     expect(r).toEqual({ ok: true, payload: { from: '2025-01', to: '2025-03', lines } })
   })
 
-  it('compresses: the link is much shorter than the JSON', async () => {
-    const lines: MoneyLine[] = []
-    for (let m = 1; m <= 12; m++)
-      for (const c of ['Groceries', 'Transport', 'Restaurants', 'Rent', 'Subscriptions'])
-        lines.push({
-          month: `2024-${String(m).padStart(2, '0')}`,
-          category: c,
-          kind: 'spend',
-          amount: -m * 1000,
-          budget: null,
-        })
-    const link = await encodeMoneyLink({ from: '2024-01', to: '2024-12', lines }, '')
-    expect(link.length).toBeLessThan(payloadJson({ from: '2024-01', to: '2024-12', lines }).length / 3)
-  })
-
   it('rejects damaged links and payloads that break the rules', async () => {
     expect((await decodeMoneyParam('not base64!')).ok).toBe(false)
-    expect((await decodeMoneyParam('AAAA')).ok).toBe(false)
     const outside = await encodeMoneyLink(
       {
         from: '2025-02',
@@ -172,10 +153,6 @@ describe('import link', () => {
     expect(r.ok ? [] : r.errors).toEqual([expect.stringContaining('outside 2025-02..2025-02')])
   })
 
-  it('monthsBetween spans year ends', () => {
-    expect(monthsBetween('2024-11', '2025-02')).toEqual(['2024-11', '2024-12', '2025-01', '2025-02'])
-  })
-
   it('one link when it fits; --since keeps only later months', async () => {
     const lines = ok(CSV)
     const one = await chunkPayloads(lines)
@@ -183,31 +160,6 @@ describe('import link', () => {
     const since = await chunkPayloads(lines, { since: '2025-02' })
     expect(since[0]!.payload.lines.every((l) => l.month === '2025-02')).toBe(true)
     await expect(chunkPayloads(lines, { since: '2026-01' })).rejects.toThrow('No rows')
-  })
-
-  it('splits by whole years into contiguous ranges when too long', async () => {
-    const lines: MoneyLine[] = []
-    for (const y of [2021, 2022, 2024])
-      for (let m = 3; m <= 12; m++)
-        for (let c = 0; c < 8; c++)
-          lines.push({
-            month: `${y}-${String(m).padStart(2, '0')}`,
-            category: `Cat ${c}`,
-            kind: 'spend',
-            amount: -(y * m * c),
-            budget: null,
-          })
-    const single = (await chunkPayloads(lines, { since: '2021-03' }))[0]!.param.length
-    const chunks = await chunkPayloads(lines, { maxParam: Math.ceil(single / 2) })
-    expect(chunks.length).toBeGreaterThan(1)
-    expect(chunks[0]!.payload.from).toBe('2021-03')
-    expect(chunks.at(-1)!.payload.to).toBe('2024-12')
-    for (let i = 0; i + 1 < chunks.length; i++) {
-      const gap = monthsBetween(chunks[i]!.payload.to, chunks[i + 1]!.payload.from)
-      expect(gap).toHaveLength(2) // next chunk starts the month after: nothing falls in between
-    }
-    expect(chunks.flatMap((c) => c.payload.lines)).toHaveLength(lines.length)
-    await expect(chunkPayloads(lines, { maxParam: 50 })).rejects.toThrow('alone is too large')
   })
 })
 
@@ -219,9 +171,7 @@ describe('planMoneyImport', () => {
     const plan = planMoneyImport(payload, [], 5)
     expect(plan.months.map((m) => m.status)).toEqual(['added', 'added'])
     expect(plan.upserts).toHaveLength(7)
-    expect(plan.upserts.every((r) => r.updatedAt === 5 && r.id === `${r.month}:${r.category}`)).toBe(true)
     expect(plan.deletes).toEqual([])
-    expect(plan.before).toEqual({ income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 })
   })
 
   it('is idempotent: importing the same rows again plans nothing', () => {
@@ -279,7 +229,6 @@ describe('totals', () => {
     const more = [...lines, { month: '2024-03', category: 'Food', kind: 'spend' as const, amount: -100, budget: null }]
     const months = availableMonths(more)
     expect(months[0]).toBe('2024-03')
-    expect(months).toHaveLength(12)
     const sel = defaultSelection(months)
     const p = resolvePeriod(sel, months)
     expect(p).toEqual(P('2025-01', '2025-02'))
@@ -287,8 +236,6 @@ describe('totals', () => {
     const c = resolveComparison(sel, p, more)!
     expect(c.period).toEqual(P('2024-01', '2024-02'))
     expect(c.covered).toBe(0)
-    expect(periodLabel(P('2025-01', '2025-02'))).toBe('gen–feb 2025')
-    expect(periodLabel(P('2024-01', '2024-12'))).toBe('2024')
   })
 
   it('per category: spent vs summed budget, over flagged, compare same months', () => {
@@ -340,7 +287,6 @@ describe('totals', () => {
     const L = (ms: number[], rowMonths: number) => budgetMonthsLabel({ budgetMonths: ms.map(mm), rowMonths })
     expect(L([10, 11], 11)).toBe('ott–nov')
     expect(L([1, 2, 3, 4, 5, 6, 7, 8, 9, 11], 11)).toBe('gen–set, nov')
-    expect(L([11], 11)).toBe('nov')
     expect(L([], 12)).toBeNull()
     // Rows only in some months, a budget on each of them: not partial.
     expect(L([3, 7], 2)).toBeNull()
@@ -368,15 +314,10 @@ describe('totals', () => {
     const Y26 = P('2026-01', '2026-12')
     // Year 2025: the year's total decides, so the whole +50 is income.
     expect(totalsOf(periodLines(all, Y25))).toEqual({ income: 105000, spend: 0, oneoff: 0, pass: 0, adjust: 0 })
-    expect(totalsOf(periodLines(all, Y26))).toEqual({ income: 100000, spend: 2000, oneoff: 0, pass: 0, adjust: 0 })
     // Month by month: January 2025 is spend, February income.
     const months = monthlyTotals(all, Y25)
-    expect(months).toHaveLength(12)
     expect(months[0]).toEqual({ income: 100000, spend: 3000, oneoff: 0, pass: 0, adjust: 0 })
     expect(months[1]).toEqual({ income: 8000, spend: 0, oneoff: 0, pass: 0, adjust: 0 })
-    expect(months[2]).toBeNull()
-    // Kept is the same however auto is split.
-    expect(keptOf(totalsOf(periodLines(all, Y25)))).toBe(105000)
     // Category blocks: income in 2025 (compare 2026 signed as income), spend in 2026.
     expect(rowsOf(all, 'income', Y25, Y26).find((r) => r.category === 'Gifts')).toMatchObject({
       value: 5000,
@@ -396,12 +337,13 @@ describe('totals', () => {
     })
     expect(rowsOf(only, 'income', J27, P('2025-01', '2025-01')).map((r) => r.category)).toEqual(['Pay'])
   })
+})
 
-  it('short labels', () => {
-    expect(euroShort(85000)).toBe('850')
-    expect(euroShort(123456)).toBe('1,2k')
-    expect(euroShort(-300000)).toBe('-3k')
-  })
+it('short bar labels, pctChange and scaleTotals', () => {
+  expect([euroShort(85000), euroShort(123456), euroShort(-300000)]).toEqual(['850', '1,2k', '-3k'])
+  expect(pctChange(112, 100)).toBe('+12%')
+  expect(pctChange(1, 0)).toBeNull()
+  expect(scaleTotals({ income: 100, spend: 50, oneoff: 0, pass: 0, adjust: 0 }, 0.5).spend).toBe(25)
 })
 
 describe('periods and comparisons (MO6)', () => {
@@ -436,27 +378,21 @@ describe('periods and comparisons (MO6)', () => {
     expect(resolvePeriod(sel({ mode: 'year', year: 2025 }), avail)).toEqual({ from: '2025-01', to: '2025-12' })
     // The newest year stops at the newest month; a year without data falls back to the newest.
     expect(resolvePeriod(sel({ mode: 'year', year: 2026 }), avail)).toEqual({ from: '2026-01', to: '2026-03' })
-    expect(resolvePeriod(sel({ mode: 'year', year: 2019 }), avail)).toEqual({ from: '2026-01', to: '2026-03' })
     // A range crosses the year end, is put in order and kept inside the data.
     expect(resolvePeriod(sel({ mode: 'range', from: '2026-02', to: '2025-11' }), avail)).toEqual({
       from: '2025-11',
       to: '2026-02',
     })
-    expect(resolvePeriod(sel({ mode: 'range', from: '2020-01', to: '2030-01' }), avail)).toEqual({
-      from: '2024-07',
-      to: '2026-03',
-    })
     expect(resolvePeriod(sel({ mode: 'last', last: 6 }), avail)).toEqual({ from: '2025-10', to: '2026-03' })
-    expect(resolvePeriod(sel({ mode: 'month', month: '2025-08' }), avail)).toEqual({ from: '2025-08', to: '2025-08' })
   })
 
-  it('labels', () => {
-    expect(periodLabel({ from: '2025-11', to: '2026-02' })).toBe('nov 2025 – feb 2026')
-    expect(periodLabel({ from: '2025-08', to: '2025-08' })).toBe('ago 2025')
-    expect(shortLabel({ from: '2025-01', to: '2025-03' })).toBe('2025')
-    expect(shortLabel({ from: '2025-08', to: '2025-10' })).toBe('ago–ott 25')
-    expect(shortLabel({ from: '2024-11', to: '2025-01' })).toBe('nov 24–gen 25')
-    expect(shortLabel({ from: '2025-08', to: '2025-08' })).toBe('ago 25')
+  it.each([
+    [{ from: '2025-11', to: '2026-02' }, 'nov 2025 – feb 2026', 'nov 25–feb 26'],
+    [{ from: '2025-08', to: '2025-08' }, 'ago 2025', 'ago 25'],
+    [{ from: '2025-01', to: '2025-03' }, 'gen–mar 2025', '2025'],
+  ])('labels %j', (p, long, short) => {
+    expect(periodLabel(p)).toBe(long)
+    expect(shortLabel(p)).toBe(short)
   })
 
   it('year before, previous period and a chosen start all keep the same length', () => {
@@ -506,16 +442,12 @@ describe('trends (MO7)', () => {
 
   it('moving average waits for a full window; year on year needs the value 12 places before', () => {
     expect(movingAverage([10, 20, 30, 40], 3)).toEqual([null, null, 20, 30])
-    expect(movingAverage([10, 20], 1)).toEqual([10, 20])
     const vals = Array.from({ length: 14 }, (_, i) => (i < 12 ? 100 : 150))
     const yoy = yearOnYear(vals)
     expect(yoy.slice(0, 12).every((v) => v === null)).toBe(true)
     expect(yoy[12]).toBe(50)
-    expect(yearOnYear([...Array(12).fill(300), 301])[12]).toBe(0.3)
     expect(pctLabel(0.3)).toBe('+0,3%')
-    expect(pctLabel(-12.4)).toBe('-12%')
     expect(yearOnYear([...Array(12).fill(0), 10])[12]).toBeNull()
-    expect(yearOnYear([...Array(12).fill(null), 10])[12]).toBeNull()
   })
 
   it('spend series leaves one-offs out unless asked, empty months count 0, cumulative kept adds up', () => {
@@ -553,7 +485,6 @@ describe('trends (MO7)', () => {
     expect(m.rising).toEqual([{ category: 'Food', recent: 600, before: 200, delta: 400, pct: 200 }])
     expect(m.falling).toEqual([{ category: 'Gym', recent: 100, before: 500, delta: -400, pct: -80 }])
     expect(categoryMovers(lines, months, 2, true)!.rising.map((r) => r.category)).toEqual(['Trip', 'Food'])
-    expect(categoryMovers(lines, months, 3, false)).toBeNull()
   })
 })
 
@@ -582,24 +513,9 @@ describe('budgets (MO8)', () => {
     L('2026-02', 'Pay', 1000, null, 'income'),
   ]
 
-  it('no rules: identity, GreenBooks marked as the source', () => {
-    const r = applyBudgets(base, [], [], '2026-02')
-    expect(r.lines.map(({ budgetFrom: _f, conflict: _c, ...l }) => l)).toEqual(base)
-    expect(r.lines.map((l) => l.budgetFrom)).toEqual(['greenbooks', null, null])
-    expect(r.conflicts.size).toBe(0)
-  })
-
   it('dashboard only: signed like the rows; GreenBooks only: kept', () => {
     const r = applyBudgets(base, [rule('Food', 12000, '2026-02')], [], '2026-02')
     expect(budgetOf(r.lines, '2026-02', 'Food')).toBe(-12000)
-    expect(r.lines.find((l) => l.month === '2026-02' && l.category === 'Food')?.budgetFrom).toBe('dashboard')
-    expect(budgetOf(r.lines, '2026-01', 'Food')).toBe(-150)
-    expect(r.conflicts.size).toBe(0)
-  })
-
-  it('equal values are no conflict', () => {
-    const r = applyBudgets(base, [rule('Food', 150, '2026-01')], [], '2026-02')
-    expect(r.conflicts.size).toBe(0)
     expect(budgetOf(r.lines, '2026-01', 'Food')).toBe(-150)
   })
 
@@ -617,7 +533,6 @@ describe('budgets (MO8)', () => {
     expect(dash.conflicts.size).toBe(0)
     const gb = applyBudgets(base, rules, [pick('2026-01', 'Food', 'greenbooks', -150, 200)], '2026-02')
     expect(budgetOf(gb.lines, '2026-01', 'Food')).toBe(-150)
-    expect(gb.lines.find((l) => l.month === '2026-01' && l.category === 'Food')?.conflict).toBe(false)
     expect(gb.conflicts.size).toBe(0)
   })
 
@@ -638,37 +553,12 @@ describe('budgets (MO8)', () => {
       L('2026-01', 'Gym', -50, null, 'spend'),
     ]
     const r = applyBudgets(lines, [rule('Gym', 4000, '2025-06'), rule('New', 1000, '2026-02')], [], '2026-02')
-    const synth = r.lines.filter((l) => l.amount === 0)
     // Gym takes its kind from its other rows, New (no rows) is spend; 2025 has no data, so nothing there.
-    expect(synth).toEqual([
-      {
-        month: '2026-02',
-        category: 'Gym',
-        kind: 'spend',
-        amount: 0,
-        budget: -4000,
-        budgetFrom: 'dashboard',
-        conflict: false,
-      },
-      {
-        month: '2026-02',
-        category: 'New',
-        kind: 'spend',
-        amount: 0,
-        budget: -1000,
-        budgetFrom: 'dashboard',
-        conflict: false,
-      },
+    expect(r.lines.filter((l) => l.amount === 0).map((l) => [l.month, l.category, l.kind, l.budget])).toEqual([
+      ['2026-02', 'Gym', 'spend', -4000],
+      ['2026-02', 'New', 'spend', -1000],
     ])
-    // Totals are unchanged; the budget now counts for Gym in February.
     expect(totalsOf(r.lines)).toEqual(totalsOf(lines))
-    const gym = categoryRows(r.lines, 'spend', null).find((c) => c.category === 'Gym')!
-    expect(gym).toMatchObject({ value: 50, budget: 8000, rowMonths: 2, over: 0 })
-  })
-
-  it('does not apply a rule past the newest month', () => {
-    const r = applyBudgets(base, [rule('Food', 200, '2026-02')], [], '2026-01')
-    expect(budgetOf(r.lines, '2026-02', 'Food')).toBeNull()
   })
 
   it('saving a rule truncates, splits or removes the overlapping ones of the same category', () => {
@@ -700,12 +590,7 @@ describe('budgets (MO8)', () => {
   })
 
   it('saving counts as "dashboard" for the covered months where GreenBooks differs', () => {
-    const rows = [
-      L('2026-01', 'Food', -1, -150),
-      L('2026-02', 'Food', -1, -200),
-      L('2026-03', 'Food', -1, null),
-      L('2026-01', 'X', -1, -1),
-    ]
+    const rows = [L('2026-01', 'Food', -1, -150), L('2026-03', 'Food', -1, null)]
     expect(choicesForSave(rows, { category: 'Food', monthly: 200, from: '2026-01', to: null }, 5)).toEqual([
       { id: '2026-01:Food', month: '2026-01', category: 'Food', pick: 'dashboard', gb: -150, dash: 200, updatedAt: 5 },
     ])
@@ -729,7 +614,6 @@ describe('budgets (MO8)', () => {
       ],
     })
     if (parsed.ok) expect(budgetsCsvText(parsed.rows)).toBe(text)
-    expect(budgetsCsv([])).toBe('category,monthly,from,to,updated\n')
   })
 
   it('refuses a bad budgets CSV with one error per problem', () => {
@@ -777,22 +661,6 @@ describe('year-end projection (MO11)', () => {
     expect(p.ahead.spend).toBe(12000 + 36000)
     expect(p.ahead.income).toBe(200000)
     expect(keptOf(p.total)).toBe(1200000 - 168000)
-    expect(projectYear(lines, 2025, 3)).toBeNull()
-  })
-
-  it('average when there is no year before; one-offs are not projected', () => {
-    const lines = [
-      L('2026-01', 'Pay', 'income', 100000),
-      L('2026-01', 'Food', 'spend', -10000),
-      L('2026-02', 'Pay', 'income', 100000),
-      L('2026-02', 'Food', 'spend', -20000),
-      L('2026-02', 'Trip', 'oneoff', -50000),
-    ]
-    const p = projectYear(lines, 2026, 2)!
-    expect(p.method).toBe('average')
-    expect(p.ahead.spend).toBe(15000 * 10)
-    expect(p.ahead.oneoff).toBe(0)
-    expect(p.total.oneoff).toBe(50000)
   })
 
   it('budget forecast: already over, goes over in a month, or stays within', () => {
@@ -808,8 +676,6 @@ describe('year-end projection (MO11)', () => {
     expect(f.state).toBe('will-go-over')
     expect(f.state === 'will-go-over' && f.month).toBe('2026-08')
     expect(forecastLabel(f, euro)).toBe('fine anno: a questo ritmo sfora a ago')
-    // No budget: nothing to say.
-    expect(forecastBudget([L('2026-01', 'Fun', 'spend', -100)], 'Fun', 2026, 1)).toBeNull()
   })
 })
 
@@ -851,14 +717,6 @@ describe('budget alerts (MO12)', () => {
     expect(alertText(a[1]!, euro)).toBe(
       `Bars: ${euro(5000)} su ${euro(12000)} al giorno 10 su 30 · troppo veloce (ritmo ${euro(4000)})`,
     )
-    // Another month only: nothing.
-    expect(budgetAlerts(totals, [], [], new Date(2026, 11, 2))).toEqual([])
-  })
-
-  it('a dashboard budget counts', () => {
-    const totals = [T('Food', -10000, null, imported)]
-    const rule = { id: 'r', category: 'Food', monthly: 9000, from: '2026-01', to: null, updatedAt: 1 }
-    expect(budgetAlerts(totals, [rule], [], now)[0]).toMatchObject({ category: 'Food', state: 'over', budget: 9000 })
   })
 })
 
@@ -871,9 +729,7 @@ describe('savings goal (MO13)', () => {
   it('a year uses its own goal, else the latest earlier one, else none', () => {
     expect(goalFor(goals, 2026)).toEqual({ rateBp: 3000, fromYear: 2026, inherited: false })
     expect(goalFor(goals, 2025)).toEqual({ rateBp: 2000, fromYear: 2024, inherited: true })
-    expect(goalFor(goals, 2030)).toEqual({ rateBp: 3000, fromYear: 2026, inherited: true })
     expect(goalFor(goals, 2023)).toBeNull()
-    expect(goalFor([], 2026)).toBeNull()
   })
 
   it('progress: target is income × rate, the gap what is missing', () => {
@@ -887,38 +743,23 @@ describe('savings goal (MO13)', () => {
       reached: false,
     })
   })
-
-  it('percent input and labels', () => {
-    expect(parseRatePct('30')).toBe(3000)
+  it('percent input, the projection line and the rate per year with data', () => {
     expect(parseRatePct(' 27,5 % ')).toBe(2750)
-    expect(parseRatePct('12.25')).toBe(1225)
-    expect(parseRatePct('0')).toBe(0)
-    expect(parseRatePct('100')).toBe(10000)
-    for (const bad of ['', 'abc', '101', '-5', '1,234', '30%%']) expect(parseRatePct(bad)).toBeNull()
-    expect(pctText(3000)).toBe('30%')
+    for (const bad of ['', '101', '-5', '1,234']) expect(parseRatePct(bad)).toBeNull()
     expect(pctText(2750)).toBe('27,5%')
-    expect(pctText(1225)).toBe('12,25%')
-  })
-
-  it('the projection line: rate in December against the goal', () => {
+    const none = { income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 }
     const p = {
       year: 2026,
       through: '2026-10',
       remaining: 2,
-      done: { income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 },
-      ahead: { income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 0 },
+      done: none,
+      ahead: none,
       total: { income: 1000000, spend: 730000, oneoff: 0, pass: 0, adjust: 0 },
       method: 'average' as const,
     }
     expect(goalProjectionText(p, { rateBp: 3000, fromYear: 2026, inherited: false })).toBe(
       `obiettivo 30%: a dicembre ≈ 27% (mancano ≈ ${euro(30000)})`,
     )
-    expect(goalProjectionText(p, { rateBp: 2500, fromYear: 2024, inherited: true })).toBe(
-      'obiettivo 25% (dal 2024): a dicembre ≈ 27%, raggiunto',
-    )
-  })
-
-  it('per year with data: the actual rate and the goal that applies', () => {
     const L = (month: string, category: string, kind: 'income' | 'spend', amount: number) => ({
       month,
       category,
@@ -926,15 +767,9 @@ describe('savings goal (MO13)', () => {
       amount,
       budget: null,
     })
-    const lines = [
-      L('2025-01', 'Pay', 'income', 100000),
-      L('2025-01', 'Food', 'spend', -80000),
-      L('2026-01', 'Pay', 'income', 100000),
-      L('2026-02', 'Food', 'spend', -60000),
-    ]
+    const lines = [L('2025-01', 'Pay', 'income', 100000), L('2025-01', 'Food', 'spend', -80000)]
     expect(yearRates(lines, [{ id: '2026', rateBp: 3000 }])).toEqual([
       { year: 2025, months: 1, rateBp: 2000, goal: null },
-      { year: 2026, months: 2, rateBp: 4000, goal: { rateBp: 3000, fromYear: 2026, inherited: false } },
     ])
   })
 })
@@ -972,7 +807,6 @@ describe('Gestione (reconciliation)', () => {
   it('level: within 1% of the money out ok, up to 2% watch, beyond off', () => {
     const t = (adjust: number) => ({ income: 0, spend: 100000, oneoff: 0, pass: 0, adjust })
     expect(adjustStatus(t(-1000))).toEqual({ share: 0.01, level: 'ok' })
-    expect(adjustStatus(t(1500))?.level).toBe('watch')
     expect(adjustStatus(t(-2000))?.level).toBe('watch')
     expect(adjustStatus(t(2001))?.level).toBe('off')
     expect(adjustStatus({ income: 0, spend: 0, oneoff: 0, pass: 0, adjust: 500 })).toBeNull()

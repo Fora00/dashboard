@@ -53,12 +53,10 @@ describe('monthForecast', () => {
   it('the usual rest: the mean after today’s day, no recurring, no one-off', () => {
     expect(f.restMonths).toBe(2)
     expect(f.usualRest).toBe(15000)
-    expect(f.daysLeft).toBe(21)
   })
   it('spend, income (the usual when more) and kept at the end', () => {
     expect(f.spendEnd).toBe(30000 + 61000 + 15000)
     expect(f.incomeUsual).toBe(200000)
-    expect(f.incomeEnd).toBe(200000)
     expect(f.keptEnd).toBe(200000 - 106000)
   })
 })

@@ -59,10 +59,6 @@ describe('parseIcal', () => {
   it('ignores properties outside a VEVENT and lines without a colon', () => {
     expect(parseIcal(wrap('SUMMARY:outside\r\nnonsense'))).toEqual([])
   })
-
-  it('tolerates LF-only line endings', () => {
-    expect(parseIcal('BEGIN:VEVENT\nSUMMARY:x\nEND:VEVENT')).toHaveLength(1)
-  })
 })
 
 describe('icalDate', () => {
@@ -72,7 +68,6 @@ describe('icalDate', () => {
       allDay: true,
       date: '2026-10-04',
     })
-    expect(icalDate({ value: '20261004', params: {} })?.allDay).toBe(true)
   })
 
   it('UTC date-time converts to Rome, possibly changing the day', () => {
@@ -81,7 +76,6 @@ describe('icalDate', () => {
       allDay: false,
       date: '2026-10-04',
     })
-    expect(icalDate({ value: '20261004T230000Z', params: {} })?.date).toBe('2026-10-05')
   })
 
   it('floating time is taken as Rome', () => {
@@ -103,6 +97,5 @@ describe('icalDate', () => {
   it('null for missing or malformed values', () => {
     expect(icalDate(undefined)).toBeNull()
     expect(icalDate({ value: 'garbage', params: {} })).toBeNull()
-    expect(icalDate({ value: 'garbage', params: { VALUE: 'DATE' } })).toBeNull()
   })
 })

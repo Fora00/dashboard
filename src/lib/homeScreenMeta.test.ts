@@ -39,8 +39,8 @@ describe('homeScreenMeta', () => {
   })
 
   it('respects the base url', () => {
-    expect(homeScreenMeta('/todo', '/').iconHref).toBe('/icons/projects/todo.png')
-    expect(homeScreenMeta('/todo', '/').manifestHref).toBe('/manifests/todo.webmanifest')
+    expect(homeScreenMeta('/links', '/').iconHref).toBe('/icons/projects/links.png')
+    expect(homeScreenMeta('/links', '/').manifestHref).toBe('/manifests/links.webmanifest')
   })
 })
 
@@ -58,16 +58,16 @@ function fakeHead(href?: string) {
 describe('applyManifestHref', () => {
   it('points the manifest at a project and back at the app one', () => {
     const h = fakeHead('/dashboard/manifest.webmanifest')
-    applyManifestHref(h.head, '/dashboard/manifests/climbing.webmanifest')
-    expect(h.href()).toBe('/dashboard/manifests/climbing.webmanifest')
-    applyManifestHref(h.head, '/dashboard/manifests/todo.webmanifest')
-    expect(h.href()).toBe('/dashboard/manifests/todo.webmanifest')
+    applyManifestHref(h.head, '/dashboard/manifests/tarocchi.webmanifest')
+    expect(h.href()).toBe('/dashboard/manifests/tarocchi.webmanifest')
+    applyManifestHref(h.head, '/dashboard/manifests/links.webmanifest')
+    expect(h.href()).toBe('/dashboard/manifests/links.webmanifest')
     applyManifestHref(h.head, null)
     expect(h.href()).toBe('/dashboard/manifest.webmanifest')
   })
 
   it('does nothing without a manifest link (vite dev)', () => {
     const h = fakeHead()
-    expect(() => applyManifestHref(h.head, '/dashboard/manifests/todo.webmanifest')).not.toThrow()
+    expect(() => applyManifestHref(h.head, '/dashboard/manifests/links.webmanifest')).not.toThrow()
   })
 })

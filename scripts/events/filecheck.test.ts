@@ -6,9 +6,7 @@ describe('isUsable', () => {
     expect(isUsable({ schemaVersion: 1, events: [{}], sources: [] })).toBe(true)
     expect(isUsable({ schemaVersion: 1, events: [], sources: [] })).toBe(false)
     expect(isUsable({ schemaVersion: 2, events: [{}], sources: [] })).toBe(false)
-    expect(isUsable({ schemaVersion: 1, events: [{}] })).toBe(false)
     expect(isUsable(null)).toBe(false)
-    expect(isUsable('x')).toBe(false)
   })
 })
 

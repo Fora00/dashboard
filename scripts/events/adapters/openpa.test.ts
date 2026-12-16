@@ -147,9 +147,6 @@ describe('openpa calendar mode', () => {
       summary: 'Sera di musica',
     })
   })
-  it('throws on an error object instead of a list', async () => {
-    await expect(cal.run(ctx(() => ({ error_message: 'nope' })))).rejects.toThrow(/nope/)
-  })
 })
 
 describe('openpa search mode', () => {

@@ -1,14 +1,10 @@
 // HB-AUTO B2: the habit-history import (rebuilt changes, invented fixtures).
 import { describe, expect, it } from 'vitest'
 import type { Habit } from '../../lib/db'
-import {
-  decodeHabitHistoryParam,
-  encodeHabitHistoryParam,
-  historyWrites,
-  parseHabitHistoryJson,
-  planHistoryImport,
-} from './habitHistoryImport'
+import { historyWrites, parseHabitHistoryJson, planHistoryImport } from './habitHistoryImport'
 import { attachHistory, habitOn } from './habitVersions'
+import { decodeHabitHistoryParam } from './habitHistoryImport'
+import { encodeHabitHistoryParam } from './habitHistoryImport'
 
 const TODAY = '2026-12-14'
 const habitA: Habit = {

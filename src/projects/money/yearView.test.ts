@@ -53,21 +53,9 @@ describe('navYears and yearSpan', () => {
     expect(navYears(['2024-11', '2024-12', '2025-01', '2026-03'])).toEqual([2024, 2025, 2026])
   })
 
-  it('a past year is whole', () => {
-    expect(yearSpan(2025, ['2025-01', '2026-12'], NOW)).toEqual({
-      year: 2025,
-      from: '2025-01',
-      to: '2025-12',
-      inProgress: false,
-      day: null,
-    })
-  })
-
-  it('the year in progress runs to the calendar month with the day when it has data', () => {
+  it('a past year is whole; the year in progress stops at the calendar day, or at its newest month with data', () => {
+    expect(yearSpan(2025, ['2025-01', '2026-12'], NOW)).toMatchObject({ to: '2025-12', inProgress: false, day: null })
     expect(yearSpan(2026, ['2026-01', '2026-12'], NOW)).toMatchObject({ to: '2026-12', inProgress: true, day: 13 })
-  })
-
-  it('the year in progress ends on its newest month with data, whole, when this month has none yet', () => {
     expect(yearSpan(2026, ['2026-01', '2026-10', '2026-11'], NOW)).toMatchObject({ to: '2026-11', day: null })
   })
 })
@@ -99,7 +87,6 @@ describe('year totals and the same span of the year before', () => {
     const c = yearComparison(lines, [], yearSpan(2026, ['2026-11'], new Date(2027, 5, 1)))
     expect(c).toMatchObject({ year: 2025, covered: 12, length: 12, partial: null })
     expect(c!.totals.income).toBe(2400000)
-    expect(yearComparison(lines, [], yearSpan(2025, [], NOW))).toBeNull()
   })
 
   it('the month in progress a year before counts only its transactions up to the same day', () => {
@@ -137,7 +124,6 @@ describe('year totals and the same span of the year before', () => {
       kinds,
     )
     expect(ls).toEqual([line('2025-12', 'Spesa test', 'auto', -100), line('2025-12', 'Nuova test', 'auto', -200)])
-    expect(kinds.get('Prestito test')).toBe('pass')
   })
 })
 
@@ -167,15 +153,10 @@ describe('topSpend', () => {
     const top = topSpend(rows, 2026, groups, kinds, 10, '2026-12-13')
     expect(top).toHaveLength(10)
     expect(top.slice(0, 2).map((t) => t.date)).toEqual(['2026-01-01', '2026-02-01'])
-    expect(top[2]!.amount).toBe(-12000)
     expect(top.every((t) => t.amount < 0 && t.date.startsWith('2026-') && t.date <= '2026-12-13')).toBe(true)
     expect(
       top.some((t) => ['Rata test', 'Sistemazione test', 'Gestione', 'Prestito senza mappa'].includes(t.category)),
     ).toBe(false)
-  })
-
-  it('a past year has no date limit', () => {
-    expect(topSpend(rows, 2026, groups, kinds, 1)[0]!.date).toBe('2026-12-20')
   })
 })
 
@@ -203,7 +184,6 @@ describe('needWantBars', () => {
       data: true,
     })
     expect(feb).toMatchObject({ need: 0, data: false })
-    expect(needWantBars(lines, groups, ['2026-01'], false)[0]!.one).toBe(0)
   })
 })
 

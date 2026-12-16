@@ -45,7 +45,7 @@ describe('claimLearningRows', () => {
     await db.learningCards.put({ id: `${C}:m:c`, courseId: C, moduleId: 'm', itemId: 'c', updatedAt: 1 })
     await db.learningPosition.put({ id: C, courseId: C, moduleId: 'm', tab: 'quiz', updatedAt: 1 })
     await db.outbox.add({ table: 'learning_cards', op: 'upsert', rowId: `${C}:m:c`, ts: 1 })
-    await db.outbox.add({ table: 'todos', op: 'delete', rowId: 't1', ts: 1 })
+    await db.outbox.add({ table: 'links', op: 'delete', rowId: 't1', ts: 1 })
     await db.learningSketches.add({
       id: 's1',
       courseId: C,
@@ -58,7 +58,7 @@ describe('claimLearningRows', () => {
     expect(await claimLearningRows('bob')).toBe('cleared')
     expect(await db.learningCards.count()).toBe(0)
     expect(await db.learningPosition.count()).toBe(0)
-    expect((await db.outbox.toArray()).map((e) => e.table)).toEqual(['todos'])
+    expect((await db.outbox.toArray()).map((e) => e.table)).toEqual(['links'])
     expect(await db.learningSketches.count()).toBe(1) // device-only photo diary is kept
     expect(await claimLearningRows('bob')).toBe('same')
   })

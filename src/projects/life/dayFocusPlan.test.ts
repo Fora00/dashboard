@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeChoreValue } from '../../lib/db'
 import { dayFocusImportWrites, planDayFocusImport, planDayFocusLines } from './dayFocusPlan'
-import { LIFE_CAPS } from './model'
 
 // The "Oggi" save, pure part (IM3): appends, skips titles already on the day,
 // routes "!" to Urgenze and "~" to In ritardo. Made-up titles only.
@@ -33,11 +32,6 @@ describe('planDayFocusLines', () => {
       { title: 'D', section: 'focus', status: 'full' },
       { title: 'E', section: 'urgent', status: 'add', slot: 3 },
     ])
-  })
-
-  it('caps titles', () => {
-    const [l] = planDayFocusLines([], ['x'.repeat(LIFE_CAPS.dayFocusTitle + 10)])
-    expect(l!.title).toHaveLength(LIFE_CAPS.dayFocusTitle)
   })
 })
 

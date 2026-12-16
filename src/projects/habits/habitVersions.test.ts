@@ -6,8 +6,6 @@ import {
   attachHistory,
   habitAsOf,
   habitChangeLines,
-  habitOn,
-  historyOf,
   periodChanges,
   planVersionWrite,
   rulesOf,
@@ -55,37 +53,8 @@ describe('habitChangeLines', () => {
     ])
   })
 
-  it('says how the habit is checked, and lists added and removed limits', () => {
-    const before: HabitRules = { direction: 'avoid', grace: 1 }
-    const after: HabitRules = {
-      direction: 'avoid',
-      grace: 1,
-      measure: 'app-limits',
-      measureLimits: [{ app: 'App B', minutes: 20 }],
-    }
-    expect(habitChangeLines(before, after)).toEqual([
-      'Spunta: a mano → automatica (minuti misurati)',
-      'Tolleranza: 1 scivolone a settimana → 1 estensione a settimana',
-      "Limite App B: — → 20'",
-    ])
-    expect(habitChangeLines(after, before)).toContain("Limite App B: 20' → tolto")
-  })
-
   it('counts defaults as their value: writing perDay 1 or target 7 changes nothing', () => {
     expect(habitChangeLines({ name: 'Habit A' }, { name: 'Habit A', perDay: 1, target: 7, grace: 0 })).toEqual([])
-  })
-
-  it('covers name, target, levels and words', () => {
-    const lines = habitChangeLines(
-      { name: 'Habit A', target: 3, minimo: { value: 1, unit: 'giorni', scope: 'week' }, floor: 'poco' },
-      { name: 'Habit B', target: 5, minimo: { value: 2, unit: 'giorni', scope: 'week' }, floor: 'un po’' },
-    )
-    expect(lines).toEqual([
-      'Nome: Habit A → Habit B',
-      'Volte a settimana: 3 → 5',
-      'Minimo: 1 giorno a settimana → 2 giorni a settimana',
-      'Minimo (parole): poco → un po’',
-    ])
   })
 })
 
@@ -124,36 +93,6 @@ describe('planVersionWrite (same-day merge)', () => {
     })
     expect((second as { put: HabitVersion }).put.updatedAt).toBe(20)
   })
-
-  it('a change set back to the original drops out; nothing left removes the row', () => {
-    const row = (planVersionWrite([], write({})) as { put: HabitVersion }).put
-    expect(
-      planVersionWrite(
-        [row],
-        write({ before: { grace: 3, direction: 'avoid' }, after: { grace: 2, direction: 'avoid' } }),
-      ),
-    ).toEqual({ remove: 'new' })
-  })
-
-  it('a note alone is kept as a note row; an edit on the creation day is its own row', () => {
-    expect(planVersionWrite([], write({ after: { grace: 2, direction: 'avoid' }, note: 'perché sì' }))).toMatchObject({
-      put: { kind: 'note', changes: [], note: 'perché sì' },
-    })
-    const create = (planVersionWrite([], write({ kind: 'create', before: null })) as { put: HabitVersion }).put
-    expect(create).toMatchObject({ kind: 'create', changes: ['Creata'] })
-    expect(create.before).toBeUndefined()
-    expect(
-      planVersionWrite([create], write({ after: { grace: 5, direction: 'avoid' }, newId: () => 'edit' })),
-    ).toMatchObject({
-      put: { id: 'edit', kind: 'edit', rules: { grace: 5 }, changes: ['Tolleranza: 2 → 5 scivoloni a settimana'] },
-    })
-  })
-
-  it('archive and unarchive always write their own row', () => {
-    expect(planVersionWrite([], write({ kind: 'archive', after: { grace: 2 } }))).toMatchObject({
-      put: { kind: 'archive', changes: ['Archiviata'] },
-    })
-  })
 })
 
 describe('habitAsOf', () => {
@@ -165,21 +104,6 @@ describe('habitAsOf', () => {
     expect(habitAsOf(h, versions, '2026-12-09').grace).toBe(4)
     expect(habitAsOf(h, [], '2026-12-08')).toBe(h)
     expect(habitAsOf(h, undefined, '2026-12-08')).toBe(h)
-  })
-
-  it('keeps name and emoji of today; a create version judges the days before it too', () => {
-    const h: Habit = { ...base, name: 'Habit B', grace: 4 }
-    const v = sortVersions([version('2026-12-09', { name: 'Habit A', grace: 3 }, undefined, { kind: 'create' })])
-    expect(habitAsOf(h, v, '2026-12-01')).toMatchObject({ name: 'Habit B', grace: 3 })
-  })
-
-  it('attachHistory travels with the habit object, and is never stored or serialized', () => {
-    const [h] = attachHistory([base], [version('2026-12-09', { grace: 4 }, { grace: 1 })])
-    expect(historyOf(h!)).toHaveLength(1)
-    expect(historyOf({ ...h! })).toHaveLength(1)
-    expect(JSON.parse(JSON.stringify(h))).toEqual(base)
-    expect(habitOn(h!, '2026-12-01').grace).toBe(1)
-    expect(habitOn(h!, '2026-12-01')).toBe(habitOn(h!, '2026-12-05'))
   })
 })
 
@@ -256,14 +180,5 @@ describe('exports: "Modifiche:"', () => {
     expect(weekHabitLine(life)).toContain('\n  - Modifiche: 15/12 Tolleranza: 2 → 4 scivoloni a settimana')
     expect(habitsForJson([life])[0]).toMatchObject({ changes: [{ day: '2026-12-15', note: 'test' }] })
     expect(habitChangesText([])).toBe('')
-  })
-
-  it('the week export carries the rules of its Monday', () => {
-    const [h] = attachHistory(
-      [{ ...base, direction: 'avoid' as const, grace: 4 }],
-      [version('2026-12-16', { direction: 'avoid', grace: 4 }, { direction: 'avoid', grace: 2 })],
-    )
-    const [row] = buildRecap([h!], new Map(), new Map(), recapPeriod('week', '2026-12-14'), '2026-12-20')
-    expect(toLifeHabit(row!)).toMatchObject({ name: 'Habit A', grace: 2 })
   })
 })

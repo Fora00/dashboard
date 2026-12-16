@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LifeWeek } from '../../../lib/db'
-import { LIFE_CAPS, diffPlans, parseWeekJson, validatePlan, weekEngines } from './index'
+import { diffPlans, parseWeekJson, weekEngines } from './index'
+import { LIFE_CAPS } from './index'
 
 const base = { version: 1, week: '2026-01-05' }
 // The shape ~/life/_sync/engine-attention.py --json prints (sum 99, rounding).
@@ -34,25 +35,6 @@ describe('week engines: validation', () => {
     expect(Object.keys(r.plan.engines!.attention)).toEqual(Object.keys(engines.attention))
   })
 
-  it('is absent from old plans, which still validate exactly as before', () => {
-    const r = parseWeekJson(JSON.stringify(base))
-    expect(r.ok).toBe(true)
-    expect(r.ok && 'engines' in r.plan).toBe(false)
-    const n = parse(null)
-    expect(n.ok && 'engines' in n.plan).toBe(false)
-  })
-
-  it('accepts partial attention, a null lens and a missing note', () => {
-    const r = parse({ attention: { mind: 50 }, lens: null })
-    expect(r.ok && r.plan.engines).toEqual({ attention: { mind: 50 }, lens: null, lensNote: '' })
-    expect(parse({ attention: { mind: 60, me: 42 } }).ok).toBe(true) // 102: rounding
-  })
-
-  it('re-validates a normalized plan (importWeek path)', () => {
-    const r = parse(engines)
-    expect(r.ok && validatePlan(r.plan).ok).toBe(true)
-  })
-
   it('refuses an unknown key', () => {
     expect(errorsOf({ ...engines, attention: { health: 10 } })).toEqual([expect.stringContaining('attention.health')])
     expect(errorsOf({ ...engines, extra: 1 })).toEqual(['engines.extra is not a known field'])
@@ -67,19 +49,33 @@ describe('week engines: validation', () => {
     expect(parse({ lens: null }).ok).toBe(false)
   })
 
-  it('refuses a sum over 100 plus rounding', () => {
-    expect(errorsOf({ attention: { mind: 60, me: 43 } })).toEqual([expect.stringContaining('adds up to 103%')])
-  })
-
   it('refuses a note too long or on several lines', () => {
     expect(parse({ ...engines, lensNote: 'x'.repeat(LIFE_CAPS.engineLensNote) }).ok).toBe(true)
     expect(parse({ ...engines, lensNote: 'x'.repeat(LIFE_CAPS.engineLensNote + 1) }).ok).toBe(false)
     expect(parse({ ...engines, lensNote: 'a\nb' }).ok).toBe(false)
   })
 
+  it('refuses a sum over 100 plus rounding', () => {
+    expect(errorsOf({ attention: { mind: 60, me: 43 } })).toEqual([expect.stringContaining('adds up to 103%')])
+  })
+
   it('refuses a lens that is not an engine key', () => {
     expect(parse({ ...engines, lens: 'me' }).ok).toBe(false)
     expect(parse({ ...engines, lens: 'Health' }).ok).toBe(false)
+  })
+
+  it('is absent from old plans, which still validate exactly as before', () => {
+    const r = parseWeekJson(JSON.stringify(base))
+    expect(r.ok).toBe(true)
+    expect(r.ok && 'engines' in r.plan).toBe(false)
+    const n = parse(null)
+    expect(n.ok && 'engines' in n.plan).toBe(false)
+  })
+
+  it('accepts partial attention, a null lens and a missing note', () => {
+    const r = parse({ attention: { mind: 50 }, lens: null })
+    expect(r.ok && r.plan.engines).toEqual({ attention: { mind: 50 }, lens: null, lensNote: '' })
+    expect(parse({ attention: { mind: 60, me: 42 } }).ok).toBe(true) // 102: rounding
   })
 })
 

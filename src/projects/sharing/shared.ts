@@ -1,17 +1,9 @@
 // Types and class helpers shared by the Sharing page and its subcomponents.
 
-export interface Area {
-  id: string
-  name: string
-}
-
 export interface Guest {
   email: string
-  // Generic project_members rows (excludes the vestigial shop-list one, which
-  // we keep in sync with area membership but drive UI off `areas`).
+  // project_members rows (project ids).
   memberships: string[]
-  // shop_area_members the guest belongs to (area ids).
-  areas: string[]
   // learning_course_grants: the Learning courses (and 'vocabolario') she may use.
   courses: string[]
 }

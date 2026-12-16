@@ -8,16 +8,25 @@ describe('fakeDb', () => {
   beforeEach(resetDb)
 
   it('opens the real schema on fake-indexeddb', async () => {
-    await db.todos.clear()
-    expect(await db.todos.count()).toBe(0)
+    await db.links.clear()
+    expect(await db.links.count()).toBe(0)
     expect(db.tables.map((t) => t.name)).toContain('outbox')
   })
 
   it('resetDb gives every test an empty database', async () => {
-    await db.todos.add({ id: 'a', text: 'x', done: 0, createdAt: 1, updatedAt: 1 } as never)
-    expect(await db.todos.count()).toBe(1)
+    await db.links.add({
+      id: 'a',
+      url: 'https://a.b',
+      title: 'x',
+      notes: '',
+      read: 0,
+      tags: [],
+      createdAt: 1,
+      updatedAt: 1,
+    })
+    expect(await db.links.count()).toBe(1)
     await resetDb()
-    expect(await db.todos.count()).toBe(0)
+    expect(await db.links.count()).toBe(0)
   })
 })
 

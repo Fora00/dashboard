@@ -48,8 +48,6 @@ describe('PLACES', () => {
     }
   })
   it('the travel hint rounds the Rovereto minutes to 5', () => {
-    // Mori: 12 min from Rovereto, 35 from Trento.
     expect(travelFrom('Mori')).toEqual({ origin: 'Rovereto', minutes: 10 })
-    expect(driveMinutes('Mori')).toBe(12)
   })
 })

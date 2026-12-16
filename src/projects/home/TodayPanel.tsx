@@ -103,7 +103,6 @@ export function TodayPanel({ visibleIds }: { visibleIds: ReadonlySet<string> }) 
     const { habits: list, checks } = await readHabitsWithChecks(today)
     return habitProgress(list, checks, today)
   }, [today])
-  const openTodos = useLiveQuery(() => db.todos.where('done').equals(0).count())
   const events = useLiveQuery(async () => {
     const cache = await db.eventsCache.get('latest')
     if (!cache) return []
@@ -114,7 +113,6 @@ export function TodayPanel({ visibleIds }: { visibleIds: ReadonlySet<string> }) 
   const alerts = useBudgetAlerts()
 
   const showHabits = visibleIds.has('habits') && habits !== undefined && habits.total > 0
-  const showTodos = visibleIds.has('todo') && openTodos !== undefined && openTodos > 0
   const showEvents = visibleIds.has('events') && events !== undefined && events.length > 0
   const showLife = owner === true && visibleIds.has('life')
   // MO12: owner only, like the Soldi project itself.
@@ -134,7 +132,7 @@ export function TodayPanel({ visibleIds }: { visibleIds: ReadonlySet<string> }) 
 
   if (!shown) return <div className="mb-4 flex justify-end">{toggle}</div>
   // Nothing to show at all: no empty frame, just the toggle-free page.
-  if (!showHabits && !showTodos && !showEvents && !showLife && !showMoney && !showSync) return null
+  if (!showHabits && !showEvents && !showLife && !showMoney && !showSync) return null
 
   return (
     <section aria-labelledby="home-today" className="mb-6">
@@ -153,11 +151,6 @@ export function TodayPanel({ visibleIds }: { visibleIds: ReadonlySet<string> }) 
             <span className="text-slate-500 dark:text-slate-400">
               {habits.done === habits.total ? 'all done' : 'done'}
             </span>
-          </TodayCard>
-        )}
-        {showTodos && (
-          <TodayCard project={byId('todo')} title="To-do" to="/todo">
-            <Big>{openTodos}</Big> <span className="text-slate-500 dark:text-slate-400">open</span>
           </TodayCard>
         )}
         {showEvents && (
