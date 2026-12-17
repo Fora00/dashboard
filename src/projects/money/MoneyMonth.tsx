@@ -9,6 +9,7 @@ import type { BudgetedLine } from './moneyBudgets'
 import { foldSmall, spendTree, type Group, type SpendNode } from './moneyGroups'
 import { MONTHS_IT, addMonths, currentMonth, monthLabel } from './moneyPeriod'
 import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from './moneyStats'
+import { MoneyMonthAdjust } from './MoneyAdjust'
 import { ForecastCard } from './MoneyForecast'
 import { MoneyTxList } from './MoneyTxList'
 import { UnusualCard } from './MoneyUnusual'
@@ -31,6 +32,7 @@ import { needWantBars } from './yearView'
 // Quanto mi resta are buttons: both open the MO8 sheet for the shown month (Money.tsx).
 // MO28: "Spese insolite" for the shown month (MoneyUnusual.tsx), under Quanto mi resta.
 // MO27: the month in progress shows "A fine mese" (MoneyForecast.tsx) under the tiles.
+// Gestione recap (MoneyAdjust.tsx): the month's net and entries, and the year so far, under Spese insolite.
 
 export type MonthTab = 'spese' | 'entrate' | 'andamento'
 
@@ -81,6 +83,10 @@ export function MoneyMonth(props: Props) {
     const ls = lines.filter((l) => l.month === p)
     return ls.length ? totalsOf(ls) : null
   }, [lines, month])
+  const ytdT = useMemo(() => {
+    const from = `${month.slice(0, 4)}-01`
+    return totalsOf(lines.filter((l) => l.month >= from && l.month <= month))
+  }, [lines, month])
   const bal = useMemo(() => (balances.length ? monthSummary(balances, month) : null), [balances, month])
   const last12 = useMemo(() => Array.from({ length: 12 }, (_, k) => addMonths(month, k - 11)), [month])
 
@@ -111,6 +117,7 @@ export function MoneyMonth(props: Props) {
       {month === currentMonth() && <ForecastCard lines={lines} month={month} />}
       <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} onBudget={props.onBudget} />
       <UnusualCard month={month} />
+      <MoneyMonthAdjust month={month} t={t} ytd={ytdT} />
 
       <SegmentedTabs
         label="Vista del mese"

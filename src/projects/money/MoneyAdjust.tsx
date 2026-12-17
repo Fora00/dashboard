@@ -11,6 +11,7 @@ import {
   type AdjustLevel,
   type Totals,
 } from './moneyStats'
+import { MoneyTxList } from './MoneyTxList'
 
 // Soldi: the Gestione block. Gestione is the owner's reconciliation line
 // (GreenBooks vs the real balances): months swing both ways because an entry
@@ -97,5 +98,60 @@ export function MoneyAdjust(props: {
         )}
       </Card>
     </section>
+  )
+}
+
+/**
+ * The month view's Gestione card (Mese, MoneyMonth.tsx): the shown month's net
+ * and its Gestione transactions, then the year so far (January up to the shown
+ * month) with its level, since single months swing and what counts is the net.
+ * Hidden when neither the month nor the year so far has any Gestione.
+ */
+export function MoneyMonthAdjust(props: { month: string; t: Totals; ytd: Totals }) {
+  const { month, t, ytd } = props
+  if (t.adjust === 0 && ytd.adjust === 0) return null
+  const status = adjustStatus(ytd)
+  const upTo = MONTHS_IT[Number(month.slice(5, 7)) - 1]
+  const tolerance = Math.round(outOf(ytd) * ADJUST_OK)
+  return (
+    <Card className="border-l-4 border-l-violet-500 text-sm dark:border-l-violet-400" data-testid="money-month-adjust">
+      <div className="font-medium">{ADJUST_CATEGORY} · riallineamenti</div>
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        <div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">questo mese</div>
+          <div
+            className="text-xl font-semibold tabular-nums text-violet-700 dark:text-violet-300"
+            data-testid="money-month-adjust-net"
+          >
+            {signed(t.adjust)}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            anno fino a {upTo} {month.slice(0, 4)}
+          </div>
+          <div
+            className="text-xl font-semibold tabular-nums text-violet-700 dark:text-violet-300"
+            data-testid="money-month-adjust-ytd"
+          >
+            {signed(ytd.adjust)}
+          </div>
+          {status && (
+            <div className={`text-xs ${LEVEL[status.level].cls}`} data-testid="money-month-adjust-level">
+              {LEVEL[status.level].mark} {LEVEL[status.level].text} · {pct(status.share)} delle uscite
+            </div>
+          )}
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        I mesi si compensano tra loro: conta il netto dell’anno, nella norma entro ±{pct(ADJUST_OK)} delle uscite
+        {tolerance > 0 ? ` (qui ±${euro(tolerance)})` : ''}. Già contata nel messo da parte.
+      </p>
+      {t.adjust !== 0 && (
+        <div className="-mx-2 mt-2">
+          <MoneyTxList id={`adjust-${month}`} scope={{ month }} category={ADJUST_CATEGORY} />
+        </div>
+      )}
+    </Card>
   )
 }
