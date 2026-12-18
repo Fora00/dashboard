@@ -15,6 +15,7 @@ const Tarocchi = page(() => import('./projects/tarocchi/Tarocchi'), 'Tarocchi')
 const MealDiary = page(() => import('./projects/meal-diary/MealDiary'), 'MealDiary')
 const Habits = page(() => import('./projects/habits/Habits'), 'Habits')
 const HabitsImport = page(() => import('./projects/habits/HabitsImport'), 'HabitsImport')
+const HabitsVacations = page(() => import('./projects/habits/HabitsVacations'), 'HabitsVacations')
 const HabitPage = page(() => import('./projects/habits/HabitPage'), 'HabitPage')
 const Events = page(() => import('./projects/events/Events'), 'Events')
 const Shows = page(() => import('./projects/events/Shows'), 'Shows')
@@ -85,7 +86,8 @@ export default function App() {
           <Route path="/zine" element={<Zine />} />
           <Route path="/habits" element={<Habits />} />
           <Route path="/habits/import" element={<HabitsImport />} />
-          {/* Static /habits/import ranks above this param route (and is listed first). */}
+          <Route path="/habits/vacanze" element={<HabitsVacations />} />
+          {/* Static /habits/import and /habits/vacanze rank above this param route (and is listed first). */}
           <Route path="/habits/:id" element={<HabitPage />} />
           <Route path="/meal-diary" element={<MealDiary />} />
           <Route path="/tarocchi" element={<Tarocchi />} />

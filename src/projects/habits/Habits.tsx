@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../../lib/useAuth'
-import { Button } from '../../components/Button'
+import { Link } from 'react-router-dom'
+import { Button, buttonClass } from '../../components/Button'
+import { VACATIONS_PATH } from './habitRoute'
 import { PageHeader } from '../../components/PageHeader'
 import { ListEmptyState } from '../../components/ListEmptyState'
 import { SyncCard } from '../../components/SyncCard'
@@ -47,6 +49,9 @@ export function Habits() {
         <Button onClick={() => setAdding(true)}>
           + New habit <Kbd>n</Kbd>
         </Button>
+        <Link to={VACATIONS_PATH} className={buttonClass('ghost')}>
+          🏖 Vacanze
+        </Link>
         <Button variant="ghost" onClick={() => setRulesOpen(true)}>
           ℹ️ How it works
         </Button>

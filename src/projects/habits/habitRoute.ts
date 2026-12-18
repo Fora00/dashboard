@@ -3,6 +3,9 @@
 
 import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
 
+/** Every habit's vacations and pauses in one place. */
+export const VACATIONS_PATH = '/habits/vacanze'
+
 /** The detail page path of a habit. */
 export function habitPath(id: string): string {
   return `/habits/${encodeURIComponent(id)}`
