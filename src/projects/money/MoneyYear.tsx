@@ -141,10 +141,6 @@ export function MoneyYear(props: Props) {
         </nav>
       </div>
 
-      <SpanNote span={span} cmp={cmp} now={now} />
-      <YearTiles t={t} cmp={cmp ?? null} span={span} />
-      <YearBudgetCard rows={budgets} span={span} />
-
       <SegmentedTabs
         label="Vista dell'anno"
         kind="choice"
@@ -181,6 +177,10 @@ export function MoneyYear(props: Props) {
           {props.trend}
         </>
       )}
+
+      <SpanNote span={span} cmp={cmp} now={now} />
+      <YearTiles t={t} cmp={cmp ?? null} span={span} />
+      <YearBudgetCard rows={budgets} span={span} />
     </div>
   )
 }

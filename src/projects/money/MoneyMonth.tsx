@@ -113,12 +113,6 @@ export function MoneyMonth(props: Props) {
         </nav>
       </div>
 
-      <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
-      {month === currentMonth() && <ForecastCard lines={lines} month={month} />}
-      <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} onBudget={props.onBudget} />
-      <UnusualCard month={month} />
-      <MoneyMonthAdjust month={month} t={t} ytd={ytdT} />
-
       <SegmentedTabs
         label="Vista del mese"
         kind="choice"
@@ -154,6 +148,12 @@ export function MoneyMonth(props: Props) {
           {props.trend}
         </>
       )}
+
+      <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
+      {month === currentMonth() && <ForecastCard lines={lines} month={month} />}
+      <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} onBudget={props.onBudget} />
+      <UnusualCard month={month} />
+      <MoneyMonthAdjust month={month} t={t} ytd={ytdT} />
     </div>
   )
 }
