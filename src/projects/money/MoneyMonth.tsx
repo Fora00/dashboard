@@ -548,6 +548,8 @@ export function SpendTab({
   const [path, setPath] = useState<string[]>([])
   const [active, setActive] = useState<number | null>(null)
   const [openCat, setOpenCat] = useState<string | null>(null)
+  // Tapping "Altro" unfolds the level: every item gets its own slice and row.
+  const [showAll, setShowAll] = useState(false)
   // Walk the path; a level that no longer exists (other month) falls back to the top.
   let level: SpendNode[] = tree
   const names: string[] = []
@@ -564,13 +566,17 @@ export function SpendTab({
         <p className={MUTED}>Nessuna spesa in {scopeLabel(scope)}.</p>
       </Card>
     )
-  const slices = colorize(foldSmall(level), depth)
+  const folded = foldSmall(level)
+  const unfolded = showAll && folded.length < level.length
+  const slices = colorize(unfolded ? level : folded, depth)
   const total = level.reduce((a, n) => a + n.value, 0)
   const title = depth === 0 ? 'Tutte le spese' : names[depth - 1]!
   const go = (n: SpendNode) => {
-    if (n.id === '__altro__' || depth >= 2) return
     setActive(null)
+    if (n.id === '__altro__') return setShowAll(true)
+    if (depth >= 2) return
     setOpenCat(null)
+    setShowAll(false)
     setPath([...path.slice(0, depth), n.id])
   }
   return (
@@ -587,6 +593,7 @@ export function SpendTab({
                 type="button"
                 onClick={() => {
                   setOpenCat(null)
+                  setShowAll(false)
                   setPath(path.slice(0, i))
                 }}
                 className={`min-h-9 rounded-full bg-slate-100 px-3 dark:bg-slate-800 ${FOCUS_RING}`}
@@ -616,7 +623,14 @@ export function SpendTab({
           onHover={setActive}
           row={(s, _i, body) =>
             s.node.id === '__altro__' ? (
-              <div className={ROW}>{body}</div>
+              <button
+                type="button"
+                onClick={() => go(s.node)}
+                className={ROW}
+                aria-label={`Altro: mostra tutte le ${s.node.children.length} voci`}
+              >
+                {body}
+              </button>
             ) : depth >= 2 ? (
               <CategoryRow
                 category={s.node.id}
@@ -635,6 +649,18 @@ export function SpendTab({
           }
         />
       </div>
+      {unfolded && (
+        <button
+          type="button"
+          onClick={() => {
+            setActive(null)
+            setShowAll(false)
+          }}
+          className={`mt-2 min-h-10 rounded-full bg-slate-100 px-4 text-sm dark:bg-slate-800 ${FOCUS_RING}`}
+        >
+          Meno: raggruppa le più piccole in Altro
+        </button>
+      )}
       {depth === 0 && tree.some((n) => n.id === 'none') && (
         <p className={`mt-2 ${MUTED}`}>
           «Fuori da Need/Want»: uscite di macro senza uber (es. Investimenti) e categorie senza macro («Da assegnare»).
