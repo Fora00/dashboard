@@ -720,9 +720,10 @@ describe('batched push (MO29)', () => {
     await eng.upsertMany(TEST_REMOTE, [item('g1'), item('bad'), item('g2')])
     await settle()
     await flushOnline()
-    // The batch is refused as a whole, then replayed one entry at a time.
+    // The batch is refused as a whole, then split in halves (F4) until the bad row stands alone.
     expect(requests().map(describeReq)).toEqual([
       'upsert test_items [g1,bad,g2]',
+      'upsert test_items [g1,bad]',
       'upsert test_items g1',
       'upsert test_items bad',
       'upsert test_items g2',
@@ -736,6 +737,59 @@ describe('batched push (MO29)', () => {
     expect(left.map((e) => [e.rowId, e.dead, e.tries])).toEqual([['bad', 1, 1]])
     expect(eng.getStatus()).toMatchObject({ pending: 0, dead: 1 })
     expect(await testItems().get('bad')).toBeDefined()
+  })
+
+  it('a refused big batch is bisected: one poison row costs ~2·log2(n) requests, not n (F4)', async () => {
+    const n = 64
+    const rows = Array.from({ length: n }, (_, i) => item(`b${String(i).padStart(3, '0')}`))
+    const bad = rows[37]!.id
+    fake.rejectWith((_t, _op, id) => (id === bad ? { code: '23514', message: 'check', status: 400 } : null))
+    offline(true)
+    await eng.upsertMany(TEST_REMOTE, rows)
+    await settle()
+    await flushOnline()
+    // 1 full batch + 2 halves per level (log2 64 = 6 levels).
+    expect(requests().length).toBe(1 + 2 * 6)
+    expect(serverRows()).toHaveLength(n - 1)
+    const left = await db.outbox.toArray()
+    expect(left.map((e) => [e.rowId, e.dead, e.tries])).toEqual([[bad, 1, 1]])
+    expect(eng.getStatus()).toMatchObject({ pending: 0, dead: 1 })
+  })
+
+  it('bisecting deletes: the good ids go, the refused one is dead-lettered', async () => {
+    fake.remote.test_items = ['d1', 'd2', 'no', 'd3'].map((id) => row(item(id)))
+    fake.rejectWith((_t, op, id) =>
+      op === 'delete' && id === 'no' ? { code: '42501', message: 'rls', status: 403 } : null,
+    )
+    offline(true)
+    await eng.removeMany(TEST_REMOTE, ['d1', 'd2', 'no', 'd3'])
+    await settle()
+    await flushOnline()
+    expect(requests().map(describeReq)).toEqual([
+      'delete test_items [d1,d2,no,d3]',
+      'delete test_items [d1,d2]',
+      'delete test_items [no,d3]',
+      'delete test_items no',
+      'delete test_items d3',
+    ])
+    expect(serverRows().map((r) => r.id)).toEqual(['no'])
+    expect((await db.outbox.toArray()).map((e) => [e.rowId, e.dead])).toEqual([['no', 1]])
+  })
+
+  it('unreachable while bisecting: stops, nothing counted', async () => {
+    offline(true)
+    await eng.upsertMany(TEST_REMOTE, [item('a'), item('bad'), item('c'), item('d')])
+    await settle()
+    // The full batch is refused (poison); every request after it gets no answer.
+    fake.rejectWith((_t, _op, id) => {
+      if (fake.calls.length > 1) return { code: '', message: 'Failed to fetch', status: 0 }
+      return id === 'bad' ? { code: '42501', message: 'rls', status: 403 } : null
+    })
+    await flushOnline()
+    expect(requests().map(describeReq)).toEqual(['upsert test_items [a,bad,c,d]', 'upsert test_items [a,bad]'])
+    const left = await db.outbox.toArray()
+    expect(left).toHaveLength(4)
+    expect(left.every((e) => !e.dead && !e.tries)).toBe(true)
   })
 
   it('23505 on a uniqueViolationIsDone table inside a batch: that row counts as delivered', async () => {

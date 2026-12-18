@@ -85,7 +85,7 @@ function ProjectVisibility() {
 function ProjectSync() {
   const owner = useOwner()
   const learningGrants = useHasLearningGrants()
-  const ids = new Set(switchableProjectIds())
+  const ids = new Set(switchableProjectIds({ owner }))
   const list = projects.filter((p) => ids.has(p.id) && isPermitted(p, { owner, learningGrants }))
   if (list.length === 0) return null
   return (

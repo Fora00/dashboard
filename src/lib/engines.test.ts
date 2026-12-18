@@ -165,4 +165,13 @@ describe('engine registry', () => {
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids).toContain('siti')
   })
+
+  it('gives a guest no switch for projects whose engines are all owner-only (CU7b)', () => {
+    const guest = switchableProjectIds({ owner: false })
+    for (const id of ['cucina', 'events', 'siti', 'money', 'life']) expect(guest).not.toContain(id)
+    expect(guest).toContain('learning')
+    expect(guest).toContain('habits')
+    expect(switchableProjectIds({ owner: undefined })).toEqual(guest)
+    expect(switchableProjectIds({ owner: true })).toEqual(switchableProjectIds())
+  })
 })

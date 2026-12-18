@@ -35,8 +35,9 @@ import { supabase } from './sync'
 //   * Realtime events apply under the same lock, never inside a pull.
 //   * Push is batched (MO29): consecutive outbox entries of one table and op
 //     go out as one request (planRuns: <= 500 rows, a repeated row id or a
-//     different column set ends the run). A refused batch is replayed entry
-//     by entry, so every per-row rule above still holds.
+//     different column set ends the run). A batch refused as poison is split
+//     in halves until the bad rows stand alone (F4); single rows then take
+//     the per-row path, so every per-row rule above still holds.
 //
 // Sync switch (SY1): every engine except `alwaysOn` ones asks the registered
 // SyncGate (src/lib/syncSwitch.ts: the user's per-project choice in
@@ -645,8 +646,9 @@ export function createCloudSync(config: SyncConfig): CloudSync {
    *  was never an order across projects), and a dead entry was skipped before
    *  batching too, so the live entries around it keep the same relative order.
    *  If a batch fails: unreachable/auth stops the pass (nothing counted, as
-   *  for one entry); any other error replays that run entry by entry, so
-   *  23505-as-done, dead-lettering and tries behave exactly as before, per row. */
+   *  for one entry); poison bisects the run (bisectRun) down to single rows;
+   *  a transient error replays it entry by entry. Either way 23505-as-done,
+   *  dead-lettering and tries behave exactly as before, per row. */
   async function flushPass(): Promise<boolean> {
     const entries = (await db.outbox.orderBy('seq').toArray()).filter((e) => remotes.has(e.table) && !e.dead)
     for (const run of runsOf(entries)) {
@@ -664,11 +666,59 @@ export function createCloudSync(config: SyncConfig): CloudSync {
         }
         const kind = classify(batchErr)
         if (kind === 'unreachable' || kind === 'auth') return false
-        // Fall through: replay the run one entry at a time.
+        // Refused for good (RLS, constraint, bad data: some row in it is
+        // poison): find it by halves (F4) instead of 1 request per row.
+        if (kind === 'poison') {
+          if (!(await bisectRun(run))) return false
+          continue
+        }
+        // Transient (5xx, 429…): fall through to the per-entry path, which
+        // counts one try on the first row and stops, as before.
       }
       for (const entry of run.entries) {
         if (!(await flushEntry(entry))) return false
       }
+    }
+    return true
+  }
+
+  /** A run the server refused as poison: push each half as its own batch;
+   *  a half that goes through is done, a refused half is split again, down
+   *  to single entries, which take the per-entry path (flushEntry: 23505 as
+   *  done, dead-letter, tries). Halves go in order, left first. A poison row
+   *  among n costs about 2·log2(n) requests instead of n. Returns false when
+   *  the pass must stop (unreachable/auth, or a transient error). */
+  async function bisectRun(run: PlannedRun): Promise<boolean> {
+    if (run.entries.length < 2) {
+      const only = run.entries[0]
+      return only ? flushEntry(only) : true
+    }
+    const mid = Math.ceil(run.entries.length / 2)
+    for (const half of [0, 1]) {
+      const sub: PlannedRun = {
+        op: run.op,
+        entries: half === 0 ? run.entries.slice(0, mid) : run.entries.slice(mid),
+        rows: run.op === 'upsert' ? (half === 0 ? run.rows.slice(0, mid) : run.rows.slice(mid)) : [],
+      }
+      if (sub.entries.length === 1) {
+        if (!(await flushEntry(sub.entries[0]!))) return false
+        continue
+      }
+      try {
+        await pushRun(sub)
+      } catch (err) {
+        const kind = classify(err)
+        if (kind === 'unreachable' || kind === 'auth') return false
+        if (kind === 'poison') {
+          if (!(await bisectRun(sub))) return false
+          continue
+        }
+        // Transient on a half: the per-entry path counts it on its first row.
+        for (const entry of sub.entries) if (!(await flushEntry(entry))) return false
+        continue
+      }
+      await db.outbox.bulkDelete(sub.entries.map((e) => e.seq!))
+      await refreshCounts()
     }
     return true
   }

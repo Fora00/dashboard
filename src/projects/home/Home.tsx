@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react'
+import { useMemo, useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
@@ -10,6 +10,7 @@ import type { ProjectMeta } from '../../lib/projects'
 import { usePersistedState, type Codec } from '../../lib/safeStorage'
 import { toggleStar } from '../../lib/projectStats'
 import { useVisibleProjects } from '../../lib/useVisibleProjects'
+import { useOwner } from '../../lib/useOwner'
 import { Card } from '../../components/Card'
 import { ProjectIcon } from '../../components/ProjectIcon'
 import { useAreaOrder } from '../../lib/useAreaOrder'
@@ -78,8 +79,6 @@ const GRID = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4'
 // The dashboard home is itself the first "project": the entry point that
 // surfaces every subproject and a live stat pulled from its data — an example
 // of one project reading another project's data through the shared db.
-const SWITCHABLE = new Set(switchableProjectIds())
-
 /** Muted note on a tile whose sync is switched off (signed in, switchable projects only). */
 function LocalOnlyBadge({ projectId }: { projectId: string }) {
   const choice = useSyncChoice(projectId)
@@ -190,6 +189,9 @@ export function Home() {
   }
 
   const signedIn = useAuth() != null
+  const owner = useOwner()
+  // Guests get no badge on projects that sync only for the owner (Cucina, Events: CU7b).
+  const switchable = useMemo(() => new Set(switchableProjectIds({ owner })), [owner])
 
   function renderCard(p: ProjectMeta, sectionIds: string[] = []) {
     const starred = isStarred(p.id)
@@ -233,7 +235,7 @@ export function Home() {
             </div>
             <h2 className="font-semibold">{p.name}</h2>
             <p className="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">{p.description}</p>
-            {signedIn && SWITCHABLE.has(p.id) && <LocalOnlyBadge projectId={p.id} />}
+            {signedIn && switchable.has(p.id) && <LocalOnlyBadge projectId={p.id} />}
           </Card>
         </Link>
       </div>

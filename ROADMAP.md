@@ -955,7 +955,7 @@ order. Tag = who implements. `db push` stays orchestrator-only.
       → done 2026-10-08 (also fixed JoinArea showing "[object Object]" for Supabase errors).
 - [x] **F1 Follow-ups from the 2026-10-08 fixes** [sonnet, S] — SyncCard render test (no React test setup yet); "Remove private data" entry in Settings while signed out; show the new "not invited any more" error clearly in JoinArea/JoinProject; reword the `cloudSync.ts` `share_token` comment; `docs/NEW_PROJECT.md` mention `uniqueViolationIsDone` / `afterPull`.
       → mostly done 2026-10-08: not-invited message, comment, NEW_PROJECT docs, Settings "Remove private data". Still open: SyncCard render test (no React test setup).
-- [ ] **F2 Verify on the hosted project** [orchestrator] — as a guest: `select share_token from shop_areas` fails, `shop_area_tokens` returns 0 rows; an old `#/join/<token>` link still resolves; phone check offline (owner tiles stay, habit toggles sync). L9 stays open (typing the two `any` in `cloudSync.ts` breaks ~18 `TableSync` declarations because Dexie `Table` is invariant).
+- [x] **F2 Verify on the hosted project** [orchestrator] — OBSOLETE 2026-12-18: KS5 (`20261216120000_remove_unused_projects.sql`, applied on the hosted project) dropped `shop_areas`, `shop_area_tokens` and the `/join/<token>` route, so the checks below have nothing left to test; guest offline behaviour is covered by e2e `learning-guest` / `sync-switch`. Original — as a guest: `select share_token from shop_areas` fails, `shop_area_tokens` returns 0 rows; an old `#/join/<token>` link still resolves; phone check offline (owner tiles stay, habit toggles sync). L9 stays open (typing the two `any` in `cloudSync.ts` breaks ~18 `TableSync` declarations because Dexie `Table` is invariant).
 
 ### Low
 
@@ -1285,10 +1285,13 @@ re-implementing, then per-project refactors. Do ONE at a time; owner picks.
 - [x] F3 Evaluate branch `worktree-ts-strict-audit`, done 2026-12-14: nothing left to port (main
       already has `exactOptionalPropertyTypes` in tsconfig.app/node). Worktree and branch removed,
       with the stale `worktree-roadmap-new-ideas` (July ROADMAP edit, superseded; owner OK).
-- [ ] F4 Sync: split a refused batch in halves [opus] (Things "F4 Sync: blocco rifiutato diviso a
+- [x] F4 Sync: split a refused batch in halves [opus] (Things "F4 Sync: blocco rifiutato diviso a
       metà"). MO29 replays a refused run one row at a time (up to 500 requests); bisect instead, keeping
       the per-row dead-letter rules. Only worth it if refused batches show up (guests, RLS).
-      Parked 2026-12-14: Things "Idee / dopo".
+      DONE 2026-12-18: `bisectRun` in `cloudSync.ts`, only for poison refusals (RLS, 22xxx/23xxx, unknown
+      column): halves in order down to single rows, which take `flushEntry` (23505-as-done, dead-letter);
+      5xx/429 keep the old path (one counted try on the first row), unreachable/auth stop. One bad row in
+      64 = 13 requests instead of 65. Tests in `cloudSync.test.ts` (batched push).
 
 ## Strumenti 🧰 (owner, 2026-11-20)
 
@@ -1995,8 +1998,10 @@ through the outbox and sync when back online, like every engine.
       Cucina", owner scope, in `delete_my_cloud_copy`). ☆/★ on the entry, "Le mie note" (saves while
       typing), ★ on rows, "★ Preferiti" chip. Hidden for signed-in guests (`useGuestViewer`), works
       signed out on Dexie alone.
-- [ ] CU7b Settings sync switches show owner-only projects (Cucina, Events) to signed-in guests:
+- [x] CU7b Settings sync switches show owner-only projects (Cucina, Events) to signed-in guests:
       hide them [sonnet, XS].
+      DONE 2026-12-18: `switchableProjectIds({ owner })` skips `privateScope: 'owner'` engines for a guest
+      (or while the role is unknown); used by /settings and the home "Solo su questo dispositivo" badge; test in `engines.test.ts`.
 - [x] CU8 Compare foods [sonnet, S]: pick 2–3 entries, side by side: nutrition, price band,
       cooking times, storage.
       DONE 2026-12-15: "⚖️ Confronta" mode on the list (2–3 foods), `/cucina/glossario/confronta?ids=…`, sticky first column; "Confronta" on an entry preselects it.

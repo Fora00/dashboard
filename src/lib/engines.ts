@@ -109,11 +109,16 @@ export function enginesFor(projectId: string): CloudSync[] {
   return out
 }
 
-/** Project ids that have a switchable sync engine, in engines order. */
-export function switchableProjectIds(): string[] {
+/** Project ids that have a switchable sync engine, in engines order.
+ *  `owner: false` (a guest, or not known yet) leaves out engines on owner-only
+ *  tables: a public project such as Cucina or Events syncs nothing for a guest,
+ *  so it gets no switch (CU7b). */
+export function switchableProjectIds(viewer: { owner: boolean | undefined } = { owner: true }): string[] {
   const out: string[] = []
   for (const e of engines) {
-    if (!e.sync.alwaysOn && !out.includes(e.sync.projectId)) out.push(e.sync.projectId)
+    if (e.sync.alwaysOn || out.includes(e.sync.projectId)) continue
+    if (!viewer.owner && e.privateScope === 'owner') continue
+    out.push(e.sync.projectId)
   }
   return out
 }
