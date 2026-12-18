@@ -431,3 +431,41 @@ describe('restored: describe(measure meal-diary', () => {
     })
   })
 })
+
+describe('renamedFrom', () => {
+  const rename = (over: Record<string, unknown> = {}) =>
+    plan(withRow({ name: 'Habit test renamed', renamedFrom: 'Habit test existing', ...over }))
+
+  it('renames the live habit of the old name, keeping its id, and merges the other fields', () => {
+    const [row] = planHabitsImport(rename({ target: 5 }), [existing(), ...others])
+    expect(row).toMatchObject({ kind: 'update', name: 'Habit test renamed', key: 'habit test renamed' })
+    if (row?.kind !== 'update') throw new Error('expected an update')
+    expect(row.habit.id).toBe('h-existing')
+    expect(row.details).toMatchObject({ target: 5, why: 'test why kept' })
+    expect(row.changes).toContainEqual({ field: 'name', before: 'Habit test existing', after: 'Habit test renamed' })
+  })
+
+  it('once renamed, the same row matches by the new name (no change = "same")', () => {
+    const done = existing({ name: 'Habit test renamed', target: 5 })
+    expect(planHabitsImport(rename({ target: 5 }), [done])[0]?.kind).toBe('same')
+  })
+
+  it('neither name live, or both live, is invalid: never a new habit', () => {
+    expect(planHabitsImport(rename({ emoji: '🧹' }), others)[0]?.kind).toBe('invalid')
+    const both = [existing(), existing({ id: 'h-new', name: 'Habit test renamed' })]
+    expect(planHabitsImport(rename(), both)[0]?.kind).toBe('invalid')
+  })
+
+  it('validation: empty, same name, or clashing with another row', () => {
+    expect(errorsOf(withRow({ name: 'Habit test a', renamedFrom: '' }))).toHaveLength(1)
+    expect(errorsOf(withRow({ name: 'Habit test a', renamedFrom: 'habit TEST a' }))).toHaveLength(1)
+    expect(
+      errorsOf({
+        habits: [
+          { name: 'Habit test a', renamedFrom: 'Habit test b' },
+          { name: 'Habit test b', emoji: '✅' },
+        ],
+      }),
+    ).toHaveLength(1)
+  })
+})

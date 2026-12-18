@@ -36,6 +36,13 @@ import { isDateKey } from '../life/model/dates.ts'
 // the fields present change ("" or null clears one); otherwise it is a new
 // habit and `emoji` is required. Invalid values are reported, never clipped.
 //
+// Renames: `renamedFrom: "<old name>"` matches the live habit of that old name
+// and gives it `name`, keeping its id, checks and history (the change lands in
+// its history like any import edit). If no live habit has the old name but one
+// already has the new name, the rename is done and the row is a normal update
+// (so leaving `renamedFrom` in the file is harmless). Neither name live: an
+// invalid row, never a new habit. Both live: invalid (two habits would match).
+//
 // Levels (HB1): `minimo` / `pieno` = { value, unit, text? } (value > 0, max
 // MAX_LEVEL_VALUE; unit max MAX_LEVEL_UNIT_LENGTH; text max MAX_TEXT_LENGTH).
 // The text is the old `floor` / `normal` words (one source): it lands there,
@@ -80,7 +87,9 @@ export type DetailKey = (typeof DETAIL_KEYS)[number]
 export type Details = Partial<Pick<Habit, DetailKey>>
 
 /** One plan row: null (or "" for text) on a detail = clear it on an update. */
-export type HabitPlanItem = { name: string; emoji?: string } & { [K in DetailKey]?: Habit[K] | null }
+export type HabitPlanItem = { name: string; emoji?: string; renamedFrom?: string } & {
+  [K in DetailKey]?: Habit[K] | null
+}
 
 export interface HabitsPlan {
   asOf?: string
@@ -120,7 +129,7 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     err(`${p} must be an object`)
     return null
   }
-  const allowed = new Set<string>(['name', 'emoji', ...DETAIL_KEYS])
+  const allowed = new Set<string>(['name', 'emoji', 'renamedFrom', ...DETAIL_KEYS])
   for (const k of Object.keys(raw)) if (!allowed.has(k)) err(`${p}.${k} is not a habit field`)
 
   const item: HabitPlanItem = { name: '' }
@@ -129,6 +138,16 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     err(`${p}.name is too long (${raw.name.trim().length} characters, max ${MAX_NAME_LENGTH})`)
   else item.name = raw.name.trim()
   const n = item.name ? `${p} "${item.name}"` : p
+
+  if (raw.renamedFrom !== undefined) {
+    const old = typeof raw.renamedFrom === 'string' ? raw.renamedFrom.trim() : ''
+    if (!old) err(`${n}.renamedFrom must be the habit's current name`)
+    else if (old.length > MAX_NAME_LENGTH)
+      err(`${n}.renamedFrom is too long (${old.length} characters, max ${MAX_NAME_LENGTH})`)
+    else if (item.name && nameKey(old) === nameKey(item.name))
+      err(`${n}.renamedFrom is the same name (a change of case alone needs no renamedFrom)`)
+    else item.renamedFrom = old
+  }
 
   if (raw.emoji !== undefined) {
     const e = typeof raw.emoji === 'string' ? raw.emoji.trim() : null
@@ -408,9 +427,11 @@ export function parseHabitsPlanJson(text: string): { ok: true; plan: HabitsPlan 
     raw.habits.forEach((h, i) => {
       const item = validateItem(h, `habits[${i}]`, err)
       if (!item?.name) return
-      const other = seen.get(nameKey(item.name))
-      if (other !== undefined) err(`habits: "${other}" and "${item.name}" are the same habit (names match)`)
-      else seen.set(nameKey(item.name), item.name)
+      for (const name of item.renamedFrom ? [item.name, item.renamedFrom] : [item.name]) {
+        const other = seen.get(nameKey(name))
+        if (other !== undefined) err(`habits: "${other}" and "${name}" are the same habit (names match)`)
+        else seen.set(nameKey(name), name)
+      }
       plan.habits.push(item)
     })
   }
@@ -596,10 +617,27 @@ export function planHabitsImport(plan: HabitsPlan, habits: readonly Habit[]): Im
   }
   return plan.habits.map((item): ImportRow => {
     const key = nameKey(item.name)
-    const matches = live.get(key) ?? []
+    const byNew = live.get(key) ?? []
+    const byOld = item.renamedFrom ? (live.get(nameKey(item.renamedFrom)) ?? []) : []
+    if (byOld.length > 0 && byNew.length > 0)
+      return {
+        kind: 'invalid',
+        key,
+        name: item.name,
+        errors: [`Both "${item.renamedFrom}" and "${item.name}" exist: rename or archive one of them first`],
+      }
+    const matchName = byOld.length > 0 ? item.renamedFrom! : item.name
+    const matches = byOld.length > 0 ? byOld : byNew
     if (matches.length > 1)
-      return { kind: 'invalid', key, name: item.name, errors: [`${matches.length} habits are named "${item.name}"`] }
+      return { kind: 'invalid', key, name: item.name, errors: [`${matches.length} habits are named "${matchName}"`] }
     const habit = matches[0]
+    if (!habit && item.renamedFrom)
+      return {
+        kind: 'invalid',
+        key,
+        name: item.name,
+        errors: [`No active habit is named "${item.renamedFrom}" or "${item.name}": nothing to rename`],
+      }
     if (!habit) {
       if (!item.emoji) return { kind: 'invalid', key, name: item.name, errors: ['A new habit needs an emoji'] }
       const details = planDetails(item)
