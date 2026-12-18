@@ -131,12 +131,12 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
           )
         })}
 
-      <details hidden={isAutomatic(habit)} className="group rounded-lg border border-slate-200 dark:border-slate-800">
+      <details className="group rounded-lg border border-slate-200 dark:border-slate-800">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="text-slate-400 transition-transform group-open:rotate-90">
             ›
           </span>
-          🏖 Vacanza
+          🏖 Vacanza o pausa
         </summary>
         <div className="px-3 pb-3">
           <HabitRestRanges habit={habit} today={today} />

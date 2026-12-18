@@ -58,7 +58,7 @@ export function appLimitsDayChecks(
 
 /**
  * Every check the day states are derived from: the stored ones, minus the hand
- * checks of automatic habits from their automatic start (ignored, never deleted), plus
+ * checks of automatic habits from their automatic start (ignored, never deleted; rest days kept), plus
  * the meal diary's ticks, the app-limits day marks and the HB-AUTO2 marks (Notion sessions, chats reached:
  * habitAutoDays.ts). Before it
  * nothing changes: hand checks count and win over the diary, as recorded.
@@ -75,14 +75,20 @@ export function withAutomaticChecks(
 ): HabitCheck[] {
   const automatic = new Map(habits.filter(everAutomatic).map((h) => [h.id, h]))
   if (automatic.size === 0) return stored as HabitCheck[]
+  // A pause (owner, 18/12/2026): a stored rest day ('skip', set from 🏖 Pausa) is the one hand mark an
+  // automatic day keeps, and it wins over the data of that day (a slip or a session do not count).
+  const rest = new Set<string>()
   const kept = stored.filter((c) => {
     const h = automatic.get(c.habitId)
-    return !h || !isAutomaticOn(h, c.day)
+    if (!h || !isAutomaticOn(h, c.day)) return true
+    if (c.status !== 'skip') return false
+    rest.add(`${c.habitId}|${c.day}`)
+    return true
   })
   const withMeals = data.mealCounts ? withMealDiaryChecks(habits, kept, data.mealCounts, today) : kept
   const marks = [
     ...(data.screen ? appLimitsDayChecks(habits, data.screen, today) : []),
     ...(data.autoDays ? autoDaysChecks(habits, data.autoDays, today) : []),
-  ]
+  ].filter((c) => !rest.has(`${c.habitId}|${c.day}`))
   return marks.length ? [...withMeals, ...marks] : withMeals
 }

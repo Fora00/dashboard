@@ -127,7 +127,8 @@ export function HabitDetail({
       )}
       {habit.measure === 'meal-diary' && (
         <p data-testid="habit-meal-diary" className="text-sm text-slate-600 dark:text-slate-300">
-          🍽 Diario pasti: {mealDiaryLine(habit)}. Senza voci il giorno resta vuoto (non fatto), niente riposi.
+          🍽 Diario pasti: {mealDiaryLine(habit)}. Senza voci il giorno resta vuoto (non fatto), riposi solo da 🏖 Vacanza
+          o pausa.
         </p>
       )}
       {(habit.measure === 'sessions' || habit.measure === 'chat-reach') && (

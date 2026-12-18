@@ -8,10 +8,10 @@ import { runSafe } from '../../lib/runSafe'
 import { shiftDayKey } from './habitStats'
 import { REST_REASONS } from './habitStates'
 
-/** Vacation (in the quick sheet, M2): one habit, every day from X to Y becomes
+/** Vacation or pause (in the quick sheet, M2; automatic habits too, 18/12/2026): one habit, every day from X to Y becomes
  *  a rest day with a reason (default 🏖 Vacation), whatever it held before.
- *  Future days allowed. Compact: from, to, reason, one button. A day set by
- *  mistake is cleared from the page's calendar. */
+ *  Future days allowed. Compact: from, to, reason, one button; a second one
+ *  clears the range (the only way on an automatic habit, which has no hand calendar). */
 export function HabitRestRanges({ habit, today }: { habit: Habit; today: string }) {
   const [from, setFrom] = useState(today)
   const [to, setTo] = useState(shiftDayKey(today, 6))
@@ -38,6 +38,18 @@ export function HabitRestRanges({ habit, today }: { habit: Habit; today: string 
       return
     void runSafe(setRestRange, 'Could not save')(habit.id, from, to, reason)
   }
+  async function clear() {
+    if (!valid) return
+    if (
+      !(await confirm({
+        title: 'Togliere il riposo?',
+        body: `Dal ${from} al ${to} tornano vuoti (un'abitudine automatica torna a segnarsi dai dati).`,
+        confirmLabel: 'Togli',
+      }))
+    )
+      return
+    void runSafe(setRestRange, 'Could not save')(habit.id, from, to, null)
+  }
 
   return (
     <div className="space-y-2">
@@ -63,6 +75,9 @@ export function HabitRestRanges({ habit, today }: { habit: Habit; today: string 
       </label>
       <Button type="button" className="w-full" disabled={!valid} onClick={() => void apply()}>
         {valid ? `Metti ${days.length} giorn${days.length === 1 ? 'o' : 'i'} a riposo` : 'Metti a riposo'}
+      </Button>
+      <Button type="button" variant="ghost" className="w-full" disabled={!valid} onClick={() => void clear()}>
+        Togli il riposo da questi giorni
       </Button>
       <p className="text-xs text-slate-500">
         {tooLong

@@ -676,13 +676,14 @@ export function daysInRange(from: string, to: string): string[] {
   return out
 }
 
-/** Vacation: every day from `from` to `to` becomes a rest day ('skip') with
+/** Vacation / pause: every day from `from` to `to` becomes a rest day ('skip') with
  *  `note`, whatever it held before; `note` null clears those days instead.
  *  Future days are allowed (a trip planned ahead). */
 export async function setRestRange(habitId: string, from: string, to: string, note: string | null): Promise<void> {
   const days = daysInRange(from, to)
   if (days.length === 0 || days.length > MAX_REST_RANGE) throw new Error(`At most ${MAX_REST_RANGE} days`)
-  await assertHandWrite(habitId, ...days)
+  // No assertHandWrite: a pause is allowed on automatic habits too (withAutomaticChecks keeps rest days
+  // and drops their other hand checks, so clearing the range there only removes rows already ignored).
   const existing = await db.habitChecks
     .where('[habitId+day]')
     .between([habitId, days[0]!], [habitId, days[days.length - 1]!], true, true)

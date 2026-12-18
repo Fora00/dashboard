@@ -315,9 +315,9 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             : v.measure === 'money'
               ? 'Abitudine complessa: la domenica le spese di Soldi per categoria (speso finora nel mese) si confrontano con la quota del limite mensile (limite × giorni passati / giorni del mese). Tutte dentro = ok; una oltre = mancata. Le spunte restano come riserva; senza un import recente la settimana resta da verificare.'
               : v.measure === 'meal-diary'
-                ? 'Si segna da sola: niente spunte a mano. Conta le voci del diario pasti di ogni giorno (solo quante, mai cosa). Senza voci il giorno resta vuoto, cioè non fatto; niente riposi.'
+                ? 'Si segna da sola: niente spunte a mano. Conta le voci del diario pasti di ogni giorno (solo quante, mai cosa). Senza voci il giorno resta vuoto, cioè non fatto; riposi solo da 🏖 Vacanza o pausa.'
                 : v.measure === 'sessions'
-                  ? 'Si segna da sola dalle sessioni in Notion: niente spunte a mano. Un giorno con una sessione fatta (Done) = fatto, 2 o più = Over; senza sessioni resta vuoto, niente riposi. Conta da oggi: i giorni prima restano come erano.'
+                  ? 'Si segna da sola dalle sessioni in Notion: niente spunte a mano. Un giorno con una sessione fatta (Done) = fatto, 2 o più = Over; senza sessioni resta vuoto, riposi solo da 🏖 Vacanza o pausa. Conta da oggi: i giorni prima restano come erano.'
                   : v.measure === 'chat-reach'
                     ? 'Si segna da sola dalle chat (persone che cerchi tu): niente spunte a mano. Conta le persone a cui scrivi in una chat 1:1 ferma da almeno 24 ore (solo quante, mai chi). Oggi si segna appena arrivi al Minimo. Conta da oggi: i giorni prima restano come erano.'
                     : 'Conta solo quello che segni.'}

@@ -80,7 +80,7 @@ export function reachTotal(days: ReadonlyMap<string, LifeAutoDayData>, from: str
 /** The detail line of a sessions / chat-reach habit (its levels in words); '' for other measures. */
 export function autoDaysLine(h: Pick<Habit, 'measure' | 'measureSport' | 'measureMealMin' | 'minimo'>): string {
   if (h.measure === 'sessions')
-    return `${h.measureSport === 'run' ? '🏃 Corsa' : '🧗 Arrampicata'} da Notion: una sessione fatta = fatto, 2 o più = Over. Senza sessioni il giorno resta vuoto (non fatto), niente riposi.`
+    return `${h.measureSport === 'run' ? '🏃 Corsa' : '🧗 Arrampicata'} da Notion: una sessione fatta = fatto, 2 o più = Over. Senza sessioni il giorno resta vuoto (non fatto); per una pausa usa 🏖 Vacanza o pausa.`
   if (h.measure === 'chat-reach') {
     const min = minimoMeal(h)
     return `💬 Chat: ${min !== null ? `Minimo ${min} ${min === 1 ? 'persona' : 'persone'}, ` : ''}Pieno ${mealPieno(h)}, di più = Over. Conta chi cerchi tu in una chat ferma da almeno 24 ore (solo quante persone, mai chi).`

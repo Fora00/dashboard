@@ -109,8 +109,16 @@ describe('withAutomaticChecks: data only from the switch, the past as recorded',
     const states = habitDaysMaps([meals()], out, TODAY).states.get('m')!
     expect(states.get('2026-12-13')).toBe('done')
     expect(states.get('2026-12-14')).toBeUndefined()
-    expect(states.get('2026-12-15')).toBeUndefined() // no rest days by hand
+    expect(states.get('2026-12-15')).toBe('skip') // a pause (rest day) is kept
     expect(states.get('2026-12-16')).toBe('over')
+  })
+
+  it('a rest day (pause) wins over the data of that day', () => {
+    const stored = [check('p', '2026-12-15', { status: 'skip', note: 'other' })]
+    const out = withAutomaticChecks([phone()], stored, { screen }, TODAY)
+    const states = habitDaysMaps([phone()], out, TODAY).states.get('p')!
+    expect(states.get('2026-12-15')).toBe('skip')
+    expect(out.filter((c) => c.day === '2026-12-15')).toHaveLength(1)
   })
 
   it('before the switch a hand mark still wins over the diary', () => {

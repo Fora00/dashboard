@@ -123,11 +123,11 @@ describe('day marks', () => {
     expect(states.states.get('2026-12-17')).toBe('over')
   })
 
-  it('hand checks are ignored on automatic days only', () => {
+  it('hand checks are ignored on automatic days, except a rest day (pause), which wins over the sessions', () => {
     const hand = [check('a', '2026-12-17'), check('a', '2026-12-16', { status: 'skip' })]
     const out = withAutomaticChecks([climb()], hand, { autoDays: days }, TODAY)
-    expect(out.filter((c) => !c.auto)).toEqual([])
-    expect(out.find((c) => c.day === '2026-12-16')).toMatchObject({ status: 'over', auto: 'sessions' })
+    expect(out.filter((c) => !c.auto).map((c) => c.day)).toEqual(['2026-12-16'])
+    expect(out.filter((c) => c.day === '2026-12-16')).toEqual([hand[1]])
   })
 })
 
