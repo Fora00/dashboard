@@ -116,7 +116,7 @@ export const courseMetas: CourseMeta[] = [
     emoji: '🌙',
     summary:
       'Arabo standard (MSA): alfabeto, vocali brevi (harakat), lettere legate, suoni nuovi, articolo al-. Un modulo alla volta verso l’A1.',
-    moduleCount: 1,
+    moduleCount: 2,
     load: () => import('./arabo').then((m) => m.arabo),
   },
 ]

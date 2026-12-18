@@ -321,7 +321,8 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       AR1 course skeleton (index.ts, registry entry, pron.ts legend, respell.ts + test) + module Alfabeto
       (28 letters, 4 forms, sun/moon letters, harakat, tāʾ marbūṭa, alif maqṣūra) DONE 2026-12-18 (`ar-alfabeto`,
       9/10 + 9/10; emphatics written with a dot under: ṣ ḍ ṭ ẓ ḥ; log `docs/learning-drafts/council/ar-atomic.md`);
-      AR2 pronuncia (emphatics, ʿayn/ḥāʾ, hamza, stress rules, assimilation of al-);
+      AR2 pronuncia (emphatics, ʿayn/ḥāʾ, hamza, stress rules, assimilation of al-) DONE 2026-12-18 (`ar-pron`,
+      9/10 + 9/10);
       AR3 saluti e presentazioni; AR4 pronomi + frase nominale (no "to be" in the present); AR5 nomi:
       genere, articolo al-, plurale sano (broken plurals as chunks); AR6 aggettivi + iḍāfa; AR7 numeri 0-100
       e ora; AR8 presente (muḍāriʿ) dei verbi regolari; AR9 passato (māḍī); AR10 domande e negazione
