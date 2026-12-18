@@ -127,7 +127,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       learning:bias`. Round 2 DONE 2026-11-30: longest 18/21/29/23%, shortest 26/31/29/27% (ratchets tightened in
       courses.test.ts); ~410 `<code>` spans; 216 `<pre>` blocks wrapped to ~45 chars (ASTs checked; 6 long lines
       left in backend-interview-lab, python-path senior Redis lock block skipped); `dbtest:q5` rewritten
-      (assertNumQueries). Open: examples never run, content gaps (below); tidy partial `<code>` wraps. Original: the correct quiz option is the longest in ~85% of the
+      (assertNumQueries). Round 3 DONE 2026-12-18: 12 bare commands wrapped in `<code>` (all options of a quiz alike, bias unchanged); examples RUN in a scratch venv/npx: FastAPI app (TestClient + uvicorn), HTTPie (JSON `:=`, header, `--form`, `--download`), Schemathesis 4 (`run … --checks all`), Bruno CLI 4.4 (the `.bru` with assert/script/tests, `-r`, `--env`, `--env-var`, `--reporter-junit/-html`, `--csv-file-path`), Newman 6 (`-e`, `-d`), Celery task (eager: retry, idempotency guard), pyproject (pip resolve); fixed: Newman `htmlextra` needs `newman-reporter-htmlextra`, Bruno `--output/--format` still exist (not deprecated). Not run: grpcurl (binary download not allowed in-session; syntax is the standard one), Django snippets. Open: content gaps (below). Original: the correct quiz option is the longest in ~85% of the
       new questions and ~43/70 explanations are under 6 words (pad the wrong options, explain why
       the tempting distractor is wrong); wrap commands in `<code>` on cards; shorten `<pre>` lines
       over ~45 chars (iPhone width) by putting comments on their own line; examples never run:

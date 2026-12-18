@@ -183,7 +183,7 @@ if __name__ == "__main__":
     prac(
       'p1',
       'Parti da una cartella vuota e arriva a "ciao" stampato da uno script con dipendenza requests. Elenca i comandi.',
-      'mkdir, python3 -m venv .venv, source .venv/bin/activate, pip install requests, creare app.py con main, python3 app.py.',
+      '<code>mkdir</code>, <code>python3 -m venv .venv</code>, <code>source .venv/bin/activate</code>, <code>pip install requests</code>, creare <code>app.py</code> con <code>main</code>, <code>python3 app.py</code>.',
     ),
     prac(
       'p2',

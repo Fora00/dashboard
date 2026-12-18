@@ -576,7 +576,7 @@ newman run smoke.json -e staging.json</code></pre><p>Se fallisce, la pipeline bl
     prac(
       'p2',
       'Come integri gli smoke test nella pipeline di deploy?',
-      "Dopo il deploy in staging eseguo bru run/newman con l'ambiente di staging; se fallisce blocco la promozione; dopo la produzione lancio un sottoinsieme di sola lettura con un utente di test; allarme e rollback in caso di errore.",
+      "Dopo il deploy in staging eseguo <code>bru run</code> o <code>newman run</code> con l'ambiente di staging; se fallisce blocco la promozione; dopo la produzione lancio un sottoinsieme di sola lettura con un utente di test; allarme e rollback in caso di errore.",
     ),
   ],
   'Note del vault: tooling/testing/bruno-api-smoke-tests.md, testcontainers-contract-testing.md, regression-testing.md',

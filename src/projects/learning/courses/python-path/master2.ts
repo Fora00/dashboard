@@ -119,7 +119,7 @@ def carica(uid: int) -&gt; "Utente": ...</code></pre>
     prac(
       'p2',
       'Perché <code>python src/app/cli.py</code> rompe gli import relativi?',
-      'Lo esegue come script (nome __main__, senza pacchetto): gli import relativi non hanno un pacchetto di riferimento. Si usa python -m.',
+      'Lo esegue come script (nome <code>__main__</code>, senza pacchetto): gli import relativi non hanno un pacchetto di riferimento. Si usa <code>python -m app.cli</code> dalla cartella <code>src</code>.',
     ),
   ],
   'Note del vault: python/package-structure.md',

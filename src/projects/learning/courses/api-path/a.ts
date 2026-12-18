@@ -351,7 +351,7 @@ curl "$BASE/ordini?stato=aperto&amp;limit=5" \
     prac(
       'p2',
       "Come invii un file e due campi di testo a un'API?",
-      'curl -F "file=@doc.pdf" -F "tipo=fattura" -F "nota=ok" $BASE/documenti (multipart/form-data).',
+      '<code>curl -F "file=@doc.pdf" -F "tipo=fattura" -F "nota=ok" $BASE/documenti</code> (multipart/form-data).',
     ),
   ],
   'Note del vault: tooling/networking-http.md, python/serialization.md',
@@ -483,7 +483,7 @@ http --download $BASE/report.pdf</code></pre><p>Più leggibile di curl per l'uso
     prac(
       'p2',
       'Un endpoint risponde lento: come lo misuri da terminale?',
-      'curl -w con %{time_namelookup} %{time_connect} %{time_starttransfer} %{time_total} per capire dove va il tempo (DNS, connessione, TLS, server, trasferimento); ripeti più volte.',
+      '<code>curl -w</code> con <code>%{time_namelookup} %{time_connect} %{time_starttransfer} %{time_total}</code> per capire dove va il tempo (DNS, connessione, TLS, server, trasferimento); ripeti più volte.',
     ),
   ],
   'Note del vault: tooling/testing/api-clients-bruno-postman-curl.md, tooling/networking-http.md',
@@ -548,8 +548,8 @@ tests {
 <h3>CLI e CI</h3><pre><code>npm install -g @usebruno/cli
 # -r: esegue anche le sottocartelle
 bru run -r --env staging
-# report JUnit (--output/--format sono
-# deprecati)
+# report JUnit (--reporter-* sostituisce
+# la forma vecchia --output/--format)
 bru run ordini -r --env staging --reporter-junit risultati.xml
 bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test dopo ogni deploy (health, login, una lettura, una scrittura e pulizia); passa i segreti con <code>--env-var</code> da variabili del sistema CI.</p>
 <h3>Importare</h3><p>Bruno importa collezioni Postman, Insomnia e specifiche OpenAPI: parti da un contratto esistente e aggiungi asserzioni.</p>
@@ -584,9 +584,9 @@ bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test do
       'q3',
       'Come esegui in CI tutta la collezione, sottocartelle comprese?',
       [
-        'bru run -r --env staging',
-        "npm start, che avvia il server dell'app da provare",
-        'curl, lanciato una volta per ogni file della collezione',
+        '<code>bru run -r --env staging</code>',
+        "<code>npm start</code>, che avvia il server dell'app da provare",
+        '<code>curl</code>, lanciato una volta per ogni file della collezione',
         "Non si può: la collezione si esegue solo dall'interfaccia",
       ],
       0,
@@ -631,7 +631,7 @@ bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test do
     prac(
       'p1',
       'Progetta una collezione Bruno di smoke test per un servizio ordini.',
-      'Cartelle: auth/login (salva token), health, ordini/crea (salva id, assert 201), ordini/leggi (assert campi), ordini/elimina (pulizia); casi di errore 401/404/422; ambiente staging; bru run in CI dopo ogni deploy.',
+      'Cartelle: auth/login (salva token), health, ordini/crea (salva id, assert 201), ordini/leggi (assert campi), ordini/elimina (pulizia); casi di errore 401/404/422; ambiente staging; <code>bru run</code> in CI dopo ogni deploy.',
     ),
     prac(
       'p2',

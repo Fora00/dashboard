@@ -133,6 +133,8 @@ pm.sendRequest({ url: pm.environment.get("authUrl"), method: "POST", body: {...}
       "token", res.json().access_token);
 });</code></pre><p>Metti nel <b>pre-request di collezione</b> la logica comune (token, firme, timestamp), non in ogni richiesta.</p>
 <h3>Report</h3><pre><code>bru run -r --env staging --reporter-junit risultati.xml --reporter-html report.html
+# htmlextra è un reporter a parte
+npm i -g newman newman-reporter-htmlextra
 newman run collezione.json -e staging.json \
   --reporters cli,junit,htmlextra</code></pre><p>Il JUnit si legge in GitHub Actions, GitLab CI e Jenkins; l'HTML è comodo da allegare.</p>
 <h3>GitHub Actions</h3><pre><code>name: smoke-api
@@ -164,10 +166,10 @@ jobs:
       'q1',
       'Come esegui una collezione Postman con un file di dati da CLI?',
       [
-        'newman run collezione.json -d dati.csv -e ambiente.json',
-        'postman start collezione.json con il file di dati accanto',
-        "curl -d dati.csv verso l'URL della collezione",
-        'npm test, che legge da solo il file dei dati',
+        '<code>newman run collezione.json -d dati.csv -e ambiente.json</code>',
+        '<code>postman start collezione.json</code> con il file di dati accanto',
+        "<code>curl -d dati.csv</code> verso l'URL della collezione",
+        '<code>npm test</code>, che legge da solo il file dei dati',
       ],
       0,
       "Ogni riga del CSV è un'iterazione.",
