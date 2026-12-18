@@ -301,6 +301,33 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
         it on the official sites;
       Known content gaps: es -mente adverbs beyond nomi, dequeísmo, idioms; fr proverbs, ordinals in their own
       module; de see a).
+- [ ] L24 **Arabic A1** [sonnet builder per module, orchestrator reviews] (owner, 2026-12-18; decided the
+      same day): new course `arabo`, Modern Standard Arabic (MSA, not a dialect), CEFR A1, group `lingue`,
+      built one module per task under the L22 rules (one module, interactive, check + build + respell test
+      green, inline review >= 9/10 accuracy and phonetics, one line in `council/ar-atomic.md`).
+      Reference implementation: `courses/russo/` (index.ts, a/b/c module files, pron.ts, respell.ts +
+      respell.test.ts, words.ts, registry entry in `courses/registry.ts`). Spec:
+      - Script: Arabic letters WITH full harakat (fatha, kasra, damma, sukun, shadda, tanwin) on every course
+        word, followed by an Italian-based respelling in `[ ]`, stressed syllable in CAPS, no IPA in the UI.
+        Legend (pron.ts, fixed in AR1): long vowels doubled (aa/ii/uu), emphatics and ḥ with a dot under
+        (ṣ ḍ ṭ ẓ ḥ), ʿ = ʿayn, ʾ = hamza (not written word-initially), th/dh, kh, gh, q; pausal forms.
+        RTL: no markup; the browser's bidi handles mixed lines and an `@font-face` unicode-range in
+        `src/index.css` scales Arabic glyphs up (harakat readable on iPhone).
+      - `arabo/respell.test.ts`: every `arabic [pron]` pair has harakat, vowel count = syllables, one CAPS
+        syllable, consonant skeleton matches (shadda = doubled consonant).
+      - Audio: none, as for Russian: point to the iPhone Arabic voice (Accessibilità > Contenuto letto ad
+        alta voce > Voci > Arabo).
+      Tasks (one each; the owner picks when to go on):
+      AR1 course skeleton (index.ts, registry entry, pron.ts legend, respell.ts + test) + module Alfabeto
+      (28 letters, 4 forms, sun/moon letters, harakat, tāʾ marbūṭa, alif maqṣūra) DONE 2026-12-18 (`ar-alfabeto`,
+      9/10 + 9/10; emphatics written with a dot under: ṣ ḍ ṭ ẓ ḥ; log `docs/learning-drafts/council/ar-atomic.md`);
+      AR2 pronuncia (emphatics, ʿayn/ḥāʾ, hamza, stress rules, assimilation of al-);
+      AR3 saluti e presentazioni; AR4 pronomi + frase nominale (no "to be" in the present); AR5 nomi:
+      genere, articolo al-, plurale sano (broken plurals as chunks); AR6 aggettivi + iḍāfa; AR7 numeri 0-100
+      e ora; AR8 presente (muḍāriʿ) dei verbi regolari; AR9 passato (māḍī); AR10 domande e negazione
+      (lā, mā, laysa, lam as chunk); AR11-AR13 vocabolario per temi (famiglia, cibo, città/viaggi) into
+      `arabo/words.ts`, wired to Vocabolario (L21) as a fifth language; AR14 dialoghi; AR15 esame/ripasso A1.
+      Then a check of A1 completeness against the CEFR A1 syllabus (>= 90%) as for Russian (L20).
 - [x] L23 **Learning shareable, per course** [opus, L] (owner, 2026-11-29; decided: guest has their OWN
       progress, the owner does not see it; grant per course, a group is a shortcut that ticks its courses;
       invite = a link already bound to chosen courses, courses editable per guest on /sharing afterwards).

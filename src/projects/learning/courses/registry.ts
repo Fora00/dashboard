@@ -109,6 +109,16 @@ export const courseMetas: CourseMeta[] = [
     moduleCount: 15,
     load: () => import('./russo').then((m) => m.russo),
   },
+  {
+    id: 'arabo',
+    group: 'lingue',
+    title: 'Arabo: A1',
+    emoji: '🌙',
+    summary:
+      'Arabo standard (MSA): alfabeto, vocali brevi (harakat), lettere legate, suoni nuovi, articolo al-. Un modulo alla volta verso l’A1.',
+    moduleCount: 1,
+    load: () => import('./arabo').then((m) => m.arabo),
+  },
 ]
 
 const loaded = new Map<string, Course>()

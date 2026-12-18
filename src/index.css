@@ -14,6 +14,18 @@ html {
   }
 }
 
+/* Arabic script (Learning: arabo course) reads too small at Latin sizes, harakat above all: only Arabic code
+   points get a system Arabic font scaled up; every other character keeps the normal font. No markup needed. */
+@font-face {
+  font-family: 'Arabic Large';
+  src: local('Geeza Pro'), local('GeezaPro'), local('Noto Naskh Arabic'), local('Noto Sans Arabic'), local('Arial');
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+  size-adjust: 135%;
+}
+html {
+  font-family: 'Arabic Large', var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+}
+
 body {
   /* Respect iPhone notch / home-indicator safe areas when installed as a PWA. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);

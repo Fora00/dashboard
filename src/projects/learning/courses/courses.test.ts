@@ -90,6 +90,7 @@ const PROFILES: Record<string, Profile> = {
   francese: LANG(),
   tedesco: LANG(),
   russo: LANG(),
+  arabo: LANG(),
 }
 
 const nodes = (n: ReturnType<typeof parseHtml>): number =>
