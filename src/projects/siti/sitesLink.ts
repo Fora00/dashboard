@@ -1,4 +1,4 @@
-import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
+import { deflateParam, inflateParam } from '../../lib/deflateLink.ts'
 import { normalizeUrl } from '../../lib/normalizeUrl.ts'
 import type { SitePagesStatus } from '../../lib/db.ts'
 import { IMPORT_BASE } from '../../lib/importBase.ts'
@@ -24,8 +24,6 @@ export const SITES_LINK_VERSION = 'sites-1'
 
 /** Longest `d` the import screen accepts (and the script prints), same as the Soldi links. */
 export const SITES_LINK_MAX_PARAM = 20_000
-/** Uncompressed JSON cap, so a crafted link can't inflate into something huge. */
-const MAX_JSON_CHARS = 2_000_000
 /** Most repos one link may carry. */
 export const MAX_SITES = 500
 /** Caps mirrored by supabase/migrations/20261126180000_sites.sql. */
@@ -80,11 +78,6 @@ export function repoShortName(repo: string): string {
   return i >= 0 ? repo.slice(i + 1) : repo
 }
 
-async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream)
-  return new Uint8Array(await new Response(out).arrayBuffer())
-}
-
 export function sitesPayloadJson(p: SitesPayload): string {
   const rows: WireRow[] = p.sites.map((s) => [
     s.repo,
@@ -100,8 +93,7 @@ export function sitesPayloadJson(p: SitesPayload): string {
 
 /** The `d` parameter for a payload. */
 export async function encodeSitesParam(p: SitesPayload): Promise<string> {
-  const z = await pipe(new TextEncoder().encode(sitesPayloadJson(p)), new CompressionStream('deflate-raw'))
-  return toBase64Url(z)
+  return deflateParam(sitesPayloadJson(p))
 }
 
 /** `${base}#/siti/import?d=…`. Throws when the whole list does not fit one link (never split, see above). */
@@ -178,17 +170,6 @@ export function parseSitesPayloadJson(text: string): SitesPayloadResult {
 
 /** Decode a `d` parameter back to a validated payload. Never writes anything. */
 export async function decodeSitesParam(d: string): Promise<SitesPayloadResult> {
-  const bytes = fromBase64Url(d.trim())
-  if (!bytes) return { ok: false, errors: ['The import link is damaged (not base64url)'] }
-  if (typeof DecompressionStream === 'undefined')
-    return { ok: false, errors: ['This browser cannot open compressed links (needs iOS 16.4 or later)'] }
-  let text: string
-  try {
-    const raw = await pipe(bytes, new DecompressionStream('deflate-raw'))
-    if (raw.length > MAX_JSON_CHARS) return { ok: false, errors: ['The import link is too large once unpacked'] }
-    text = new TextDecoder('utf-8', { fatal: true }).decode(raw)
-  } catch {
-    return { ok: false, errors: ['The import link is damaged (cannot unpack it)'] }
-  }
-  return parseSitesPayloadJson(text)
+  const r = await inflateParam(d)
+  return r.ok ? parseSitesPayloadJson(r.text) : r
 }

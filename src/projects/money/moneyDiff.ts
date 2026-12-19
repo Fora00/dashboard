@@ -1,6 +1,7 @@
 import type { MoneyTotal } from '../../lib/db'
 import { lineKey } from './moneyCsv.ts'
-import { monthsBetween, type MoneyPayload } from './moneyLink.ts'
+import { monthsBetween } from './linkChunks.ts'
+import type { MoneyPayload } from './moneyLink.ts'
 import { emptyTotals, totalsOf, type Totals } from './moneyStats.ts'
 
 // Soldi import preview and write plan. Pure: compares a link payload with the

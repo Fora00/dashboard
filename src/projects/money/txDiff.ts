@@ -1,5 +1,5 @@
 import type { MoneyTransaction } from '../../lib/db'
-import { monthsBetween } from './moneyLink.ts'
+import { monthsBetween } from './linkChunks.ts'
 import { txContentKey, txMonth, txRows, type TxLine } from './txCsv.ts'
 import type { TxPayload } from './txLink.ts'
 

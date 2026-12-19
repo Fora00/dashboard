@@ -1,7 +1,7 @@
 import type { MoneyBalance } from '../../lib/db'
 import { balanceKey, type BalanceLine } from './balancesCsv.ts'
 import type { BalancesPayload } from './balancesLink.ts'
-import { monthsBetween } from './moneyLink.ts'
+import { monthsBetween } from './linkChunks.ts'
 
 // Soldi Patrimonio (MO17) import preview and write plan. Pure: compares a link
 // payload with the balances on the device and says, per month of the payload's

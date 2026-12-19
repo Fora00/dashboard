@@ -1,5 +1,5 @@
 import type { HabitAppLimit, LifeScreenClaude, LifeScreenDay, LifeScreenDayData } from '../../../lib/db'
-import { fromBase64Url, toBase64Url } from '../../../lib/base64url.ts'
+import { deflateParam, inflateParam } from '../../../lib/deflateLink.ts'
 import { iphoneAppSeconds } from '../../../lib/appUsage.ts'
 import { addDays } from '../../../lib/dates.ts'
 
@@ -16,8 +16,6 @@ import { addDays } from '../../../lib/dates.ts'
 export const SCREEN_FILE_VERSION = 1
 /** Longest `d` the hub accepts for one screen part (same budget as the Soldi link). */
 export const SCREEN_LINK_MAX_PARAM = 20_000
-/** Uncompressed JSON cap of one link. */
-const MAX_JSON_CHARS = 2_000_000
 /** Most days one file or link carries (a few years). */
 export const MAX_SCREEN_DAYS = 2000
 /** Most entries in one name → seconds map (apps, categories, projects). */
@@ -191,14 +189,8 @@ export function screenPayloadJson(days: readonly ScreenFileDay[]): string {
   return JSON.stringify({ v: 1, days: days.map((d) => ({ date: d.date, ...d.data })) })
 }
 
-async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream)
-  return new Uint8Array(await new Response(out).arrayBuffer())
-}
-
 export async function encodeScreenParam(days: readonly ScreenFileDay[]): Promise<string> {
-  const z = await pipe(new TextEncoder().encode(screenPayloadJson(days)), new CompressionStream('deflate-raw'))
-  return toBase64Url(z)
+  return deflateParam(screenPayloadJson(days))
 }
 
 /** The days of one link, re-validated (never trusts the script). */
@@ -218,19 +210,8 @@ export function parseScreenPayloadJson(text: string): ScreenResult {
 
 /** Decode a `d` parameter back to validated days. Never writes anything. */
 export async function decodeScreenParam(d: string): Promise<ScreenResult> {
-  const bytes = fromBase64Url(d.trim())
-  if (!bytes) return { ok: false, errors: ['The import link is damaged (not base64url)'] }
-  if (typeof DecompressionStream === 'undefined')
-    return { ok: false, errors: ['This browser cannot open compressed links (needs iOS 16.4 or later)'] }
-  let text: string
-  try {
-    const raw = await pipe(bytes, new DecompressionStream('deflate-raw'))
-    if (raw.length > MAX_JSON_CHARS) return { ok: false, errors: ['The import link is too large once unpacked'] }
-    text = new TextDecoder('utf-8', { fatal: true }).decode(raw)
-  } catch {
-    return { ok: false, errors: ['The import link is damaged (cannot unpack it)'] }
-  }
-  return parseScreenPayloadJson(text)
+  const r = await inflateParam(d)
+  return r.ok ? parseScreenPayloadJson(r.text) : r
 }
 
 /** The days split into links of at most `max` characters each, oldest first (greedy, whole days). */

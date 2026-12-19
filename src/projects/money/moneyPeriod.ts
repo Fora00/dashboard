@@ -204,3 +204,6 @@ export function resolveComparison(sel: Selection, period: Period, lines: readonl
     }
   }
 }
+
+/** 'YYYY-MM' -> the month's short Italian name. */
+export const shortMonth = (m: string) => MONTHS_IT[Number(m.slice(5, 7)) - 1]!

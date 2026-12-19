@@ -88,3 +88,27 @@ describe.each(flavours)('$name link', ({ lines, encode, decode, chunk }) => {
     await expect(chunk(L, { maxParam: 50 })).rejects.toThrow('alone is too large')
   })
 })
+
+// Made before RF4 unified the codec: links already printed must keep opening.
+it.each([
+  [
+    'totals',
+    decodeMoneyParam,
+    'q1YqU7Iy1FFKK8rPVbJSMjIwMtU1MFTSUSrJR-EW5ZcXK1lFRyMJBRekFicq6SgVF6TmpSjp6BoaGZvomBoYGOgoOSeCZfJSU1OUdJQ-zJ89SSk2thYA',
+    { month: '2025-01', category: 'Spesa', amount: -1234, uber: 'need', emoji: '🛒' },
+  ],
+  [
+    'balances',
+    decodeBalancesParam,
+    'q1YqU7JSSkrMScxLTi3WNVTSUUorys9VslIyMjAy1TUACZTko3CL8suLlayio5GEnPPzSvJBUpnFBYlFuZlKOoYGBrGxtQA',
+    { month: '2025-01', account: 'Conto', group: 'risparmi', balance: 100 },
+  ],
+  [
+    'transactions',
+    decodeTxParam,
+    'VcixCoAgFEDRf7nzE0xwce0HgkZxcLCtXqRUEP17NDQ0nnOxE2in6RCmTWcCzjpv7BtNf9z0qIQYvzLWIfS6NEUY11IzwpCXgoAY521K9wM',
+    { date: '2025-01-02', title: 'Pane', amount: -250 },
+  ],
+] as const)('still decodes a %s link printed by an older version', async (_name, decode, param, line) => {
+  expect(await decode(param)).toMatchObject({ ok: true, payload: { from: '2025-01', to: '2025-01', lines: [line] } })
+})

@@ -2389,10 +2389,10 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
 - [x] RF2 **Cucina: split `Glossario.tsx`** **DONE 2026-12-19** (`GlossarioEntry`, `GlossarioConfronto`, `glossarioKit.ts`): list, entry and compare pages in their own files.
 - [x] RF3 **Habits no longer imports Life** **DONE 2026-12-19** (`lib/lifeEngines.ts`, `lib/appUsage.ts`, `lib/importBase.ts`; lint rule in `.oxlintrc.json`; only 4 Habits tests still read Life's texts): the shared pieces of `life/model` (engines, apps, dates,
       screen days, summary, link base) that ~10 Habits files use move to `src/lib`; only Life -> Habits stays.
-- [ ] RF4 **Soldi** [opus, M]: `MoneyMonth.tsx` (927 lines) is also the kit of `MoneyYear`, `Money.tsx` is 1011:
+- [x] RF4 **Soldi** **DONE 2026-12-19** (codec `money/monthLink.ts`, transport `lib/deflateLink.ts` also for Siti, screen and auto days; `MoneyPeriods*`, `MoneySpendTab`, `MoneyIncomeTab`, `MoneyNeedWantChart`, `MoneyParts`, `moneyStyle`; old and new links byte-identical): `MoneyMonth.tsx` (927 lines) is also the kit of `MoneyYear`, `Money.tsx` is 1011:
       shared pieces in one file, one file per tab; one codec under `moneyLink` / `balancesLink` / `txLink`
       (links already generated must still decode).
-- [ ] RF5 **`HabitForm`** [opus, M]: one 642-line function; a table of the check kinds (text, defaults, fields)
+- [x] RF5 **`HabitForm`** **DONE 2026-12-19** (`habitChecks.ts` = the table of checks, `HabitForm{Check,Basics,Levels,Cycle,Parts}.tsx`; same HTML and same saved rows as before in a browser diff): one 642-line function; a table of the check kinds (text, defaults, fields)
       and one component per section.
 - [ ] RF6 **Zine: split `editor.ts`** [opus, L, later: only before adding features]: 4865 lines, nearly all inside
       `mountZine` with ~30 shared variables. First a smoke e2e, then PDF/print, panels, writing, gestures.
