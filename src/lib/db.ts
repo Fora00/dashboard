@@ -241,6 +241,8 @@ export interface MoneyTotal {
   // Absent on rows imported before 12/12/2026; null = no macro / no uber.
   macro?: string | null
   uber?: MoneyUber | null
+  // The category's emoji in GreenBooks, sent by the link. Absent before 19/12/2026; null = none.
+  emoji?: string | null
   updatedAt: number
 }
 

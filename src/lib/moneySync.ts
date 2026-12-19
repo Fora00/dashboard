@@ -73,13 +73,14 @@ interface MoneyTotalRow {
   budget_cents: number | null
   macro: string | null
   uber: string | null
+  emoji: string | null
   updated_at: number
 }
 
 const totalsTable: TableSync<MoneyTotal, MoneyTotalRow> = {
   remote: 'money_totals',
   table: () => db.moneyTotals,
-  columns: 'id, month, category, kind, amount_cents, budget_cents, macro, uber, updated_at',
+  columns: 'id, month, category, kind, amount_cents, budget_cents, macro, uber, emoji, updated_at',
   realtime: true,
   updatedAt: (t) => t.updatedAt,
   toRow: (t) => ({
@@ -91,6 +92,7 @@ const totalsTable: TableSync<MoneyTotal, MoneyTotalRow> = {
     budget_cents: t.budget,
     macro: t.macro ?? null,
     uber: t.uber ?? null,
+    emoji: t.emoji ?? null,
     updated_at: t.updatedAt,
   }),
   fromRow: (r) => {
@@ -105,6 +107,7 @@ const totalsTable: TableSync<MoneyTotal, MoneyTotalRow> = {
       budget: r.budget_cents === null || r.budget_cents === undefined ? null : Number(r.budget_cents),
       macro: typeof r.macro === 'string' ? r.macro : null,
       uber: isMoneyUber(r.uber) ? r.uber : null,
+      emoji: typeof r.emoji === 'string' ? r.emoji : null,
       updatedAt: Number(r.updated_at),
     }
   },

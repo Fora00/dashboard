@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -306,7 +307,7 @@ function YearBudgetCard({ rows, span }: { rows: readonly YearBudgetRow[]; span: 
             <li key={r.category} data-testid="money-year-budget-row">
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="min-w-0 truncate">
-                  {r.category}
+                  <CategoryName name={r.category} />
                   {partial && <span className={MUTED}> (budget {partial})</span>}
                 </span>
                 <span className={`shrink-0 tabular-nums ${over ? 'text-red-600 dark:text-red-400' : ''}`}>
@@ -382,7 +383,9 @@ function TopSpendCard({
                   <span className={`w-12 shrink-0 pt-0.5 tabular-nums ${MUTED}`}>{dayLabel(t.date)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm break-words">{t.title || '—'}</span>
-                    <span className={`block truncate ${MUTED}`}>{t.category}</span>
+                    <span className={`block truncate ${MUTED}`}>
+                      <CategoryName name={t.category} />
+                    </span>
                   </span>
                   <span className="shrink-0 text-sm tabular-nums">−{euroCents(-t.amount)}</span>
                 </Link>

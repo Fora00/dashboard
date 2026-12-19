@@ -5,7 +5,7 @@ import type { MoneyLine } from './moneyCsv'
 // is something new, and only from the first changed month. Pure.
 
 const rowKey = (l: MoneyLine) =>
-  `${l.category}\u0000${l.kind}\u0000${l.amount}\u0000${l.budget ?? ''}\u0000${l.macro ?? ''}\u0000${l.uber ?? ''}`
+  `${l.category}\u0000${l.kind}\u0000${l.amount}\u0000${l.budget ?? ''}\u0000${l.macro ?? ''}\u0000${l.uber ?? ''}\u0000${l.emoji ?? ''}`
 
 function byMonth(lines: readonly MoneyLine[]): Map<string, string> {
   const m = new Map<string, string[]>()

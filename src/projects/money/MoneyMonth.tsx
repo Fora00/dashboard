@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { MoneyBalance } from '../../lib/db'
@@ -314,20 +315,20 @@ function LeftCard({
                 aria-label={`Budget ${r.category}: +${euro(r.value - r.budget!)} oltre`}
                 onClick={() => onBudget(r.category)}
               >
-                {r.category}: +{euro(r.value - r.budget!)}
+                <CategoryName name={r.category} />: +{euro(r.value - r.budget!)}
               </button>
             ) : (
               <span
                 key={r.category}
                 className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/40 dark:text-red-200"
               >
-                {r.category}: +{euro(r.value - r.budget!)}
+                <CategoryName name={r.category} />: +{euro(r.value - r.budget!)}
               </span>
             ),
           )}
           {near.slice(0, 3).map((r) => (
             <span key={r.category} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-800">
-              {r.category}: {Math.round((r.value / r.budget!) * 100)}%
+              <CategoryName name={r.category} />: {Math.round((r.value / r.budget!) * 100)}%
             </span>
           ))}
         </div>
@@ -446,7 +447,7 @@ function SliceList({
             <span className="size-3 shrink-0 rounded" style={{ background: s.color }} aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm">
-                {s.node.label}
+                <CategoryName name={s.node.label} />
                 {s.node.id === '__altro__' && <span className={MUTED}> ({s.node.children.length})</span>}
               </span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">

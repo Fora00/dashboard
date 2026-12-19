@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import { useMemo, useState } from 'react'
 import { Card } from '../../components/Card'
 import { SectionTitle } from '../../components/SectionTitle'
@@ -234,7 +235,9 @@ function Movers({ title, rows, up }: { title: string; rows: Mover[]; up: boolean
         <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
           {shown.map((m) => (
             <li key={m.category} className="flex items-baseline justify-between gap-3 py-1.5">
-              <span className="min-w-0 truncate">{m.category}</span>
+              <span className="min-w-0 truncate">
+                <CategoryName name={m.category} />
+              </span>
               <span className="shrink-0 text-right tabular-nums">
                 <span
                   className={

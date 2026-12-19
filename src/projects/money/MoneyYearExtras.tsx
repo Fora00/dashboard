@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import { useMemo, useState } from 'react'
 import type { MoneyTransaction } from '../../lib/db'
 import { Card } from '../../components/Card'
@@ -56,7 +57,9 @@ export function YearChangesCard({
                 onClick={() => setOpen((o) => (o === c.category ? null : c.category))}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm break-words">{c.category}</span>
+                  <span className="block text-sm break-words">
+                    <CategoryName name={c.category} />
+                  </span>
                   <span className={`block tabular-nums ${MUTED}`}>
                     {euro(c.prev)} → {euro(c.cur)}
                   </span>

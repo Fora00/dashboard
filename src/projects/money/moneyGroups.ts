@@ -21,6 +21,8 @@ export const UBER_LABEL: Record<MoneyUber, string> = {
 }
 /** Longest macro name. MUST match the CHECK in supabase/migrations/20261212120000_money_totals_groups.sql. */
 export const MAX_MACRO_LENGTH = 100
+/** Longest category emoji (joined emojis take many units). MUST match the CHECK in 20261219120000_money_totals_emoji.sql. */
+export const MAX_EMOJI_LENGTH = 32
 /** The macro every loan category falls into when the map has no row for it. */
 export const LOANS_MACRO = 'Prestiti'
 /** Label for spend with no macro. */
@@ -102,6 +104,37 @@ export function withGroups<T extends { category: string; kind: string }>(
   map: GroupMap,
 ): (T & Group)[] {
   return lines.map((l) => ({ ...l, ...groupFor(l.category, l.kind, map) }))
+}
+
+/** category-emoji.tsv (written by ~/life's GreenBooks sync): category → emoji. Bad rows are skipped: an emoji is only decoration. */
+export function parseEmojiMap(text: string): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const line of text.split(/\r?\n/).slice(1)) {
+    const [category = '', emoji = ''] = line.split('\t').map((c) => c.trim())
+    if (category && emoji && emoji.length <= MAX_EMOJI_LENGTH) out.set(category, emoji)
+  }
+  return out
+}
+
+/** Attach each category's emoji (null when it has none) to every line (for the link script). */
+export function withEmojis<T extends { category: string }>(
+  lines: readonly T[],
+  emojis: ReadonlyMap<string, string>,
+): (T & { emoji: string | null })[] {
+  return lines.map((l) => ({ ...l, emoji: emojis.get(l.category) ?? null }))
+}
+
+/** Per category, the emoji carried by its newest row that has one. */
+export function emojiIndex(
+  lines: readonly { month: string; category: string; emoji?: string | null }[],
+): Map<string, string> {
+  const newest = new Map<string, { month: string; emoji: string }>()
+  for (const l of lines) {
+    if (!l.emoji) continue
+    const old = newest.get(l.category)
+    if (!old || l.month > old.month) newest.set(l.category, { month: l.month, emoji: l.emoji })
+  }
+  return new Map([...newest].map(([c, e]) => [c, e.emoji]))
 }
 
 // --- The month view ---------------------------------------------------------------

@@ -41,7 +41,8 @@ const same = (a: MoneyTotal, b: Omit<MoneyTotal, 'id' | 'updatedAt'>) =>
   a.amount === b.amount &&
   a.budget === b.budget &&
   a.category === b.category &&
-  (b.macro === undefined || ((a.macro ?? null) === b.macro && (a.uber ?? null) === (b.uber ?? null)))
+  (b.macro === undefined || ((a.macro ?? null) === b.macro && (a.uber ?? null) === (b.uber ?? null))) &&
+  (b.emoji === undefined || (a.emoji ?? null) === b.emoji)
 
 /** Plan an import. `now` stamps the rows that change (last-writer-wins). Never writes. */
 export function planMoneyImport(payload: MoneyPayload, existing: readonly MoneyTotal[], now: number): MoneyImportPlan {

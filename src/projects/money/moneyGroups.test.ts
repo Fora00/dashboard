@@ -3,7 +3,17 @@ import type { MoneyTotal } from '../../lib/db'
 import { changedMonths } from './moneyChanged'
 import type { MoneyLine } from './moneyCsv'
 import { planMoneyImport } from './moneyDiff'
-import { foldSmall, groupFor, groupIndex, parseGroupMap, spendTree, withGroups } from './moneyGroups'
+import {
+  emojiIndex,
+  foldSmall,
+  groupFor,
+  groupIndex,
+  parseEmojiMap,
+  parseGroupMap,
+  spendTree,
+  withEmojis,
+  withGroups,
+} from './moneyGroups'
 import { decodeMoneyParam, encodeMoneyParam, parseMoneyPayloadJson } from './moneyLink'
 import type { CategoryRow } from './moneyStats'
 
@@ -204,5 +214,49 @@ describe('link with groups', () => {
     )
     expect(same.upserts).toHaveLength(0)
     expect(changedMonths([{ ...lines[0]!, macro: 'Hobby' }], [lines[0]!])).toEqual(['2026-11'])
+  })
+})
+
+describe('category emojis', () => {
+  const emojis = parseEmojiMap('category\temoji\nGdt\t🎲\nVisite | Esami\t🧑‍⚕️\nVuota\t\n')
+  const base: MoneyLine = { month: '2026-12', category: 'Gdt', kind: 'auto', amount: -100, budget: null }
+  const line = { ...base, macro: 'Hobby', uber: 'want' as const }
+
+  it('parses the file, skipping categories with no emoji', () => {
+    expect([...emojis]).toEqual([
+      ['Gdt', '🎲'],
+      ['Visite | Esami', '🧑‍⚕️'],
+    ])
+  })
+
+  it('travels in the link, null when the category has none', async () => {
+    const lines = withEmojis([line, { ...line, category: 'Tattoo' }], emojis)
+    const r = await decodeMoneyParam(await encodeMoneyParam({ from: '2026-12', to: '2026-12', lines }))
+    expect(r.ok && r.payload.lines.map((l) => l.emoji)).toEqual(['🎲', null])
+  })
+
+  it('still accepts rows of 7 and rejects a bad emoji', () => {
+    const json = (row: unknown[]) => JSON.stringify({ v: 1, from: '2026-12', to: '2026-12', rows: [row] })
+    const seven = ['2026-12', 'Gdt', 'auto', -100, null, 'Hobby', 'want']
+    const r = parseMoneyPayloadJson(json(seven))
+    expect(r.ok && r.payload.lines[0]).toEqual(line)
+    expect(parseMoneyPayloadJson(json([...seven, 'x'.repeat(33)])).ok).toBe(false)
+  })
+
+  it('a new emoji is a change; a link without emojis keeps the stored one', () => {
+    const stored: MoneyTotal = { id: '2026-12:Gdt', ...line, emoji: '🎲', updatedAt: 1 }
+    const plan = (l: MoneyLine) => planMoneyImport({ from: '2026-12', to: '2026-12', lines: [l] }, [stored], 2).upserts
+    expect(plan({ ...line, emoji: '♟️' })).toHaveLength(1)
+    expect(plan({ ...line, emoji: '🎲' })).toHaveLength(0)
+    expect(plan(line)).toHaveLength(0)
+    expect(changedMonths([{ ...line, emoji: '🎲' }], [{ ...line, emoji: '♟️' }])).toEqual(['2026-12'])
+  })
+
+  it('the newest emoji wins', () => {
+    const idx = emojiIndex([
+      { month: '2026-12', category: 'Gdt', emoji: '♟️' },
+      { month: '2026-01', category: 'Gdt', emoji: '🎲' },
+    ])
+    expect(idx.get('Gdt')).toBe('♟️')
   })
 })

@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -92,7 +93,10 @@ function RecurringBody({
   const filter = category && (
     <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" data-testid="recurring-filter">
       <span>
-        Categoria <strong>{category}</strong>
+        Categoria{' '}
+        <strong>
+          <CategoryName name={category} />
+        </strong>
       </span>
       <button
         type="button"
@@ -270,7 +274,8 @@ function RecurringItem({
             )}
           </span>
           <span className={`block ${MUTED}`}>
-            {r.category} · {CADENCE_LABEL[r.cadence]} · <span data-testid="recurring-next">{when}</span>
+            <CategoryName name={r.category} /> · {CADENCE_LABEL[r.cadence]} ·{' '}
+            <span data-testid="recurring-next">{when}</span>
           </span>
         </span>
         <span className="shrink-0 text-right">

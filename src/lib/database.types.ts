@@ -1064,6 +1064,7 @@ export type Database = {
           amount_cents: number
           budget_cents: number | null
           category: string
+          emoji: string | null
           id: string
           kind: string
           macro: string | null
@@ -1076,6 +1077,7 @@ export type Database = {
           amount_cents: number
           budget_cents?: number | null
           category: string
+          emoji?: string | null
           id: string
           kind: string
           macro?: string | null
@@ -1087,6 +1089,7 @@ export type Database = {
           amount_cents?: number
           budget_cents?: number | null
           category?: string
+          emoji?: string | null
           id?: string
           kind?: string
           macro?: string | null

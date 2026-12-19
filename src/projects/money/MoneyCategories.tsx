@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FOCUS_RING } from '../../components/focus'
@@ -45,7 +46,9 @@ export function MoneyCategories({ rows, compareLabel, multiYear = false, empty, 
           const f = flags?.get(r.category)
           const head = (
             <>
-              <span className="min-w-0 truncate font-medium">{r.category}</span>
+              <span className="min-w-0 truncate font-medium">
+                <CategoryName name={r.category} />
+              </span>
               <span className="shrink-0 text-xs text-slate-600 tabular-nums dark:text-slate-300">
                 {euro(r.value)}
                 {r.budget !== null ? (

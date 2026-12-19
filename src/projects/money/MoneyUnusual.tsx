@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
@@ -82,14 +83,14 @@ function FlagRow({ f, action, onAction }: { f: Unusual; action: string; onAction
               {f.tx.title || '—'} · <span className="tabular-nums">{euroCents(-f.tx.amount)}</span>
             </span>
             <span className={`block ${MUTED}`}>
-              {dayLabel(f.tx.date)} · {f.tx.category} · di solito {euro(f.usual)}{' '}
+              {dayLabel(f.tx.date)} · <CategoryName name={f.tx.category} /> · di solito {euro(f.usual)}{' '}
               {f.basis === 'payee' ? 'da questo beneficiario' : 'in questa categoria'}
             </span>
           </>
         ) : (
           <>
             <span className="block text-sm break-words">
-              {f.category} · <span className="tabular-nums">{euro(f.total)}</span>
+              <CategoryName name={f.category} /> · <span className="tabular-nums">{euro(f.total)}</span>
             </span>
             <span className={`block ${MUTED}`}>
               {f.status === 'nuova'

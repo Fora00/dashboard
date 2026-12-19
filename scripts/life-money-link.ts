@@ -28,7 +28,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { changedMonths } from '../src/projects/money/moneyChanged.ts'
 import { isMonthKey, parseMoneyCsv } from '../src/projects/money/moneyCsv.ts'
-import { parseGroupMap, withGroups } from '../src/projects/money/moneyGroups.ts'
+import { parseEmojiMap, parseGroupMap, withEmojis, withGroups } from '../src/projects/money/moneyGroups.ts'
 import { chunkPayloads, encodeMoneyLink } from '../src/projects/money/moneyLink.ts'
 import { changedMonthsNote, chunksOrFail, emitParts, fail, linkArgs } from './linkCli.ts'
 
@@ -39,10 +39,13 @@ const macrosFile = join(dirname(args.file), 'category-macros.tsv')
 const ubersFile = join(dirname(args.file), 'category-groups.tsv')
 if (!existsSync(macrosFile) || !existsSync(ubersFile))
   fail([`Missing ${macrosFile} or ${ubersFile} (the category map)`])
-const groupsText = readFileSync(macrosFile, 'utf8') + '\n\u0000\n' + readFileSync(ubersFile, 'utf8')
+// 19/12/2026: the GreenBooks emoji of each category, from category-emoji.tsv (optional).
+const emojiFile = join(dirname(args.file), 'category-emoji.tsv')
+const emojiText = existsSync(emojiFile) ? readFileSync(emojiFile, 'utf8') : ''
+const groupsText = [readFileSync(macrosFile, 'utf8'), readFileSync(ubersFile, 'utf8'), emojiText].join('\n\u0000\n')
 const groups = parseGroupMap(readFileSync(macrosFile, 'utf8'), readFileSync(ubersFile, 'utf8'))
 if (!groups.ok) fail(groups.errors)
-const lines = withGroups(result.lines, groups.map)
+const lines = withEmojis(withGroups(result.lines, groups.map), parseEmojiMap(emojiText))
 let since = args.since
 let note: string | null = null
 const snapshot = join(dirname(args.file), '.monthly-totals.last-link.csv')
@@ -52,12 +55,12 @@ if (args.onlyChanged) {
   const mapChanged = !existsSync(groupsSnapshot) || readFileSync(groupsSnapshot, 'utf8') !== groupsText
   const changed = mapChanged
     ? [...new Set(lines.map((l) => l.month))].sort()
-    : changedMonths(before?.ok ? withGroups(before.lines, groups.map) : [], lines)
+    : changedMonths(before?.ok ? withEmojis(withGroups(before.lines, groups.map), parseEmojiMap(emojiText)) : [], lines)
   if (changed.length === 0) {
     console.log('Soldi: nessun mese cambiato, niente da importare.')
     process.exit(0)
   }
-  note = mapChanged ? 'mappa delle categorie cambiata, tutto lo storico' : changedMonthsNote(changed)
+  note = mapChanged ? 'mappa o emoji delle categorie cambiate, tutto lo storico' : changedMonthsNote(changed)
   if (!since || changed[0]! > since) since = changed[0]
 }
 const chunks = await chunksOrFail(() => chunkPayloads(lines, since ? { since } : {}))

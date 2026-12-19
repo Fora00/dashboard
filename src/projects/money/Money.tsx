@@ -1,3 +1,4 @@
+import { CategoryName } from './CategoryName'
 import {
   Children,
   cloneElement,
@@ -819,7 +820,9 @@ function PassBlock({ rows, compareLabel }: { rows: CategoryRow[]; compareLabel: 
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {rows.map((r) => (
             <li key={r.category} className="flex items-baseline justify-between gap-3 py-1">
-              <span className="min-w-0 truncate">{r.category}</span>
+              <span className="min-w-0 truncate">
+                <CategoryName name={r.category} />
+              </span>
               <span className="shrink-0 tabular-nums">
                 {r.value > 0 ? '+' : ''}
                 {euro(r.value)}
@@ -924,7 +927,7 @@ function Tables(props: {
                   >
                     <td className="px-2 py-1.5">
                       {kind === 'entrata' ? (
-                        r.category
+                        <CategoryName name={r.category} />
                       ) : (
                         <button
                           type="button"
@@ -932,7 +935,7 @@ function Tables(props: {
                           onClick={() => onOpen(r.category)}
                           aria-label={`Budget di ${r.category}`}
                         >
-                          {r.category}
+                          <CategoryName name={r.category} />
                         </button>
                       )}
                     </td>

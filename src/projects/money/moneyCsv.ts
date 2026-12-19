@@ -34,6 +34,8 @@ export interface MoneyLine {
   /** From the link only (the CSV has no groups): see moneyGroups.ts. */
   macro?: string | null
   uber?: MoneyUber | null
+  /** From the link only: the category's GreenBooks emoji. */
+  emoji?: string | null
 }
 
 export type ParseResult = { ok: true; lines: MoneyLine[] } | { ok: false; errors: string[] }
