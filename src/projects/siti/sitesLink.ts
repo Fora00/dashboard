@@ -1,7 +1,7 @@
 import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
 import { normalizeUrl } from '../../lib/normalizeUrl.ts'
 import type { SitePagesStatus } from '../../lib/db.ts'
-import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
+import { IMPORT_BASE } from '../../lib/importBase.ts'
 
 // Siti import link (SI1): scripts/sites-link.ts asks GitHub (gh CLI, on the
 // Mac) for the owner's repos with Pages and prints
@@ -105,7 +105,7 @@ export async function encodeSitesParam(p: SitesPayload): Promise<string> {
 }
 
 /** `${base}#/siti/import?d=…`. Throws when the whole list does not fit one link (never split, see above). */
-export async function encodeSitesLink(p: SitesPayload, base: string = LIFE_IMPORT_BASE): Promise<string> {
+export async function encodeSitesLink(p: SitesPayload, base: string = IMPORT_BASE): Promise<string> {
   const d = await encodeSitesParam(p)
   if (d.length > SITES_LINK_MAX_PARAM)
     throw new Error(`The list is too large for one link (${d.length} characters, max ${SITES_LINK_MAX_PARAM})`)

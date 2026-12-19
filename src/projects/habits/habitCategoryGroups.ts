@@ -2,7 +2,7 @@
 // future: the "Categorie" tab (owner, 2026-11-25). Pure, Dexie-free.
 
 import type { Habit, HabitDayState, LifeEngineKey } from '../../lib/db'
-import { ENGINES } from '../life/model/engines'
+import { ENGINES } from '../../lib/lifeEngines'
 import { habitEndDay } from './habitStore'
 import { habitStats, shiftDayKey, weekStart } from './habitStats'
 

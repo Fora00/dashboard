@@ -1,3 +1,5 @@
+import type { LifeScreenDayData } from './db'
+
 // --- Most-used apps (Sunday question type 'apps') ------------------------------
 // Stored as a JSON string inside the normal text-shaped answer — no schema
 // change. Names are matched case-insensitively against every name used in past
@@ -64,4 +66,12 @@ export function validateApps(answer: unknown): string | null {
 export function missingApps(answer: unknown, required: readonly string[]): string[] {
   const have = new Set(parseApps(answer).map((r) => r.app.toLowerCase()))
   return required.filter((a) => !have.has(a.toLowerCase()))
+}
+
+/** Seconds an app was used on the iPhone that day (name matched case-insensitively). */
+export function iphoneAppSeconds(day: LifeScreenDayData, app: string): number {
+  const key = app.trim().toLowerCase()
+  let total = 0
+  for (const [name, s] of Object.entries(day.apps.iphone)) if (name.toLowerCase() === key) total += s
+  return total
 }

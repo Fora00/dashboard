@@ -9,6 +9,7 @@ import { MAX_ABS_CENTS, parseCents } from './moneyCsv'
 import { addMonths, monthLabel } from './moneyPeriod'
 import { centsText, type BudgetConflict } from './moneyBudgets'
 import { euro, type Line } from './moneyStats'
+import { MUTED } from '../../components/text'
 
 // Soldi (MO8): the budget sheet of one category, opened by a tap on its row in
 // "Uscite per categoria" or "Una tantum". Shows the GreenBooks budget over the
@@ -33,7 +34,6 @@ interface Props {
   months: readonly string[]
 }
 
-const NOTE = 'text-xs text-slate-500 dark:text-slate-400'
 const H3 = 'mb-1 text-sm font-semibold'
 
 /** Consecutive months with the same value as one run: "gen–mar 2026: 120 €". */
@@ -113,7 +113,7 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
           <h3 className={H3}>
             <span aria-hidden="true">⚠ </span>Conflitto: GreenBooks e dashboard non coincidono
           </h3>
-          <p className={`${NOTE} mb-2`}>Finché non scegli si usa il budget di GreenBooks.</p>
+          <p className={`${MUTED} mb-2`}>Finché non scegli si usa il budget di GreenBooks.</p>
           <ul className="mb-3 space-y-1" data-testid="money-budget-conflicts">
             {conflicts.map((c) => (
               <li key={c.month} className="flex flex-wrap justify-between gap-x-3 tabular-nums">
@@ -138,7 +138,7 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
       <section aria-label="Budget GreenBooks">
         <h3 className={H3}>GreenBooks · {periodLabel}</h3>
         {gb.length === 0 ? (
-          <p className={NOTE}>Nessun budget GreenBooks nel periodo.</p>
+          <p className={MUTED}>Nessun budget GreenBooks nel periodo.</p>
         ) : (
           <ul className="space-y-0.5 tabular-nums">
             {gb.map((r) => (
@@ -154,7 +154,7 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
       <section aria-label="Budget dashboard">
         <h3 className={H3}>Budget dashboard</h3>
         {sorted.length === 0 ? (
-          <p className={NOTE}>Nessun budget impostato qui.</p>
+          <p className={MUTED}>Nessun budget impostato qui.</p>
         ) : (
           <ul className="divide-y divide-slate-100 dark:divide-slate-800" data-testid="money-budget-rules">
             {sorted.map((r) => (
@@ -195,7 +195,7 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
       >
         <h3 className={H3}>Nuovo budget dashboard</h3>
         <div>
-          <label htmlFor={ids.amount} className={NOTE}>
+          <label htmlFor={ids.amount} className={MUTED}>
             Importo al mese (€)
           </label>
           <input
@@ -210,7 +210,7 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
         </div>
         <div className="flex flex-wrap gap-3">
           <div>
-            <label htmlFor={ids.from} className={NOTE}>
+            <label htmlFor={ids.from} className={MUTED}>
               Da mese
             </label>
             <select
@@ -227,7 +227,7 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
             </select>
           </div>
           <div>
-            <label htmlFor={ids.to} className={NOTE}>
+            <label htmlFor={ids.to} className={MUTED}>
               Fino a (facoltativo)
             </label>
             <select
@@ -248,7 +248,7 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
             </select>
           </div>
         </div>
-        <p className={NOTE}>
+        <p className={MUTED}>
           Un budget che inizia dentro uno precedente lo chiude al mese prima. Salvare vale come "Usa dashboard" per i
           mesi coperti.
         </p>

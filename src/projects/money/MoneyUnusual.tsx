@@ -9,6 +9,7 @@ import { dateKey, spendOf } from './findRecurring'
 import { MONTHS_IT, monthLabel } from './moneyPeriod'
 import { euro, euroCents } from './moneyStats'
 import { QUIET_MONTHS, UNUSUAL_FACTOR, findUnusual, type Unusual } from './unusual'
+import { MUTED } from '../../components/text'
 
 // MO28: "Spese insolite", the month view's card for the shown month: the
 // transactions far above their usual and the categories new or back after
@@ -16,7 +17,6 @@ import { QUIET_MONTHS, UNUSUAL_FACTOR, findUnusual, type Unusual } from './unusu
 // money_unusual_dismissals); dismissed ones sit in a closed Nascoste fold with
 // Ripristina. Nothing to show → no card. Local-first: Dexie only.
 
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS_IT[Number(date.slice(5, 7)) - 1]}`
 
 export function UnusualCard({ month }: { month: string }) {

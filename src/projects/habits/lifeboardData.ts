@@ -5,7 +5,7 @@
 // Pure: the page feeds it the per-habit day data.
 
 import type { Habit, HabitDayState, HabitKind } from '../../lib/db'
-import { ENGINES, type EngineKey } from '../life/model/engines'
+import { ENGINES, type EngineKey } from '../../lib/lifeEngines'
 import { isDoneState, levelText } from './habitLevels'
 
 export const PALETTE = [

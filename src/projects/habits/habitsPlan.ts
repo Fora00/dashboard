@@ -19,9 +19,9 @@ import {
   clipEmoji,
 } from '../../lib/habitCaps.ts'
 import { daysText, formatQty, tapsText } from './habitLevels.ts'
-import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
-import { ENGINES, engineLabel, isEngineKey } from '../life/model/engines.ts'
-import { isDateKey } from '../life/model/dates.ts'
+import { IMPORT_BASE } from '../../lib/importBase.ts'
+import { ENGINES, engineLabel, isEngineKey } from '../../lib/lifeEngines.ts'
+import { isDateKey } from '../../lib/dates.ts'
 
 // Habits import link (EN4): Claude in ~/life writes ~/life/_sync/habits-plan.json
 // (new habits and edits to existing ones), scripts/life-habits-link.ts
@@ -442,7 +442,7 @@ export function parseHabitsPlanJson(text: string): { ok: true; plan: HabitsPlan 
 // --- Link ---------------------------------------------------------------------
 
 /** `${base}#/habits/import?d=<base64url(UTF-8 JSON)>`. */
-export function encodeHabitsLink(plan: HabitsPlan, base: string = LIFE_IMPORT_BASE): string {
+export function encodeHabitsLink(plan: HabitsPlan, base: string = IMPORT_BASE): string {
   const d = toBase64Url(new TextEncoder().encode(JSON.stringify(plan)))
   return `${base}#/habits/import?d=${d}`
 }

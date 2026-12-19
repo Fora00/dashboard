@@ -7,6 +7,7 @@ import { FORECAST_MONTHS, monthForecast } from './monthForecast'
 import { MONTHS_IT, addMonths } from './moneyPeriod'
 import { euro, totalsOf, type Line } from './moneyStats'
 import { kindIndex } from './yearView'
+import { MUTED } from '../../components/text'
 
 // MO27: "A fine mese", the month view's card for the month in progress (only
 // that month): spend and kept at the month's end, from monthForecast.ts. Shows
@@ -15,7 +16,6 @@ import { kindIndex } from './yearView'
 // transactions for the recurring and the usual rest; without them it says so.
 // Local-first: Dexie only.
 
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS_IT[Number(date.slice(5, 7)) - 1]}`
 
 export function ForecastCard({ lines, month }: { lines: readonly Line[]; month: string }) {

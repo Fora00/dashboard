@@ -16,6 +16,7 @@ import { MoneyTxList } from './MoneyTxList'
 import { UnusualCard } from './MoneyUnusual'
 import { scopeLabel, type TxScope } from './txView'
 import { needWantBars } from './yearView'
+import { MUTED } from '../../components/text'
 
 // Soldi month view (12/12/2026), the page's default: one month at a time with
 // ‹ › navigation, three tiles (entrate, uscite, messo da parte + patrimonio),
@@ -47,7 +48,6 @@ const UBER_COLOR: Record<string, string> = {
   want: 'var(--s2)',
   none: 'var(--sx)',
 }
-export const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 
 interface Props {
   lines: readonly BudgetedLine[]

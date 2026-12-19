@@ -16,7 +16,7 @@ import {
 import { createCloudSync, type TableSync } from './cloudSync'
 import { uuidV5 } from './uuidV5'
 import { dayKey } from './dates'
-import { isEngineKey } from '../projects/life/model/engines'
+import { isEngineKey } from './lifeEngines'
 import { AUTOMATIC_WRITE_ERROR, isAutomaticOn } from '../projects/habits/habitAutomatic'
 import {
   MAX_VERSION_CHANGES,

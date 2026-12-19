@@ -21,6 +21,7 @@ import {
 import { kindOf } from './featureKeys'
 import { MAX_SEED_INPUT_CHARS, decodeSeedParam, parseSeedJson, seedDiff } from './interestSeed'
 import { interestModelFrom, useInterestRows } from './useInterestModel'
+import { MUTED } from '../../components/text'
 
 // /events/interests: what the events list has learned (interestScore.ts),
 // the manual pins, the seed (a starting guess that fades) and its import, the
@@ -35,8 +36,6 @@ import { interestModelFrom, useInterestRows } from './useInterestModel'
 const PER_GROUP = 6
 /** Below this |score| a learned feature is not worth listing. */
 const MIN_LISTED = 0.01
-
-const SUBTLE = 'text-xs text-slate-500 dark:text-slate-400'
 
 function pct(v: number): string {
   const n = Math.round(v * 100)
@@ -121,7 +120,7 @@ function FeatureRow({ row, pins = true }: { row: Row; pins?: boolean }) {
     <li className="space-y-1.5 py-2">
       <div className="flex items-baseline justify-between gap-2">
         <span className="min-w-0 truncate text-sm font-medium">{label}</span>
-        <span className={`${SUBTLE} shrink-0`}>
+        <span className={`${MUTED} shrink-0`}>
           {row.pin === 'mute' ? 'muted' : row.pin ? `pinned ${row.pin}` : row.note}
         </span>
       </div>
@@ -271,7 +270,7 @@ export function Interests() {
               👍 {counts.up} · 👎 {counts.down} · saved {counts.saved} · going {counts.going} · hidden {counts.hidden} ·
               your own events {counts.manual}
             </p>
-            <p className={SUBTLE}>
+            <p className={MUTED}>
               Hides made by a 👎 count once (as the 👎). Older signals weigh less: half after{' '}
               {INTEREST_WEIGHTS.halfLifeDays} days.
             </p>
@@ -284,7 +283,7 @@ export function Interests() {
                 onChange={setForYou}
               />
             </label>
-            <p id="for-you-status" className={SUBTLE}>
+            <p id="for-you-status" className={MUTED}>
               {!available
                 ? `Locked: ordering needs at least ${min} signals (${nSignals} so far). Nothing is reordered until then.`
                 : forYouSetting
@@ -298,7 +297,7 @@ export function Interests() {
             {liked.length ? (
               <Grouped rows={liked} limit={PER_GROUP} />
             ) : (
-              <p className={SUBTLE}>Nothing learned yet. Tap 👍 or save events you like.</p>
+              <p className={MUTED}>Nothing learned yet. Tap 👍 or save events you like.</p>
             )}
           </Card>
 
@@ -307,14 +306,14 @@ export function Interests() {
             {disliked.length ? (
               <Grouped rows={disliked} limit={PER_GROUP} />
             ) : (
-              <p className={SUBTLE}>Nothing learned yet. Tap 👎 or hide events you don't want.</p>
+              <p className={MUTED}>Nothing learned yet. Tap 👎 or hide events you don't want.</p>
             )}
           </Card>
 
           {pinned.length > 0 && (
             <Card className="space-y-2">
               <h2 className="text-base font-semibold">Pinned</h2>
-              <p className={SUBTLE}>
+              <p className={MUTED}>
                 A pin overrides what was learned: up and down count fully, mute ignores the feature.
               </p>
               <Grouped rows={pinned} />
@@ -356,11 +355,11 @@ export function Interests() {
                 )}
               </>
             ) : (
-              <p className={SUBTLE}>No seed yet.</p>
+              <p className={MUTED}>No seed yet.</p>
             )}
 
             <h3 className="pt-2 text-sm font-semibold">Import seed</h3>
-            <p className={SUBTLE}>
+            <p className={MUTED}>
               Paste <code>{'{ "seed": { "<kind>:<value>": number } }'}</code>, values from −1 to 1, at most 200 keys.
               Kinds: cat, sub, tag, city, src, ring, wd (1-7), hour (morning, afternoon, evening, night). A new seed
               replaces the old one; pins are kept. Nothing is saved until you tap Save.

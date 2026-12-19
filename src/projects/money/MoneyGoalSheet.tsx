@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { INPUT } from '../../components/field'
 import { goalFor, parseRatePct, pctText, type GoalRow } from './moneyGoals'
+import { MUTED } from '../../components/text'
 
 // Soldi (MO13): the savings goal of one year, opened from the "messo da parte"
 // tile on Grafici / Tabella when the period is a year. A rate of income kept;
@@ -18,8 +19,6 @@ interface Props {
   onClose: () => void
   goals: readonly GoalRow[]
 }
-
-const NOTE = 'text-xs text-slate-500 dark:text-slate-400'
 
 export function MoneyGoalSheet({ year, onClose, goals }: Props) {
   return (
@@ -88,7 +87,7 @@ function SheetBody({ year, onClose, goals }: { year: number; onClose: () => void
         void save()
       }}
     >
-      <p className={NOTE} data-testid="money-goal-note">
+      <p className={MUTED} data-testid="money-goal-note">
         {goal?.inherited
           ? `Ereditato dal ${goal.fromYear}: ${pctText(goal.rateBp)}. Salvando, il ${year} avrà un obiettivo suo.`
           : own
@@ -97,7 +96,7 @@ function SheetBody({ year, onClose, goals }: { year: number; onClose: () => void
         Vale anche per gli anni dopo finché non lo cambi.
       </p>
       <div>
-        <label htmlFor={id} className={NOTE}>
+        <label htmlFor={id} className={MUTED}>
           Messo da parte, in % delle entrate
         </label>
         <div className="mt-1 flex items-center gap-2">

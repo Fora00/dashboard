@@ -12,6 +12,7 @@ import { dateKey, spendOf } from './findRecurring'
 import { MONTHS_IT } from './moneyPeriod'
 import { euro } from './moneyStats'
 import { payeeBuckets, payeeRows, payeeYears, type Payee, type PayeeScope } from './payees'
+import { MUTED } from '../../components/text'
 
 // Soldi by payee (/soldi/beneficiari, MO23): the spend transactions grouped by
 // their normalized title (payees.ts), for one year (?anno=YYYY, default the
@@ -21,7 +22,6 @@ import { payeeBuckets, payeeRows, payeeYears, type Payee, type PayeeScope } from
 // LIST_CAP payees, then Mostra tutti. Local-first: Dexie only.
 
 const LIST_CAP = 30
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 const MORE =
   'mt-1 min-h-10 w-full rounded-lg text-sm font-medium text-slate-600 underline underline-offset-2 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
 

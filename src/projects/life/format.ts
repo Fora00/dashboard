@@ -50,7 +50,7 @@ export function weekdayShort(day: string): string {
   return parseDayKey(day).toLocaleDateString(undefined, { weekday: 'short' })
 }
 
-import { parseApps } from './model/apps'
+import { parseApps } from '../../lib/appUsage'
 
 /** Minutes as '2h 15m' / '45m' / '3h'. */
 export function formatDuration(minutes: number): string {

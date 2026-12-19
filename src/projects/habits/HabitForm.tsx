@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { HabitKind, HabitMeasure, HabitVerdict } from '../../lib/db'
 import { Button } from '../../components/Button'
 import { cleanLimits, cleanMoneyLimits, MAX_EMOJI_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH } from '../../lib/habitSync'
-import { ENGINES } from '../life/model/engines'
+import { ENGINES } from '../../lib/lifeEngines'
 import { shiftDayKey } from './habitStats'
 import {
   CHAT_REACH_MINIMO,

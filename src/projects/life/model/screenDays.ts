@@ -1,5 +1,6 @@
 import type { HabitAppLimit, LifeScreenClaude, LifeScreenDay, LifeScreenDayData } from '../../../lib/db'
 import { fromBase64Url, toBase64Url } from '../../../lib/base64url.ts'
+import { iphoneAppSeconds } from '../../../lib/appUsage.ts'
 import { addDays } from '../../../lib/dates.ts'
 
 // Measured screen time (12/12/2026). ~/life/_sync/screentime.py writes
@@ -324,14 +325,6 @@ export function normalizeScreenDay(row: unknown): LifeScreenDay | null {
 
 /** Minutes, rounded. */
 export const minutesOf = (s: number) => Math.round(s / 60)
-
-/** Seconds an app was used on the iPhone that day (name matched case-insensitively). */
-export function iphoneAppSeconds(day: LifeScreenDayData, app: string): number {
-  const key = app.trim().toLowerCase()
-  let total = 0
-  for (const [name, s] of Object.entries(day.apps.iphone)) if (name.toLowerCase() === key) total += s
-  return total
-}
 
 /** The measured days from `from` to `to` (inclusive), by date. */
 export function screenDaysIn(rows: readonly LifeScreenDay[], from: string, to: string): Map<string, LifeScreenDayData> {

@@ -8,7 +8,7 @@ import { FOCUS_RING } from '../../components/focus'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import type { BudgetedLine } from './moneyBudgets'
 import type { Group } from './moneyGroups'
-import { IncomeTab, MUTED, NavButton, NeedWantChart, PALETTE, SpendTab, Tile, type MonthTab } from './MoneyMonth'
+import { IncomeTab, NavButton, NeedWantChart, PALETTE, SpendTab, Tile, type MonthTab } from './MoneyMonth'
 import { SpendCalendar, YearChangesCard } from './MoneyYearExtras'
 import { MONTHS_IT, addMonths, monthLabel } from './moneyPeriod'
 import { spendTx } from './recurring'
@@ -26,6 +26,7 @@ import {
   type YearCompare,
   type YearSpan,
 } from './yearView'
+import { MUTED } from '../../components/text'
 
 // Soldi year view (MO21), the page's "Anno" mode: ‹ year › over the years with
 // data, three tiles with the same span of the year before beside them (the

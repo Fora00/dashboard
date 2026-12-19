@@ -79,6 +79,7 @@ import {
   type Line,
   type Totals,
 } from './moneyStats'
+import { MUTED } from '../../components/text'
 
 // Soldi (/soldi): monthly totals per GreenBooks category, mirrored from
 // ~/life/money/data/monthly-totals.csv by the import link (npm run
@@ -568,8 +569,6 @@ function MoneyView(props: {
   )
 }
 
-const LABEL = 'text-xs text-slate-500 dark:text-slate-400'
-
 /**
  * A caption above a select, tied by id (not by wrapping, which would put every
  * option's text into the select's accessible name). Children: the caption
@@ -581,7 +580,7 @@ function Field({ children }: { children: ReactNode }) {
   const control = parts.find(isValidElement) as ReactElement<{ id?: string }> | undefined
   const caption = parts.filter((p) => !isValidElement(p))
   return (
-    <div className={LABEL}>
+    <div className={MUTED}>
       <label htmlFor={id}>{caption}</label>
       {control && cloneElement(control, { id })}
     </div>

@@ -11,7 +11,7 @@ import {
 } from './habitStates'
 import { daysBetween, type HabitStats } from './habitStats'
 import type { DisplayCell } from './habitDayStates'
-import { engineLabel } from '../life/model/engines'
+import { engineLabel } from '../../lib/lifeEngines'
 import { MeasureBadge } from './MeasureBadge'
 import { automaticLine, isAutomaticOn } from './habitAutomatic'
 

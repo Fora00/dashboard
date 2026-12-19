@@ -31,10 +31,8 @@
 // same one, fed by data alone.
 
 import type { Habit, HabitAppLimit, LifeEntry, LifeScreenDayData, LifeWeek } from '../../lib/db'
-import { iphoneAppSeconds } from '../life/model/screenDays'
 import { MAX_MEASURE_LIMITS } from '../../lib/habitCaps'
-import { parseApps, type AppUsage } from '../life/model/apps'
-import { summarizeWeek } from '../life/model/summary'
+import { iphoneAppSeconds, parseApps, type AppUsage } from '../../lib/appUsage'
 import { addDays } from '../../lib/dates'
 import {
   latestMoneyEvidence,
@@ -85,20 +83,17 @@ export function measureLabel(h: Pick<Habit, 'measure'>): string | null {
   return h.measure === 'app-limits' ? 'app limits' : h.measure === 'money' ? 'spending limits' : null
 }
 
-/** Every Life week's apps answer (read through summarizeWeek, like the screen-time chart). */
+/** Every Life week's apps answer (the Sunday entry `screen-apps`; the latest one wins). */
 export function appsByWeek(weeks: readonly LifeWeek[], entries: readonly LifeEntry[]): Map<string, AppUsage[]> {
-  const byWeek = new Map<string, LifeEntry[]>()
+  const latest = new Map<string, { at: number; answer: unknown }>()
   for (const e of entries) {
-    if (e.kind !== 'sunday') continue
-    const list = byWeek.get(e.week)
-    if (list) list.push(e)
-    else byWeek.set(e.week, [e])
+    if (e.kind !== 'sunday' || e.ref !== 'screen-apps' || e.value.answer === null) continue
+    const prev = latest.get(e.week)
+    if (!prev || e.createdAt >= prev.at) latest.set(e.week, { at: e.createdAt, answer: e.value.answer })
   }
   const out = new Map<string, AppUsage[]>()
   for (const w of weeks) {
-    const mine = byWeek.get(w.week)
-    if (!mine) continue
-    const rows = parseApps(summarizeWeek(w.plan, mine).screen.get('screen-apps'))
+    const rows = parseApps(latest.get(w.week)?.answer)
     if (rows.length) out.set(w.week, rows)
   }
   return out

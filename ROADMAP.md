@@ -134,7 +134,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       HTTPie, Newman, grpcurl, Schemathesis, `.bru`, FastAPI/Django/Celery snippets. Known content
       gaps: DRF in depth, WebSocket/GraphQL server side, behavioural interview, MySQL/SQLite
       differences, API gateway/CDN, designing a whole API end to end, file uploads.
-- [ ] L17 **Learning refactor** [opus, see the plan below].
+- [x] L17 **Learning refactor** (closed 2026-12-19: what is left is R4, R6, R7 below, each with its own to-do).
 - [x] L18 **Language courses** (2026-11-06): `spagnolo` (29 modules), `francese` (31), `tedesco` (30), A1 -> B2
       for an Italian speaker, `courses/<lang>/*.ts`, groups a1/a2/b1/b2/voc/drill, text only, offline.
       Pronunciation is an Italian-based respelling in `[ ]` (no IPA, stressed syllable in CAPS) with one legend
@@ -184,7 +184,11 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
         (`/learning/vocabolario/pronuncia`, the courses' PRON_SHORT + PRON_FULL). No level filter.
       - V2/V3 replaced by the atomic queue below (one theme per task).
 - [ ] L22 **Languages: atomic queue** (owner, 2026-11-15; REPLACES the big rounds of L19 a-f, L20 next steps,
-      L21 V2/V3, which burned too many tokens). Rules:
+      L21 V2/V3, which burned too many tokens). Things (owner, 2026-12-18): ONE to-do per language under the Learning
+      heading (Arabo A1, Tedesco, Francese, Spagnolo, Russo, Vocabolario e parole), its pieces (AR3…, DE1…,
+      VO1…) as the CHECKLIST; tick the item when a piece is done, complete the to-do when its checklist is.
+      The old parents L19, L20, L21, L22, L24 were completed there and stay open here only as the briefs.
+      Rules:
       1. One task = one module (or one vocab theme, or one fix list), one language, done interactively in the
          main session: no reviewer fan-out, at most one worker. Stop after each task; the owner picks the next.
       2. Nothing breaks: only that module's file(s) change; `npm run check` + `npm run build` green and the
@@ -323,12 +327,20 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       9/10 + 9/10; emphatics written with a dot under: ṣ ḍ ṭ ẓ ḥ; log `docs/learning-drafts/council/ar-atomic.md`);
       AR2 pronuncia (emphatics, ʿayn/ḥāʾ, hamza, stress rules, assimilation of al-) DONE 2026-12-18 (`ar-pron`,
       9/10 + 9/10);
-      AR3 saluti e presentazioni; AR4 pronomi + frase nominale (no "to be" in the present); AR5 nomi:
-      genere, articolo al-, plurale sano (broken plurals as chunks); AR6 aggettivi + iḍāfa; AR7 numeri 0-100
-      e ora; AR8 presente (muḍāriʿ) dei verbi regolari; AR9 passato (māḍī); AR10 domande e negazione
-      (lā, mā, laysa, lam as chunk); AR11-AR13 vocabolario per temi (famiglia, cibo, città/viaggi) into
-      `arabo/words.ts`, wired to Vocabolario (L21) as a fifth language; AR14 dialoghi; AR15 esame/ripasso A1.
-      Then a check of A1 completeness against the CEFR A1 syllabus (>= 90%) as for Russian (L20).
+      Plan widened 2026-12-18 (owner: "what do we need to reach A1"): demonstratives, possessive suffixes,
+      prepositions / there is / to have, prices, days-months-dates, frequent verbs, future, colours-clothes-
+      weather and reading without harakat added after a check against a CEFR A1 syllabus. Things: checklist of "Arabo A1":
+      AR3 saluti e presentazioni (nome, provenienza, nazionalità); AR4 pronomi + frase nominale (no "to be" in the
+      present) + dimostrativi (هٰذَا هٰذِهِ); AR5 nomi: genere, articolo al-, plurale sano + the commonest broken
+      plurals as vocabulary; AR6 aggettivi (agreement) + iḍāfa + suffissi possessivi (كِتَابِي); AR7 preposizioni,
+      «c'è» (هُنَاكَ), «avere» (عِنْدِي, لِي); AR8 numeri 0-100, prezzi, ora; AR9 giorni, mesi, date, espressioni
+      di tempo; AR10 presente (muḍāriʿ) dei verbi regolari; AR11 verbi frequenti (volere أُرِيدُ, piacere أُحِبُّ,
+      potere, andare: weak/hollow verbs as chunks); AR12 passato (māḍī); AR13 domande e negazione (lā, mā, laysa,
+      lam as chunk) + futuro con سَـ / سَوْفَ; AR14-AR17 vocabolario per temi (famiglia e casa; cibo, ristorante,
+      negozio; città, trasporti, indicazioni; colori, vestiti, meteo) into `arabo/words.ts`, wired to Vocabolario
+      (L21) as a fifth language from AR14; AR18 dialoghi; AR19 leggere senza vocali (signs, menus, short messages:
+      the same words unvocalized, respell test exempt for those marked as such); AR20 esame/ripasso A1;
+      AR21 check of A1 completeness against the CEFR A1 syllabus (>= 90%) as for Russian (L20).
 - [x] L23 **Learning shareable, per course** [opus, L] (owner, 2026-11-29; decided: guest has their OWN
       progress, the owner does not see it; grant per course, a group is a shortcut that ticks its courses;
       invite = a link already bound to chosen courses, courses editable per guest on /sharing afterwards).
@@ -2364,6 +2376,26 @@ the e2e (6.3k lines) and the domain tests of habits, life, events and money (~10
       small engines left). `ListPage` slimmed (owner: "ottimizziamo"): ~1,490 → ~290 lines, kept for the
       generator with done / notes / editable title only; Links' tag chips and editor moved to
       `src/projects/links/LinkTagParts.tsx`, `ListEmptyState` to `src/components/`. Pushed 2026-12-16 (owner OK), db:types regenerated.
+
+## Refactor per progetto (owner, 2026-12-19)
+
+Why: a look at structure, dependencies and sizes of every project (not a line-by-line audit) after the November
+audit and KISS. Order: smallest first (owner). No visible change in any of them; one at a time, each ends with
+`npm run check` + `npm run build` green. Left alone on purpose: Events, Import, Siti, Links, Local Transfer,
+Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
+
+- [x] RF1 **Small copies** **DONE 2026-12-19** (15 copies gone; `cucina/normalize.ts`): one shared `MUTED` class (`src/components/text.ts`) instead of a
+      copy per file; Cucina's two `normalize` become one.
+- [x] RF2 **Cucina: split `Glossario.tsx`** **DONE 2026-12-19** (`GlossarioEntry`, `GlossarioConfronto`, `glossarioKit.ts`): list, entry and compare pages in their own files.
+- [x] RF3 **Habits no longer imports Life** **DONE 2026-12-19** (`lib/lifeEngines.ts`, `lib/appUsage.ts`, `lib/importBase.ts`; lint rule in `.oxlintrc.json`; only 4 Habits tests still read Life's texts): the shared pieces of `life/model` (engines, apps, dates,
+      screen days, summary, link base) that ~10 Habits files use move to `src/lib`; only Life -> Habits stays.
+- [ ] RF4 **Soldi** [opus, M]: `MoneyMonth.tsx` (927 lines) is also the kit of `MoneyYear`, `Money.tsx` is 1011:
+      shared pieces in one file, one file per tab; one codec under `moneyLink` / `balancesLink` / `txLink`
+      (links already generated must still decode).
+- [ ] RF5 **`HabitForm`** [opus, M]: one 642-line function; a table of the check kinds (text, defaults, fields)
+      and one component per section.
+- [ ] RF6 **Zine: split `editor.ts`** [opus, L, later: only before adding features]: 4865 lines, nearly all inside
+      `mountZine` with ~30 shared variables. First a smoke e2e, then PDF/print, panels, writing, gestures.
 
 ## Ideas / later
 

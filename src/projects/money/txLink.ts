@@ -1,5 +1,5 @@
 import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
-import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
+import { IMPORT_BASE } from '../../lib/importBase.ts'
 import { isMonthKey } from './moneyCsv.ts'
 import { MONEY_LINK_MAX_PARAM } from './moneyLink.ts'
 import { chunkMonthRange, monthUnits } from './linkChunks.ts'
@@ -54,7 +54,7 @@ export async function encodeTxParam(p: TxPayload): Promise<string> {
 }
 
 /** `${base}#/soldi/transazioni/import?d=…`. */
-export async function encodeTxLink(p: TxPayload, base: string = LIFE_IMPORT_BASE): Promise<string> {
+export async function encodeTxLink(p: TxPayload, base: string = IMPORT_BASE): Promise<string> {
   return `${base}#/soldi/transazioni/import?d=${await encodeTxParam(p)}`
 }
 

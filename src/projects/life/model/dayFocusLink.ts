@@ -2,7 +2,7 @@ import type { LifeChoreValue } from '../../../lib/db'
 import { decodeLinkParam, toBase64Url } from '../../../lib/base64url.ts'
 import { LIFE_CAPS } from './constants.ts'
 import { splitLate, splitUrgent } from './dayFocus.ts'
-import { LIFE_IMPORT_BASE } from './importLink.ts'
+import { IMPORT_BASE } from '../../../lib/importBase.ts'
 import { choresField } from './validate.ts'
 
 // "Oggi" link: the day's lines ride in the URL fragment as base64url of
@@ -17,7 +17,7 @@ export interface DayFocusPlan {
 }
 
 /** `${base}#/life/oggi?d=<base64url(UTF-8 JSON)>`. */
-export function encodeDayFocusLink(plan: DayFocusPlan, base: string = LIFE_IMPORT_BASE): string {
+export function encodeDayFocusLink(plan: DayFocusPlan, base: string = IMPORT_BASE): string {
   const d = toBase64Url(new TextEncoder().encode(JSON.stringify(plan)))
   return `${base}#/life/oggi?d=${d}`
 }

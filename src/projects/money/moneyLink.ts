@@ -1,5 +1,5 @@
 import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
-import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
+import { IMPORT_BASE } from '../../lib/importBase.ts'
 import { checkLines, isMonthKey, sortLines, validateLine, type MoneyLine } from './moneyCsv.ts'
 import { isMoneyUber, MAX_EMOJI_LENGTH, MAX_MACRO_LENGTH } from './moneyGroups.ts'
 import { chunkMonthRange, monthsBetween, yearUnits } from './linkChunks.ts'
@@ -63,7 +63,7 @@ export async function encodeMoneyParam(p: MoneyPayload): Promise<string> {
 }
 
 /** `${base}#/soldi/import?d=…`. */
-export async function encodeMoneyLink(p: MoneyPayload, base: string = LIFE_IMPORT_BASE): Promise<string> {
+export async function encodeMoneyLink(p: MoneyPayload, base: string = IMPORT_BASE): Promise<string> {
   return `${base}#/soldi/import?d=${await encodeMoneyParam(p)}`
 }
 

@@ -68,18 +68,9 @@ import { COLTELLO } from './lessons/coltello'
 import { COTTURE } from './lessons/cotture'
 import { IMPASTI } from './lessons/impasti'
 import { SCIENZA } from './lessons/scienza'
+import { normalize } from './normalize'
 
 export const LESSONS: Lesson[] = [...COLTELLO, ...CARNE_PESCE, ...COTTURE, ...BASI, ...IMPASTI, ...SCIENZA]
-
-/** Lowercase, no accents, single spaces. */
-export function normalize(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-}
 
 /** Lessons matching `q` (accent/case-insensitive) in title, terms or summary; optional group. */
 export function searchLessons(q: string, group?: LessonGroup, lessons: readonly Lesson[] = LESSONS): Lesson[] {

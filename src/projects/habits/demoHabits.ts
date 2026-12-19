@@ -1,7 +1,7 @@
 // Dev-only: fills this browser's Dexie with a few demo habits so the page can
 // be tried signed out. Writes straight to Dexie (no outbox), so nothing syncs.
 import { db, type Habit, type HabitCheck, type HabitDayState, type LifeEntry, type LifePlan } from '../../lib/db'
-import { serializeApps } from '../life/model/apps'
+import { serializeApps } from '../../lib/appUsage'
 import { dayKey } from './habitStore'
 import { shiftDayKey, weekStart } from './habitStats'
 

@@ -8,5 +8,24 @@
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }],
     "typescript/no-floating-promises": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/projects/habits/**"],
+      "excludeFiles": ["**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/life/**"],
+                "message": "Life uses Habits, not the other way round: put shared code in src/lib."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

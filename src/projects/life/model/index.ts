@@ -32,7 +32,7 @@ export { monthProposals, proposalsMarkdown, VERDICT_IT, type MonthProposal } fro
 export { dayKey, isDateKey, parseDayKey, isMondayKey, addDays, weekKey, weekDays, daysBetween } from './dates.ts'
 export { parseWeekJson, parseChoresJson, validatePlan, type ParseResult } from './validate.ts'
 export { SCREEN_IDS, SCREEN_QUESTIONS } from './screenTime.ts'
-export { MAX_APPS, MAX_APP_ROWS, missingApps, parseApps, serializeApps, type AppUsage } from './apps.ts'
+export { MAX_APPS, MAX_APP_ROWS, missingApps, parseApps, serializeApps, type AppUsage } from '../../../lib/appUsage.ts'
 export { derivedCheckinId, withCheckinIds } from './checkinIds.ts'
 export { entryId, isEnergy, validateAnswer } from './entries.ts'
 export { summarizeWeek, nextCheckin, type PlaybookSummary, type CheckinStatus, type WeekSummary } from './summary.ts'
@@ -120,7 +120,7 @@ export {
   type LearningWeek,
   type LearningCourseWeek,
 } from './learning.ts'
-export { LIFE_IMPORT_BASE, encodeImportLink, decodeImportParam } from './importLink.ts'
+export { encodeImportLink, decodeImportParam } from './importLink.ts'
 export { encodeDayFocusLink, parseDayFocusJson, decodeDayFocusParam, type DayFocusPlan } from './dayFocusLink.ts'
 export {
   ENGINES,

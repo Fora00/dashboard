@@ -1,23 +1,14 @@
-import type { Habit, LifeEngine, LifeEngineKey } from '../../../lib/db'
+import type { Habit, LifeEngine } from '../../../lib/db'
+import { ENGINES, isEngineKey, engineLabel, type EngineKey } from '../../../lib/lifeEngines.ts'
 import { LIFE_CAPS } from './constants.ts'
+
+export { ENGINES, isEngineKey, engineLabel, type EngineKey }
 
 // Life Engines: a monthly audit of seven life areas, scored 1-10, at most one
 // lead engine per month, and an "iceberg" per engine (event, pattern, system,
 // belief, up to three whys, one lever, an optional link to a habit or an
 // experiment by name). Rows live in lifeEngines / life_engines (lifeSync.ts).
 // Pure helpers only: no React, no Dexie.
-
-export const ENGINES = [
-  { key: 'physical-health', label: 'Physical Health' },
-  { key: 'emotions', label: 'Emotions' },
-  { key: 'mind', label: 'Mind' },
-  { key: 'relationships', label: 'Relationships' },
-  { key: 'career', label: 'Career' },
-  { key: 'money', label: 'Money' },
-  { key: 'environment', label: 'Environment' },
-] as const satisfies readonly { key: LifeEngineKey; label: string }[]
-
-export type EngineKey = LifeEngineKey
 
 /** The four free-text layers of the iceberg, top (visible) to bottom. */
 export const ICEBERG_LAYERS = [
@@ -39,10 +30,6 @@ export type IcebergInput = Pick<EngineRow, IcebergLayer | 'whys' | 'lever' | 'li
 
 const MONTH = /^[0-9]{4}-(0[1-9]|1[0-2])$/
 
-export function isEngineKey(v: unknown): v is EngineKey {
-  return typeof v === 'string' && ENGINES.some((e) => e.key === v)
-}
-
 export function isMonthKey(v: unknown): boolean {
   return typeof v === 'string' && MONTH.test(v)
 }
@@ -54,10 +41,6 @@ export function isEngineScore(v: unknown): v is number {
 /** Deterministic id of an engine row: `${YYYY-MM}:${engineKey}`. */
 export function engineId(month: string, engine: EngineKey): string {
   return `${month}:${engine}`
-}
-
-export function engineLabel(engine: EngineKey): string {
-  return ENGINES.find((e) => e.key === engine)?.label ?? engine
 }
 
 /** A blank row for a month and engine (no score, no iceberg). */

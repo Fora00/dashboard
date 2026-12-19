@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { missingApps, parseApps, serializeApps } from './apps.ts'
-import { MAX_APP_ROWS } from './apps.ts'
-import { MAX_APPS } from './apps.ts'
-import { MAX_LIMITED_APPS } from './apps.ts'
-import { validateApps } from './apps.ts'
+import { missingApps, parseApps, serializeApps } from './appUsage.ts'
+import { MAX_APP_ROWS } from './appUsage.ts'
+import { MAX_APPS } from './appUsage.ts'
+import { MAX_LIMITED_APPS } from './appUsage.ts'
+import { validateApps } from './appUsage.ts'
 
 const rows = (n: number, prefix = 'App') => Array.from({ length: n }, (_, i) => ({ app: `${prefix} ${i}`, minutes: i }))
 

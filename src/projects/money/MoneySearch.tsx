@@ -9,6 +9,7 @@ import { INPUT } from '../../components/field'
 import { TX_CAP, TxRows } from './MoneyTxList'
 import { euroCents } from './moneyStats'
 import { MIN_QUERY, searchTx } from './txSearch'
+import { MUTED } from '../../components/text'
 
 // Soldi search (/soldi/cerca, MO26): one field over all the imported
 // transactions (title, note, category, account; accents and case ignored;
@@ -16,7 +17,6 @@ import { MIN_QUERY, searchTx } from './txSearch'
 // total per year, then the rows (newest TX_CAP, then Mostra tutte). The query
 // is in the URL (?q=). Local-first: Dexie only.
 
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 const signed = (c: number) => `${c > 0 ? '+' : c < 0 ? '−' : ''}${euroCents(Math.abs(c))}`
 
 export function MoneySearch() {

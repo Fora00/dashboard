@@ -9,7 +9,7 @@ import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { AppsInput, DurationInput } from './SundayQuestion'
 import { Button } from '../../../components/Button'
 import { addDays } from '../../../lib/dates'
-import { serializeApps } from '../model/apps'
+import { serializeApps } from '../../../lib/appUsage'
 import { measuredSundayAnswers, screenDaysIn, screenDuration, SUNDAY_CATEGORY_IDS } from '../model/screenDays'
 import { ScreenMeasuredView } from '../screen/ScreenMeasuredView'
 

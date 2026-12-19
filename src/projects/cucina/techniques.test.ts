@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { FIGURES } from './figures'
 import { foodById } from './foods'
-import { GROUP_LABELS, GROUPS, LESSONS, lessonById, normalize, searchLessons, termIndex } from './techniques'
+import { GROUP_LABELS, GROUPS, LESSONS, lessonById, searchLessons, termIndex } from './techniques'
+import { normalize } from './normalize'
 
 describe('lessons data', () => {
   it('has unique kebab ids, filled fields and known groups', () => {

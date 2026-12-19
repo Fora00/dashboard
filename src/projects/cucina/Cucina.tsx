@@ -16,6 +16,7 @@ import {
   type Kind,
   type Product,
 } from './seasonal'
+import { MUTED } from '../../components/text'
 
 // Cucina (CU1): what is in season in Trentino, read-only. Three views: Questo mese,
 // Calendario (product x 12 months), Inizia / finisce. Local-only, no Dexie, no sync:
@@ -23,7 +24,6 @@ import {
 
 type View = 'mese' | 'calendario' | 'cambi'
 
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 const KINDS: { kind: Kind; title: string }[] = [
   { kind: 'frutta', title: 'Frutta' },
   { kind: 'verdura', title: 'Verdura' },

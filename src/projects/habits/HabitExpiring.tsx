@@ -1,7 +1,7 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { parseDayKey } from '../../lib/dates'
 import { SectionTitle } from '../../components/SectionTitle'
-import { engineLabel } from '../life/model/engines'
+import { engineLabel } from '../../lib/lifeEngines'
 import { EXPIRING_WINDOW, expiringHabits, expiringLabel } from './habitExpiry'
 import { habitStats } from './habitStats'
 import { isSlipMeasure } from './habitMealDiary'

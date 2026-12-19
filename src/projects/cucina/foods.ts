@@ -12,6 +12,7 @@ import { FORMAGGI } from './foods/formaggi'
 import { ERBE_SPEZIE } from './foods/erbe-spezie'
 import { DISPENSA } from './foods/dispensa'
 import { MONTH_NAMES, PRODUCTS, wrapMonth } from './seasonal'
+import { normalize } from './normalize'
 
 export type FoodCategory =
   | 'frutta'
@@ -148,17 +149,6 @@ export const FOODS: readonly Food[] = [
   ...ERBE_SPEZIE,
   ...DISPENSA,
 ]
-
-/** Lowercase, accents and punctuation stripped, for matching. */
-export function normalize(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[’']/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
 
 export interface SearchOptions {
   category?: FoodCategory | undefined

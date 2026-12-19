@@ -1,5 +1,5 @@
 import type { LifeAnswer, LifeEntryKind, LifeQuestionType } from '../../../lib/db'
-import { validateApps } from './apps.ts'
+import { validateApps } from '../../../lib/appUsage.ts'
 import { LIFE_CAPS } from './constants.ts'
 
 // --- Entry values -------------------------------------------------------------

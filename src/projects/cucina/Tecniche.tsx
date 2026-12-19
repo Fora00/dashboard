@@ -6,11 +6,11 @@ import { PageHeader } from '../../components/PageHeader'
 import { FIGURES } from './figures'
 import { foodById } from './foods'
 import { GROUP_LABELS, GROUPS, LESSONS, lessonById, searchLessons, termIndex, type LessonGroup } from './techniques'
+import { MUTED } from '../../components/text'
 
 // Cucina "Tecniche" (CU6): lesson sheets, word index. Local-only typed data (techniques.ts),
 // no Dexie, no sync, no network: works offline and signed out. Public.
 
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 const LINK = `inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`
 const BACK = '/cucina/tecniche'
 

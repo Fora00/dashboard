@@ -11,7 +11,7 @@ import type {
   HabitSport,
   HabitVerdict,
 } from '../../lib/db'
-import type { EngineKey } from '../life/model/engines'
+import type { EngineKey } from '../../lib/lifeEngines'
 import { shiftDayKey } from './habitStats'
 import { CHAT_REACH_PIENO, cleanLevelTarget } from '../../lib/habitCaps'
 import { countUnit, habitLevelKind, type HabitLevelKind } from './habitLevels'

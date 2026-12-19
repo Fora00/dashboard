@@ -1,5 +1,5 @@
 import { fromBase64Url, toBase64Url } from '../../lib/base64url.ts'
-import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
+import { IMPORT_BASE } from '../../lib/importBase.ts'
 import { checkBalanceLines, sortBalanceLines, validateBalanceLine, type BalanceLine } from './balancesCsv.ts'
 import { isMonthKey } from './moneyCsv.ts'
 import { MONEY_LINK_MAX_PARAM } from './moneyLink.ts'
@@ -54,7 +54,7 @@ export async function encodeBalancesParam(p: BalancesPayload): Promise<string> {
 }
 
 /** `${base}#/soldi/patrimonio/import?d=…`. */
-export async function encodeBalancesLink(p: BalancesPayload, base: string = LIFE_IMPORT_BASE): Promise<string> {
+export async function encodeBalancesLink(p: BalancesPayload, base: string = IMPORT_BASE): Promise<string> {
   return `${base}#/soldi/patrimonio/import?d=${await encodeBalancesParam(p)}`
 }
 

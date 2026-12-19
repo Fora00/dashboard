@@ -1,7 +1,7 @@
 import { HABITS_LINK_MAX_PARAM } from '../habits/habitsPlan.ts'
 import { HABIT_HISTORY_LINK_MAX_PARAM } from '../habits/habitHistoryImport.ts'
 import { DAY_FOCUS_LINK_MAX_PARAM, ENGINES_LINK_MAX_PARAM, WEEK_LINK_MAX_PARAM } from '../life/linkLimits.ts'
-import { LIFE_IMPORT_BASE } from '../life/model/importLink.ts'
+import { IMPORT_BASE } from '../../lib/importBase.ts'
 import { BALANCES_LINK_MAX_PARAM } from '../money/balancesLink.ts'
 import { MONEY_LINK_MAX_PARAM } from '../money/moneyLink.ts'
 import { TX_LINK_MAX_PARAM } from '../money/txLink.ts'
@@ -101,7 +101,7 @@ export interface HubPart {
  * single kind only its LAST part (the newest snapshot wins). The `d` params are base64url, so they go in
  * as they are.
  */
-export function buildHubLink(parts: HubPart[], base: string = LIFE_IMPORT_BASE): string {
+export function buildHubLink(parts: HubPart[], base: string = IMPORT_BASE): string {
   const query: string[] = []
   for (const k of HUB_KINDS) {
     const own = parts.filter((p) => p.kind === k.id)

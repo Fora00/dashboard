@@ -4,6 +4,7 @@ import { db, type LifeScreenDay, type LifeScreenDayData } from '../../../lib/db'
 import { addDays } from '../../../lib/dates'
 import { Card } from '../../../components/Card'
 import { categoryMoves, screenDaysIn, screenDuration, screenStats } from '../model/screenDays'
+import { MUTED } from '../../../components/text'
 
 // "Schermo": measured screen time in Life (12/12/2026), from life_screen_days
 // (imported from ~/life by `npm run sync:screen:link`). Week: one stacked bar
@@ -27,7 +28,6 @@ const SERIES = [
   { key: 'iphone', label: 'iPhone', color: 'var(--sc-iphone)' },
   { key: 'ipad', label: 'iPad', color: 'var(--sc-ipad)' },
 ] as const
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 /** A month's edge week with fewer measured days than this is drawn faded. */
 const MIN_WEEK_DAYS = 3
 

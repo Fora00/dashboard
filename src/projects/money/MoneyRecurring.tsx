@@ -16,6 +16,7 @@ import { MONTHS_IT, monthLabel } from './moneyPeriod'
 import { euro, euroCents } from './moneyStats'
 import { dateKey, findRecurring } from './findRecurring'
 import { CADENCE_LABEL, recurringSections, type PriceChange, type RecurringRow } from './recurring'
+import { MUTED } from '../../components/text'
 
 // Soldi recurring payments (/soldi/ricorrenti, MO22): subscriptions and other
 // payments that come back, found in the imported transactions by
@@ -28,8 +29,6 @@ import { CADENCE_LABEL, recurringSections, type PriceChange, type RecurringRow }
 // MO30: Spariti last paid more than a year ago sit in a collapsed "vecchi"
 // fold; an open row shows its newest TX_CAP payments, then Mostra tutte;
 // ?categoria=<name> (linked from the MO14 category page) shows one category.
-
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 
 export function MoneyRecurring() {
   const tx = useLiveQuery(() => db.moneyTransactions.toArray())

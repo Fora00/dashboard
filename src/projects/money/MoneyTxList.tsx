@@ -4,6 +4,7 @@ import { db, type MoneyTransaction } from '../../lib/db'
 import { MONTHS_IT } from './moneyPeriod'
 import { euroCents } from './moneyStats'
 import { categoryTx, scopeLabel, type TxScope } from './txView'
+import { MUTED } from '../../components/text'
 
 // MO20: one category's transactions in one month, opened inline under its row
 // in the month view (MoneyMonth.tsx, Spese at the category level and Entrate).
@@ -17,8 +18,6 @@ import { categoryTx, scopeLabel, type TxScope } from './txView'
 
 /** Rows a year list (and a recurring payment's list) shows before "Mostra tutte". */
 export const TX_CAP = 20
-
-const MUTED = 'text-xs text-slate-500 dark:text-slate-400'
 
 export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScope; category: string }) {
   const key = 'month' in scope ? scope.month : String(scope.year)
