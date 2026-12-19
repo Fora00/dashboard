@@ -14,10 +14,10 @@ import type { CategoryRow } from './moneyStats'
 
 export const MONEY_UBERS = ['need', 'want', 'debiti', 'gestioni'] as const satisfies readonly MoneyUber[]
 export const UBER_LABEL: Record<MoneyUber, string> = {
-  need: 'Need',
-  want: 'Want',
-  debiti: 'Debiti',
-  gestioni: 'Gestioni',
+  need: '🐜 Need',
+  want: '🐞 Want',
+  debiti: '💸 Debiti',
+  gestioni: '🔧 Gestioni',
 }
 /** Longest macro name. MUST match the CHECK in supabase/migrations/20261212120000_money_totals_groups.sql. */
 export const MAX_MACRO_LENGTH = 100

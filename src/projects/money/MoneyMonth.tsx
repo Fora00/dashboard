@@ -6,7 +6,7 @@ import { FOCUS_RING } from '../../components/focus'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { monthSummary } from './balancesStats'
 import type { BudgetedLine } from './moneyBudgets'
-import { foldSmall, spendTree, type Group, type SpendNode } from './moneyGroups'
+import { foldSmall, spendTree, UBER_LABEL, type Group, type SpendNode } from './moneyGroups'
 import { MONTHS_IT, addMonths, currentMonth, monthLabel } from './moneyPeriod'
 import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from './moneyStats'
 import { MoneyMonthAdjust } from './MoneyAdjust'
@@ -774,8 +774,8 @@ export function NeedWantChart({
   const ticks: number[] = []
   for (let v = 0; v <= top + 1; v += step) ticks.push(v)
   const KEYS = [
-    ['need', 'var(--s1)', 'Need'],
-    ['want', 'var(--s2)', 'Want'],
+    ['need', 'var(--s1)', UBER_LABEL.need],
+    ['want', 'var(--s2)', UBER_LABEL.want],
     ['none', 'var(--sx)', 'Fuori da Need/Want'],
     ['one', 'url(#money-hatch)', 'Una tantum'],
   ] as const
@@ -869,10 +869,10 @@ export function NeedWantChart({
       </svg>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm" style={{ background: 'var(--s1)' }} /> Need
+          <span className="size-2.5 rounded-sm" style={{ background: 'var(--s1)' }} /> {UBER_LABEL.need}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm" style={{ background: 'var(--s2)' }} /> Want
+          <span className="size-2.5 rounded-sm" style={{ background: 'var(--s2)' }} /> {UBER_LABEL.want}
         </span>
         {data.some((d) => d.none > 0) && (
           <span className="flex items-center gap-1.5">
