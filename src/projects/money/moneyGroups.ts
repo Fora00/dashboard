@@ -187,8 +187,8 @@ export function spendTree(rows: readonly CategoryRow[], groups: ReadonlyMap<stri
     .sort(byValue)
 }
 
-/** Fold the smallest slices into one "Altro" node so a donut stays readable (max `max` slices). */
-export function foldSmall(nodes: readonly SpendNode[], max = 6): SpendNode[] {
+/** Fold the smallest slices into one "Altro" node so a donut stays readable: at most `max` slices, so the 7 biggest + Altro. */
+export function foldSmall(nodes: readonly SpendNode[], max = 8): SpendNode[] {
   if (nodes.length <= max) return [...nodes]
   const keep = nodes.slice(0, max - 1)
   const rest = nodes.slice(max - 1)
