@@ -1,15 +1,24 @@
 import { useState } from 'react'
-import type { LifePlaybook } from '../../../lib/db'
+import type { LifePlaybook, LifePlaybookLevel } from '../../../lib/db'
+import { weekDays } from '../../../lib/dates'
 import { logPlaybook, removeTrackerEntry } from '../../../lib/lifeSync'
 import { runSafe } from '../../../lib/runSafe'
 import { LIFE_CAPS, type PlaybookSummary } from '../model'
 import { useToday } from '../../../lib/useToday'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 
-// "Playbook of the week": the one practice chosen for the week and a one-tap
-// "Used it today" log, repeatable: each tap logs another use (the
-// day count stays distinct), "Undo last" removes the latest. The optional note
-// is what happened / what changed.
+// "Mini habit of the week" (the plan's playbook field): one small practice that
+// lives only for this week. It ticks like a habit (Minimo / Pieno, one mark a
+// day, Mon-Sun strip) but is not one: it never reaches the Habits page. Pick a
+// day (today by default, earlier ones to catch up), tap a level; the same level
+// again takes the mark away. Plans without levels get a single "Fatto". Where
+// the practice comes from, the plan sentence and the notes stay behind "Perché
+// e note". Weeks logged before 2026-12-20 may hold several uses on a day: the
+// strip counts the day once.
+
+const DAY_LETTERS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
+const ON = 'border-emerald-400/60 bg-emerald-400/10'
+const OFF = 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-800/50'
 
 export function PlaybookSection({
   week,
@@ -29,79 +38,112 @@ export function PlaybookSection({
   trigger: (label: string, undo: () => void | Promise<void>) => void
 }) {
   const today = useToday()
-  const todays = summary.entries.filter((e) => e.day === today)
-  const last = todays[todays.length - 1]
+  const days = weekDays(week)
+  const [picked, setPicked] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-  const used = summary.total
+  const day = picked ?? today
+  const onDay = (d: string) => summary.entries.filter((e) => e.day === d)
+  const current = onDay(day)
+  const levelOf = (d: string) => onDay(d).at(-1)?.value.level
+  const levels: { level?: LifePlaybookLevel; label: string; text?: string }[] =
+    playbook.minimo && playbook.pieno
+      ? [
+          { level: 'minimo', label: '🌱 Minimo', text: playbook.minimo },
+          { level: 'pieno', label: '✅ Pieno', text: playbook.pieno },
+        ]
+      : [{ label: 'Fatto' }]
 
-  async function logUse() {
-    const entry = await logPlaybook(week, { note: draft })
-    setDraft('')
-    trigger('✓ Playbook', () => removeTrackerEntry(entry.id))
+  async function mark(level: LifePlaybookLevel | undefined) {
+    const before = current
+    const off = before.length > 0 && levelOf(day) === level
+    // Switching level keeps the day's note unless a new one was typed.
+    const note = draft.trim() || (before.findLast((e) => e.value.note)?.value.note ?? '')
+    for (const e of before) await removeTrackerEntry(e.id)
+    const entry = off ? null : await logPlaybook(week, { day, note, level })
+    if (!off) setDraft('')
+    trigger(off ? 'Spunta tolta' : '✓ Mini abitudine', async () => {
+      if (entry) await removeTrackerEntry(entry.id)
+      for (const e of before) await logPlaybook(week, { day, note: e.value.note ?? '', level: e.value.level })
+    })
   }
 
   return (
     <CollapsibleSection
-      title="📖 Playbook della settimana"
-      summary={`${last ? '✓ oggi' : 'da fare oggi'} · ${used}× · ${playbook.practice}`}
+      title="✨ Mini abitudine della settimana"
+      summary={`${summary.days.length}/7 · ${playbook.practice}`}
       open={open}
       onToggle={onToggle}
       readOnly={readOnly}
     >
-      <p className="text-xs text-slate-500 dark:text-slate-400">{playbook.section}</p>
-      <p className="mt-0.5 text-base font-medium">{playbook.practice}</p>
-      {playbook.plan && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{playbook.plan}</p>}
-      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-        {used === 0
-          ? 'Non ancora usato questa settimana'
-          : `Usato ${used} volt${used === 1 ? 'a' : 'e'} · ${summary.days.length} giorn${summary.days.length === 1 ? 'o' : 'i'}`}
-      </p>
-      {summary.entries.some((e) => e.value.note) && (
-        <ul className="mt-1 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
-          {summary.entries
-            .filter((e) => e.value.note)
-            .map((e) => (
-              <li key={e.id}>
-                {e.day}: {e.value.note}
-              </li>
-            ))}
-        </ul>
-      )}
-      {!readOnly && (
-        <div className="mt-3 space-y-2">
+      <p className="text-lg leading-snug font-medium">{playbook.practice}</p>
+      <div className="mt-3 grid grid-cols-7 gap-1.5">
+        {days.map((d, i) => {
+          const done = onDay(d).length > 0
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={!readOnly && d === day}
+              aria-label={`${d}: ${done ? (levelOf(d) ?? 'fatto') : 'da segnare'}`}
+              disabled={readOnly || d > today}
+              onClick={() => setPicked(d)}
+              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border text-sm ${done ? ON : OFF} ${
+                !readOnly && d === day ? 'ring-2 ring-emerald-400/60' : ''
+              } ${d > today ? 'opacity-50' : ''}`}
+            >
+              <span className="text-xs text-slate-500 dark:text-slate-400">{DAY_LETTERS[i]}</span>
+              <span>{done ? (levelOf(d) === 'minimo' ? '🌱' : '✅') : '·'}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className={`mt-3 grid gap-2 ${levels.length > 1 ? 'grid-cols-2' : ''}`}>
+        {levels.map(({ level, label, text }) => {
+          const on = !readOnly && current.length > 0 && levelOf(day) === level
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={on}
+              disabled={readOnly}
+              onClick={() => void runSafe(() => mark(level), 'Salvataggio non riuscito')()}
+              className={`min-h-14 rounded-xl border px-3 py-2 text-left ${on ? ON : OFF}`}
+            >
+              <span className="block text-base font-medium">{label}</span>
+              {text && <span className="block text-sm text-slate-600 dark:text-slate-300">{text}</span>}
+            </button>
+          )
+        })}
+      </div>
+      <details className="mt-2 text-sm">
+        <summary className="flex min-h-11 cursor-pointer items-center text-slate-500 dark:text-slate-400">
+          Perché e note
+        </summary>
+        <p className="text-xs text-slate-500 dark:text-slate-400">📖 {playbook.section}</p>
+        {playbook.plan && <p className="mt-1 text-slate-600 dark:text-slate-300">{playbook.plan}</p>}
+        {summary.entries.some((e) => e.value.note) && (
+          <ul className="mt-2 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {summary.entries
+              .filter((e) => e.value.note)
+              .map((e) => (
+                <li key={e.id}>
+                  {e.day}: {e.value.note}
+                </li>
+              ))}
+          </ul>
+        )}
+        {!readOnly && (
           <input
             type="text"
             value={draft}
             maxLength={LIFE_CAPS.playbookNote}
-            placeholder="Nota (facoltativa): cosa è successo, cosa è cambiato"
-            aria-label="Nota del playbook"
+            placeholder="Nota (facoltativa): scrivila, poi tocca il livello"
+            aria-label="Nota della mini abitudine"
             onChange={(ev) => setDraft(ev.target.value)}
-            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="mt-2 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
           />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => void runSafe(logUse, 'Salvataggio non riuscito')()}
-              className={`min-h-14 min-w-0 flex-1 rounded-xl border px-4 py-2 text-base font-medium ${
-                last
-                  ? 'border-emerald-400/60 bg-emerald-400/10'
-                  : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-800/50'
-              }`}
-            >
-              {last ? `✓ Usato ${todays.length}× oggi · tocca per aggiungerne un altro` : 'Usato oggi'}
-            </button>
-            {last && (
-              <button
-                type="button"
-                onClick={() => void runSafe(() => removeTrackerEntry(last.id), 'Salvataggio non riuscito')()}
-                className="min-h-14 rounded-xl border border-slate-200 px-4 text-sm font-medium dark:border-slate-700"
-              >
-                Annulla l'ultimo
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+        )}
+      </details>
     </CollapsibleSection>
   )
 }

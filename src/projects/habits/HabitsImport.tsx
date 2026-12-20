@@ -35,7 +35,7 @@ export function HabitsImport() {
   const result = useMemo(() => (text.trim() ? parseHabitsPlanJson(text) : null), [text])
   const view = useMemo(() => (result?.ok && habits ? habitsImportView(result.plan, habits) : null), [result, habits])
   const rows = view?.rows ?? null
-  const actionable = rows?.filter((r) => r.kind === 'create' || r.kind === 'update') ?? []
+  const actionable = rows?.filter((r) => r.kind === 'create' || r.kind === 'update' || r.kind === 'remove') ?? []
   const chosen = actionable.filter((r) => !unticked.has(r.key))
 
   function toggle(key: string) {

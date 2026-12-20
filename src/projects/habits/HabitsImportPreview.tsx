@@ -21,6 +21,7 @@ export function HabitsImportPreview({
     <>
       <p className="text-sm font-medium" data-testid="habits-import-summary">
         {count('create')} new, {count('update')} to change, {count('same')} no change
+        {count('remove') > 0 ? `, ${count('remove')} to remove` : ''}
         {count('invalid') > 0 ? `, ${count('invalid')} invalid` : ''}
         {asOf ? ` (plan of ${asOf})` : ''}
       </p>
@@ -40,7 +41,9 @@ export function HabitsImportPreview({
         </p>
       )}
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Nothing is archived or deleted, and check-offs are never touched.
+        {count('remove') > 0
+          ? 'Only the habits marked here are removed; one with check-offs is archived, never deleted.'
+          : 'Nothing is archived or deleted, and check-offs are never touched.'}
       </p>
     </>
   )
@@ -76,6 +79,20 @@ function ImportRowItem({
         data-testid="habits-import-row"
       >
         {row.habit.emoji} {row.habit.name} · no change
+      </li>
+    )
+  if (row.kind === 'remove')
+    return (
+      <li className={`${base} border-rose-300 dark:border-rose-800`} data-testid="habits-import-row">
+        <label className={`flex min-h-10 items-center gap-3 ${onToggle ? 'cursor-pointer' : ''}`}>
+          {onToggle && <input type="checkbox" className="size-5 shrink-0" checked={checked} onChange={onToggle} />}
+          <span className="font-medium">
+            {row.habit.emoji} {row.habit.name}
+          </span>
+          <span className="ml-auto shrink-0 text-xs font-semibold text-rose-600 dark:text-rose-400">
+            {row.action === 'delete' ? '🗑 elimina' : '🗄 archivia'}
+          </span>
+        </label>
       </li>
     )
   const isNew = row.kind === 'create'

@@ -209,11 +209,19 @@ export function validatePlan(value: unknown): ParseResult {
   // Optional: plans written before the playbook existed have none.
   let playbook: LifePlaybook | undefined
   if (value.playbook !== undefined && value.playbook !== null) {
-    const o = itemObj(value.playbook, 'playbook', ['section', 'practice', 'plan'], err)
+    const o = itemObj(value.playbook, 'playbook', ['section', 'practice', 'plan', 'minimo', 'pieno'], err)
     const section = textField(o, 'section', 'playbook', LIFE_CAPS.playbookSection, true, err)
     const practice = textField(o, 'practice', 'playbook', LIFE_CAPS.playbookPractice, true, err)
     const how = nullableText(o, 'plan', 'playbook', LIFE_CAPS.playbookPlan, err)
-    playbook = { section, practice, ...(how ? { plan: how } : {}) }
+    const minimo = nullableText(o, 'minimo', 'playbook', LIFE_CAPS.playbookLevel, err)
+    const pieno = nullableText(o, 'pieno', 'playbook', LIFE_CAPS.playbookLevel, err)
+    if (!minimo !== !pieno) err('playbook needs both minimo and pieno, or neither')
+    playbook = {
+      section,
+      practice,
+      ...(how ? { plan: how } : {}),
+      ...(minimo && pieno ? { minimo, pieno } : {}),
+    }
   }
 
   // Optional: plans written before engine attention existed have none.

@@ -44,6 +44,13 @@ describe('playbook of the week: validation', () => {
     expect(parse({ ...playbook, section: 'a\nb' }).ok).toBe(false)
   })
 
+  it('takes Minimo and Pieno together, never one alone', () => {
+    const both = { ...playbook, minimo: 'five minutes', pieno: 'twenty minutes' }
+    const r = parse(both)
+    expect(r.ok && r.plan.playbook).toEqual(both)
+    expect(parse({ ...playbook, minimo: 'five minutes' }).ok).toBe(false)
+  })
+
   it('treats null as absent', () => {
     const r = parse(null)
     expect(r.ok && 'playbook' in r.plan).toBe(false)

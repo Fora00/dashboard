@@ -80,6 +80,11 @@ export function buildExportMarkdown(
     out.push('## Playbook', '')
     out.push(`- Section: ${oneLine(pb.section)}`, `- Practice: ${oneLine(pb.practice)}`)
     if (pb.plan) out.push(`- Plan: ${oneLine(pb.plan)}`)
+    if (pb.minimo && pb.pieno) {
+      const pieno = new Set(s.playbook.entries.filter((e) => e.value.level === 'pieno').map((e) => e.day)).size
+      out.push(`- Minimo: ${oneLine(pb.minimo)}`, `- Pieno: ${oneLine(pb.pieno)}`)
+      out.push(`- Days: ${s.playbook.days.length}/7 (Pieno ${pieno}, Minimo ${s.playbook.days.length - pieno})`)
+    }
     const uses = s.playbook.total
     out.push(
       `- Uses: ${uses}${uses ? ` (${s.playbook.days.map((d) => `${DAY_NAMES[weekDays(plan.week).indexOf(d)] ?? ''} ${d}`.trim()).join(', ')})` : ''}`,

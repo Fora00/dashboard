@@ -53,6 +53,8 @@ export const LIFE_CAPS = {
   playbookPractice: 300,
   playbookPlan: 300,
   playbookNote: 300,
+  /** Its Minimo and Pieno texts. */
+  playbookLevel: 120,
   /** Week `engines` (plan JSON only, no SQL check): each attention share is an
    *  integer 0..engineShare, their sum at most engineShareSum (100 plus rounding),
    *  and the lens note's length. */

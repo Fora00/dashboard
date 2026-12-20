@@ -706,6 +706,10 @@ export interface LifePlaybook {
   section: string // the playbook section it comes from
   practice: string // the line chosen
   plan?: string // when / how it will be used, one sentence
+  // The week's mini habit (2026-12-20): what counts as Minimo and as Pieno, in
+  // words. Absent = a plain daily tick (older plans).
+  minimo?: string
+  pieno?: string
 }
 
 // One row per week. `id` IS the week (the engine addresses rows by id); the
@@ -936,8 +940,10 @@ export interface LifePlaybookEntry extends LifeEntryBase {
   kind: 'playbook'
   // `note`: optional short text, trimmed, ≤ LIFE_CAPS.playbookNote chars
   // (mirrored in SQL); absent when empty.
-  value: { note?: string }
+  // `level`: which version was done that day (absent = a plain tick).
+  value: { note?: string; level?: LifePlaybookLevel }
 }
+export type LifePlaybookLevel = 'minimo' | 'pieno'
 
 // "Spock test": why a habit (tracker) missed its weekly target. Keyed like a
 // Sunday answer (`${week}:why:${trackerId}`), edited in place, cleared by

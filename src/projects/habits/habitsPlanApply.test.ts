@@ -31,7 +31,7 @@ describe('applyHabitsImport', () => {
     const h = await seed()
     const checksBefore = await db.habitChecks.toArray()
 
-    expect(await applyHabitsImport(plan())).toEqual({ created: 3, updated: 1 })
+    expect(await applyHabitsImport(plan())).toEqual({ created: 3, updated: 1, removed: 0 })
     const all = await db.habits.toArray()
     expect(all).toHaveLength(5)
     const a = all.find((x) => x.name === 'Habit test A')!
@@ -60,7 +60,7 @@ describe('applyHabitsImport', () => {
       'same',
       'same',
     ])
-    expect(await applyHabitsImport(plan())).toEqual({ created: 0, updated: 0 })
+    expect(await applyHabitsImport(plan())).toEqual({ created: 0, updated: 0, removed: 0 })
     expect(await db.habits.count()).toBe(5)
   })
 
@@ -68,7 +68,29 @@ describe('applyHabitsImport', () => {
     const r = await applyHabitsImport(
       plan({ habits: [{ name: 'Habit test no emoji' }, { name: 'Habit test ok', emoji: '✅' }] }),
     )
-    expect(r).toEqual({ created: 1, updated: 0 })
+    expect(r).toEqual({ created: 1, updated: 0, removed: 0 })
     expect((await db.habits.toArray()).map((h) => h.name)).toEqual(['Habit test ok'])
+  })
+
+  it('deletes a habit without checks, archives one that has some, leaves the others', async () => {
+    const h = await seed()
+    await addHabit('Habit test mistake', '✨')
+    const r = await applyHabitsImport(
+      plan({
+        habits: [
+          { name: 'Habit test mistake', action: 'delete' },
+          { name: 'Habit test existing', action: 'delete' },
+        ],
+      }),
+    )
+    expect(r).toEqual({ created: 0, updated: 0, removed: 2 })
+    expect((await db.habits.toArray()).map((x) => x.name).sort()).toEqual(['Habit test existing', 'Habit test other'])
+    expect((await db.habits.get(h.id))?.archivedAt).toBeDefined()
+    expect(await db.habitChecks.count()).toBe(1)
+  })
+
+  it('an action row takes only the name', () => {
+    expect(parseHabitsPlanJson(JSON.stringify({ habits: [{ name: 'A', action: 'delete', target: 3 }] })).ok).toBe(false)
+    expect(parseHabitsPlanJson(JSON.stringify({ habits: [{ name: 'A', action: 'erase' }] })).ok).toBe(false)
   })
 })

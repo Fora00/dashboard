@@ -7,6 +7,7 @@ import {
   type LifeEntry,
   type LifeFocusEntry,
   type LifePlaybookEntry,
+  type LifePlaybookLevel,
   type LifeSentEntry,
   type LifeSundayEntry,
   type LifeTrackerEntry,
@@ -109,7 +110,7 @@ export async function logTracker(
  */
 export async function logPlaybook(
   week: string,
-  opts: { day?: string; note?: string } = {},
+  opts: { day?: string; note?: string; level?: LifePlaybookLevel | undefined } = {},
 ): Promise<LifePlaybookEntry> {
   const note = (opts.note ?? '').trim()
   if (note.length > LIFE_CAPS.playbookNote) throw new Error(`Keep the note under ${LIFE_CAPS.playbookNote} characters`)
@@ -120,7 +121,7 @@ export async function logPlaybook(
     kind: 'playbook',
     ref: 'playbook',
     day: opts.day ?? dayKey(new Date()),
-    value: note ? { note } : {},
+    value: { ...(note ? { note } : {}), ...(opts.level ? { level: opts.level } : {}) },
     createdAt: now,
     updatedAt: now,
   }
@@ -134,7 +135,7 @@ export async function setPlaybookNote(entry: LifePlaybookEntry, noteIn: string):
   if (note.length > LIFE_CAPS.playbookNote) throw new Error(`Keep the note under ${LIFE_CAPS.playbookNote} characters`)
   await engine.upsert('life_entries', {
     ...entry,
-    value: note ? { note } : {},
+    value: { ...(note ? { note } : {}), ...(entry.value.level ? { level: entry.value.level } : {}) },
     updatedAt: Date.now(),
   })
 }

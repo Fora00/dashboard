@@ -43,6 +43,11 @@ import { isDateKey } from '../../lib/dates.ts'
 // (so leaving `renamedFrom` in the file is harmless). Neither name live: an
 // invalid row, never a new habit. Both live: invalid (two habits would match).
 //
+// Removals (2026-12-20): `action: "archive"` or `"delete"` on a row with only
+// the name acts on the live habit of that name. "delete" is for a habit made by
+// mistake: one that already has check-offs is archived instead (decided when it
+// is applied, habitsPlanApply.ts), so an import can never erase history.
+//
 // Levels (HB1): `minimo` / `pieno` = { value, unit, text? } (value > 0, max
 // MAX_LEVEL_VALUE; unit max MAX_LEVEL_UNIT_LENGTH; text max MAX_TEXT_LENGTH).
 // The text is the old `floor` / `normal` words (one source): it lands there,
@@ -87,7 +92,8 @@ export type DetailKey = (typeof DETAIL_KEYS)[number]
 export type Details = Partial<Pick<Habit, DetailKey>>
 
 /** One plan row: null (or "" for text) on a detail = clear it on an update. */
-export type HabitPlanItem = { name: string; emoji?: string; renamedFrom?: string } & {
+export type HabitPlanAction = 'archive' | 'delete'
+export type HabitPlanItem = { name: string; emoji?: string; renamedFrom?: string; action?: HabitPlanAction } & {
   [K in DetailKey]?: Habit[K] | null
 }
 
@@ -129,7 +135,7 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     err(`${p} must be an object`)
     return null
   }
-  const allowed = new Set<string>(['name', 'emoji', 'renamedFrom', ...DETAIL_KEYS])
+  const allowed = new Set<string>(['name', 'emoji', 'renamedFrom', 'action', ...DETAIL_KEYS])
   for (const k of Object.keys(raw)) if (!allowed.has(k)) err(`${p}.${k} is not a habit field`)
 
   const item: HabitPlanItem = { name: '' }
@@ -138,6 +144,14 @@ function validateItem(raw: unknown, p: string, err: (m: string) => void): HabitP
     err(`${p}.name is too long (${raw.name.trim().length} characters, max ${MAX_NAME_LENGTH})`)
   else item.name = raw.name.trim()
   const n = item.name ? `${p} "${item.name}"` : p
+
+  if (raw.action !== undefined) {
+    if (raw.action !== 'archive' && raw.action !== 'delete') err(`${n}.action must be archive or delete`)
+    else if (Object.keys(raw).some((k) => k !== 'name' && k !== 'action'))
+      err(`${n}: a row with an action takes only the name`)
+    else item.action = raw.action
+    return item
+  }
 
   if (raw.renamedFrom !== undefined) {
     const old = typeof raw.renamedFrom === 'string' ? raw.renamedFrom.trim() : ''
@@ -471,6 +485,7 @@ export type ImportRow =
       details: Details
       changes: FieldChange[]
     }
+  | { kind: 'remove'; key: string; habit: Habit; action: HabitPlanAction }
   | { kind: 'same'; key: string; habit: Habit }
   | { kind: 'invalid'; key: string; name: string; errors: string[] }
 
@@ -631,6 +646,10 @@ export function planHabitsImport(plan: HabitsPlan, habits: readonly Habit[]): Im
     if (matches.length > 1)
       return { kind: 'invalid', key, name: item.name, errors: [`${matches.length} habits are named "${matchName}"`] }
     const habit = matches[0]
+    if (item.action)
+      return habit
+        ? { kind: 'remove', key, habit, action: item.action }
+        : { kind: 'invalid', key, name: item.name, errors: [`No active habit is named "${item.name}"`] }
     if (!habit && item.renamedFrom)
       return {
         kind: 'invalid',
@@ -699,7 +718,7 @@ export interface HabitsImportView {
 /** The rows of a plan against the habits on the device, plus how many active habits it leaves alone. */
 export function habitsImportView(plan: HabitsPlan, habits: readonly Habit[]): HabitsImportView {
   const rows = planHabitsImport(plan, habits)
-  const matched = rows.filter((r) => r.kind === 'update' || r.kind === 'same').length
+  const matched = rows.filter((r) => r.kind === 'update' || r.kind === 'remove' || r.kind === 'same').length
   return {
     rows,
     ...(plan.asOf ? { asOf: plan.asOf } : {}),
@@ -707,7 +726,7 @@ export function habitsImportView(plan: HabitsPlan, habits: readonly Habit[]): Ha
   }
 }
 
-/** Rows applying the whole plan would write (new + changed); 0 = every habit already up to date. */
+/** Rows applying the whole plan would write (new + changed + removed); 0 = every habit already up to date. */
 export function habitsImportWrites(view: HabitsImportView): number {
-  return view.rows.filter((r) => r.kind === 'create' || r.kind === 'update').length
+  return view.rows.filter((r) => r.kind === 'create' || r.kind === 'update' || r.kind === 'remove').length
 }
