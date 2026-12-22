@@ -2394,11 +2394,13 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       (links already generated must still decode).
 - [x] RF5 **`HabitForm`** **DONE 2026-12-19** (`habitChecks.ts` = the table of checks, `HabitForm{Check,Basics,Levels,Cycle,Parts}.tsx`; same HTML and same saved rows as before in a browser diff): one 642-line function; a table of the check kinds (text, defaults, fields)
       and one component per section.
-- [ ] RF6 **Zine: split `editor.ts`** [opus, L, later: only before adding features]: 4865 lines, nearly all inside
-      `mountZine` with ~30 shared variables. First a smoke e2e, then PDF/print, panels, writing, gestures.
+- [x] RF6 **Zine: split `editor.ts`** **DONE 2026-12-22**: 4865 lines, nearly all inside `mountZine`, now `editor.ts`
+      (~100 lines) + `state.ts` (the shared variables), `gestures.ts`, `writing.ts`, `elementPanel.ts`, `panel.ts`,
+      `exportZine.ts`… The 12 old zine specs pass on old and new code alike (88/88; the two phone writing ones 24/24
+      on both, so their earlier failures were not the split). Kept in the repo: one smoke spec, `e2e/zine.spec.ts`.
 
 - [ ] T19 **Zine: photos-only mode** (owner, 2026-12-19: "una versione di inserimento solamente foto tipo mydirtyzine")
-      [to define with the owner, after RF6]: pick photos, get a laid-out zine, no text or panels.
+      [to define with the owner]: pick photos, get a laid-out zine, no text or panels.
 
 ## Ideas / later
 
