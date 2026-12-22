@@ -2,6 +2,7 @@ import type { Habit, HabitDayState } from '../../lib/db'
 import { SectionTitle } from '../../components/SectionTitle'
 import { Stat } from '../../components/Stat'
 import { habitStats } from './habitStats'
+import { daysCountText } from './habitLevels'
 import { progressSplit } from './habitProgressSplit'
 import { HabitProgress } from './HabitProgress'
 import { HabitCalendar } from './HabitCalendar'
@@ -47,7 +48,7 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
       <section aria-label="Numeri" className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
         <Stat label="vittorie per sempre" value={String(wins)} sub="caselle sulla Board" />
         <Stat label="giorni fatti" value={String(s.doneTotal)} />
-        <Stat label="questa settimana" value={`${s.week.done}/${s.week.expected || s.target}`} />
+        <Stat label="questa settimana" value={`${daysCountText(s.week.done)}/${s.week.expected || s.target}`} />
         <Stat label="serie attuale" value={`${s.streak}${unit}`} />
         <Stat label="serie più lunga" value={`${s.bestStreak}${unit}`} />
         <Stat label="ripartenze" value={String(s.returns)} sub="dopo un mancato" />
@@ -64,7 +65,7 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
               <div
                 key={w.start}
                 className="flex flex-1 flex-col items-center gap-1"
-                title={`${w.start}: ${w.done}/${w.expected}${w.atMinimo ? ' · tenuta al minimo' : ''}`}
+                title={`${w.start}: ${daysCountText(w.done)}/${w.expected}${w.atMinimo ? ' · tenuta al minimo' : ''}`}
               >
                 <div className="flex h-14 w-full items-end rounded bg-slate-100 dark:bg-slate-800">
                   <div

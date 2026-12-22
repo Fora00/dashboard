@@ -7,7 +7,7 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { addDays, daysBetween, parseDayKey, weekStart } from '../../lib/dates'
 import { dayKey, habitStartDay } from './habitStore'
-import { isDoneState, minimoDays } from './habitLevels'
+import { habitLevelKind, isDoneState, isWeekDaysKind, minimoDays } from './habitLevels'
 import { habitOn } from './habitVersions'
 
 export interface WeekStat {
@@ -74,13 +74,15 @@ export function weekStat(
   today: string,
   /** A weekly habit's Minimo in done days (habitLevels.ts minimoDays); null/absent = none. */
   minimo?: number | null,
+  /** UP1: done days that count half (a weekly habit's 🌱 Minimo days, habitLevels.ts weekDayWeight). */
+  half?: ReadonlySet<string>,
 ): WeekStat {
   let d = 0
   let s = 0
   for (let i = 0; i < 7; i++) {
     const day = addDays(start, i)
     if (day > today) break
-    if (done.has(day)) d++
+    if (done.has(day)) d += half?.has(day) ? 0.5 : 1
     else if (skip.has(day)) s++
   }
   const expected = Math.max(0, Math.min(target, 7 - s))
@@ -97,7 +99,9 @@ export function habitStats(
 ): HabitStats {
   const doneDays = new Set<string>()
   const skipDays = new Set<string>()
+  const floorDays = new Set<string>()
   for (const [day, st] of states) {
+    if (st === 'floor') floorDays.add(day)
     if (isDoneState(st)) doneDays.add(day)
     else if (st === 'skip') skipDays.add(day)
   }
@@ -115,7 +119,9 @@ export function habitStats(
   const target = habitTarget(now)
   const statOf = (start: string) => {
     const r = rulesOn(start)
-    return weekStat(start, doneDays, skipDays, habitTarget(r), today, minimoDays(r))
+    // A weekly habit's 🌱 day counts half in its week (UP1, owner 2026-12-22); a daily habit judges the day.
+    const half = isWeekDaysKind(habitLevelKind(r)) ? floorDays : undefined
+    return weekStat(start, doneDays, skipDays, habitTarget(r), today, minimoDays(r), half)
   }
   // Same start as the day states and the recap (a slip marked before the first done day counts too).
   const started = habitStartDay(habit, states.keys())

@@ -2397,7 +2397,28 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
 - [ ] RF6 **Zine: split `editor.ts`** [opus, L, later: only before adding features]: 4865 lines, nearly all inside
       `mountZine` with ~30 shared variables. First a smoke e2e, then PDF/print, panels, writing, gestures.
 
+- [ ] T19 **Zine: photos-only mode** (owner, 2026-12-19: "una versione di inserimento solamente foto tipo mydirtyzine")
+      [to define with the owner, after RF6]: pick photos, get a laid-out zine, no text or panels.
+
 ## Ideas / later
+
+- [x] **UP1 Habits: a weekly habit with daily uses at the Minimo** **DONE 2026-12-22** (owner's Upgrade
+      list, 2026-12-21: "cosa succede se un'abitudine weekly ha degli utilizzi giornalieri al minimo?").
+      Owner's case (2026-12-22): "Camminare x volte a settimana a 10000 passi, minimo y volte; 5000 passi un
+      giorno = il minimo del giorno, e conta di meno nella settimana". Decided: the daily quantity is optional
+      for a weekly habit; a 🌱 day counts HALF in the week, in every weekly kind (multi-tap weekly too).
+      Built: new kind `'qty-week'` (`habitLevels.ts`: target < 7, perDay 1, a Pieno quantity), stored as
+      minimo { value, unit, weekDays } + pieno { value, unit } (no migration; `cleanLevelTarget` and the plan
+      import keep `weekDays` on a quantity); `weekDayWeight` / `daysCountText` ("2,5/3"); `weekStat` (`half`),
+      recap rows and `judgeDays` weight 🌱 days 0.5; the form shows an optional "Pieno" quantity on a weekly
+      habit, typing it adds the day's Minimo. Daily habits unchanged (a 🌱 still holds the day). Note: a week
+      with one lone 🌱 day (0.5) no longer reaches a Minimo of 1 day.
+- [ ] **UP2 Things + Notion view from the work PC, synced from the personal Mac** [opus, analysis first]
+      (owner's Upgrade list, 2026-12-21). The work PC has no Things or personal apps: a dashboard page to see and
+      manage Things (and Notion) there, then one command on the personal Mac applies the changes quickly.
+      Analysis before code: what to show (which lists), how edits travel (outbox in Supabase, owner-only →
+      `sync:*` command on the Mac writing via the Things URL scheme, like `sync:close`), Notion scope, conflicts.
+      Decide with the owner. Never sends `~/life` content to the cloud.
 
 - [x] **⌨️ CMD1 Commands review: a clearer, more granular set** **DONE 2026-12-14** [opus
       analysis, then sonnet] (owner, 2026-12-14: "guardare meglio i comandi e

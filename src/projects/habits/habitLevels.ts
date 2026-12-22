@@ -33,6 +33,15 @@
 //   (weekDays 1..target-1, none with target 1). A minimo { scope: 'week' } left
 //   from before perDay grew still reads as the days Minimo (the taps one is
 //   then missing and the Habits page asks for it).
+// - weekly AND a quantity a day (target < 7, perDay 1, a Pieno quantity; UP1,
+//   owner 2026-12-22: "Camminare x volte a settimana a 10000 passi"): kind
+//   'qty-week'. The DAY as a daily single habit (Minimo / Pieno / Over as
+//   quantities, e.g. 5000 / 10000 passi); the WEEK as weekly, on done days.
+//   Stored as minimo { value, unit, weekDays: days } (no scope) + pieno
+//   { value, unit }. Without a Pieno quantity a weekly habit stays 'week'.
+// - In every weekly kind ('week', 'taps-week', 'qty-week'; owner 2026-12-22)
+//   a 🌱 Minimo day counts HALF a day in the week (weekDayWeight): 2 ✅ + 2 🌱
+//   = 3 days. Daily habits judge the day, so a 🌱 there still holds the day.
 // - daily single (target 7, perDay 1): Minimo and Pieno as quantity + unit
 //   (no scope), as in HB1.
 // - "don't" habits (extension, owner 2026-12-02): Pieno = clean (0 slips) ✅,
@@ -76,7 +85,10 @@ export interface HabitLevels {
 
 /** The fields that decide what a habit's Minimo counts (optional: older callers pass only the levels). */
 type KindFields = Partial<
-  Pick<Habit, 'direction' | 'measure' | 'perDay' | 'target' | 'grace' | 'graceScope' | 'minimo' | 'measureMealMin'>
+  Pick<
+    Habit,
+    'direction' | 'measure' | 'perDay' | 'target' | 'grace' | 'graceScope' | 'minimo' | 'pieno' | 'measureMealMin'
+  >
 >
 type LevelFields = Pick<Habit, 'minimo' | 'pieno' | 'floor' | 'normal'> & KindFields
 
@@ -90,13 +102,24 @@ export type HabitLevelKind =
   | 'count'
   | 'taps'
   | 'taps-week'
+  | 'qty-week'
   | 'week'
   | 'qty'
 
 /** Kinds whose DAY has a Minimo in taps (multi-tap habits). */
 export const isTapsKind = (k: HabitLevelKind): k is 'taps' | 'taps-week' => k === 'taps' || k === 'taps-week'
 /** Kinds whose WEEK is judged on a Minimo in done days (weekly habits). */
-export const isWeekDaysKind = (k: HabitLevelKind): k is 'week' | 'taps-week' => k === 'week' || k === 'taps-week'
+export const isWeekDaysKind = (k: HabitLevelKind): k is 'week' | 'taps-week' | 'qty-week' =>
+  k === 'week' || k === 'taps-week' || k === 'qty-week'
+
+/** What one day weighs in a weekly habit's week count (UP1, owner 2026-12-22): a 🌱 Minimo day half, any other
+ *  done day (Pieno, Over) one, anything else zero. Only for the weekly kinds (isWeekDaysKind); daily ones use 1. */
+export function weekDayWeight(state: string | undefined | null): number {
+  return state === 'floor' ? 0.5 : isDoneState(state) ? 1 : 0
+}
+
+/** "2", "2,5": a week's done days, halves included (weekDayWeight). */
+export const daysCountText = (n: number) => (Number.isInteger(n) ? String(n) : String(n).replace('.', ','))
 
 /** The kinds of a "don't" habit marked by hand (measured ones are 'apps' / 'money'). */
 export const AVOID_KINDS: readonly HabitLevelKind[] = ['slips-day', 'slips-week', 'amount']
@@ -111,7 +134,7 @@ export function habitLevelKind(h: KindFields): HabitLevelKind {
     return h.minimo && !h.minimo.scope ? 'amount' : 'slips-week'
   }
   if ((h.perDay ?? 1) > 1) return (h.target ?? 7) < 7 ? 'taps-week' : 'taps'
-  if ((h.target ?? 7) < 7) return 'week'
+  if ((h.target ?? 7) < 7) return h.pieno && !h.pieno.scope ? 'qty-week' : 'week'
   return 'qty'
 }
 
@@ -128,7 +151,12 @@ export function minimoDays(h: KindFields): number | null {
   const m = h.minimo
   const kind = habitLevelKind(h)
   if (!m || !isWeekDaysKind(kind)) return null
-  const days = m.scope === 'week' ? m.value : kind === 'taps-week' && m.scope === 'taps' ? (m.weekDays ?? null) : null
+  const days =
+    m.scope === 'week'
+      ? m.value
+      : (kind === 'taps-week' && m.scope === 'taps') || (kind === 'qty-week' && !m.scope)
+        ? (m.weekDays ?? null)
+        : null
   return days !== null && days >= 1 && days < (h.target ?? 7) ? days : null
 }
 

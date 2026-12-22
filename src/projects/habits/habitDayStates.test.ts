@@ -59,8 +59,14 @@ describe('Over amount of a once-a-day habit with a Pieno (HB6)', () => {
     expect(read({ status: 'over', amount: 45, count: 2 }).amounts.get('2026-10-21')).toBe(65)
   })
 
-  it('weekly habits keep their typed amount only', () => {
-    const weekly = habit({ target: 3, pieno: { value: 20, unit: 'min' } })
+  it('a weekly habit with a Pieno quantity (UP1) adds up its presses too', () => {
+    const walk = habit({ target: 3, pieno: { value: 10000, unit: 'passi' } })
+    const d = habitDayStates(walk, [check('2026-10-22', { count: 2 })], new Set(), '2026-10-23')
+    expect(d.amounts.get('2026-10-22')).toBe(20000)
+  })
+
+  it('weekly habits without a Pieno quantity keep their typed amount only', () => {
+    const weekly = habit({ target: 3 })
     const d = habitDayStates(
       weekly,
       [check('2026-10-21', { status: 'over', amount: 2 }), check('2026-10-22', { count: 2 })],

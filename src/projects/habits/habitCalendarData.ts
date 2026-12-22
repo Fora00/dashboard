@@ -15,6 +15,7 @@
 
 import type { Habit, HabitDayState } from '../../lib/db'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
+import { daysCountText } from './habitLevels'
 import { isMeasured, weeklyAllowance, type AppsByWeek } from './habitMeasure'
 import { buildRecap, recapPeriod, type MeasuredWeek, type RecapRow } from './habitRecapData'
 import { habitTarget, monthGrid, shiftDayKey, weekStart } from './habitStats'
@@ -186,7 +187,7 @@ const WEEK_MARK: Record<WeekStatus, string> = { hit: ' ✅', minimo: ' 🌱', mi
 
 /** Short text of a chip: "✓", "≥3 ✕", "?", "5/7", "1/2", "3/3 ✅", "1/3 🌱", "1/3 ✕". */
 export function chipText(chip: WeekChip): string {
-  if (chip.kind === 'count') return `${chip.done}/${chip.of}${WEEK_MARK[chip.status]}`
+  if (chip.kind === 'count') return `${daysCountText(chip.done)}/${chip.of}${WEEK_MARK[chip.status]}`
   if (chip.kind === 'slips')
     return chip.limit > 0
       ? `${chip.slips}/${chip.limit}${WEEK_MARK[chip.status]}`
@@ -202,7 +203,9 @@ export function chipText(chip: WeekChip): string {
 export function chipLabel(chip: WeekChip, money = false): string {
   if (chip.kind === 'count' || chip.kind === 'slips') {
     const what =
-      chip.kind === 'count' ? `fatte ${chip.done} su ${chip.of}` : `sgarri ${chip.slips}, tollerati ${chip.limit}`
+      chip.kind === 'count'
+        ? `fatte ${daysCountText(chip.done)} su ${chip.of}`
+        : `sgarri ${chip.slips}, tollerati ${chip.limit}`
     const verdict =
       chip.status === 'hit'
         ? 'rispettata'

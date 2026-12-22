@@ -16,7 +16,7 @@ import {
 import { dayKey } from './habitStore'
 import { overshootOf } from './habitStates'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
-import { isDoneState, minimoDays, minimoPct } from './habitLevels'
+import { habitLevelKind, isDoneState, isWeekDaysKind, minimoDays, minimoPct, weekDayWeight } from './habitLevels'
 import { daysBetween, gracedSlips, habitTarget, shiftDayKey, weekStart } from './habitStats'
 import { habitOn } from './habitVersions'
 
@@ -55,7 +55,7 @@ export interface RecapRow {
   judged?: Habit
   /** One entry per day of the period (see displayCell); 'future' / 'before' / 'after' = not countable. */
   cells: { day: string; state: DisplayCell; note?: string | undefined }[]
-  done: number // Minimo + Pieno + Over days
+  done: number // Minimo + Pieno + Over days (a weekly habit's 🌱 days count half, UP1)
   floor: number // Minimo days
   /** Over days (past Pieno): a bonus, counted in `done` too. */
   over: number
@@ -152,7 +152,8 @@ export function buildRecap(
       if (g) g.push(day)
       else groups.set(rules, [day])
       if (isDoneState(state)) {
-        done++
+        // A weekly habit's 🌱 day counts half (UP1), by the rules of its week.
+        done += isWeekDaysKind(habitLevelKind(rules)) ? weekDayWeight(state) : 1
         if (state === 'floor') floor++
         if (state === 'over') over++
         const amount = state === 'over' ? amounts?.get(habit.id)?.get(day) : undefined
@@ -239,9 +240,11 @@ function judgeDays(
   let done = 0
   let skip = 0
   let fail = 0
+  // A weekly habit's 🌱 day counts half (UP1, owner 2026-12-22).
+  const weekly = isWeekDaysKind(habitLevelKind(h))
   for (const day of days) {
     const state = st?.get(day)
-    if (isDoneState(state)) done++
+    if (isDoneState(state)) done += weekly ? weekDayWeight(state) : 1
     else if (state === 'skip' && day <= today) skip++
     else if (state === 'fail') fail++
   }

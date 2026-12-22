@@ -128,7 +128,8 @@ export interface HabitLevelTarget {
   value: number
   unit: string
   scope?: HabitLevelScope | undefined
-  /** HB1d: with scope 'taps' on a habit with target < 7, its Minimo in done days a week. */
+  /** HB1d: with scope 'taps' (or, UP1, no scope: a quantity) on a habit with target < 7, its Minimo in done
+   *  days a week. */
   weekDays?: number | undefined
 }
 // Levels of a day (HB1): 'floor' = Minimo (◐), 'done' = Pieno (●), 'over' =

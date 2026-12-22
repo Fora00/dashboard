@@ -9,7 +9,7 @@ import { habitStats } from './habitStats'
 import { evidenceLine, type AppsByWeek } from './habitMeasure'
 import { MeasureBadge } from './MeasureBadge'
 import { suggest } from './habitSuggestions'
-import { isDoneState } from './habitLevels'
+import { daysCountText, isDoneState } from './habitLevels'
 import {
   OVERSHOOT_CELL,
   OVERSHOOT_ICON,
@@ -140,7 +140,7 @@ export function HabitRecap({
         <Stat label="targets reached" value={counted.length ? `${hits}/${counted.length}` : '–'} />
         <Stat
           label="days done"
-          value={String(sum((r) => r.done))}
+          value={daysCountText(sum((r) => r.done))}
           sub={sum((r) => r.floor) ? `${sum((r) => r.floor)} floor` : undefined}
         />
         <Stat label="rest days" value={String(sum((r) => r.skip))} />
@@ -277,7 +277,7 @@ export function HabitRecap({
                   ? r.measured
                     ? `${r.measured.manual} slip · da verificare`
                     : 'not started'
-                  : `${r.done}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} grace` : ''}${r.atMinimo ? ` 🌱 minimo ${r.minimo ?? ''}` : r.hit ? ' ✓' : ''}`}
+                  : `${daysCountText(r.done)}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} grace` : ''}${r.atMinimo ? ` 🌱 minimo ${r.minimo ?? ''}` : r.hit ? ' ✓' : ''}`}
                 {r.hit !== null && r.extra > 0 && (
                   <span
                     className={`ml-1 font-medium ${r.habit.direction === 'avoid' ? NEG_OVERSHOOT_TEXT : OVERSHOOT_TEXT}`}
@@ -469,7 +469,7 @@ export function HabitRecap({
             {toReview.map((r) => (
               <li key={r.habit.id} className="flex items-center justify-between gap-2">
                 <span>
-                  {r.habit.emoji} {r.habit.name}: {r.done}/{r.expected}
+                  {r.habit.emoji} {r.habit.name}: {daysCountText(r.done)}/{r.expected}
                   {Object.keys(r.reasons).length > 0 && ` · ${Object.keys(r.reasons).map(reasonLabel).join(', ')}`}
                   {r.skip >= (kind === 'week' ? 3 : 8) && ` · ${r.skip} rest days: a break, or avoiding something?`}
                 </span>

@@ -59,9 +59,16 @@ describe('buildRecap', () => {
   })
 
   it('weekly habit expects its target; a full week hits at target', () => {
-    const states = new Map([['w', st({ '2026-10-26': 'done', '2026-10-28': 'floor', '2026-10-30': 'done' })]])
+    const states = new Map([['w', st({ '2026-10-26': 'done', '2026-10-28': 'over', '2026-10-30': 'done' })]])
     const [row] = buildRecap([habit('w', 3)], states, new Map(), week, '2026-11-01')
     expect(row).toMatchObject({ done: 3, expected: 3, hit: true })
+    // UP1: a 🌱 day counts half in a weekly habit's week: 2.5 of 3 is short of the target.
+    const half = new Map([['w', st({ '2026-10-26': 'done', '2026-10-28': 'floor', '2026-10-30': 'done' })]])
+    expect(buildRecap([habit('w', 3)], half, new Map(), week, '2026-11-01')[0]).toMatchObject({
+      done: 2.5,
+      floor: 1,
+      hit: false,
+    })
   })
 
   it('counts states, reasons, expected and hit for a daily habit', () => {

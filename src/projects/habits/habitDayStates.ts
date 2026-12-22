@@ -61,8 +61,11 @@ export function habitDayStates(
       d = {
         perDay,
         tapsFloor: minimoTaps(h),
-        // HB6: one Pieno per press, only where a day has one amount to add up (not multi-tap or weekly habits).
-        pienoStep: perDay === 1 && habitLevelKind(h) === 'qty' ? (habitLevels(h).pieno?.value ?? undefined) : undefined,
+        // HB6: one Pieno per press, only where a day has one amount to add up (a quantity, daily or weekly: UP1).
+        pienoStep:
+          perDay === 1 && (habitLevelKind(h) === 'qty' || habitLevelKind(h) === 'qty-week')
+            ? (habitLevels(h).pieno?.value ?? undefined)
+            : undefined,
       }
       derived.set(h, d)
     }

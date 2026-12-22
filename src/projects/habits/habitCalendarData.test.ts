@@ -94,7 +94,8 @@ describe('calendarMonth: a simple habit keeps its cells and gets a plain week ch
     ])
     const input = { habit, states, storedDays: new Set(states.keys()), month: '2026-11' }
     const weeks = calendarMonth({ ...input, today: '2026-11-20' })
-    expect(row(weeks, '2026-11-02').chip).toEqual({ kind: 'count', done: 3, of: 3, status: 'hit' })
+    // A weekly habit's 🌱 day counts half (UP1): 2.5 of 3, no Minimo set = missed.
+    expect(row(weeks, '2026-11-02').chip).toEqual({ kind: 'count', done: 2.5, of: 3, status: 'miss' })
     expect(row(weeks, '2026-11-09').chip).toEqual({ kind: 'count', done: 1, of: 3, status: 'miss' })
     expect(row(weeks, '2026-11-16').chip).toEqual({ kind: 'count', done: 1, of: 3, status: 'progress' })
     expect(chipText(row(weeks, '2026-11-09').chip!)).toBe('1/3 ✕')

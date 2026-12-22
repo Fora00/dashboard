@@ -61,6 +61,9 @@ import { isDateKey } from '../../lib/dates.ts'
 // HB1d: with scope 'taps', `weekDays` (a whole number 1-6) is the days-a-week
 // Minimo of a multi-tap habit with a weekly target below 7 (both Minimi).
 // Example: { value: 2, unit: "tocchi", scope: "taps", weekDays: 2 }.
+// UP1: with no scope (a quantity), `weekDays` is the days-a-week Minimo of a
+// weekly habit with a Pieno quantity a day ('qty-week'), e.g. minimo
+// { value: 5000, unit: "passi", weekDays: 2 } + pieno { value: 10000, unit: "passi" }.
 
 /** The HabitDetails keys a plan row may carry, in display order. */
 export const DETAIL_KEYS = [
@@ -306,8 +309,8 @@ function validateLevel(
   }
   const weekDays = v.weekDays
   if (weekDays !== undefined && weekDays !== null) {
-    if (scope !== 'taps') {
-      err(`${p}.weekDays needs scope "taps" (a multi-tap habit with a weekly target)`)
+    if (scope !== undefined && scope !== 'taps') {
+      err(`${p}.weekDays needs scope "taps" or no scope (a habit with a weekly target)`)
       ok = false
     } else if (typeof weekDays !== 'number' || !Number.isInteger(weekDays) || weekDays < 1 || weekDays > 6) {
       err(`${p}.weekDays must be a whole number from 1 to 6`)
@@ -533,7 +536,7 @@ export function showValue(field: FieldChange['field'], v: unknown): string {
       return `${tapsText(l.value)} al giorno${l.weekDays ? `, ${daysText(l.weekDays)} a settimana` : ''}`
     if (l.scope === 'week') return `${daysText(l.value)} a settimana`
     if (l.scope === 'pct') return `fino a +${l.value}% sul budget`
-    return formatQty(l.value, l.unit)
+    return `${formatQty(l.value, l.unit)}${l.weekDays ? `, ${daysText(l.weekDays)} a settimana` : ''}`
   }
   if (field === 'engine' && isEngineKey(v)) return engineLabel(v)
   return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v)

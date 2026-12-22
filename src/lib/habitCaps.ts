@@ -161,7 +161,9 @@ export function cleanLevelTarget(raw: unknown): LevelTargetLike | undefined {
     return { value: Math.max(1, Math.round(v)), unit: u, scope, ...(d !== undefined ? { weekDays: d } : {}) }
   }
   if (scope === 'week' || scope === 'pct') return { value: Math.max(1, Math.round(v)), unit: u, scope }
-  return { value: v, unit: u }
+  // UP1: a quantity Minimo of a weekly habit carries its days Minimo too ('qty-week').
+  const d = cleanWeekDays(weekDays)
+  return { value: v, unit: u, ...(d !== undefined ? { weekDays: d } : {}) }
 }
 
 /** A days-a-week Minimo (HB1d `weekDays`): a whole number 1..6 (a target below 7 leaves at most 6 below it),

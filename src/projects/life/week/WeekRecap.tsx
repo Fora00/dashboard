@@ -1,4 +1,5 @@
 import type { HabitWeekRow } from './liveHabitRatios'
+import { daysCountText } from '../../habits/habitLevels'
 
 /** What the week actually held, shown above the Sunday questions so the
  * answers can lean on it. Empty parts of the plan are left out. */
@@ -69,7 +70,7 @@ export function WeekRecap({
                     ? h.slips > 0
                       ? `${h.slips} slip${h.slips === 1 ? '' : 's'}`
                       : ''
-                    : `${h.done}/${h.target}`}
+                    : `${daysCountText(h.done)}/${h.target}`}
                   {met && (h.avoid ? '✓' : ' ✓')}
                   {!met && h.atMinimo && ` 🌱 minimo ${h.minimo ?? ''}`}
                 </span>

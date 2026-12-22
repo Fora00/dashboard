@@ -94,7 +94,8 @@ export const DAYS_UNIT = 'giorni'
 export const MEAL_UNIT = 'voci'
 export const PEOPLE_UNIT = 'persone'
 
-type KindInput = Pick<HabitFormValues, 'direction' | 'measure' | 'perDay' | 'target' | 'avoidLimit'>
+type KindInput = Pick<HabitFormValues, 'direction' | 'measure' | 'perDay' | 'target' | 'avoidLimit'> &
+  Partial<Pick<HabitFormValues, 'pienoValue' | 'pienoUnit'>>
 
 /** The kind of the habit the form describes (habitLevels.ts habitLevelKind): a "don't" habit's kind comes
  *  from the form's limit choice, not from the stored rows, so the form decides it. Pure. */
@@ -102,7 +103,9 @@ export function formLevelKind(v: KindInput): HabitLevelKind {
   if (v.measure) return habitLevelKind({ measure: v.measure })
   if (v.direction === 'avoid')
     return v.avoidLimit === 'day' ? 'slips-day' : v.avoidLimit === 'amount' ? 'amount' : 'slips-week'
-  return habitLevelKind({ perDay: v.perDay, target: v.target })
+  // UP1: a weekly habit with a Pieno quantity typed is 'qty-week' (the quantity is optional for it).
+  const pieno = v.pienoValue !== undefined ? parseLevelInput(v.pienoValue, v.pienoUnit ?? '') : undefined
+  return habitLevelKind({ perDay: v.perDay, target: v.target, pieno })
 }
 
 /** The form values with minimo / pieno (and, for a "don't" habit, grace / graceScope) filled from the fields
@@ -140,6 +143,18 @@ export function withLevels(v: HabitFormValues): HabitFormValues {
         ...none,
         ...(v.minimoDays >= 1 ? { minimo: { value: v.minimoDays, unit: DAYS_UNIT, scope: 'week' } } : {}),
       }
+    case 'qty-week': {
+      // UP1: quantities for the day, the days a week as an extra key of the Minimo (none with target 1).
+      const minimo = parseLevelInput(v.minimoValue, v.minimoUnit)
+      return {
+        ...v,
+        pieno: parseLevelInput(v.pienoValue, v.pienoUnit),
+        minimo:
+          minimo && v.target > 1 && v.minimoDays >= 1 && v.minimoDays < v.target
+            ? { ...minimo, weekDays: v.minimoDays }
+            : minimo,
+      }
+    }
     case 'count':
       return {
         ...v,
@@ -217,12 +232,13 @@ export function levelsProblem(
     if (v.minimoTaps >= v.perDay) return `Il Minimo deve essere sotto i ${v.perDay} tocchi del Pieno.`
     if (kind === 'taps') return null
   }
-  // A weekly habit, multi-tap or not (HB1d: both Minimi are required).
-  if (kind === 'week' || kind === 'taps-week') {
-    if (v.target <= 1) return null
-    if (v.minimoDays < 1) return `Serve il Minimo: quanti giorni a settimana bastano (da 1 a ${v.target - 1}).`
-    if (v.minimoDays >= v.target) return `Il Minimo deve essere sotto i ${v.target} giorni del Pieno.`
-    return null
+  // A weekly habit, multi-tap, with a quantity or neither (HB1d, UP1: both Minimi are required).
+  if (kind === 'week' || kind === 'taps-week' || kind === 'qty-week') {
+    if (v.target > 1) {
+      if (v.minimoDays < 1) return `Serve il Minimo: quanti giorni a settimana bastano (da 1 a ${v.target - 1}).`
+      if (v.minimoDays >= v.target) return `Il Minimo deve essere sotto i ${v.target} giorni del Pieno.`
+    }
+    if (kind !== 'qty-week') return null
   }
   const minimo = parseLevelInput(v.minimoValue, v.minimoUnit)
   if (kind === 'amount') return minimo ? null : 'Serve il limite con un numero (es. 1 caffè).'
@@ -265,7 +281,7 @@ export function toForm(habit: Habit): HabitFormValues {
     minimoDays:
       habit.minimo?.scope === 'week'
         ? habit.minimo.value
-        : habit.minimo?.scope === 'taps'
+        : habit.minimo?.scope === 'taps' || (habit.minimo && !habit.minimo.scope)
           ? (habit.minimo.weekDays ?? 0)
           : 0,
     avoidLimit: avoidLimitOf(habit),

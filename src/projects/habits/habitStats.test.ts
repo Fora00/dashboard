@@ -135,7 +135,7 @@ describe('streaks count every level (HB4)', () => {
     })
     // week 10-12: 3 done (hit); week 10-19: 1 done = Minimo; this week 10-26 not decided
     const m = withState(set('2026-10-12', '2026-10-13', '2026-10-14'), 'over', '2026-10-14')
-    withState(m, 'floor', '2026-10-20')
+    withState(m, 'done', '2026-10-20')
     const s = habitStats(w, m, '2026-10-26')
     expect(s.streakUnit).toBe('weeks')
     expect(s.lastWeeks.map((x) => x.atMinimo)).toEqual([false, true])

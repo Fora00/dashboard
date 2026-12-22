@@ -9,6 +9,7 @@ import type { AppsByWeek } from './habitMeasure'
 import { buildRecap, type MeasuredWeek, type RecapPeriod } from './habitRecapData'
 import { measuredWeek } from './habitCalendarData'
 import { habitBounds } from './habitDayStates'
+import { daysCountText } from './habitLevels'
 import { daysBetween, habitStats, shiftDayKey, weekStart } from './habitStats'
 
 export interface SummaryInput {
@@ -110,7 +111,7 @@ export function experimentLines({ habit, states, slips, apps, today }: SummaryIn
       g > 0 ? `tolleranza ${g}/${habit.graceScope === 'day' ? 'giorno' : 'sett.'}` : 'nessuna tolleranza'
     }`
   } else {
-    sofar = `Finora: ${row.done} fatti su ${row.expected} attesi`
+    sofar = `Finora: ${daysCountText(row.done)} fatti su ${row.expected} attesi`
   }
   return [head, sofar]
 }

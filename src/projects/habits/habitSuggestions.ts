@@ -6,7 +6,7 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { daysBetween, shiftDayKey, type HabitStats } from './habitStats'
 import { reasonLabel } from './habitStates'
-import { formatQty, habitLevelKind, habitLevels, isDoneState, minimoDays } from './habitLevels'
+import { formatQty, habitLevelKind, habitLevels, isDoneState, isWeekDaysKind, minimoDays } from './habitLevels'
 import { MAX_PER_DAY } from '../../lib/habitCaps'
 
 export interface Suggestion {
@@ -122,7 +122,7 @@ function tuneLevels(
   }
   const target = stats.target
   const weeks = stats.lastWeeks.slice(-4)
-  if (target >= 7 || weeks.length < 3 || (kind !== 'week' && kind !== 'taps-week')) return null
+  if (target >= 7 || weeks.length < 3 || !isWeekDaysKind(kind)) return null
   const above = weeks.filter((w) => w.done > target).length
   if (above >= 3 && target < 7)
     return {

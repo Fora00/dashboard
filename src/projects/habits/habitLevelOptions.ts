@@ -8,6 +8,7 @@ import { dayLevelError, type DayLevel } from '../../lib/habitSync'
 import {
   DONE_LABEL,
   LEVEL_ICON,
+  daysCountText,
   habitLevelKind,
   habitLevels,
   isWeekDaysKind,
@@ -87,7 +88,7 @@ export function weekProgress(
 ): string | null {
   if (!isWeekDaysKind(habitLevelKind(habit))) return null
   const min = minimoDays(habit)
-  return `Questa settimana ${doneThisWeek}/${habit.target ?? 7}${min !== null ? ` (minimo ${min})` : ''}`
+  return `Questa settimana ${daysCountText(doneThisWeek)}/${habit.target ?? 7}${min !== null ? ` (minimo ${min})` : ''}`
 }
 
 /** The amount typed for an Over day: "1,5" or "1.5". Blank = no amount (undefined);

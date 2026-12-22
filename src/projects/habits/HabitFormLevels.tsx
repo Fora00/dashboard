@@ -24,7 +24,7 @@ export function FrequencySection({ v, set, kind, problemNote }: SectionProps) {
             : `${v.target} volte a settimana: l’anello conta la settimana, in qualsiasi giorno.`}
         </Hint>
       </Group>
-      {(kind === 'week' || kind === 'taps-week') &&
+      {(kind === 'week' || kind === 'taps-week' || kind === 'qty-week') &&
         (v.target > 1 ? (
           <MinimoChips
             label="Minimo a settimana"
@@ -64,8 +64,10 @@ export function FrequencySection({ v, set, kind, problemNote }: SectionProps) {
 /** Pieno and Minimo in words, with a quantity for the kinds that have one. */
 export function LevelsSection({ v, set, update, kind, problemNote }: SectionProps) {
   const avoid = v.direction === 'avoid'
-  // Only a daily single habit has Pieno as a quantity; an amount limit ("1 caffè") has the Minimo one.
-  const quantity = kind === 'qty' || kind === 'amount'
+  // A daily single habit has Pieno as a quantity, a weekly one may (UP1: optional, typing it adds the day's
+  // Minimo / Pieno / Over); an amount limit ("1 caffè") has the Minimo one.
+  const quantity = kind === 'qty' || kind === 'amount' || kind === 'qty-week'
+  const pienoQty = kind === 'qty' || kind === 'qty-week' || kind === 'week'
   return (
     <>
       <Field
@@ -79,7 +81,7 @@ export function LevelsSection({ v, set, update, kind, problemNote }: SectionProp
           className={INPUT}
         />
       </Field>
-      {kind === 'qty' && (
+      {pienoQty && (
         <LevelInputs
           name="Pieno"
           value={v.pienoValue}
@@ -94,6 +96,13 @@ export function LevelsSection({ v, set, update, kind, problemNote }: SectionProp
             }))
           }
         />
+      )}
+      {(kind === 'week' || kind === 'qty-week') && (
+        <Hint>
+          {kind === 'week'
+            ? 'Facoltativo: una quantità al giorno (es. 10000 passi) per segnare anche il 🌱 Minimo del giorno.'
+            : 'Ogni giorno: 🌱 Minimo, ✅ Pieno o ⚡ Over. Nella settimana un giorno 🌱 conta mezzo.'}
+        </Hint>
       )}
 
       <Field

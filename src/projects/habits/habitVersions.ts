@@ -160,7 +160,8 @@ function levelValueText(l: HabitRules['minimo']): string {
   if (l.scope === 'week') return `${l.value} ${plural(l.value, 'giorno', 'giorni')} a settimana`
   if (l.scope === 'pct') return `+${l.value}% sul budget`
   const v = Number.isInteger(l.value) ? String(l.value) : String(Math.round(l.value * 100) / 100)
-  return l.unit ? `${v} ${l.unit}` : v
+  const days = l.weekDays ? `, ${l.weekDays} ${plural(l.weekDays, 'giorno', 'giorni')} a settimana` : ''
+  return `${l.unit ? `${v} ${l.unit}` : v}${days}`
 }
 
 const euro = (cents: number | null) => (cents === null ? 'budget Soldi' : `€${Math.round(cents) / 100}`)

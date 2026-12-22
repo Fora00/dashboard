@@ -11,7 +11,7 @@
 // order is kept (stable sort); risk tiles are ordered by priority first, then by that order.
 
 import type { Habit, HabitDayState } from '../../lib/db'
-import { isDoneState } from './habitLevels'
+import { daysCountText, isDoneState } from './habitLevels'
 import { daysBetween, weekStart, type HabitStats } from './habitStats'
 
 export type UrgencyGroup = 'risk' | 'open' | 'done'
@@ -45,7 +45,7 @@ export function habitUrgency(
       return {
         group: 'risk',
         priority: 0,
-        reason: `serve oggi: ${stats.week.done}/${stats.week.expected}, restano ${days(left)}`,
+        reason: `serve oggi: ${daysCountText(stats.week.done)}/${stats.week.expected}, restano ${days(left)}`,
       }
     return none
   }
