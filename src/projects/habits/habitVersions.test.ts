@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, HabitRules, HabitVersion } from '../../lib/db'
 import {
   attachHistory,
+  cleanRules,
   habitAsOf,
   habitChangeLines,
   periodChanges,
@@ -92,6 +93,32 @@ describe('planVersionWrite (same-day merge)', () => {
       },
     })
     expect((second as { put: HabitVersion }).put.updatedAt).toBe(20)
+  })
+
+  it('logs cycle, verdict, why and anchor changes, without applying them to the past', () => {
+    const old: Habit = { ...base, kind: 'experiment', cycleEnd: '2027-01-03', why: 'x'.repeat(300) }
+    const now: Habit = { ...base, kind: 'forever', verdict: 'stay', why: `${'x'.repeat(299)}y`, anchor: 'Dopo cena' }
+    const plan = planVersionWrite([], write({ before: rulesOf(old), after: rulesOf(now) }))
+    const row = (plan as { put: HabitVersion }).put
+    expect(row.changes).toEqual([
+      'Ciclo: esperimento → per sempre',
+      'Fine ciclo: 03/01/2027 → —',
+      'Verdetto: — → resta',
+      `Perché: ${'x'.repeat(129)}… → ${'x'.repeat(129)}…`,
+      'Ancora: — → Dopo cena',
+    ])
+    expect(habitAsOf(now, [row], '2026-12-13')).toMatchObject({ kind: 'forever', verdict: 'stay' })
+    expect(cleanRules(row.rules)).toEqual(row.rules)
+  })
+
+  it('merging into a row written before the cycle fields were logged adds only what changed now', () => {
+    const legacy = version('2026-12-14', { name: 'Habit A', target: 3 }, { name: 'Habit A', target: 2 })
+    const current: HabitRules = { name: 'Habit A', target: 3, kind: 'experiment', cycleEnd: '2027-01-03', why: 'w' }
+    const plan = planVersionWrite([legacy], write({ before: current, after: { ...current, cycleEnd: '2026-12-29' } }))
+    expect((plan as { put: HabitVersion }).put.changes).toEqual([
+      'Volte a settimana: 2 → 3',
+      'Fine ciclo: 03/01/2027 → 29/12/2026',
+    ])
   })
 })
 

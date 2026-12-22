@@ -177,7 +177,8 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
         text: `The cycle ends in ${left} day${left === 1 ? '' : 's'}. Decide the verdict on Sunday with the numbers in front of you.`,
       })
   }
-  if (habit.cycleStart && daysBetween(habit.cycleStart, today) >= 56 && !habit.verdict) {
+  // Only a habit on trial: a forever one is not up for judgement.
+  if (habit.kind !== 'forever' && habit.cycleStart && daysBetween(habit.cycleStart, today) >= 56 && !habit.verdict) {
     out.push({
       id: 'judge',
       text: 'Eight weeks in: the point to judge a habit, not week 3. Keep it, change it, or close it.',

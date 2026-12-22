@@ -44,6 +44,7 @@ import {
   cleanMealMin,
   cleanMoneyLimits,
   clipEmoji,
+  hasCycleEnd,
 } from './habitCaps'
 export {
   MAX_EMOJI_LENGTH,
@@ -409,7 +410,7 @@ function cleanDetails(d: HabitDetails): HabitDetails {
     target: d.target === undefined ? undefined : Math.min(MAX_TARGET, Math.max(1, Math.round(d.target))),
     kind: d.kind,
     cycleStart: d.cycleStart || undefined,
-    cycleEnd: d.cycleEnd || undefined,
+    cycleEnd: (hasCycleEnd(d) && d.cycleEnd) || undefined,
     verdict: d.verdict,
     // One of the seven Life Engines or nothing: anything else is dropped (the
     // habits_engine_check CHECK would reject it on the server).
@@ -437,7 +438,7 @@ export interface HabitChangeOptions {
 
 /**
  * Record a change in the habit's history (habits/habitVersions.ts planVersionWrite): a row only when the
- * rules, the name or the emoji changed (create / archive / unarchive always), merged into the same day's
+ * rules or a logged field (name, cycle, why…) changed (create / archive / unarchive always), merged into the same day's
  * row. Today is the day the change counts from. Runs after the habit row's own write.
  */
 async function recordVersion(

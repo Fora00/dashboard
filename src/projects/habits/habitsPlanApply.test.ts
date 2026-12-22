@@ -26,6 +26,26 @@ async function seed() {
   return h
 }
 
+describe('a forever habit has no cycle end', () => {
+  const cycle = { cycleStart: '2026-11-09', cycleEnd: '2026-12-06' }
+
+  it('dropped on save, kept for an experiment and for a closed habit', async () => {
+    expect((await addHabit('Habit test A', '🧪', { ...cycle, kind: 'forever' })).cycleEnd).toBeUndefined()
+    expect((await addHabit('Habit test B', '🧪', { ...cycle, kind: 'experiment' })).cycleEnd).toBe('2026-12-06')
+    expect((await addHabit('Habit test C', '🧪', { ...cycle, kind: 'forever', verdict: 'closed' })).cycleEnd).toBe(
+      '2026-12-06',
+    )
+  })
+
+  it('an import that turns an experiment into forever clears its end and keeps its start', async () => {
+    const h = await addHabit('Habit test existing', '📓', { ...cycle, kind: 'experiment' })
+    await applyHabitsImport({ ...plan(), habits: [{ name: h.name, kind: 'forever' }] })
+    const after = await db.habits.get(h.id)
+    expect(after).toMatchObject({ kind: 'forever', cycleStart: '2026-11-09' })
+    expect(after?.cycleEnd).toBeUndefined()
+  })
+})
+
 describe('applyHabitsImport', () => {
   it('creates three, updates one in place, and a second run changes nothing', async () => {
     const h = await seed()

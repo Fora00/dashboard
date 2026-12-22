@@ -45,7 +45,7 @@ describe('parseHabitHistoryJson', () => {
         { habitName: 'Habit A', validFrom: '01/11/2026' },
         { habitName: 'Habit A', validFrom: '2027-01-01' },
         { habitName: 'Habit A', validFrom: '2026-11-01', kind: 'rename' },
-        { habitName: 'Habit A', validFrom: '2026-11-01', rulesPatch: { why: 'x' } },
+        { habitName: 'Habit A', validFrom: '2026-11-01', rulesPatch: { archivedAt: 1 } },
       ]),
       TODAY,
     )
@@ -55,7 +55,7 @@ describe('parseHabitHistoryJson', () => {
       'Row 2: validFrom must be YYYY-MM-DD',
       'Row 3: validFrom 2027-01-01 is in the future',
       'Row 4: unknown kind "rename"',
-      'Row 5 rulesPatch: why is not a habit rule',
+      'Row 5 rulesPatch: archivedAt is not a habit rule',
     ])
     expect(parseHabitHistoryJson('nope', TODAY)).toEqual({ ok: false, errors: ['Not valid JSON'] })
   })

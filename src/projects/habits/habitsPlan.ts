@@ -17,6 +17,7 @@ import {
   MAX_LEVEL_UNIT_LENGTH,
   MAX_LEVEL_VALUE,
   clipEmoji,
+  hasCycleEnd,
 } from '../../lib/habitCaps.ts'
 import { daysText, formatQty, tapsText } from './habitLevels.ts'
 import { IMPORT_BASE } from '../../lib/importBase.ts'
@@ -663,6 +664,7 @@ export function planHabitsImport(plan: HabitsPlan, habits: readonly Habit[]): Im
     if (!habit) {
       if (!item.emoji) return { kind: 'invalid', key, name: item.name, errors: ['A new habit needs an emoji'] }
       const details = planDetails(item)
+      if (!hasCycleEnd(details)) delete details.cycleEnd
       const bad = measureErrors(details)
       if (bad.length) return { kind: 'invalid', key, name: item.name, errors: bad }
       const fields: FieldChange[] = DETAIL_KEYS.filter((k) => details[k] !== undefined).map((k) => ({
@@ -680,6 +682,7 @@ export function planHabitsImport(plan: HabitsPlan, habits: readonly Habit[]): Im
       if (v === null || v === '') delete details[k]
       else (details as Record<string, unknown>)[k] = v
     }
+    if (!hasCycleEnd(details)) delete details.cycleEnd
     if (details.cycleStart && details.cycleEnd && details.cycleEnd < details.cycleStart)
       return {
         kind: 'invalid',

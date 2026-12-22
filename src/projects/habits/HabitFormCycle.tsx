@@ -1,6 +1,7 @@
 import { DATE, INPUT } from '../../components/field'
 import { Button } from '../../components/Button'
 import type { HabitKind, HabitVerdict } from '../../lib/db'
+import { hasCycleEnd } from '../../lib/habitCaps'
 import { ENGINES } from '../../lib/lifeEngines'
 import { CYCLE_DAYS } from './habitFormDefaults'
 import { ChipRow, Group, Hint, type SectionProps } from './HabitFormParts'
@@ -24,8 +25,9 @@ const KINDS: { value: HabitKind; label: string; hint: string }[] = [
 
 const ENGINE_OPTIONS = ENGINES.map((e) => ({ value: e.key, label: e.label }))
 
-/** Engine, forever or experiment, and the cycle's dates. */
+/** Engine, forever or experiment, and the cycle's dates (a forever habit has only the start: hasCycleEnd). */
 export function CycleSection({ v, set }: SectionProps) {
+  const hasEnd = hasCycleEnd(v)
   return (
     <>
       <Group label="Engine">
@@ -53,19 +55,28 @@ export function CycleSection({ v, set }: SectionProps) {
               className={DATE}
             />
           </label>
-          <label className="flex-1 text-xs text-slate-500">
-            Fine
-            <input type="date" value={v.cycleEnd} onChange={(e) => set('cycleEnd', e.target.value)} className={DATE} />
-          </label>
+          {hasEnd && (
+            <label className="flex-1 text-xs text-slate-500">
+              Fine
+              <input
+                type="date"
+                value={v.cycleEnd}
+                onChange={(e) => set('cycleEnd', e.target.value)}
+                className={DATE}
+              />
+            </label>
+          )}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => v.cycleStart && set('cycleEnd', shiftDayKey(v.cycleStart, CYCLE_DAYS - 1))}
-          disabled={!v.cycleStart}
-        >
-          4 settimane dall’inizio
-        </Button>
+        {hasEnd && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => v.cycleStart && set('cycleEnd', shiftDayKey(v.cycleStart, CYCLE_DAYS - 1))}
+            disabled={!v.cycleStart}
+          >
+            4 settimane dall’inizio
+          </Button>
+        )}
       </div>
     </>
   )

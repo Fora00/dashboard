@@ -4,8 +4,8 @@
 // timeline the views read and the "Storico modifiche" the habit page shows.
 //
 // - A version holds `rules`, the snapshot AFTER the change of every field that
-//   judges the habit (JUDGED_KEYS) plus name and emoji, and `before`, the same
-//   snapshot just before it (absent on 'create').
+//   judges the habit (JUDGED_KEYS) plus the logged ones (LOGGED_KEYS), and
+//   `before`, the same snapshot just before it (absent on 'create').
 // - DAYS: a day is judged by the latest version whose validFrom <= that day
 //   (habitAsOf). A day before the first version uses that version's `before`
 //   (its `rules` for a 'create'). No version at all = the current row: every
@@ -13,10 +13,10 @@
 // - WEEKS: a week is judged by the version valid on its Monday, so a mid-week
 //   change counts for the whole week only from the next Monday. A month recap
 //   judges each week by its Monday and each day by its own day.
-// - Name and emoji are logged, never applied: the past shows today's name.
-// - Cycle fields (kind, cycleStart, cycleEnd, verdict), anchor, why, social and
-//   engine are not rules: they decide when a habit runs or how it is filed,
-//   so the current row stays their only source.
+// - Name, emoji, the cycle fields (kind, cycleStart, cycleEnd, verdict), anchor,
+//   why, social and engine are logged, never applied (LOGGED_KEYS): their changes
+//   show in the history, but the current row stays their only source. The last
+//   eight are logged from 2026-12-22: older snapshots do not have them.
 //
 // The views get the versions without new parameters: the readers attach each
 // habit's sorted versions to the in-memory habit object under a symbol
@@ -25,6 +25,7 @@
 // sync engine maps rows field by field. habitOn(habit, day) reads it back.
 // Pure: no React, no Dexie (lib/habitSync.ts imports it for its writes).
 
+import { engineLabel, isEngineKey } from '../../lib/lifeEngines.ts'
 import type { Habit, HabitRules, HabitVersion, HabitVersionKind, HabitVersionSource } from '../../lib/db'
 import {
   MAX_GRACE,
@@ -38,6 +39,7 @@ import {
   cleanMoneyLimits,
   clipEmoji,
 } from '../../lib/habitCaps.ts'
+import { isDateKey } from '../../lib/dates.ts'
 
 /** The fields that judge a habit: a version applies exactly these. */
 export const JUDGED_KEYS = [
@@ -57,8 +59,23 @@ export const JUDGED_KEYS = [
   'normal',
 ] as const satisfies readonly (keyof HabitRules)[]
 
-/** Every field a version snapshots: the judged ones plus name and emoji (logged, never applied). */
-export const RULE_KEYS = ['name', 'emoji', ...JUDGED_KEYS] as const satisfies readonly (keyof HabitRules)[]
+/** Logged from 2026-12-22 (never applied): snapshots written before then lack all of them. */
+const FILED_KEYS = [
+  'kind',
+  'cycleStart',
+  'cycleEnd',
+  'verdict',
+  'engine',
+  'why',
+  'social',
+  'anchor',
+] as const satisfies readonly (keyof HabitRules)[]
+
+/** The fields a version logs without ever applying them to the past. */
+export const LOGGED_KEYS = ['name', 'emoji', ...FILED_KEYS] as const satisfies readonly (keyof HabitRules)[]
+
+/** Every field a version snapshots: the judged ones plus the logged ones. */
+export const RULE_KEYS = [...LOGGED_KEYS, ...JUDGED_KEYS] as const satisfies readonly (keyof HabitRules)[]
 
 // Caps. MUST match the CHECK constraints in supabase/migrations/20261214160000_habit_versions.sql.
 export const MAX_VERSION_NOTE_LENGTH = 300
@@ -136,6 +153,17 @@ export function cleanRules(raw: unknown): HabitRules {
   if (floor) out.floor = floor
   const normal = text(r.normal, MAX_TEXT_LENGTH)
   if (normal) out.normal = normal
+  if (r.kind === 'forever' || r.kind === 'experiment') out.kind = r.kind
+  if (isDateKey(r.cycleStart)) out.cycleStart = r.cycleStart
+  if (isDateKey(r.cycleEnd)) out.cycleEnd = r.cycleEnd
+  if (r.verdict === 'up' || r.verdict === 'stay' || r.verdict === 'down' || r.verdict === 'closed')
+    out.verdict = r.verdict
+  if (isEngineKey(r.engine)) out.engine = r.engine
+  const why = text(r.why, MAX_TEXT_LENGTH)
+  if (why) out.why = why
+  if (r.social === 'person' || r.social === 'alone') out.social = r.social
+  const anchor = text(r.anchor, MAX_TEXT_LENGTH)
+  if (anchor) out.anchor = anchor
   return out
 }
 
@@ -166,6 +194,14 @@ function levelValueText(l: HabitRules['minimo']): string {
 
 const euro = (cents: number | null) => (cents === null ? 'budget Soldi' : `€${Math.round(cents) / 100}`)
 const plain = (s: string | undefined) => s?.trim() || DASH
+/** A long text, clipped so that both sides of "prima → dopo" fit in one line (MAX_CHANGE_LENGTH). */
+const clipped = (s: string | undefined) => {
+  const t = plain(s)
+  return t.length > 130 ? `${t.slice(0, 129)}…` : t
+}
+const dateText = (day: string | undefined) => (day ? versionDate(day) : DASH)
+const VERDICT_TEXT = { up: 'su', stay: 'resta', down: 'giù', closed: 'chiusa' } as const
+const SOCIAL_TEXT = { person: 'con una persona', alone: 'da solo' } as const
 
 /** "Etichetta: prima → dopo", or nothing when the two read the same. */
 function line(out: string[], label: string, before: string, after: string): void {
@@ -182,7 +218,7 @@ function graceUnit(r: HabitRules, n: number): string {
  * The plain Italian lines between two snapshots, in a fixed order: "Tolleranza: 2 → 4 estensioni al giorno",
  * "Limite App A: 15' → 30'", "Spunta: a mano → automatica (minuti misurati)". Defaults count as their value
  * (no perDay = 1, no target = 7, no grace = 0), so a save that only writes a default adds nothing. Empty =
- * nothing that judges the habit (or its name / emoji) changed. Pure.
+ * no field of the snapshot changed. Pure.
  */
 export function habitChangeLines(before: HabitRules | null | undefined, after: HabitRules): string[] {
   const b = before ?? {}
@@ -242,6 +278,22 @@ export function habitChangeLines(before: HabitRules | null | undefined, after: H
   line(out, 'Pieno', levelValueText(b.pieno), levelValueText(a.pieno))
   line(out, 'Minimo (parole)', plain(b.floor), plain(a.floor))
   line(out, 'Pieno (parole)', plain(b.normal), plain(a.normal))
+  const cycle = (r: HabitRules) => (r.kind === 'experiment' ? 'esperimento' : 'per sempre')
+  line(out, 'Ciclo', cycle(b), cycle(a))
+  line(out, 'Inizio ciclo', dateText(b.cycleStart), dateText(a.cycleStart))
+  line(out, 'Fine ciclo', dateText(b.cycleEnd), dateText(a.cycleEnd))
+  const verdict = (r: HabitRules) => (r.verdict ? VERDICT_TEXT[r.verdict] : DASH)
+  line(out, 'Verdetto', verdict(b), verdict(a))
+  const engine = (r: HabitRules) => (r.engine ? engineLabel(r.engine) : DASH)
+  line(out, 'Engine', engine(b), engine(a))
+  // Compared whole, shown clipped: a change past the clip still leaves its line.
+  if (plain(b.why) !== plain(a.why)) out.push(`Perché: ${clipped(b.why)} → ${clipped(a.why)}`)
+  const social = (r: HabitRules) => (r.social ? SOCIAL_TEXT[r.social] : DASH)
+  line(out, 'Con chi', social(b), social(a))
+  if (plain(b.anchor) !== plain(a.anchor))
+    out.push(
+      `${a.direction === 'avoid' ? 'Cosa faccio invece' : 'Ancora'}: ${clipped(b.anchor)} → ${clipped(a.anchor)}`,
+    )
   return out.map((l) => l.slice(0, MAX_CHANGE_LENGTH)).slice(0, MAX_VERSION_CHANGES)
 }
 
@@ -374,12 +426,20 @@ export interface VersionWrite {
 
 export type VersionPlan = { put: HabitVersion } | { remove: string } | null
 
+/** The day row's `before`, completed from `current` (the habit just before this edit) when that row was
+ *  written before FILED_KEYS were logged: else every one of them would read as added today. */
+function dayBefore(day: HabitVersion, current: HabitRules): HabitRules {
+  const before = day.before ?? {}
+  if (FILED_KEYS.some((k) => before[k] !== undefined || day.rules[k] !== undefined)) return before
+  return { ...before, ...Object.fromEntries(FILED_KEYS.flatMap((k) => (current[k] ? [[k, current[k]]] : []))) }
+}
+
 const cleanNote = (n: string | undefined) => n?.trim().slice(0, MAX_VERSION_NOTE_LENGTH) || undefined
 
 /**
  * What a change writes to the habit's history, given the versions it already has. 'create', 'archive' and
- * 'unarchive' always write their own row. An edit writes only when a judged field, the name or the emoji
- * changed (habitChangeLines), or a note was given ('note'); a second edit on the same day merges into that
+ * 'unarchive' always write their own row. An edit writes only when a field of the snapshot changed
+ * (habitChangeLines), or a note was given ('note'); a second edit on the same day merges into that
  * day's edit row: rules = the latest, lines = from the day's first `before` to the last `after` (a field
  * changed back drops out), the newest note kept; nothing left = the row goes. 'create', 'archive' and
  * rebuilt ('ricostruito') rows are never merged into: an edit on the creation day is its own row, later
@@ -411,7 +471,8 @@ export function planVersionWrite(existing: readonly HabitVersion[], w: VersionWr
   }
   const sameDay = existing.filter((v) => v.habitId === w.habitId && v.validFrom === w.day && v.source !== 'ricostruito')
   const day = sameDay.find((v) => v.kind === 'edit' || v.kind === 'note')
-  const before = day?.before ?? rulesOf(w.before ?? {})
+  const current = rulesOf(w.before ?? {})
+  const before = day?.before ? dayBefore(day, current) : current
   const lines = habitChangeLines(before, after)
   const keptNote = note ?? day?.note
   if (lines.length === 0 && !keptNote) return day ? { remove: day.id } : null

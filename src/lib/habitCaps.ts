@@ -173,3 +173,9 @@ export function cleanWeekDays(raw: unknown): number | undefined {
   const d = Math.round(raw)
   return d >= 1 && d <= 6 ? d : undefined
 }
+
+/** Whether a habit can have a cycle end date (owner, 2026-12-22): a forever one has only a start, unless it was
+ *  closed (then the end is the day it stopped: habitStore.ts habitEndDay). Pure. */
+export function hasCycleEnd(h: { kind?: string | undefined; verdict?: string | undefined }): boolean {
+  return h.kind !== 'forever' || h.verdict === 'closed'
+}

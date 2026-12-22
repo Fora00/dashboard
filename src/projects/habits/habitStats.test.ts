@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { habitStartDay } from './habitStore'
 import { habitStats } from './habitStats'
 
 import type { HabitDayState } from '../../lib/db'
@@ -193,5 +194,14 @@ describe('restored: describe(weekStart', () => {
       expect(weekStart('2026-11-01')).toBe('2026-10-26')
       expect(weekStart('2026-10-26')).toBe('2026-10-26')
     })
+  })
+})
+
+describe('habitStartDay', () => {
+  it('counts from the cycle start of an experiment, never from the old first use of a forever habit', () => {
+    const h = { createdAt: new Date('2026-10-30T12:00:00').getTime(), cycleStart: '2026-03-10' }
+    expect(habitStartDay({ ...h, kind: 'experiment' })).toBe('2026-03-10')
+    expect(habitStartDay({ ...h, kind: 'forever' })).toBe('2026-10-30')
+    expect(habitStartDay({ ...h, kind: 'forever' }, ['2026-10-26'])).toBe('2026-10-26')
   })
 })

@@ -35,13 +35,15 @@ export function streak(doneDays: ReadonlySet<string>, today = new Date()): numbe
 
 /** The first day a habit counts from: the earliest of its creation day, its
  *  cycle start and its first marked day (history imported from before). One
- *  definition for the day states, the recap and the stats. */
+ *  definition for the day states, the recap and the stats. The start of a
+ *  forever habit is its first use, maybe months before the check-offs kept
+ *  here: shown, never counted (those months would read as missed). */
 export function habitStartDay(
-  habit: Pick<Habit, 'createdAt' | 'cycleStart'>,
+  habit: Pick<Habit, 'createdAt' | 'cycleStart'> & Partial<Pick<Habit, 'kind'>>,
   markedDays: Iterable<string> = [],
 ): string {
   let start = dayKey(new Date(habit.createdAt))
-  if (habit.cycleStart && habit.cycleStart < start) start = habit.cycleStart
+  if (habit.kind !== 'forever' && habit.cycleStart && habit.cycleStart < start) start = habit.cycleStart
   for (const d of markedDays) if (d < start) start = d
   return start
 }

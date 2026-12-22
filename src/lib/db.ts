@@ -169,7 +169,7 @@ export interface HabitCheck {
 
 // HB-AUTO B (2026-12-14): one row per change of a habit's rules, the habit's
 // history and its "Storico modifiche" in one table. `rules` is the snapshot of
-// every field that judges the habit (plus name and emoji) AFTER the change;
+// every field that judges the habit (plus the logged-only ones) AFTER the change;
 // `before` the snapshot just before it (absent on 'create'). A change counts
 // for DAYS from `validFrom` on; a WEEK is judged by the version valid on its
 // Monday (habits/habitVersions.ts habitAsOf). Written only by lib/habitSync.ts
@@ -198,6 +198,14 @@ export type HabitRules = Partial<
     | 'pieno'
     | 'floor'
     | 'normal'
+    | 'kind'
+    | 'cycleStart'
+    | 'cycleEnd'
+    | 'verdict'
+    | 'engine'
+    | 'why'
+    | 'social'
+    | 'anchor'
   >
 >
 export interface HabitVersion {

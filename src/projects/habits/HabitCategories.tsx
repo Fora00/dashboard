@@ -21,14 +21,20 @@ const PHASES: { key: HabitPhase; label: string }[] = [
 
 const VERDICT: Record<HabitVerdict, string> = { up: '⬆ su', stay: '＝ resta', down: '⬇ giù', closed: '✕ chiusa' }
 
-const short = (day: string) => parseDayKey(day).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+/** "3 nov", with the year when it is not today's: "29 dic 2025". */
+const short = (day: string, today: string) =>
+  parseDayKey(day).toLocaleDateString('it-IT', {
+    day: 'numeric',
+    month: 'short',
+    ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' as const } : {}),
+  })
 
 /** One line under the name: dates, then progress (present), verdict and result (past) or the wait (future). */
 function detail(habit: Habit, phase: HabitPhase, states: ReadonlyMap<string, HabitDayState>, today: string): string {
   const archived = habit.archivedAt !== undefined ? dayKey(new Date(habit.archivedAt)) : undefined
   const start = habit.cycleStart ?? dayKey(new Date(habit.createdAt))
   const end = habit.cycleEnd ?? archived
-  const dates = end ? `${short(start)} → ${short(end)}` : `dal ${short(start)}`
+  const dates = end ? `${short(start, today)} → ${short(end, today)}` : `dal ${short(start, today)}`
   const weeks = isSlipMeasure(habit) ? null : cycleWeeks(habit, states, today)
   const weeksText = weeks && `${weeks.hit}/${weeks.total} settimane ok`
 
