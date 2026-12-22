@@ -4,7 +4,6 @@ import { db } from '../../lib/db'
 import { pruneCustomEvents, sync as customSync } from '../../lib/customEventsSync'
 import { hideEvents, pruneEventMarks, restoreEventMark } from '../../lib/eventMarksSync'
 import { useListHotkeys } from '../../lib/useListHotkeys'
-import { SyncCard } from '../../components/SyncCard'
 import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
 import { Snackbar } from '../../components/Snackbar'
@@ -181,6 +180,7 @@ export function Events() {
   const header = (
     <>
       <PageHeader
+        sync={hasCustom ? customSync : undefined}
         emoji="📍"
         title="Events"
         subtitle={
@@ -353,7 +353,6 @@ export function Events() {
           rail={<FilterPanel variant="rail" {...filterProps} />}
           controls={controls}
           list={list}
-          footer={hasCustom ? <SyncCard sync={customSync} /> : undefined}
           listRef={listRef}
           onListKeyDown={onListKeyDown}
           detail={
@@ -396,11 +395,6 @@ export function Events() {
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} {...filterProps} />
 
       {list}
-      {hasCustom && (
-        <div className="mt-8">
-          <SyncCard sync={customSync} />
-        </div>
-      )}
       {bars}
     </div>
   )

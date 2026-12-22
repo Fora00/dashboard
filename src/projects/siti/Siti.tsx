@@ -25,7 +25,6 @@ import { PageHeader } from '../../components/PageHeader'
 import { SkeletonList } from '../../components/Skeleton'
 import { Snackbar } from '../../components/Snackbar'
 import { Switch } from '../../components/Switch'
-import { SyncCard } from '../../components/SyncCard'
 import {
   FILTERS,
   STATUS_LABEL,
@@ -300,9 +299,12 @@ export function Siti() {
 
   return (
     <div className="pb-24">
-      <PageHeader emoji="🌐" title="Siti" subtitle="I siti che pubblichi: GitHub Pages e quelli aggiunti a mano." />
-
-      <SyncCard sync={sync} />
+      <PageHeader
+        sync={sync}
+        emoji="🌐"
+        title="Siti"
+        subtitle="I siti che pubblichi: GitHub Pages e quelli aggiunti a mano."
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Filtra per stato" className="flex flex-wrap gap-2">

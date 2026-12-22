@@ -12,21 +12,12 @@ interface EventsWideLayoutProps {
   controls: ReactNode
   list: ReactNode
   /** Rendered under the list (the custom-events sync card), when there is one. */
-  footer?: ReactNode
   detail: ReactNode
   listRef: RefObject<HTMLDivElement | null>
   onListKeyDown: KeyboardEventHandler<HTMLElement>
 }
 
-export function EventsWideLayout({
-  rail,
-  controls,
-  list,
-  footer,
-  detail,
-  listRef,
-  onListKeyDown,
-}: EventsWideLayoutProps) {
+export function EventsWideLayout({ rail, controls, list, detail, listRef, onListKeyDown }: EventsWideLayoutProps) {
   return (
     <div className="@container">
       <div className="grid grid-cols-[12rem_minmax(0,1fr)_18rem] items-start gap-4 @min-[64rem]:grid-cols-[15rem_minmax(0,1fr)_22rem] @min-[64rem]:gap-6">
@@ -38,7 +29,6 @@ export function EventsWideLayout({
         <div ref={listRef} tabIndex={-1} onKeyDown={onListKeyDown} className="min-w-0 focus:outline-none">
           {controls}
           <div className="mt-4">{list}</div>
-          {footer && <div className="mt-8">{footer}</div>}
         </div>
         <aside aria-label="Event details" onKeyDown={onListKeyDown} className={STICKY}>
           {detail}

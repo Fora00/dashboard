@@ -9,7 +9,6 @@ import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionTitle } from '../../components/SectionTitle'
 import { Stat } from '../../components/Stat'
-import { SyncCard } from '../../components/SyncCard'
 import { clearRecurringChoice, setRecurringChoice, sync } from '../../lib/moneySync'
 import { TX_CAP, TxRows } from './MoneyTxList'
 import { MONTHS_IT, monthLabel } from './moneyPeriod'
@@ -37,12 +36,12 @@ export function MoneyRecurring() {
   return (
     <div>
       <PageHeader
+        sync={sync}
         emoji="🔁"
         title="Ricorrenti"
         subtitle="Abbonamenti e pagamenti che tornano, trovati nelle transazioni."
         back={{ to: '/soldi', label: 'Soldi' }}
       />
-      <SyncCard sync={sync} />
       <div className="mt-6">
         {tx === undefined || lines === undefined || choices === undefined ? null : tx.length === 0 ? (
           <>

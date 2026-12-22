@@ -73,10 +73,15 @@ test('guest: sync is off by default (nothing written), turning it on pushes the 
   const { writes, prefsPulled } = await signInAsGuest(page)
 
   await page.goto('#/links')
+  // The sync settings are behind the ☁️ beside the title.
+  const cloud = page.getByRole('button', { name: /^Sincronizzazione/ })
+  await expect(cloud).toHaveAccessibleName('Sincronizzazione: solo su questo dispositivo')
+  await cloud.click()
   const toggle = page.getByRole('switch', { name: /Sincronizza tra dispositivi/ })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByText('Solo su questo dispositivo').first()).toBeVisible()
 
+  await page.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('textbox', { name: 'Link URL' }).fill('example.org/latte-e2e')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByText(/latte-e2e/).first()).toBeVisible()
@@ -90,6 +95,7 @@ test('guest: sync is off by default (nothing written), turning it on pushes the 
   const pushed = page.waitForRequest(
     (r) => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/rest/v1/links'),
   )
+  await cloud.click()
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
   const req = await pushed

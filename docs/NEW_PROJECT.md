@@ -408,8 +408,8 @@ Notes:
 
 A simple list project needs **no page component of its own**: the page is one
 `ListPageConfig` object passed to `<ListPage>`
-(`src/components/ListPage.tsx`). ListPage renders the header, the
-`SyncCard`, the add field, the list (skeleton while loading, swipe right =
+(`src/components/ListPage.tsx`). ListPage renders the header with the
+☁️ sync sheet, the add field, the list (skeleton while loading, swipe right =
 done, swipe left = delete, Undo snackbar), the empty state (with the guest
 copy, via `ListEmptyState`) and the `/` and `n` hotkeys. Every mutation is a
 function from step 4, so the page stays local-first.
@@ -429,7 +429,7 @@ const config: ListPageConfig<<Thing>> = {
   maxTextLength: MAX_TEXT_LENGTH, // the server cap (step 5)
   add: add<Thing>,
   remove: delete<Thing>,
-  sync, // mounts <SyncCard sync={sync} />
+  sync, // the ☁️ beside the title
   table: '<things>', // Undo re-inserts a deleted row with sync.upsert(table, row)
 }
 
@@ -458,23 +458,23 @@ If a project needs something ListPage can't express, prefer adding an option
 to ListPage over forking the page (same engine-debt principle as the sync).
 
 A page that is **not** a simple list (Habits, Links, Life…) renders
-the shared sign-in / status card near the top itself, and uses
+the shared header with its sync engine (the ☁️ beside the title), and uses
 `ListEmptyState` (it swaps in the guest hint) for its empty list:
 
 ```tsx
-import { SyncCard } from '../../components/SyncCard'
+import { PageHeader } from '../../components/PageHeader'
 import { ListEmptyState } from '../../components/ListEmptyState'
 import { sync } from '../../lib/<idCamel>Sync'
 
 // …inside the page…
-<SyncCard sync={sync} />
+<PageHeader emoji="🌱" title="<Name>" sync={sync} />
 <ListEmptyState emoji="🌱" title="No <things> yet" hint="<Things> you add work offline." />
 ```
 
-`SyncCard` is a drop-in: it renders local-only messaging when sync isn't
+The ☁️ opens a sheet with `SyncCard`, a drop-in: it renders local-only messaging when sync isn't
 configured, the OTP sign-in form when signed out, and the synced status when
 signed in — all without any per-project code. A **local-only project** either
-omits `SyncCard` entirely or mounts `<SyncCard />` with no prop.
+omits `sync` or passes `sync="account"` (sign-in only).
 
 The page itself stays local-first: read with Dexie's `useLiveQuery(() =>
 db.<things>.toArray())` and mutate only through the helpers from step 4. It must
@@ -527,7 +527,7 @@ existing one, so the build stays green until the owner pushes and regenerates.
        (tables with `updated_at`), realtime publication, `shareable_projects`
        row
 - [ ] 6. Page = a `ListPageConfig` for `<ListPage>` (or a custom page that reads Dexie via
-       `useLiveQuery`, mounts `<SyncCard sync={sync} />` and uses `ListEmptyState`)
+       `useLiveQuery`, passes `sync` to its `PageHeader` and uses `ListEmptyState`)
 - [ ] 7. Owner runs `npx supabase db push`, then `npm run db:types` — in that
        order (workers never do either; they hand-write the types block instead)
 

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { EmptyState } from '../../../components/EmptyState'
 import { FOCUS_RING_FIELD } from '../../../components/focus'
 import { PageHeader } from '../../../components/PageHeader'
-import { SyncCard } from '../../../components/SyncCard'
 import { sync } from '../../../lib/learningSync'
 import { courseMetas } from '../courses/registry'
 import { GroupTiles } from './CourseRows'
@@ -26,7 +25,12 @@ export function HomePage() {
   )
   return (
     <div>
-      <PageHeader emoji="🎓" title="Learning" subtitle="Lezioni, quiz, flashcard e ripasso, anche offline." />
+      <PageHeader
+        sync={sync}
+        emoji="🎓"
+        title="Learning"
+        subtitle="Lezioni, quiz, flashcard e ripasso, anche offline."
+      />
       {!access ? (
         <CourseLoading />
       ) : courseMetas.length === 0 ? (
@@ -53,7 +57,6 @@ export function HomePage() {
       )}
       <div className="mt-8 flex flex-col gap-4">
         <OfflineDownload />
-        <SyncCard sync={sync} />
       </div>
     </div>
   )

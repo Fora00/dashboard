@@ -22,7 +22,6 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
-import { SyncCard } from '../../components/SyncCard'
 import { Snackbar } from '../../components/Snackbar'
 import { SkeletonList } from '../../components/Skeleton'
 import { runSafe } from '../../lib/runSafe'
@@ -183,7 +182,12 @@ export function LocalTransfer() {
 
   return (
     <div>
-      <PageHeader emoji="📁" title="Local Transfer" subtitle="Files are stored on this device and available offline." />
+      <PageHeader
+        sync="account"
+        emoji="📁"
+        title="Local Transfer"
+        subtitle="Files are stored on this device and available offline."
+      />
 
       <div
         role="button"
@@ -224,8 +228,6 @@ export function LocalTransfer() {
           Drop files to add
         </div>
       )}
-
-      <SyncCard />
 
       {cloudProblem && (
         <div

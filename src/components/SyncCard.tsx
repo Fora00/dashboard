@@ -19,7 +19,8 @@ import { Card } from './Card'
 import { OtpLoginForm } from './OtpLoginForm'
 import { SyncSwitchRow } from './SyncSwitchRow'
 
-// Sign-in / sync status card. Signed out it shows the shared email -> code form
+// Sign-in / sync status card. Pages show it in the sheet behind the ☁️ of their title (SyncCloud, PageHeader's
+// `sync`); only /settings and /sharing mount it in the page. Signed out it shows the shared email -> code form
 // (OtpLoginForm, C7). Only whitelisted emails can sign in (enforced server-side).
 // Copy is Italian, like the sync switch.
 //
@@ -40,10 +41,14 @@ import { SyncSwitchRow } from './SyncSwitchRow'
 // status reads "Solo su questo dispositivo" and changes wait on this device.
 
 interface SyncCardProps {
-  sync?: CloudSync
+  sync?: CloudSync | undefined
+  /** Without the card frame: inside the ☁️ sheet (SyncCloud). */
+  plain?: boolean
 }
 
-export function SyncCard({ sync }: SyncCardProps) {
+export function SyncCard({ sync, plain = false }: SyncCardProps) {
+  const Frame = plain ? 'div' : Card
+  const gap = plain ? 'pb-3' : 'mb-6'
   const session = useAuth()
   const status = useSyncStatus(sync)
   const [error, setError] = useState<string | null>(null)
@@ -55,9 +60,9 @@ export function SyncCard({ sync }: SyncCardProps) {
 
   if (!syncEnabled) {
     return (
-      <Card className="mb-6 text-sm text-slate-500 dark:text-slate-400">
+      <Frame className={`${gap} text-sm text-slate-500 dark:text-slate-400`}>
         ☁️ La sincronizzazione cloud non è configurata in questa versione: i dati restano solo su questo dispositivo.
-      </Card>
+      </Frame>
     )
   }
 
@@ -67,21 +72,21 @@ export function SyncCard({ sync }: SyncCardProps) {
     // Without a sync engine: original single-row card, unchanged.
     if (!sync) {
       return (
-        <Card className="mb-6 flex items-center justify-between gap-3 text-sm">
+        <Frame className={`${gap} flex items-center justify-between gap-3 text-sm`}>
           <span className="min-w-0 truncate text-slate-500 dark:text-slate-400">
             ☁️ Sincronizzato come <span className="text-slate-800 dark:text-slate-200">{session.user.email}</span>
           </span>
           <Button variant="ghost" onClick={() => void handleSignOut()}>
             Esci
           </Button>
-        </Card>
+        </Frame>
       )
     }
 
     const switchable = !sync.alwaysOn
     const localOnly = switchable && status.localOnly
     return (
-      <Card className="mb-6 space-y-2 text-sm">
+      <Frame className={`${gap} space-y-2 text-sm`}>
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0 truncate text-slate-500 dark:text-slate-400">
             ☁️ {localOnly ? 'Accesso come' : 'Sincronizzato come'}{' '}
@@ -126,7 +131,7 @@ export function SyncCard({ sync }: SyncCardProps) {
               : `${status.skipped} righe illeggibili dal server ignorate`}
           </p>
         )}
-      </Card>
+      </Frame>
     )
   }
 
@@ -181,7 +186,7 @@ export function SyncCard({ sync }: SyncCardProps) {
   }
 
   return (
-    <Card className="mb-6 space-y-3 text-sm">
+    <Frame className={`${gap} space-y-3 text-sm`}>
       {privateOffer && (
         <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
           <p className="text-slate-700 dark:text-slate-200">
@@ -219,6 +224,6 @@ export function SyncCard({ sync }: SyncCardProps) {
         }}
       />
       {error && <p className="text-rose-600 dark:text-rose-400">{error}</p>}
-    </Card>
+    </Frame>
   )
 }

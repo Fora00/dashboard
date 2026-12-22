@@ -116,11 +116,14 @@ test('zine: photos only lays out one photo a page, in colour, and undoes in one 
   }
   const copied = page.locator('.z-panel-body').getByLabel(/tutte le foto in fotocopia/)
   await copied.click()
+  // The tick shows at once, the photos a moment later.
+  await expect.poll(src).not.toBe(colour)
+  await expect(page.locator('dialog.z-progress')).toBeHidden()
   await expect(copied).toBeChecked()
-  expect(await src()).not.toBe(colour)
   await copied.click()
+  await expect.poll(src).toBe(colour)
+  await expect(page.locator('dialog.z-progress')).toBeHidden()
   await expect(copied).not.toBeChecked()
-  expect(await src()).toBe(colour)
 
   for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+z')
   await expect(page.locator('.z-stage .el-text').first()).toBeVisible()

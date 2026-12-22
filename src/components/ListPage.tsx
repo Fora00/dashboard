@@ -15,9 +15,8 @@ import { SectionTitle } from './SectionTitle'
 import { SkeletonList } from './Skeleton'
 import { Snackbar } from './Snackbar'
 import { SwipeableRow } from './SwipeableRow'
-import { SyncCard } from './SyncCard'
 
-// A whole "simple list" page from one config object: header, sync card, add
+// A whole "simple list" page from one config object: header with the ☁️ sync sheet, add
 // field, the list (optionally split into open and done), swipe gestures,
 // delete with Undo, and optional notes and an editable title. The page
 // `npm run new-project` generates is one config of this. Every mutation goes
@@ -48,7 +47,7 @@ export interface ListPageConfig<T extends ListPageItem> {
   maxTextLength: number
   add: (text: string) => Promise<void>
   remove: (id: string) => Promise<void>
-  /** The project's engine: mounts <SyncCard sync={sync} />. Omit for a local-only project (no card). */
+  /** The project's engine: the ☁️ beside the title. Omit for a local-only project (no cloud). */
   sync?: CloudSync | undefined
   /** Remote table name: Undo re-inserts a deleted row with `sync.upsert(table, row)`. */
   table?: OutboxTable | undefined
@@ -233,9 +232,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
 
   return (
     <div>
-      <PageHeader emoji={config.emoji} title={config.title} subtitle={config.subtitle} />
-
-      {sync && <SyncCard sync={sync} />}
+      <PageHeader emoji={config.emoji} title={config.title} subtitle={config.subtitle} sync={sync} />
 
       <form onSubmit={handleAdd} className="mb-6 flex gap-2">
         <div className="relative min-w-0 flex-1">

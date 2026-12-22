@@ -5,7 +5,6 @@ import { Button, buttonClass } from '../../components/Button'
 import { VACATIONS_PATH } from './habitRoute'
 import { PageHeader } from '../../components/PageHeader'
 import { ListEmptyState } from '../../components/ListEmptyState'
-import { SyncCard } from '../../components/SyncCard'
 import { addHabit, sync } from '../../lib/habitSync'
 import { resetDemoHabits } from './demoHabits'
 import { MAX_OPEN } from './habitStates'
@@ -35,15 +34,18 @@ export function Habits() {
 
   return (
     <div>
-      <PageHeader emoji="✅" title="Habits" subtitle="Tap a tile to check it off for today. Saved on this device." />
+      <PageHeader
+        sync={sync}
+        emoji="✅"
+        title="Habits"
+        subtitle="Tap a tile to check it off for today. Saved on this device."
+      />
 
       {import.meta.env.DEV && !session && habits !== undefined && (
         <Button variant="ghost" className="mb-4" onClick={() => void runSafe(resetDemoHabits, 'Could not fill')()}>
           🧪 {habits.length === 0 ? 'Fill with' : 'Reset to'} demo data (dev only, this browser only)
         </Button>
       )}
-
-      <SyncCard sync={sync} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button onClick={() => setAdding(true)}>

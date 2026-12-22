@@ -13,7 +13,6 @@ import { sync } from '../../lib/moneySync'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
-import { SyncCard } from '../../components/SyncCard'
 import { MoneyBudgetSheet } from './MoneyBudgetSheet'
 import { applyBudgets } from './moneyBudgets'
 import { MoneyMonth } from './MoneyMonth'
@@ -53,8 +52,7 @@ export function Money() {
   const balances = useLiveQuery(() => db.moneyBalances.toArray())
   return (
     <div>
-      <PageHeader emoji="💶" title="Soldi" subtitle="Entrate, uscite e messo da parte, da GreenBooks." />
-      <SyncCard sync={sync} />
+      <PageHeader sync={sync} emoji="💶" title="Soldi" subtitle="Entrate, uscite e messo da parte, da GreenBooks." />
       <div className="mt-3 flex flex-wrap gap-x-5">
         <Link to="/soldi/patrimonio" className={PAGE_LINK}>
           Patrimonio: saldi dei conti →

@@ -24,8 +24,13 @@ export function Sheet({ open, onClose, title, children, footer }: Props) {
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
-      onCancel={onClose}
+      // React passes close / cancel of a dialog nested in this one (a sheet or select inside) up here too.
+      onClose={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+      onCancel={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}

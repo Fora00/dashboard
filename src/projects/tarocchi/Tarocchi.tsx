@@ -20,7 +20,6 @@ import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionTitle } from '../../components/SectionTitle'
 import { Snackbar } from '../../components/Snackbar'
-import { SyncCard } from '../../components/SyncCard'
 import { CARDS, cardImage, yesNoAnswer } from './cards'
 import { DEFAULT_SPREAD, SPREADS, cardFrequency, drawCards, spreadById, type SpreadId } from './spreads'
 
@@ -173,12 +172,11 @@ export function Tarocchi() {
   return (
     <div className="pb-24">
       <PageHeader
+        sync={sync}
         emoji="🔮"
         title="Tarocchi"
         subtitle="Gli Arcani Maggiori: pesca a caso, o scegli tu la carta per leggerne il significato."
       />
-
-      <SyncCard sync={sync} />
 
       <Card className="mb-6">
         <form onSubmit={(e) => void draw(e)} className="space-y-3">

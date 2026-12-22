@@ -59,6 +59,7 @@ test('sign-in form: normalised email, numeric one-time code, signs in', async ({
   )
 
   await page.goto('#/links')
+  await page.getByRole('button', { name: 'Sincronizzazione: accedi per sincronizzare' }).click()
   await page.getByRole('textbox', { name: 'Email' }).fill('  Guest@Example.COM ')
   await page.getByRole('button', { name: 'Invia codice' }).click()
 
@@ -71,7 +72,7 @@ test('sign-in form: normalised email, numeric one-time code, signs in', async ({
 
   await code.fill('123 456')
   await expect(code).toHaveValue('123456')
-  await page.getByRole('button', { name: 'Accedi' }).click()
+  await page.getByRole('button', { name: 'Accedi', exact: true }).click()
 
   await expect(page.getByText(/Accesso come|Sincronizzato come/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Esci' })).toBeVisible()

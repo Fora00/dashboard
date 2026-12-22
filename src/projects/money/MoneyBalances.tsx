@@ -6,7 +6,6 @@ import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionTitle } from '../../components/SectionTitle'
 import { Stat } from '../../components/Stat'
-import { SyncCard } from '../../components/SyncCard'
 import { sync } from '../../lib/moneySync'
 import { SELECT } from '../../components/field'
 import { BalancesChart } from './BalancesChart'
@@ -34,12 +33,12 @@ export function MoneyBalances() {
   return (
     <div>
       <PageHeader
+        sync={sync}
         emoji="🏦"
         title="Patrimonio"
         subtitle="Saldi di fine mese dei conti GreenBooks."
         back={{ to: '/soldi', label: 'Soldi' }}
       />
-      <SyncCard sync={sync} />
       <div className="mt-6">
         {rows === undefined ? null : rows.length === 0 ? (
           <EmptyState

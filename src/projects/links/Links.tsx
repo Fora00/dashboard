@@ -23,7 +23,6 @@ import { ListRow } from '../../components/ListRow'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { ListEmptyState } from '../../components/ListEmptyState'
-import { SyncCard } from '../../components/SyncCard'
 import { Snackbar } from '../../components/Snackbar'
 import { SwipeableRow } from '../../components/SwipeableRow'
 import { SkeletonList } from '../../components/Skeleton'
@@ -276,9 +275,12 @@ export function Links() {
 
   return (
     <div>
-      <PageHeader emoji="🔗" title="Links" subtitle="Save links to read later. Works offline, syncs when signed in." />
-
-      <SyncCard sync={sync} />
+      <PageHeader
+        sync={sync}
+        emoji="🔗"
+        title="Links"
+        subtitle="Save links to read later. Works offline, syncs when signed in."
+      />
 
       <form onSubmit={handleAdd} className="mb-6 flex gap-2">
         <div className="relative min-w-0 flex-1">

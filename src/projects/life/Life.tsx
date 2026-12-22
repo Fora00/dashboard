@@ -9,7 +9,6 @@ import { useToday } from '../../lib/useToday'
 import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
-import { SyncCard } from '../../components/SyncCard'
 import { SkeletonList } from '../../components/Skeleton'
 import { LastWeekCard } from './week/LastWeekCard'
 import { PastWeek } from './week/PastWeek'
@@ -57,7 +56,12 @@ export function Life() {
   }
 
   const header = (
-    <PageHeader emoji="🧭" title="Life" subtitle="Oggi, la settimana e il check della domenica. Solo per te.">
+    <PageHeader
+      sync={sync}
+      emoji="🧭"
+      title="Life"
+      subtitle="Oggi, la settimana e il check della domenica. Solo per te."
+    >
       <div className="flex items-center gap-2">
         <Link to="/life/timeline">
           <Button variant="ghost">Timeline</Button>
@@ -112,9 +116,6 @@ export function Life() {
           </>
         )}
       </section>
-      <div className="mt-6">
-        <SyncCard sync={sync} />
-      </div>
     </div>
   )
 }

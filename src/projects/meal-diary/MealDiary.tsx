@@ -12,7 +12,6 @@ import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { Snackbar } from '../../components/Snackbar'
 import { SkeletonList } from '../../components/Skeleton'
-import { SyncCard } from '../../components/SyncCard'
 import { MEALS, dayLabel, defaultMeal, groupByDay, mealMeta } from './model'
 import type { NutritionForm } from './nutrition'
 import { NutritionFields } from './NutritionFields'
@@ -83,14 +82,13 @@ export function MealDiary() {
   return (
     <div>
       <PageHeader
+        sync={sync}
         emoji="🍽️"
         title="Meal Diary"
         subtitle={
           'What you ate, day by day: just write it, e.g. "100g pasta al pesto rosso". Calories and macros are added later by the AI. Synced across your devices, only yours.'
         }
       />
-
-      <SyncCard sync={sync} />
 
       <form onSubmit={add} className="mb-6 space-y-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Meal">
