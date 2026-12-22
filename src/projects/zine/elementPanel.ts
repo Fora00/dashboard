@@ -1,6 +1,6 @@
 import type { TextEl, El, ZineDoc } from './doc'
 import { COLOR_KEYS, FONTS, IMG_MODES } from './looks'
-import { change, liveChange, pushHistory, save } from './history'
+import { change, liveChange, pushHistory, save, cloneDoc } from './history'
 import { deformOf, SCALE_MIN, SCALE_MAX, setScale, SKEW_MAX, setSkew, hasDeform, clearDeform } from './deform'
 import { ed, type PanelTab, nextZ, pageAt, compact } from './state'
 import { effectsOf, CURVE_MAX, setCurve, setVertical, setSmudge, hasEffects, clearEffects } from './effects'
@@ -351,7 +351,7 @@ export function elementPanel(el: El, pi: number): Sec[] {
       }
     }
     const contrast = range(el.contrast, -80, 150, 5, (v) => {
-      ctSnap ??= structuredClone(ed.zine)
+      ctSnap ??= cloneDoc(ed.zine)
       clearTimeout(ctTimer)
       ctTimer = setTimeout(() => void setContrast(v, false), 150)
     })

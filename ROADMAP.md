@@ -2399,8 +2399,12 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       `exportZine.ts`… The 12 old zine specs pass on old and new code alike (88/88; the two phone writing ones 24/24
       on both, so their earlier failures were not the split). Kept in the repo: one smoke spec, `e2e/zine.spec.ts`.
 
-- [ ] T19 **Zine: photos-only mode** (owner, 2026-12-19: "una versione di inserimento solamente foto tipo mydirtyzine")
-      [to define with the owner]: pick photos, get a laid-out zine, no text or panels.
+- [x] T19 **Zine: photos-only mode** (owner, 2026-12-19: "una versione di inserimento solamente foto tipo mydirtyzine")
+      **DONE 2026-12-22**. Owner's choices: the format is picked each time, one photo a page for now, in colour.
+      Nuova has a "Solo foto" tick: pick the kind, pick the photos, and the zine is laid out in that order, each
+      photo to the edges (`photoZine.ts`, pure part `photoLayout.ts`). Mini: 8 photos; booklet: up to 32, pages in
+      fours. It is a normal zine afterwards (`photos: true` only adds one switch in Zine settings: all the photos in
+      photocopy, or back to colour). Undo steps now share the photos' data (`cloneDoc`). Later, if wanted: 2-4 photos a page.
 
 ## Ideas / later
 

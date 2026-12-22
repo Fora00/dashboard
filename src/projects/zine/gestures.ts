@@ -3,7 +3,7 @@ import { MM, clamp, r1, r2 } from './util'
 import { ed, type Pt, compact, dom, type Gesture, PW, findEl, on } from './state'
 import { layoutStage, centerPos, render, renderStage, goPage } from './view'
 import { pageSizeOf } from './kind'
-import { pushHistory, save } from './history'
+import { pushHistory, save, cloneDoc } from './history'
 import { renderNavSoon } from './navPanel'
 import { renderPanel } from './panel'
 import { setMargin, type Edge, sideOf } from './margins'
@@ -344,7 +344,7 @@ export function startDrag(
     start: { ...el },
     cx: r.left + r.width / 2,
     cy: r.top + r.height / 2,
-    snap: structuredClone(ed.zine),
+    snap: cloneDoc(ed.zine),
     moved: false,
     pointerType: e.pointerType,
     targets: snapOn() ? snapTargets(pi, el.id) : null,
@@ -458,7 +458,7 @@ export function bindGestures() {
             sx: e.clientX,
             sy: e.clientY,
             start: { ...ed.zine.margins },
-            snap: structuredClone(ed.zine),
+            snap: cloneDoc(ed.zine),
             moved: false,
             pointerType: e.pointerType,
             grip,

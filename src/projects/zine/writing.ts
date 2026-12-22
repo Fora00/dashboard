@@ -1,6 +1,6 @@
 import { FONTS, RUN_FONT, COLOR_KEYS, COLOR_NAMES } from './looks'
 import { STARTER_TEXT } from './doc'
-import { change, pushHistory, save } from './history'
+import { change, pushHistory, save, cloneDoc } from './history'
 import { dropEffectLayout } from './effects'
 import { ed, findEl, compact, dom, colorHex, on } from './state'
 import { h, colorVar, clamp } from './util'
@@ -260,7 +260,7 @@ export function applyWord(fn: (runs: Run[], a: number, b: number) => Run[]) {
   const runs = readRuns(t)
   const [a, b] = wordRange(plainOf(runs))
   if (a < b) {
-    const snap = structuredClone(ed.zine)
+    const snap = cloneDoc(ed.zine)
     setRuns(el, fn(runs, a, b))
     pushHistory(snap)
     save()

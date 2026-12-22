@@ -2,6 +2,7 @@ import { change } from './history'
 import { ed, nextZ, pk, pageAt, compact, findEl, N, spreads, PW, PH, isMini } from './state'
 import { ensureSelVisible } from './view'
 import { pageBox } from './margins'
+import { fitBox } from './photoLayout'
 import { setSheet } from './sheets'
 import { type El, newText, type ImageEl, type Page } from './doc'
 import { uid, r1, clamp } from './util'
@@ -64,20 +65,12 @@ export function moveToOtherPage(el: El, pi: number) {
 }
 
 export function fitImage(el: ImageEl, pi: number, how: 'contain' | 'cover') {
-  const ar = el.h / el.w
-  const m = how === 'contain' ? pageBox(ed.zine.margins, pi) : { top: 0, bottom: 0, left: 0, right: 0 }
-  const bw = PW() - m.left - m.right,
-    bh = PH() - m.top - m.bottom
-  const byHeight = how === 'contain' ? ar > bh / bw : ar < bh / bw
-  if (byHeight) {
-    el.h = bh
-    el.w = r1(bh / ar)
-  } else {
-    el.w = bw
-    el.h = r1(bw * ar)
-  }
-  el.x = r1(m.left + (bw - el.w) / 2)
-  el.y = r1(m.top + (bh - el.h) / 2)
+  const m = pageBox(ed.zine.margins, pi)
+  const box =
+    how === 'contain'
+      ? { x: m.left, y: m.top, w: PW() - m.left - m.right, h: PH() - m.top - m.bottom }
+      : { x: 0, y: 0, w: PW(), h: PH() }
+  Object.assign(el, fitBox(el.h / el.w, box, how))
   el.rot = 0
 }
 

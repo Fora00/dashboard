@@ -2,7 +2,8 @@ import { addEl, duplicate, removeSel, swapPage, addPages, removePages } from './
 import { addImageFiles } from './images'
 import { blankOf, type ZineDoc, loadDoc } from './doc'
 import { dom, ed, findEl, selNode, nextZ, on } from './state'
-import { kindOf, MINI_PAGES } from './kind'
+import { kindOf, MINI_PAGES, type ZineKind } from './kind'
+import { newPhotoZine } from './photoZine'
 import { openPrint, exportJson, onPrintClose } from './exportZine'
 import { quickSize, quickColor } from './selection'
 import { r1 } from './util'
@@ -49,6 +50,7 @@ export function bindEvents() {
         new: () => {
           if (dom.newDlg.open) return
           dom.newDlg.returnValue = ''
+          dom.photosOnly.checked = false
           dom.newDlg.showModal()
         },
         menu: () => setMenu(dom.menu.hidden === true),
@@ -108,7 +110,8 @@ export function bindEvents() {
     'close',
     () => {
       const kind = dom.newDlg.returnValue
-      if (kind !== 'booklet' && kind !== 'mini') return
+      // Photos only: the zine changes once the photos are picked (filePhotos below).
+      if ((kind !== 'booklet' && kind !== 'mini') || dom.photosOnly.checked) return
       pushHistory()
       ed.zine = blankOf(kind)
       ed.cur = 0
@@ -116,6 +119,27 @@ export function bindEvents() {
       ed.sel = null
       resetView()
       afterLoad()
+    },
+    { signal: ed.ac.signal },
+  )
+  // Photos only (T19): the picker opens inside the tap itself (iOS refuses it later). Closing it without photos
+  // keeps the current zine.
+  let photoKind: ZineKind = 'booklet'
+  dom.newDlg.addEventListener(
+    'click',
+    (e) => {
+      const kind = (e.target as HTMLElement).closest<HTMLButtonElement>('.z-kind-btn')?.value
+      if (!kind || !dom.photosOnly.checked) return
+      photoKind = kind === 'mini' ? 'mini' : 'booklet'
+      dom.filePhotos.click()
+    },
+    { signal: ed.ac.signal },
+  )
+  dom.filePhotos.addEventListener(
+    'change',
+    () => {
+      void newPhotoZine(photoKind, [...(dom.filePhotos.files ?? [])])
+      dom.filePhotos.value = ''
     },
     { signal: ed.ac.signal },
   )

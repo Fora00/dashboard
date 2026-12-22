@@ -245,6 +245,9 @@ export interface EditorDom {
   progDlg: HTMLDialogElement
   newDlg: HTMLDialogElement
   fileImg: HTMLInputElement
+  /** Photos of a new photos-only zine (T19), and the tick in Nuova that asks for one. */
+  filePhotos: HTMLInputElement
+  photosOnly: HTMLInputElement
   fileJson: HTMLInputElement
   // Print root: a direct child of <body> so @media print can hide the whole dashboard shell (zine.css).
   printRoot: HTMLDivElement
@@ -350,6 +353,7 @@ export function openEditor(root: HTMLElement): void {
         <button data-act="print" role="menuitem" class="${ui.primary} min-h-11 w-full justify-start">Stampa / Scarica PDF</button>
       </div>
       <input type="file" class="z-file-img" accept="${IMAGE_ACCEPT}" multiple hidden>
+      <input type="file" class="z-file-photos" accept="${IMAGE_ACCEPT}" multiple hidden>
       <input type="file" class="z-file-json" accept="application/json,.json" hidden>
     </header>
     <aside class="z-nav" aria-label="Pagine"><div class="z-sheet-head z-nav-head"></div><div class="z-nav-body"></div></aside>
@@ -426,6 +430,7 @@ export function openEditor(root: HTMLElement): void {
       <form method="dialog">
         <h2 id="z-new-title" class="${ui.dialogTitle}">Nuova zine</h2>
         <p class="${ui.hint}">Quella attuale verrà sostituita (salvala prima in .json se ti serve).</p>
+        <label class="check z-photos"><input type="checkbox" class="${ui.check}"> Solo foto: le scelgo e si impagina da sola, una per pagina</label>
         <div class="z-kinds">
           <button value="booklet" class="${ui.btn} z-kind-btn"><b>Libretto da rilegare</b><span>A5, fogli A4 fronte/retro</span></button>
           <button value="mini" class="${ui.btn} z-kind-btn"><b>Mini zine</b><span>1 foglio A4, 8 pagine</span></button>
@@ -469,6 +474,8 @@ export function openEditor(root: HTMLElement): void {
     progDlg: q<HTMLDialogElement>('.z-progress'),
     newDlg: q<HTMLDialogElement>('.z-newdlg'),
     fileImg: q<HTMLInputElement>('.z-file-img'),
+    filePhotos: q<HTMLInputElement>('.z-file-photos'),
+    photosOnly: q<HTMLInputElement>('.z-photos input'),
     fileJson: q<HTMLInputElement>('.z-file-json'),
     printRoot: h('div', { class: 'zine-scope zine-print' }),
     pdfRoot: h('div', { class: 'zine-scope zine-pdf', 'aria-hidden': 'true' }),

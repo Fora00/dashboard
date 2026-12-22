@@ -905,6 +905,9 @@
 
 /* ---------- dialog + progress (look: ui.dialog) ---------- */
 /* Nuova: one big button per kind (title + what it prints). */
+.zine-app .z-photos {
+  margin-top: 10px;
+}
 .zine-app .z-kinds {
   display: flex;
   flex-direction: column;

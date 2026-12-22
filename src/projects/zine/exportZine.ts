@@ -185,7 +185,8 @@ export async function onPrintClose() {
   document.title = prev
 }
 
-export function progress(msg: string, value: number | null, actions: HTMLElement[] = []) {
+export function progress(msg: string, value: number | null, actions: HTMLElement[] = [], title = 'PDF') {
+  dom.progDlg.querySelector('h2')!.textContent = title
   dom.progMsg.textContent = msg
   if (value == null) dom.progBar.removeAttribute('value')
   else dom.progBar.value = value

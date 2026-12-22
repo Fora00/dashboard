@@ -6,6 +6,14 @@ import { renderNavSoon } from './navPanel'
 
 // Saving, undo and redo. Every edit goes through change (one undo step) or liveChange (sliders).
 
+/** A deep copy of plain data that shares its strings: photos are megabytes of data URL each, and structuredClone
+ *  would copy them all again for every undo step. */
+export function cloneDoc<T>(v: T): T {
+  if (Array.isArray(v)) return v.map((x: unknown) => cloneDoc(x)) as T
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cloneDoc(x)])) as T
+  return v
+}
+
 export function save() {
   if (ed.saveTimer) clearTimeout(ed.saveTimer)
   ed.saveTimer = setTimeout(flushSave, 400)
@@ -18,7 +26,7 @@ export function flushSave() {
 }
 
 export function pushHistory(snap?: ZineDoc) {
-  ed.past.push(snap || structuredClone(ed.zine))
+  ed.past.push(snap || cloneDoc(ed.zine))
   if (ed.past.length > 40) ed.past.shift()
   ed.future = []
 }
@@ -45,7 +53,7 @@ export function liveChange(fn: () => void) {
 export function undo() {
   const prev = ed.past.pop()
   if (!prev) return
-  ed.future.push(structuredClone(ed.zine))
+  ed.future.push(cloneDoc(ed.zine))
   ed.zine = prev
   afterLoad()
 }
@@ -53,7 +61,7 @@ export function undo() {
 export function redo() {
   const next = ed.future.pop()
   if (!next) return
-  ed.past.push(structuredClone(ed.zine))
+  ed.past.push(cloneDoc(ed.zine))
   ed.zine = next
   afterLoad()
 }

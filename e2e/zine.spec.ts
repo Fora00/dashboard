@@ -77,3 +77,51 @@ test('zine: offline, a mini zine with a sideways photo becomes a one-sheet PDF',
   expect(pdf.startsWith('%PDF-')).toBe(true)
   expect((pdf.match(/\/Type \/Page /g) ?? []).length).toBe(1)
 })
+
+test('zine: photos only lays out one photo a page, in colour, and undoes in one step', async ({ page }) => {
+  await page.goto('#/zine')
+  await expect(page.locator('.z-stage .el-text').first()).toBeVisible()
+  await menu(page, 'Nuova zine', '.z-bar button.z-file[data-act="new"]')
+  const dlg = page.locator('dialog.z-newdlg')
+  await dlg.getByLabel(/Solo foto/).check()
+  const picker = page.waitForEvent('filechooser')
+  await dlg.getByRole('button', { name: /Libretto da rilegare/ }).click()
+  const photo = await readFile('e2e/fixtures/sideways-exif6.jpg')
+  await (
+    await picker
+  ).setFiles(Array.from({ length: 5 }, (_, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: photo })))
+
+  // Five photos: an 8-page booklet, five pages with a photo and nothing else.
+  const pages = page.locator('.z-nav-body .page')
+  await expect(pages).toHaveCount(8)
+  await expect(page.locator('.z-nav-body .el-image')).toHaveCount(5)
+  await expect(page.locator('.z-nav-body .el-text')).toHaveCount(0)
+  await expect(page.locator('dialog.z-progress')).toBeHidden()
+  // To the edges: the photo covers its page.
+  const covers = await page
+    .locator('.z-stage .el-image')
+    .first()
+    .evaluate((el) => {
+      const a = el.getBoundingClientRect()
+      const b = el.closest('.page')!.getBoundingClientRect()
+      return a.left <= b.left + 1 && a.top <= b.top + 1 && a.right >= b.right - 1 && a.bottom >= b.bottom - 1
+    })
+  expect(covers).toBe(true)
+
+  // One switch for all the photos, and back to the very same colours.
+  const src = () => page.locator('.z-stage .el-image img').first().getAttribute('src')
+  const colour = await src()
+  if (phone()) {
+    await menu(page, 'Impostazioni zine', '')
+  }
+  const copied = page.locator('.z-panel-body').getByLabel(/tutte le foto in fotocopia/)
+  await copied.click()
+  await expect(copied).toBeChecked()
+  expect(await src()).not.toBe(colour)
+  await copied.click()
+  await expect(copied).not.toBeChecked()
+  expect(await src()).toBe(colour)
+
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+z')
+  await expect(page.locator('.z-stage .el-text').first()).toBeVisible()
+})

@@ -2,12 +2,13 @@ import type { ImageEl } from './doc'
 import { colorHex, ed, pk, PW, PH, nextZ, pageAt, compact } from './state'
 import { importImage, UnreadableFile } from './imageFiles'
 import { loadImg, ctx2d, clamp, mulberry32, hex2rgb, uid, r1 } from './util'
-import { pushHistory, save } from './history'
+import { pushHistory, save, cloneDoc } from './history'
 import { render, ensureSelVisible } from './view'
 
 // Photos on the page: photocopy effects, and adding files.
 
-export async function processImage(el: ImageEl) {
+/** `type`: JPEG when many photos are done at once (the photocopy noise makes a PNG several times heavier). */
+export async function processImage(el: ImageEl, type: 'image/png' | 'image/jpeg' = 'image/png') {
   if (el.mode === 'orig' && !el.invert) {
     el.src = el.orig
     return
@@ -106,7 +107,7 @@ export async function processImage(el: ImageEl) {
     d[p + 3] = 255
   }
   ctx.putImageData(id, 0, 0)
-  el.src = c.toDataURL('image/png')
+  el.src = c.toDataURL(type, 0.88)
 }
 
 export async function addImageFiles(files: Iterable<File | null>, pi = ed.selPage) {
@@ -116,7 +117,7 @@ export async function addImageFiles(files: Iterable<File | null>, pi = ed.selPag
   const failed: string[] = []
   const unreadable: string[] = []
   if (!list.length) return
-  const snap = structuredClone(ed.zine)
+  const snap = cloneDoc(ed.zine)
   let added = 0
   for (const f of list) {
     let orig: string, img: HTMLImageElement

@@ -70,6 +70,8 @@ export interface ZineDoc {
   v: 1
   /** Booklet (A5, bindable) or mini (one A4 sheet, 8 pages); absent in old docs = booklet (kind.ts). */
   kind?: ZineKind
+  /** Made from photos only, one a page (T19): the panel offers the look of all of them at once. */
+  photos?: boolean
   title: string
   ink: string
   paper: string

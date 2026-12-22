@@ -8,6 +8,7 @@ import { renderLayers, layersSection } from './layersPanel'
 import { save, change, liveChange } from './history'
 import { snapOn } from './selection'
 import { swapPage } from './pages'
+import { allCopied, setAllCopied } from './photoZine'
 import { type El, isCleanWhite, WHITE_PAPER } from './doc'
 import { type PanelTab, type TabKind, ed, dom, pageLabel, compact, saveLastTab, findEl, pageAt } from './state'
 import { ui } from './ui'
@@ -168,7 +169,7 @@ export function renderPanel() {
 
   const page = pageAt(ed.selPage)
   const dirtLabel = h('span', { class: ui.label }, `Sporcizia fotocopia: ${Math.round(ed.zine.dirt * 100)}%`)
-  const zineSec: Node[] = [
+  const zineSec = [
     h('h3', { class: ui.heading }, 'Zine'),
     h(
       'p',
@@ -189,6 +190,8 @@ export function renderPanel() {
         },
       }),
     ),
+    ed.zine.photos &&
+      check('tutte le foto in fotocopia (bianco e nero)', allCopied(ed.zine), (v) => void setAllCopied(v)),
     h(
       'button',
       {
@@ -376,7 +379,7 @@ export function renderPanel() {
         ]),
   ]
   showSecs('none', [
-    { tab: 'zine', nodes: zineSec },
+    { tab: 'zine', nodes: zineSec.filter((n) => !!n) },
     { tab: 'pagina', nodes: pageSec },
   ])
 }
