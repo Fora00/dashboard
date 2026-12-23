@@ -86,7 +86,9 @@ projects on `/sharing`.
 
 Added 2026-10-05. The Life week screen shows a read-only **Food** section
 (average per logged day and per-day totals) from the `meals` table of the
-Meal Diary, live, also in History. "Export week" appends a `## Food` Markdown
+Meal Diary, live, also in History. (Since 2026-12-23 only on past
+weeks; the live week has one row for today's meals in Life → Oggi,
+`week/MealsTodayRow.tsx`.) "Export week" appends a `## Food` Markdown
 section and a `meals` array in the JSON block (only when the week has diary
 entries; `life-things-status.ts` ignores it). Code: `model/meals.ts`
 (`summarizeMealsWeek`), `week/FoodSection.tsx`, `model/export.ts`. Nothing is

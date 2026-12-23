@@ -1,9 +1,8 @@
-import { useBudgetAlerts } from '../../money/useBudgetAlerts'
+import type { BudgetAlert } from '../../money/budgetAlerts'
 import { LinkRow } from './LinkRow'
 
 /** This month's budget alerts as one line; nothing when every budget is fine. The list is in Soldi. */
-export function BudgetRow() {
-  const alerts = useBudgetAlerts()
+export function BudgetRow({ alerts }: { alerts: BudgetAlert[] | undefined }) {
   if (!alerts || alerts.length === 0) return null
   const over = alerts.filter((a) => a.state === 'over').length
   const fast = alerts.length - over

@@ -3,13 +3,13 @@ import type { LifeEntry, LifePlan } from '../../../lib/db'
 import { useUndoSnackbar } from '../../../lib/useUndoSnackbar'
 import { Snackbar } from '../../../components/Snackbar'
 import { summarizeWeek } from '../model'
-import { BudgetRow } from './BudgetRow'
 import { DayFocusSection } from './DayFocusSection'
 import { HabitsTodayCard } from './HabitsLiveSection'
+import { MealsTodayRow } from './MealsTodayRow'
 import { PlaybookSection } from './PlaybookSection'
 import { useSections } from './useSections'
 
-/** Life → Oggi: the day's focus, the habits, the week's mini habit and the budget line. Works without a week plan. */
+/** Life → Oggi: the day's focus with the week's mini habit under it, the habits and today's meals. Works without a week plan. */
 export function TodayTab({
   today,
   week,
@@ -26,22 +26,24 @@ export function TodayTab({
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   return (
     <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
-      <DayFocusSection day={today} className="mb-4" />
+      <div>
+        <DayFocusSection day={today} className="mb-4" />
+        {plan?.playbook && playbook && (
+          <PlaybookSection
+            week={week}
+            playbook={plan.playbook}
+            summary={playbook}
+            open={sections.playbook}
+            onToggle={() => toggleSection('playbook')}
+            readOnly={false}
+            trigger={trigger}
+          />
+        )}
+      </div>
       <div>
         <HabitsTodayCard />
         <div className="mt-4">
-          {plan?.playbook && playbook && (
-            <PlaybookSection
-              week={week}
-              playbook={plan.playbook}
-              summary={playbook}
-              open={sections.playbook}
-              onToggle={() => toggleSection('playbook')}
-              readOnly={false}
-              trigger={trigger}
-            />
-          )}
-          <BudgetRow />
+          <MealsTodayRow day={today} />
         </div>
       </div>
       {pending && <Snackbar label={pending.label} onUndo={confirmUndo} />}

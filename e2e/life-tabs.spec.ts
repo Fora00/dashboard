@@ -60,6 +60,12 @@ test('Life: Oggi and Settimana, closed rows, Riordina in the menu', async ({ pag
   await expect(main.getByRole('button', { name: /Mini abitudine/ })).toBeVisible()
   await expect(main.getByRole('button', { name: 'Fatto', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
+  // Today's meals are one line in Oggi, and no longer in Settimana.
+  await expect(main.getByRole('link', { name: /Pasti di oggi/ })).toContainText('ancora niente')
+  await main.getByRole('tab', { name: 'Settimana' }).click()
+  await expect(main.getByText('Tab focus')).toBeVisible()
+  await expect(main.getByRole('link', { name: /Pasti|Cibo/ })).toHaveCount(0)
+
   // Editing the week by hand keeps its engines.
   await page.goto(`#/life/edit?week=${plan.week}`)
   await page.getByRole('button', { name: 'Salva', exact: true }).click()

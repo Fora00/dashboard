@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifePlan } from '../../../lib/db'
 import { pastTrackers, summarizeLearningWeek, summarizeMealsWeek, summarizeWeek } from '../model'
+import { useBudgetAlerts } from '../../money/useBudgetAlerts'
 import { courseMetas, loadedCourse } from '../../learning/courses/registry'
 import { useLoadCourses } from '../../learning/home/useLoadCourses'
 import type { Course } from '../../learning/engine/types'
@@ -11,6 +12,7 @@ import { Snackbar } from '../../../components/Snackbar'
 import { Button } from '../../../components/Button'
 import { BLOCK_IDS, DEFAULT_LAYOUT, moveHorizontal, moveVertical, type BlockId, type BlockLayout } from './blockLayout'
 import { clearLayout, saveLayout, useBlockLayout } from './useBlockLayout'
+import { BudgetRow } from './BudgetRow'
 import { CheckinRow } from './CheckinRow'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { ExportSection } from './ExportSection'
@@ -32,7 +34,7 @@ import { PastTrackersSection } from './PastTrackersSection'
 
 // Week body (shared by the current week and read-only past weeks). Sections are
 // collapsible (per-device preference, see useSections.ts). Today's part
-// (focus, habits, mini habit) is TodayTab, the other tab of the Life page (UR1).
+// (focus, habits, mini habit, meals) is TodayTab, the other tab of the Life page (UR1).
 
 const COURSE_IDS = courseMetas.map((m) => m.id)
 
@@ -144,6 +146,7 @@ export function WeekBody({
     [learningStates, courses, week],
   )
   const food = useMemo(() => summarizeMealsWeek(meals ?? [], week), [meals, week])
+  const budget = useBudgetAlerts()
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   const { sections, sundayOpen, toggleSection, toggleSunday } = useSections(week, readOnly, {
     answered: summary.answers.size,
@@ -281,7 +284,9 @@ export function WeekBody({
         <NotesForLater week={week} target="settimana" trigger={trigger} />
       </CollapsibleSection>
     )
-  if (food.days.length > 0) blocks.food = <FoodSection week={week} food={food} readOnly={readOnly} />
+  // On the live week the meals are in Life → Oggi, the budget here (this month's, so never on a past week).
+  if (readOnly && food.days.length > 0) blocks.food = <FoodSection week={week} food={food} />
+  if (!readOnly && budget && budget.length > 0) blocks.budget = <BudgetRow alerts={budget} />
   if (learning && learning.courses.length > 0)
     blocks.learning = <LearningSection learning={learning} readOnly={readOnly} />
   blocks.screen = (
@@ -328,7 +333,7 @@ export function WeekBody({
 
   // Phone: the columns are `contents`, so the blocks flow as one column in
   // layout order. From lg: 2 columns (xl: 3). Default: focus + trackers |
-  // Things + check-ins + Sunday | food + export + progress chart.
+  // Things + check-ins + Sunday | budget + export + progress chart.
   const colClass = ['contents lg:block', 'contents lg:block', 'contents lg:col-span-2 lg:block xl:col-span-1']
 
   return (

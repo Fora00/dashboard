@@ -10,6 +10,8 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { SkeletonList } from '../../components/Skeleton'
+import { useBudgetAlerts } from '../money/useBudgetAlerts'
+import { BudgetRow } from './week/BudgetRow'
 import { LastWeekCard } from './week/LastWeekCard'
 import { PastWeek } from './week/PastWeek'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
@@ -23,7 +25,7 @@ import { MoreMenu } from '../../components/MoreMenu'
 // offline and signed out. Mutations go through src/lib/lifeSync.ts only. The
 // page shell lives here; everything below it is in ./week/.
 //
-// Two tabs (UR1): Oggi (the day's focus, habits, mini habit) and Settimana (the
+// Two tabs (UR1): Oggi (the day's focus, habits, mini habit, meals) and Settimana (the
 // week body). The tab is in the URL (?vista=settimana), so Back returns to it.
 // Past weeks, months and the month review live in the Timeline (/life/timeline).
 
@@ -62,6 +64,8 @@ export function Life() {
   // and `weekRow === null` unambiguously means "no plan yet".
   const weekRow = useLiveQuery(() => db.lifeWeeks.get(week).then((w) => w ?? null), [week])
   const entries = useLiveQuery(() => db.lifeEntries.where('week').equals(week).toArray(), [week])
+
+  const budget = useBudgetAlerts()
 
   if (past) {
     return <PastWeek weekKeyValue={past} onBack={() => setPast(null)} backLabel="← Questa settimana" />
@@ -139,6 +143,9 @@ export function Life() {
                 <Link to="/life/edit">
                   <Button variant="ghost">Crea a mano</Button>
                 </Link>
+              </div>
+              <div className="mt-6">
+                <BudgetRow alerts={budget} />
               </div>
             </>
           )}

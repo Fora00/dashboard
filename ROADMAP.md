@@ -2446,7 +2446,7 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       are `src/components/Fold.tsx`. Zine: page edges in the
       Mac thumbnails; Carta e fotocopia, Margini and Scorciatoie closed in the side panel.
       Life (2026-12-23): two tabs. Oggi (`week/TodayTab.tsx`, works without a plan): the day's focus, today's habits as
-      the Habits page's even tiles, the mini habit and Budget as rows. Settimana (`?vista=settimana`): glance card (engine names inside the bar, the narrow ones under it), focus,
+      the Habits page's even tiles, the mini habit under the focus and today's meals as a row (owner, 2026-12-23; Budget moved to Settimana). Settimana (`?vista=settimana`): glance card (engine names inside the bar, the narrow ones under it), focus,
       check-ins and notes open, the rest closed rows; the habits' week recap is one of them. Owner: nothing removed, but
       Studio, Cibo and Budget are one line that opens their project (`week/LinkRow.tsx`). Riordina is in ⋯. Timeline:
       Anno in pixel and Insieme in ⋯; Mese: habits day by day and screen time closed. Editing a week by hand no longer

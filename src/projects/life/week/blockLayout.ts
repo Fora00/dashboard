@@ -17,6 +17,7 @@ export const BLOCK_IDS = [
   'upgrades',
   'notes',
   'food',
+  'budget',
   'learning',
   'screen',
   'export',
@@ -29,7 +30,7 @@ export type BlockLayout = BlockId[][]
 export const DEFAULT_LAYOUT: BlockLayout = [
   ['playbook', 'focus', 'trackers', 'recap', 'rules'],
   ['things', 'checkins', 'sunday', 'notes', 'upgrades'],
-  ['food', 'learning', 'screen', 'export', 'progress'],
+  ['food', 'budget', 'learning', 'screen', 'export', 'progress'],
 ]
 
 const known = new Set<string>(BLOCK_IDS)

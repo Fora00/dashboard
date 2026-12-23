@@ -1,21 +1,16 @@
 import type { MealsWeek } from '../model'
 import { addDays } from '../model/dates.ts'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
-import { LinkRow } from './LinkRow'
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom']
 
 // The week's meal-diary totals, read-only (the diary is where you edit them).
-// The live week has one row that opens the diary; a past week lists its days.
+// Past weeks only, day by day; the live week's meals are in Life → Oggi.
 // Nothing renders without entries.
-export function FoodSection({ week, food, readOnly }: { week: string; food: MealsWeek; readOnly: boolean }) {
+export function FoodSection({ week, food }: { week: string; food: MealsWeek }) {
   if (food.days.length === 0) return null
   const a = food.average
   const approx = food.approximate ? '≈ ' : ''
-  const summary = a
-    ? `${approx}${a.kcal} kcal/giorno · ${food.loggedDays} giorn${food.loggedDays === 1 ? 'o' : 'i'}`
-    : 'nessun valore inserito'
-  if (!readOnly) return <LinkRow project="meal-diary" title="🍽️ Cibo" summary={summary} />
   return (
     <CollapsibleSection title="🍽️ Cibo" open onToggle={() => {}} readOnly>
       {a && (

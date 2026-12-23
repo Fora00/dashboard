@@ -17,7 +17,7 @@ function activityText(c: LearningCourseWeek): string {
 }
 
 // The week's Learning activity (quiz answers, cards known, practice ticked),
-// read-only: Learning is where you study. Same idea as FoodSection: one row on
+// read-only: Learning is where you study. One row on
 // the live week, the courses that moved on a past week. The
 // progress bar is overall progress NOW; the activity line is the week's.
 export function LearningSection({ learning, readOnly }: { learning: LearningWeek | null; readOnly: boolean }) {
