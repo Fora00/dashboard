@@ -8,6 +8,7 @@ import {
   habitAsOf,
   habitChangeLines,
   habitLog,
+  habitsLog,
   periodChanges,
   planVersionWrite,
   rulesOf,
@@ -122,6 +123,17 @@ describe('habitLog', () => {
     expect(entries.map((e) => [e.day, e.lines])).toEqual([
       ['2026-11-20', ['Archiviata']],
       ['2026-11-02', ['Creata']],
+    ])
+  })
+
+  it('all the habits together: by day, newest first, each row with its habit', () => {
+    const b: Habit = { ...base, id: 'h2', name: 'Habit B', createdAt: created('2026-12-14') }
+    const a = withHistory(base, [version('2026-12-14', { target: 3 }, { target: 2 }, { createdAt: b.createdAt + 1 })])
+    const { days, partial } = habitsLog([a, b])
+    expect(partial).toBe(true)
+    expect(days.map((d) => [d.day, d.rows.map((r) => `${r.habit.name}: ${r.entry.lines.join()}`)])).toEqual([
+      ['2026-12-14', ['Habit A: Volte a settimana: 2 → 3', 'Habit B: Creata']],
+      ['2026-11-02', ['Habit A: Creata']],
     ])
   })
 

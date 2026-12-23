@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../../lib/useAuth'
 import { Link } from 'react-router-dom'
 import { Button, buttonClass } from '../../components/Button'
-import { VACATIONS_PATH } from './habitRoute'
+import { HISTORY_PATH, VACATIONS_PATH } from './habitRoute'
 import { PageHeader } from '../../components/PageHeader'
 import { ListEmptyState } from '../../components/ListEmptyState'
 import { addHabit, sync } from '../../lib/habitSync'
@@ -53,6 +53,9 @@ export function Habits() {
         </Button>
         <Link to={VACATIONS_PATH} className={buttonClass('ghost')}>
           🏖 Vacanze
+        </Link>
+        <Link to={HISTORY_PATH} className={buttonClass('ghost')}>
+          🕘 Storico
         </Link>
         <Button variant="ghost" onClick={() => setRulesOpen(true)}>
           ℹ️ How it works

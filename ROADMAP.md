@@ -2432,7 +2432,8 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       on the habit page (`HabitHistory.tsx`, `habitLog` in `habitVersions.ts`): always there, day + time, long texts
       whole; a habit older than the history starts from its creation and says since when changes are kept. Every save is
       its own `habit_versions` row (the same-day merge of HB-AUTO B2 hid a change undone the same day); the day is
-      judged by its last row. No migration. e2e `habit-history.spec.ts`.
+      judged by its last row. No migration. e2e `habit-history.spec.ts`. Then (owner, same day) `/habits/storico`
+      (`HabitsHistory.tsx`, `habitsLog`): every habit's changes by day, one row per save, each linking to its habit.
 - [ ] **UP2 Things + Notion view from the work PC, synced from the personal Mac** [opus, analysis first]
       (owner's Upgrade list, 2026-12-21). The work PC has no Things or personal apps: a dashboard page to see and
       manage Things (and Notion) there, then one command on the personal Mac applies the changes quickly.

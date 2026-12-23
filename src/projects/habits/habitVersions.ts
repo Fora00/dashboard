@@ -547,3 +547,22 @@ export function habitLog(habit: Pick<Habit, 'id' | 'createdAt' | 'archivedAt'>):
   entries.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
   return { entries: entries.reverse(), partial }
 }
+
+/** Every habit's log together, by day, newest first (a day's rebuilt rows, with no time, last). Pure. */
+export function habitsLog<T extends Pick<Habit, 'id' | 'createdAt' | 'archivedAt'>>(
+  habits: readonly T[],
+): { days: { day: string; rows: { habit: T; entry: HabitLogEntry }[] }[]; partial: boolean } {
+  const logs = habits.map((habit) => ({ habit, ...habitLog(habit) }))
+  const byDay = new Map<string, { habit: T; entry: HabitLogEntry }[]>()
+  for (const { habit, entries } of logs)
+    for (const entry of entries) {
+      const rows = byDay.get(entry.day)
+      if (rows) rows.push({ habit, entry })
+      else byDay.set(entry.day, [{ habit, entry }])
+    }
+  const days = [...byDay].sort(([a], [b]) => (a < b ? 1 : -1))
+  return {
+    days: days.map(([day, rows]) => ({ day, rows: rows.sort((a, b) => (b.entry.at ?? 0) - (a.entry.at ?? 0)) })),
+    partial: logs.some((l) => l.partial),
+  }
+}

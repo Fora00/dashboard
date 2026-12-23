@@ -39,5 +39,17 @@ test('Storico: collapsed, one row per save, no check-offs', async ({ page }, inf
   await expect(rows.nth(1)).toContainText('Nome: Habit A → Habit B')
   await expect(rows.nth(1)).toContainText('nome più chiaro')
   await expect(rows.nth(2)).toContainText('Creata')
-  await history.screenshot({ path: info.outputPath('storico.png') })
+
+  // The page of every habit's changes, each row linking to its habit and back.
+  await page.goto('#/habits')
+  await page.getByRole('link', { name: '🕘 Storico' }).click()
+  await expect(page).toHaveURL(/#\/habits\/storico$/)
+  const all = page.getByTestId('habits-history-row')
+  await expect(all).toHaveCount(3)
+  await expect(all.first()).toContainText('Nome: Habit B → Habit A')
+  await page.screenshot({ path: info.outputPath('storico.png') })
+  await all.first().getByRole('link').click()
+  await expect(page.getByRole('heading', { level: 1, name: /Habit A/ })).toBeVisible()
+  await page.getByRole('link', { name: /^←/ }).click()
+  await expect(page).toHaveURL(/#\/habits\/storico$/)
 })
