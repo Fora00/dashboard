@@ -192,7 +192,6 @@ export function NeedWantChart({
         </nav>
       )}
       {onPick && <p className={`mt-2 ${MUTED}`}>Tocca una barra o un mese per aprirlo.</p>}
-      <p className={`mt-2 ${MUTED}`}>Sotto: periodi, confronto con l'anno prima, tabelle e budget, come prima.</p>
     </div>
   )
 }

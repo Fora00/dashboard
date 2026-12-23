@@ -1,5 +1,5 @@
 import { CategoryName } from './CategoryName'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { MoneyTransaction } from '../../lib/db'
 import { Card } from '../../components/Card'
 import { MUTED } from '../../components/text'
@@ -10,8 +10,8 @@ import { euro } from './moneyStats'
 import { categoryChanges, dayTotals, heatScale, HEAT_LEVELS, payeeChanges } from './yearChanges'
 import type { CategoryRow } from './moneyStats'
 
-// MO24, two parts of the year view (MoneyYear.tsx); pure logic in yearChanges.ts.
-// YearChangesRow (a closed row): per spend category the change from the same
+// MO24, two parts of the year (MoneyYear.tsx, MoneyCompare.tsx); pure logic in yearChanges.ts.
+// YearChangesRow (a closed row of Confronta periodi): per spend category the change from the same
 // span of the year before, the biggest first; tap a category → the payees
 // that explain it. SpendCalendar (tab Andamento): one row per month, one cell
 // per day, darker = more spend on a quantile scale; tap a day → its
@@ -29,6 +29,7 @@ export function YearChangesRow({
   cur,
   prev,
   tx,
+  note,
 }: {
   year: number
   cur: readonly CategoryRow[]
@@ -36,6 +37,8 @@ export function YearChangesRow({
   prev: readonly CategoryRow[] | null
   /** Spend transactions of both spans; undefined while loading. */
   tx: { cur: MoneyTransaction[]; prev: MoneyTransaction[] } | undefined
+  /** What is compared with what, in words. */
+  note?: ReactNode
 }) {
   const changes = useMemo(() => (prev === null ? [] : categoryChanges(cur, prev)), [cur, prev])
   const [open, setOpen] = useState<string | null>(null)
@@ -49,7 +52,8 @@ export function YearChangesRow({
         changes.length === 0 ? 'nessuna differenza' : `${signed(changes.reduce((a, c) => a + c.diff, 0))} di uscite`
       }
     >
-      <p className={MUTED}>Stesso periodo, per categoria. Tocca per vedere i beneficiari.</p>
+      {note}
+      <p className={MUTED}>Tocca una categoria per vedere i beneficiari.</p>
       {changes.length === 0 ? (
         <p className={`mt-1 ${MUTED}`}>Nessuna differenza.</p>
       ) : (

@@ -13,37 +13,43 @@ import { NeedWantChart } from './MoneyNeedWantChart'
 import { FoldRow, NavButton, Tile, type MonthTab } from './MoneyParts'
 import { SpendTab } from './MoneySpendTab'
 import { PALETTE } from './moneyStyle'
-import { SpendCalendar, YearChangesRow } from './MoneyYearExtras'
-import { MONTHS_IT, addMonths, monthLabel } from './moneyPeriod'
+import { MoneyMonthChart } from './MoneyMonthChart'
+import { SpendCalendar } from './MoneyYearExtras'
+import { MONTHS_IT, addMonths } from './moneyPeriod'
 import { spendTx } from './recurring'
-import { spanTx } from './yearChanges'
-import { budgetMonthsLabel, categoryRows, euro, euroCents, keptOf, outOf, totalsOf, type Totals } from './moneyStats'
+import {
+  budgetMonthsLabel,
+  categoryRows,
+  euro,
+  euroCents,
+  keptOf,
+  monthlyTotals,
+  outOf,
+  totalsOf,
+  type Totals,
+} from './moneyStats'
 import {
   kindIndex,
   navYears,
   spanLines,
   topSpend,
   yearBudgets,
-  yearComparison,
   yearSpan,
   type YearBudgetRow,
-  type YearCompare,
   type YearSpan,
 } from './yearView'
 import { MUTED } from '../../components/text'
 
 // Soldi year view (MO21), the page's "Anno" mode: ‹ year › over the years with
-// data, three tiles with the same span of the year before beside them (the
-// year in progress runs January → today; its month in progress a year before
-// is counted to the same day from the transactions when they are imported),
+// data, three tiles (the year in progress runs January → today),
 // the year budget per category, and the month view's tabs over the year:
 // Spese (donut Need/Want → macro → category → the year's transactions, then
 // the 10 biggest spend transactions), Entrate, Andamento (12 month bars, a tap
 // opens that month in the month view). Pure logic in yearView.ts. Local-first:
 // Dexie only.
-// MO24: under Spese, what changed against the same span of the year before
-// (per category, then its payees); under Andamento, the spending calendar.
-// UR1 (2026-12-23): the tiles open the page; the budget, what changed and the biggest spends are closed rows of one
+// MO24: under Andamento, the spending calendar. What changed against the year
+// before is at /soldi/confronta: comparisons stay apart from here (owner).
+// UR1 (2026-12-23): the tiles open the page; the budget and the biggest spends are closed rows of one
 // card at the bottom (FoldRow), whatever the tab, like the month view.
 
 interface Props {
@@ -57,11 +63,9 @@ interface Props {
   setTab: (t: MonthTab) => void
   /** A bar tapped: show that month in the month view. */
   onOpenMonth: (month: string) => void
-  trend: ReactNode
   switcher: ReactNode
 }
 
-const signed = (c: number) => `${c >= 0 ? '+' : '−'}${euro(Math.abs(c))}`
 const short = (m: string) => MONTHS_IT[Number(m.slice(5, 7)) - 1]!
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${short(date.slice(0, 7))}`
 const dateKey = (d: Date) =>
@@ -82,19 +86,9 @@ export function MoneyYear(props: Props) {
     }),
     [yLines],
   )
-  // The month in progress a year before: its transactions, to count it to the same day.
-  const prevMonth = span.day === null ? null : addMonths(span.to, -12)
-  const prevMonthTx = useLiveQuery(
-    () => (prevMonth === null ? [] : db.moneyTransactions.where('month').equals(prevMonth).toArray()),
-    [prevMonth],
-  )
   const yearTx = useLiveQuery(
     () => db.moneyTransactions.where('month').between(`${year}-01`, `${year}-12`, true, true).toArray(),
     [year],
-  )
-  const cmp = useMemo(
-    () => (prevMonthTx === undefined ? undefined : yearComparison(lines, prevMonthTx, span)),
-    [lines, prevMonthTx, span],
   )
   const kinds = useMemo(() => kindIndex(lines), [lines])
   const top = useMemo(
@@ -103,27 +97,11 @@ export function MoneyYear(props: Props) {
     [yearTx, year, groups, kinds, span, now],
   )
   const budgets = useMemo(() => yearBudgets(lines, span.from, span.to), [lines, span])
-  // MO24: the spend transactions of this year and the year before.
-  const twoYearsTx = useLiveQuery(
-    () =>
-      db.moneyTransactions
-        .where('month')
-        .between(`${year - 1}-01`, `${year}-12`, true, true)
-        .toArray(),
-    [year],
-  )
   const ubers = useMemo(() => new Map([...groups].map(([c, g]) => [c, g.uber])), [groups])
-  const spend = useMemo(
-    () => (twoYearsTx === undefined ? undefined : spendTx(twoYearsTx, dateKey(now), kinds, ubers)),
-    [twoYearsTx, now, kinds, ubers],
-  )
-  const changeTx = useMemo(() => (spend === undefined ? undefined : spanTx(spend, span)), [spend, span])
-  const yearSpend = useMemo(() => (spend ?? []).filter((t) => t.date.startsWith(`${year}-`)), [spend, year])
-  const prevRows = useMemo(
-    () => (cmp ? [...categoryRows(cmp.lines, 'spend', null), ...categoryRows(cmp.lines, 'oneoff', null)] : null),
-    [cmp],
-  )
+  const spend = useMemo(() => spendTx(yearTx ?? [], dateKey(now), kinds, ubers), [yearTx, now, kinds, ubers])
+  const yearSpend = useMemo(() => spend.filter((t) => t.date.startsWith(`${year}-`)), [spend, year])
   const yearMonths = useMemo(() => Array.from({ length: 12 }, (_, k) => addMonths(`${year}-01`, k)), [year])
+  const kept = useMemo(() => monthlyTotals(lines, { from: `${year}-01`, to: `${year}-12` }), [lines, year])
   const withData = useMemo(() => new Set(months), [months])
 
   return (
@@ -149,8 +127,7 @@ export function MoneyYear(props: Props) {
         </nav>
       </div>
 
-      <YearTiles t={t} cmp={cmp ?? null} span={span} />
-      <SpanNote span={span} cmp={cmp} now={now} />
+      <YearTiles t={t} />
 
       <SegmentedTabs
         label="Vista dell'anno"
@@ -179,101 +156,33 @@ export function MoneyYear(props: Props) {
             />
           </Card>
           <SpendCalendar key={year} year={year} spend={yearSpend} today={dateKey(now)} />
-          {props.trend}
+          <Card>
+            <h2 className="mb-2 text-sm font-semibold">Messo da parte, mese per mese</h2>
+            <MoneyMonthChart months={yearMonths} values={kept} label={String(year)} compare={null} />
+          </Card>
         </>
       )}
 
       <Card className="divide-y divide-slate-200 !p-0 dark:divide-slate-700" data-testid="money-year-more">
         <YearBudgetRows rows={budgets} span={span} />
-        <YearChangesRow key={year} year={year} cur={rows.spend} prev={prevRows} tx={changeTx} />
         <TopSpendRow year={year} tx={yearTx} top={top} />
       </Card>
     </div>
   )
 }
 
-/** What the tiles cover and what they are compared with, in words. */
-function SpanNote({ span, cmp, now }: { span: YearSpan; cmp: YearCompare | null | undefined; now: Date }) {
-  const prev = span.year - 1
-  const what = !span.inProgress
-    ? `Anno intero, confrontato con il ${prev}.`
-    : span.day !== null
-      ? `Da gennaio a oggi (${now.getDate()} ${short(span.to)}), confrontato con lo stesso periodo del ${prev}.`
-      : `Da gennaio a ${short(span.to)} (l'ultimo mese con dati), confrontato con lo stesso periodo del ${prev}.`
-  return (
-    <div className="space-y-0.5" data-testid="money-year-compare">
-      <p className={MUTED}>{what}</p>
-      {cmp === null && <p className={MUTED}>Nessun dato per il {prev}: niente confronto.</p>}
-      {cmp && cmp.covered < cmp.length && (
-        <p className={MUTED}>
-          Il {prev} ha dati solo per {cmp.covered} {cmp.covered === 1 ? 'mese' : 'mesi'} su {cmp.length}.
-        </p>
-      )}
-      {cmp?.partial && (
-        <p className={MUTED} data-testid="money-year-partial">
-          {cmp.partial.source === 'tx'
-            ? `${monthLabel(cmp.partial.month)} contato fino al ${cmp.partial.day}, dalle transazioni.`
-            : `${monthLabel(cmp.partial.month)} contato per intero: nessuna transazione importata per quel mese.`}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function Versus({ label, now, before }: { label: string; now: number; before: number }) {
-  return (
-    <>
-      <span className="mt-0.5 block">
-        {label}: {euro(before)}
-      </span>
-      <span className="block tabular-nums">{signed(now - before)}</span>
-    </>
-  )
-}
-
-function YearTiles({ t, cmp, span }: { t: Totals; cmp: YearCompare | null; span: YearSpan }) {
-  const out = outOf(t)
+function YearTiles({ t }: { t: Totals }) {
   const kept = keptOf(t)
   const pct = t.income > 0 ? Math.round((kept / t.income) * 100) : null
-  const c = cmp?.totals ?? null
-  const label = span.inProgress ? `stesso periodo ${span.year - 1}` : String(span.year - 1)
-  const cKept = c ? keptOf(c) : 0
-  const cPct = c && c.income > 0 ? Math.round((cKept / c.income) * 100) : null
   return (
     <div className="grid grid-cols-3 gap-2" data-testid="money-year-tiles">
-      <Tile
-        label="Entrate"
-        value={euro(t.income)}
-        sub={c ? <Versus label={label} now={t.income} before={c.income} /> : null}
-      />
-      <Tile
-        label="Uscite"
-        value={euro(out)}
-        sub={
-          <>
-            {t.oneoff ? <span className="block">di cui una tantum {euro(t.oneoff)}</span> : null}
-            {c ? <Versus label={label} now={out} before={outOf(c)} /> : null}
-          </>
-        }
-      />
+      <Tile label="Entrate" value={euro(t.income)} sub={null} />
+      <Tile label="Uscite" value={euro(outOf(t))} sub={t.oneoff ? `di cui una tantum ${euro(t.oneoff)}` : null} />
       <Tile
         label="Messo da parte"
         value={euro(kept)}
         tone={kept < 0 ? 'bad' : 'good'}
-        sub={
-          <>
-            {pct !== null ? <span className="block">{pct}% delle entrate</span> : null}
-            {c ? (
-              <>
-                <span className="mt-0.5 block">
-                  {label}: {euro(cKept)}
-                  {cPct !== null ? ` (${cPct}%)` : ''}
-                </span>
-                <span className="block tabular-nums">{signed(kept - cKept)}</span>
-              </>
-            ) : null}
-          </>
-        }
+        sub={pct !== null ? `${pct}% delle entrate` : null}
       />
     </div>
   )

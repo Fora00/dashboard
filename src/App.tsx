@@ -39,6 +39,7 @@ const MoneyTxImport = page(() => import('./projects/money/MoneyTxImport'), 'Mone
 const MoneyRecurring = page(() => import('./projects/money/MoneyRecurring'), 'MoneyRecurring')
 const MoneyPayees = page(() => import('./projects/money/MoneyPayees'), 'MoneyPayees')
 const MoneySearch = page(() => import('./projects/money/MoneySearch'), 'MoneySearch')
+const MoneyCompare = page(() => import('./projects/money/MoneyCompare'), 'MoneyCompare')
 const Siti = page(() => import('./projects/siti/Siti'), 'Siti')
 const SitiImport = page(() => import('./projects/siti/SitiImport'), 'SitiImport')
 const SitePreview = page(() => import('./projects/siti/SitePreview'), 'SitePreview')
@@ -113,6 +114,7 @@ export default function App() {
           <Route path="/soldi/transazioni/import" element={<MoneyTxImport />} />
           <Route path="/soldi/ricorrenti" element={<MoneyRecurring />} />
           <Route path="/soldi/beneficiari" element={<MoneyPayees />} />
+          <Route path="/soldi/confronta" element={<MoneyCompare />} />
           <Route path="/soldi/cerca" element={<MoneySearch />} />
           <Route path="/siti" element={<Siti />} />
           <Route path="/siti/import" element={<SitiImport />} />

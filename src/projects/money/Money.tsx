@@ -1,14 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import {
-  db,
-  type MoneyBalance,
-  type MoneyBudget,
-  type MoneyBudgetChoice,
-  type MoneyGoal,
-  type MoneyTotal,
-} from '../../lib/db'
+import { db, type MoneyBalance, type MoneyBudget, type MoneyBudgetChoice, type MoneyTotal } from '../../lib/db'
 import { sync } from '../../lib/moneySync'
 import { buttonClass } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
@@ -23,7 +16,6 @@ import { MoneyYear } from './MoneyYear'
 import { navYears } from './yearView'
 import { groupIndex } from './moneyGroups'
 import { availableMonths, currentMonth, monthLabel } from './moneyPeriod'
-import { MoneyPeriods } from './MoneyPeriods'
 
 // Soldi (/soldi): monthly totals per GreenBooks category, mirrored from
 // ~/life/money/data/monthly-totals.csv by the import link (npm run
@@ -37,8 +29,8 @@ import { MoneyPeriods } from './MoneyPeriods'
 // 12/12/2026: the page opens on one month (MoneyMonth.tsx: ‹ › navigation,
 // tiles, "Quanto mi resta", Spese/Entrate donuts by Need/Want → macro →
 // category). The period views (filters, comparison, Grafici/Tabella/Andamento)
-// that used to open the page now live under the month view's Andamento tab
-// (MoneyPeriods.tsx).
+// that used to open the page are at /soldi/confronta (MoneyCompare.tsx, UR1:
+// comparisons stay apart from the default, which is the current period only).
 // MO21: a Mese | Anno switch beside the navigation; Anno (MoneyYear.tsx) keeps
 // its mode and year in the URL (#/soldi?vista=anno&anno=2025), so a reload or
 // coming back from a category page keeps them. Mese stays at plain #/soldi.
@@ -48,7 +40,6 @@ export function Money() {
   const lines = useLiveQuery(() => db.moneyTotals.toArray())
   const rules = useLiveQuery(() => db.moneyBudgets.toArray())
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
-  const goals = useLiveQuery(() => db.moneyGoals.toArray())
   const balances = useLiveQuery(() => db.moneyBalances.toArray())
   return (
     <div>
@@ -60,6 +51,7 @@ export function Money() {
           <MoreMenu
             items={[
               { label: 'Patrimonio', to: '/soldi/patrimonio' },
+              { label: 'Confronta periodi', to: '/soldi/confronta' },
               { label: 'Ricorrenti', to: '/soldi/ricorrenti' },
               { label: 'Beneficiari', to: '/soldi/beneficiari' },
               { label: 'Importa transazioni', to: '/soldi/transazioni/import' },
@@ -70,7 +62,6 @@ export function Money() {
       {lines === undefined ||
       rules === undefined ||
       choices === undefined ||
-      goals === undefined ||
       balances === undefined ? null : lines.length === 0 ? (
         <div className="mt-6">
           <EmptyState
@@ -80,21 +71,20 @@ export function Money() {
           />
         </div>
       ) : (
-        <MoneyMonthBody lines={lines} rules={rules} choices={choices} goals={goals} balances={balances} />
+        <MoneyMonthBody lines={lines} rules={rules} choices={choices} balances={balances} />
       )}
     </div>
   )
 }
 
-/** The month view (default) with the period views under its Andamento tab. */
+/** The month view (default) or the year view. */
 function MoneyMonthBody(props: {
   lines: MoneyTotal[]
   rules: MoneyBudget[]
   choices: MoneyBudgetChoice[]
-  goals: MoneyGoal[]
   balances: MoneyBalance[]
 }) {
-  const { lines, rules, choices, goals, balances } = props
+  const { lines, rules, choices, balances } = props
   const groups = useMemo(() => groupIndex(lines), [lines])
   const appliedAll = useMemo(() => {
     const newest = lines.reduce((m, l) => (l.month > m ? l.month : m), '')
@@ -110,12 +100,6 @@ function MoneyMonthBody(props: {
     const upToNow = all.filter((m) => m <= cur)
     return upToNow.length ? upToNow : all
   }, [applied])
-  // The period views start from the newest month up to now: scheduled future rows (a loan instalment in
-  // GreenBooks) would make them open on next year, all zeros.
-  const pastLines = useMemo(() => {
-    const last = navMonths[navMonths.length - 1]!
-    return lines.filter((l) => l.month <= last)
-  }, [lines, navMonths])
   const [tab, setTab] = useState<MonthTab>('spese')
   const [params, setParams] = useSearchParams()
   // MO31: the month shown in Mese mode lives in the URL (?mese=YYYY-MM), so a reload keeps it.
@@ -150,7 +134,6 @@ function MoneyMonthBody(props: {
       }
     />
   )
-  const trend = <MoneyPeriods lines={pastLines} rules={rules} choices={choices} goals={goals} />
   if (yearMode)
     return (
       <MoneyYear
@@ -165,7 +148,6 @@ function MoneyMonthBody(props: {
           toMonth(m)
           window.scrollTo({ top: 0 })
         }}
-        trend={trend}
         switcher={switcher}
       />
     )
@@ -180,7 +162,6 @@ function MoneyMonthBody(props: {
         setMonth={setMonth}
         tab={tab}
         setTab={setTab}
-        trend={trend}
         switcher={switcher}
         onBudget={setBudgetCat}
       />

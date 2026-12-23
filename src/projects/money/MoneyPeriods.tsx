@@ -15,7 +15,6 @@ import { applyBudgets, type BudgetConflict, type BudgetedLine } from './moneyBud
 import { MoneyMonthChart, type ChartCompare } from './MoneyMonthChart'
 import { MoneyTrends } from './MoneyTrendView'
 import { ProjectionCard } from './ProjectionCard'
-import { BudgetAlertsNote } from './BudgetAlertsNote'
 import { forecastBudget, forecastLabel, projectYear } from './moneyProjection'
 import {
   availableMonths,
@@ -34,10 +33,11 @@ import { categoryRows, euro, monthlyTotals, scaleTotals, totalsOf, type Category
 import { Controls } from './MoneyPeriodControls'
 import { Tiles } from './MoneyPeriodTiles'
 import { Tables } from './MoneyPeriodTables'
+import { YearVersus } from './MoneyYearVersus'
 import { CopyBudgets } from './MoneyCopyBudgets'
 
-// The period views (filters, comparison, Grafici / Tabella / Andamento), shown under the Andamento tab of the
-// month and year views (Money.tsx).
+// The period views (filters, comparison, Grafici / Tabella / Nel tempo): the body of Confronta periodi
+// (MoneyCompare.tsx).
 
 type View = 'charts' | 'table' | 'trend'
 
@@ -197,8 +197,7 @@ function MoneyView(props: {
   const projectionGoal = goalFor(goals, year)
 
   return (
-    <div className="mt-6 space-y-6">
-      <BudgetAlertsNote link={false} />
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         {toggle}
         <div className="ml-auto w-full sm:w-96">
@@ -208,7 +207,7 @@ function MoneyView(props: {
             options={[
               { id: 'charts', label: 'Grafici' },
               { id: 'table', label: 'Tabella' },
-              { id: 'trend', label: 'Andamento' },
+              { id: 'trend', label: 'Nel tempo' },
             ]}
             value={view}
             onChange={setView}
@@ -260,6 +259,7 @@ function MoneyView(props: {
                   <MoneyMonthChart months={pMonths} values={values} label={short} compare={chartCompare} />
                 </Card>
               </section>
+              {goalYear !== null && sel.compare === 'yoy' && <YearVersus year={goalYear} lines={lines} />}
               <section aria-label="Uscite per categoria">
                 <SectionTitle>Uscite per categoria · speso e budget ({label})</SectionTitle>
                 <Card>

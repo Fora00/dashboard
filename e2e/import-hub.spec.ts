@@ -195,6 +195,9 @@ test('one link with oggi + money imports both', async ({ page }) => {
   await budget.click()
   await expect(budget).toHaveAttribute('aria-expanded', 'true')
   await page.getByRole('button', { name: /^Altro/ }).click()
-  await page.getByText('Ricorrenti', { exact: true }).click()
-  await expect(page).toHaveURL(/#\/soldi\/ricorrenti$/)
+  // Comparisons live on their own page, never on the default one.
+  await expect(page.getByLabel('Confronta con')).toHaveCount(0)
+  await page.getByText('Confronta periodi', { exact: true }).click()
+  await expect(page).toHaveURL(/#\/soldi\/confronta$/)
+  await expect(page.getByLabel('Confronta con')).toBeVisible()
 })

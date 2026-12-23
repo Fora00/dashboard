@@ -7,9 +7,12 @@ import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { monthSummary } from './balancesStats'
 import type { BudgetedLine } from './moneyBudgets'
 import type { Group } from './moneyGroups'
-import { addMonths, currentMonth, monthLabel, shortMonth } from './moneyPeriod'
-import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from './moneyStats'
+import { addMonths, currentMonth, monthLabel } from './moneyPeriod'
+import { categoryRows, euro, keptOf, monthlyTotals, outOf, totalsOf, type CategoryRow } from './moneyStats'
 import { MoneyMonthAdjust } from './MoneyAdjust'
+import { MoneyMonthChart } from './MoneyMonthChart'
+import { alertText } from './budgetAlerts'
+import { useBudgetAlerts } from './useBudgetAlerts'
 import { ForecastRow } from './MoneyForecast'
 import { UnusualRow } from './MoneyUnusual'
 import { MUTED } from '../../components/text'
@@ -24,8 +27,8 @@ import { NeedWantChart } from './MoneyNeedWantChart'
 // "Quanto mi resta" against the effective budgets (moneyBudgets.ts), and tabs
 // Spese (donut Need/Want → macro → category, from the groups the link brings,
 // moneyGroups.ts), Entrate (donut per source) and Andamento (12 months
-// Need/Want, then the period views that used to open the page, passed in as
-// `trend`). Local-first: everything comes from the lines on the device.
+// Need/Want and messo da parte). No comparisons here: they are at
+// /soldi/confronta (owner, 2026-12-23). Local-first: everything comes from the lines on the device.
 // MO20: a category row (Spese at the category level, Entrate) opens that
 // month's transactions for it inline (MoneyTxList.tsx, one open at a time);
 // its history page (MO14) is the chart button at the row's end.
@@ -48,8 +51,6 @@ interface Props {
   setMonth: (m: string) => void
   tab: MonthTab
   setTab: (t: MonthTab) => void
-  /** The Andamento tab's lower part: the period views (filters, comparison, tables). */
-  trend: ReactNode
   /** The Mese | Anno switch, beside the navigation (MO21). */
   switcher?: ReactNode
   /** MO25: open the budget sheet of a category for the shown month. */
@@ -69,17 +70,13 @@ export function MoneyMonth(props: Props) {
     }),
     [monthLines],
   )
-  const prevT = useMemo(() => {
-    const p = addMonths(month, -1)
-    const ls = lines.filter((l) => l.month === p)
-    return ls.length ? totalsOf(ls) : null
-  }, [lines, month])
   const ytdT = useMemo(() => {
     const from = `${month.slice(0, 4)}-01`
     return totalsOf(lines.filter((l) => l.month >= from && l.month <= month))
   }, [lines, month])
   const bal = useMemo(() => (balances.length ? monthSummary(balances, month) : null), [balances, month])
   const last12 = useMemo(() => Array.from({ length: 12 }, (_, k) => addMonths(month, k - 11)), [month])
+  const kept = useMemo(() => monthlyTotals(lines, { from: last12[0]!, to: month }), [lines, last12, month])
 
   return (
     <div className={`space-y-4 ${PALETTE}`} data-testid="money-month">
@@ -104,7 +101,7 @@ export function MoneyMonth(props: Props) {
         </nav>
       </div>
 
-      <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
+      <Tiles t={t} bal={bal} />
 
       <SegmentedTabs
         label="Vista del mese"
@@ -138,7 +135,10 @@ export function MoneyMonth(props: Props) {
               testId="money-needwant"
             />
           </Card>
-          {props.trend}
+          <Card>
+            <h2 className="mb-2 text-sm font-semibold">Messo da parte, mese per mese</h2>
+            <MoneyMonthChart months={last12} values={kept} label="Ultimi 12 mesi" compare={null} />
+          </Card>
         </>
       )}
 
@@ -152,32 +152,19 @@ export function MoneyMonth(props: Props) {
   )
 }
 
-const signed = (c: number) => `${c >= 0 ? '+' : '−'}${euro(Math.abs(c))}`
-
-function Tiles(props: {
-  t: ReturnType<typeof totalsOf>
-  prev: ReturnType<typeof totalsOf> | null
-  prevMonth: string
-  bal: ReturnType<typeof monthSummary> | null
-}) {
-  const { t, prev, prevMonth, bal } = props
+function Tiles(props: { t: ReturnType<typeof totalsOf>; bal: ReturnType<typeof monthSummary> | null }) {
+  const { t, bal } = props
   const out = outOf(t)
   const kept = keptOf(t)
   const pct = t.income > 0 ? Math.round((kept / t.income) * 100) : null
-  const vs = (now: number, before: number | undefined) =>
-    before === undefined ? null : `${signed(now - before)} vs ${shortMonth(prevMonth)}`
   const keptSub = [
     pct !== null ? `${pct}% delle entrate` : null,
     t.oneoff ? `senza una tantum ${euro(kept + t.oneoff)}` : null,
   ].filter(Boolean)
   return (
     <div className="grid grid-cols-3 gap-2" data-testid="money-month-tiles">
-      <Tile label="Entrate" value={euro(t.income)} sub={vs(t.income, prev?.income)} />
-      <Tile
-        label="Uscite"
-        value={euro(out)}
-        sub={t.oneoff ? `di cui una tantum ${euro(t.oneoff)}` : vs(out, prev ? outOf(prev) : undefined)}
-      />
+      <Tile label="Entrate" value={euro(t.income)} sub={null} />
+      <Tile label="Uscite" value={euro(out)} sub={t.oneoff ? `di cui una tantum ${euro(t.oneoff)}` : null} />
       <Tile
         label="Messo da parte"
         value={euro(kept)}
@@ -190,7 +177,6 @@ function Tiles(props: {
               className="mt-1 block text-[11px] text-slate-600 underline underline-offset-2 dark:text-slate-300"
             >
               Patrimonio {euro(bal.now.total)}
-              {bal.prev ? ` (${signed(bal.now.total - bal.prev.total)})` : ''}
             </Link>
           ) : null
         }
@@ -210,6 +196,7 @@ function LeftRow({
   onBudget?: ((category: string) => void) | undefined
 }) {
   const [today] = useState(() => new Date().getDate())
+  const alerts = useBudgetAlerts()
   const budgeted = rows.filter((r) => r.budget !== null && r.budget > 0)
   if (budgeted.length === 0)
     return (
@@ -224,14 +211,17 @@ function LeftRow({
   const dim = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
   const daysLeft = isCur ? dim - today + 1 : 0
   const over = budgeted.filter((r) => r.value > r.budget!).sort((a, b) => b.value - b.budget! - (a.value - a.budget!))
+  // Spending faster than the month's pace (budgetAlerts.ts): only the month in progress has a pace.
+  const fast = isCur ? (alerts ?? []).filter((a) => a.state === 'fast') : []
   const near = budgeted
+    .filter((r) => !fast.some((a) => a.category === r.category))
     .filter((r) => r.value <= r.budget! && r.value >= r.budget! * 0.8)
     .sort((a, b) => b.value / b.budget! - a.value / a.budget!)
   return (
     <FoldRow
       title="Budget"
       testId="money-left"
-      tone={R < 0 ? 'bad' : undefined}
+      tone={R < 0 ? 'bad' : fast.length > 0 ? 'warn' : undefined}
       summary={R >= 0 ? `${euro(R)} ${isCur ? 'rimasti' : 'avanzati'}` : `${euro(-R)} oltre`}
     >
       <p className={MUTED}>
@@ -286,6 +276,16 @@ function LeftRow({
             </span>
           ))}
         </div>
+      )}
+      {fast.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm" aria-label="Troppo veloci">
+          {fast.map((a) => (
+            <li key={a.category}>
+              <span aria-hidden="true">⏩ </span>
+              {alertText(a, euro)}
+            </li>
+          ))}
+        </ul>
       )}
     </FoldRow>
   )

@@ -2422,7 +2422,10 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Soldi (2026-12-23): Cerca and ⋯ (Patrimonio, Ricorrenti, Beneficiari, Importa transazioni) in the header instead of
       five links; Mese and Anno start with the three tiles; in Mese the budget is second-order information (owner):
       Budget, A fine mese, Spese insolite and Gestione are closed rows of one card at the bottom (`FoldRow`), and in
-      Anno Budget, Rispetto all'anno prima and Spese più grandi; smaller donut on phones; a group says "N € oltre budget" (the sum of its categories' overruns).
+      Anno Budget and Spese più grandi; smaller donut on phones; a group says "N € oltre budget" (the sum of its categories' overruns).
+      Owner: **comparisons stay apart from the default, which is the current period.** Mese and Anno show no "vs"; the old
+      period views, plus what changed against the year before, are the page Confronta periodi (`/soldi/confronta`, in ⋯).
+      Andamento keeps only charts (12 months or the year, messo da parte, calendar); "troppo veloce" is in the Budget row.
 
 ## Ideas / later
 
