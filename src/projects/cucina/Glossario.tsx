@@ -2,7 +2,6 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FOCUS_RING } from '../../components/focus'
-import { PageHeader } from '../../components/PageHeader'
 import { MUTED } from '../../components/text'
 import { favouriteIds, filterFavourites } from '../../lib/cucinaNotesSync'
 import { db } from '../../lib/db'
@@ -19,6 +18,7 @@ import {
   type Allergen,
   type FoodCategory,
 } from './foods'
+import { CucinaHeader } from './CucinaHeader'
 import { CHIP, CHIP_OFF, CHIP_ON, MAX_COMPARE } from './glossarioKit'
 
 // Glossario degli alimenti (CU3): list at /cucina/glossario, entry at /cucina/glossario/:id.
@@ -49,6 +49,9 @@ export function Glossario() {
   const favourites = useFavourites()
   const [onlyFavourites, setOnlyFavourites] = useState(false)
 
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filterCount = without.length + (onlyFavourites ? 1 : 0) + (compare ? 1 : 0)
+
   const categories = useMemo(() => CATEGORIES.filter((c) => FOODS.some((f) => f.category === c)), [])
   const found = useMemo(
     () => searchFoods(query, { category: category ?? undefined, without }),
@@ -71,86 +74,91 @@ export function Glossario() {
 
   return (
     <div>
-      <PageHeader
-        emoji="📖"
-        title="Glossario degli alimenti"
-        subtitle="Come sceglierli, cucinarli, conservarli e abbinarli"
-        back={{ to: '/cucina', label: 'Cucina' }}
-      />
-      <input
-        type="search"
-        aria-label="Cerca un alimento"
-        placeholder="Cerca un alimento…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
-      />
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Categoria">
+      <CucinaHeader />
+      <div className="flex gap-2">
+        <input
+          type="search"
+          aria-label="Cerca un alimento"
+          placeholder="Cerca un alimento…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className={`min-h-10 w-full min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
+        />
         <button
           type="button"
-          aria-pressed={category === null}
-          onClick={() => setCategory(null)}
-          className={`${CHIP} ${FOCUS_RING} ${category === null ? CHIP_ON : CHIP_OFF}`}
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen(!filtersOpen)}
+          className={`${CHIP} shrink-0 ${FOCUS_RING} ${filterCount > 0 ? CHIP_ON : CHIP_OFF}`}
         >
-          Tutti
+          Filtri{filterCount > 0 ? ` · ${filterCount}` : ''}
         </button>
-        {categories.map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={category === c}
-            onClick={() => setCategory(category === c ? null : c)}
-            className={`${CHIP} ${FOCUS_RING} ${category === c ? CHIP_ON : CHIP_OFF}`}
-          >
-            {CATEGORY_LABELS[c]}
-          </button>
-        ))}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-pressed={compare}
-          onClick={() => {
-            setCompare(!compare)
-            setPicked([])
-          }}
-          className={`${CHIP} ${FOCUS_RING} ${compare ? CHIP_ON : CHIP_OFF}`}
-        >
-          ⚖️ Confronta
-        </button>
-        {!guest && (
+      <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1">
+        <div className="flex w-max gap-2" role="group" aria-label="Categoria">
           <button
             type="button"
-            aria-pressed={onlyFavourites}
-            onClick={() => setOnlyFavourites(!onlyFavourites)}
-            className={`${CHIP} ${FOCUS_RING} ${onlyFavourites ? CHIP_ON : CHIP_OFF}`}
+            aria-pressed={category === null}
+            onClick={() => setCategory(null)}
+            className={`${CHIP} ${FOCUS_RING} ${category === null ? CHIP_ON : CHIP_OFF}`}
           >
-            ★ Preferiti{favourites.size > 0 ? ` (${favourites.size})` : ''}
+            Tutti
           </button>
-        )}
-      </div>
-      <details className="mt-3 rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/50">
-        <summary className={`flex min-h-10 cursor-pointer items-center px-3 text-sm font-medium ${FOCUS_RING}`}>
-          Senza…{without.length > 0 ? ` (${without.length})` : ''}
-        </summary>
-        <div
-          className="flex flex-wrap gap-2 border-t border-slate-100 p-3 dark:border-slate-800"
-          role="group"
-          aria-label="Allergeni da escludere"
-        >
-          {ALLERGENS.map((a) => (
+          {categories.map((c) => (
             <button
-              key={a}
+              key={c}
               type="button"
-              aria-pressed={without.includes(a)}
-              onClick={() => toggleAllergen(a)}
-              className={`${CHIP} ${FOCUS_RING} ${without.includes(a) ? CHIP_ON : CHIP_OFF}`}
+              aria-pressed={category === c}
+              onClick={() => setCategory(category === c ? null : c)}
+              className={`${CHIP} ${FOCUS_RING} ${category === c ? CHIP_ON : CHIP_OFF}`}
             >
-              {ALLERGEN_LABELS[a]}
+              {CATEGORY_LABELS[c]}
             </button>
           ))}
         </div>
-      </details>
+      </div>
+      {filtersOpen && (
+        <div className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={compare}
+              onClick={() => {
+                setCompare(!compare)
+                setPicked([])
+              }}
+              className={`${CHIP} ${FOCUS_RING} ${compare ? CHIP_ON : CHIP_OFF}`}
+            >
+              ⚖️ Confronta
+            </button>
+            {!guest && (
+              <button
+                type="button"
+                aria-pressed={onlyFavourites}
+                onClick={() => setOnlyFavourites(!onlyFavourites)}
+                className={`${CHIP} ${FOCUS_RING} ${onlyFavourites ? CHIP_ON : CHIP_OFF}`}
+              >
+                ★ Preferiti{favourites.size > 0 ? ` (${favourites.size})` : ''}
+              </button>
+            )}
+          </div>
+          <div>
+            <p className={`mb-2 ${MUTED}`}>Senza…</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Allergeni da escludere">
+              {ALLERGENS.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={without.includes(a)}
+                  onClick={() => toggleAllergen(a)}
+                  className={`${CHIP} ${FOCUS_RING} ${without.includes(a) ? CHIP_ON : CHIP_OFF}`}
+                >
+                  {ALLERGEN_LABELS[a]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <p className={`${MUTED} mt-4`} data-testid="glossario-count">
         {list.length} {list.length === 1 ? 'alimento' : 'alimenti'}

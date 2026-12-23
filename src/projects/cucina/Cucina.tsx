@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
-import { PageHeader } from '../../components/PageHeader'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
+import { CucinaHeader } from './CucinaHeader'
 import { foodBySeasonalName } from './foods'
 import {
   endingNow,
@@ -18,11 +18,11 @@ import {
 } from './seasonal'
 import { MUTED } from '../../components/text'
 
-// Cucina (CU1): what is in season in Trentino, read-only. Three views: Questo mese,
-// Calendario (product x 12 months), Inizia / finisce. Local-only, no Dexie, no sync:
+// Cucina (CU1): what is in season in Trentino, read-only. Two views: Mese (two columns, "ultimo mese" on what ends,
+// and a line with what starts next month: UR1, it replaced Inizia / finisce) and Calendario (product x 12 months). Local-only, no Dexie, no sync:
 // the data is the typed file seasonal.ts. Public (no login).
 
-type View = 'mese' | 'calendario' | 'cambi'
+type View = 'mese' | 'calendario'
 
 const KINDS: { kind: Kind; title: string }[] = [
   { kind: 'frutta', title: 'Frutta' },
@@ -37,43 +37,55 @@ function Mark({ p }: { p: Product }) {
   ) : null
 }
 
-function ProductRow({ p }: { p: Product }) {
+/** A product: name, 🏔️ and "ultimo mese". Its zone (Val di Gresta…) is on the food's page; here only when it has none. */
+function ProductRow({ p, last }: { p: Product; last: boolean }) {
   const food = foodBySeasonalName(p.name)
+  const body = (
+    <>
+      <span className="font-medium">{p.name}</span>
+      {p.trentino && (
+        <span title="Del Trentino" aria-label="del Trentino" className="ml-1">
+          🏔️
+        </span>
+      )}
+      {last && <span className="block text-xs text-amber-700 dark:text-amber-300">ultimo mese</span>}
+      {!food && p.note && <span className={`block ${MUTED}`}>{p.note}</span>}
+    </>
+  )
+  const box = 'block min-h-10 py-2 text-sm leading-snug'
   return (
-    <li className="flex min-h-10 items-baseline gap-1 py-1.5 text-sm" data-testid="product">
-      <Mark p={p} />
+    <li data-testid="product">
       {food ? (
         <Link
           to={`/cucina/glossario/${food.id}`}
-          className={`font-medium underline-offset-2 hover:underline ${FOCUS_RING}`}
+          className={`${box} rounded-lg underline-offset-2 hover:underline ${FOCUS_RING}`}
         >
-          {p.name}
+          {body}
         </Link>
       ) : (
-        <span className="font-medium">{p.name}</span>
+        <div className={box}>{body}</div>
       )}
-      {p.note && <span className={MUTED}>· {p.note}</span>}
     </li>
   )
 }
 
-function Groups({ products, empty }: { products: readonly Product[]; empty: string }) {
-  if (products.length === 0) return <p className={MUTED}>{empty}</p>
+function Groups({ products, ending }: { products: readonly Product[]; ending: ReadonlySet<string> }) {
+  if (products.length === 0) return <p className={MUTED}>Niente di stagione.</p>
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
       {KINDS.map(({ kind, title }) => {
         const list = products.filter((p) => p.kind === kind)
         return (
           <Card key={kind}>
-            <h3 className="mb-1 text-sm font-semibold">
+            <h2 className="mb-1 text-sm font-semibold">
               {title} <span className={MUTED}>({list.length})</span>
-            </h3>
+            </h2>
             {list.length === 0 ? (
               <p className={MUTED}>Niente.</p>
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul className="grid grid-cols-2 gap-x-4">
                 {list.map((p) => (
-                  <ProductRow key={p.name} p={p} />
+                  <ProductRow key={p.name} p={p} last={ending.has(p.name)} />
                 ))}
               </ul>
             )}
@@ -81,6 +93,16 @@ function Groups({ products, empty }: { products: readonly Product[]; empty: stri
         )
       })}
     </div>
+  )
+}
+
+/** "Da gennaio: …": what starts the month after the shown one. */
+function Starting({ month, products }: { month: number; products: readonly Product[] }) {
+  if (products.length === 0) return null
+  return (
+    <p className="text-sm text-slate-600 dark:text-slate-300" data-testid="cucina-starting">
+      <span className="font-semibold">Da {MONTH_NAMES[month - 1]}:</span> {products.map((p) => p.name).join(', ')}
+    </p>
   )
 }
 
@@ -168,33 +190,23 @@ export function Cucina() {
 
   const pool = onlyLocal ? PRODUCTS.filter((p) => p.trentino) : PRODUCTS
   const next = wrapMonth(month + 1)
+  const ending = new Set(endingNow(month, pool).map((p) => p.name))
 
   return (
     <div>
-      <PageHeader emoji="🍳" title="Cucina" subtitle="Frutta e verdura di stagione in Trentino" />
-      <Link
-        to="/cucina/glossario"
-        className={`mb-3 flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
-      >
-        📖 Glossario degli alimenti
-      </Link>
-      <Link
-        to="/cucina/tecniche"
-        className={`mb-3 flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
-      >
-        🔪 Tecniche: tagli, cotture, basi
-      </Link>
-      <SegmentedTabs
-        label="Vista"
-        value={view}
-        onChange={setView}
-        options={[
-          { id: 'mese', label: 'Questo mese' },
-          { id: 'calendario', label: 'Calendario' },
-          { id: 'cambi', label: 'Inizia / finisce' },
-        ]}
-      />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <CucinaHeader />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SegmentedTabs
+          label="Vista"
+          kind="choice"
+          className="flex w-full gap-1 rounded-xl bg-slate-100 p-1 sm:w-auto dark:bg-slate-800"
+          value={view}
+          onChange={setView}
+          options={[
+            { id: 'mese', label: 'Mese' },
+            { id: 'calendario', label: 'Calendario' },
+          ]}
+        />
         {view === 'calendario' ? (
           <span className={MUTED}>Mese in corso: {MONTH_NAMES[now - 1]}</span>
         ) : (
@@ -238,24 +250,13 @@ export function Cucina() {
       </div>
 
       <div className="mt-4 space-y-4">
-        {view === 'mese' && <Groups products={inSeason(month, pool)} empty="Niente di stagione." />}
-        {view === 'calendario' && <Calendar products={pool} month={now} />}
-        {view === 'cambi' && (
+        {view === 'mese' && (
           <>
-            <section aria-label="Inizia">
-              <h2 className="mb-2 text-sm font-semibold">Inizia a {MONTH_NAMES[next - 1]}</h2>
-              <div data-testid="cucina-starting">
-                <Groups products={startingNext(month, pool)} empty="Niente di nuovo il mese prossimo." />
-              </div>
-            </section>
-            <section aria-label="Finisce">
-              <h2 className="mb-2 text-sm font-semibold">Ultimo mese: {MONTH_NAMES[month - 1]}</h2>
-              <div data-testid="cucina-ending">
-                <Groups products={endingNow(month, pool)} empty="Niente finisce questo mese." />
-              </div>
-            </section>
+            <Groups products={inSeason(month, pool)} ending={ending} />
+            <Starting month={next} products={startingNext(month, pool)} />
           </>
         )}
+        {view === 'calendario' && <Calendar products={pool} month={now} />}
       </div>
       <p className={`${MUTED} mt-6`}>
         🏔️ = tipico o coltivato in Trentino. Stagioni per il clima di montagna (campo aperto, senza serre).

@@ -2430,6 +2430,9 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       controls (search + Filtri; Oggi, Domani, Weekend, Salvati), the rest in Filtri (Mostra, In scadenza, zone,
       distance); compact cards (time only under the day, one badge, 👍 👎 ★; the other actions in the open card);
       on Mac the first event is already open; all in Italian (the seed's technical errors stay in English).
+      Cucina (2026-12-23): Stagione, Glossario and Tecniche are three tabs on top of each (`CucinaHeader`); products in
+      two columns with "ultimo mese" and "Da <mese>: …" instead of the Inizia / finisce view (the zone is on the food's
+      page); glossary categories in one scrolling row, the rest in Filtri; lessons in closed sections per group.
 
 ## Ideas / later
 

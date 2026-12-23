@@ -9,8 +9,8 @@ interface Props {
   emoji: string
   title: string
   subtitle?: string
-  /** Back link; by default a sub-page links to its project, a project page has none (the menu is always there). */
-  back?: { to: string; label: string }
+  /** Back link; by default a sub-page links to its project, a project page has none (the menu is always there). null = none. */
+  back?: { to: string; label: string } | null
   /** The project's sync engine: a ☁️ beside the title opens its sync sheet ('account' = sign-in only). */
   sync?: CloudSync | 'account' | undefined
   children?: ReactNode
@@ -40,7 +40,7 @@ export function PageHeader({ emoji, title, subtitle, back, sync, children }: Pro
   // Accent marker only on project pages; join pages keep the plain title.
   const accent = useProjectAccent()
   const { pathname } = useLocation()
-  const link = back ?? defaultBack(pathname)
+  const link = back === undefined ? defaultBack(pathname) : back
   return (
     <div className="mb-6">
       {link && <BackLink to={link.to}>{link.label}</BackLink>}

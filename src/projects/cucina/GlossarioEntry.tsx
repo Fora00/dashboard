@@ -14,6 +14,7 @@ import {
   ALLERGEN_LABELS,
   CATEGORY_LABELS,
   foodById,
+  foodBySeasonalName,
   inSeasonNow,
   monthRanges,
   portionKcal,
@@ -23,6 +24,7 @@ import {
   type Nutrition,
 } from './foods'
 import { BAR_PARTS, CHIP, CHIP_OFF } from './glossarioKit'
+import { PRODUCTS } from './seasonal'
 import { lessonById } from './techniques'
 
 // One food of the glossary: /cucina/glossario/:id (tabs Spesa, Cucina, Conserva, Idee; star and note, CU7).
@@ -58,6 +60,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 function SpesaTab({ food, now }: { food: Food; now: number }) {
   const months = seasonOf(food)
+  const product = PRODUCTS.find((p) => foodBySeasonalName(p.name)?.id === food.id)
   return (
     <div className="space-y-3">
       <Block title="Come sceglierlo">
@@ -83,6 +86,9 @@ function SpesaTab({ food, now }: { food: Food; now: number }) {
           </p>
           {inSeasonNow(food, now) && (
             <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-300">🌱 Di stagione adesso</p>
+          )}
+          {product?.trentino && (
+            <p className="mt-1 text-sm">🏔️ Del Trentino{product.note ? `: ${product.note}` : ''}</p>
           )}
           <Link to="/cucina" className={`mt-2 inline-flex min-h-10 items-center text-sm underline ${FOCUS_RING}`}>
             Vedi la stagionalità in Cucina

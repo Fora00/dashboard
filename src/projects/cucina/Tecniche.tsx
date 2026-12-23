@@ -3,9 +3,11 @@ import { Link, useParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
+import { CollapsibleSection } from '../../components/CollapsibleSection'
+import { CucinaHeader } from './CucinaHeader'
 import { FIGURES } from './figures'
 import { foodById } from './foods'
-import { GROUP_LABELS, GROUPS, LESSONS, lessonById, searchLessons, termIndex, type LessonGroup } from './techniques'
+import { GROUP_LABELS, GROUPS, LESSONS, lessonById, searchLessons, termIndex, type Lesson } from './techniques'
 import { MUTED } from '../../components/text'
 
 // Cucina "Tecniche" (CU6): lesson sheets, word index. Local-only typed data (techniques.ts),
@@ -14,91 +16,99 @@ import { MUTED } from '../../components/text'
 const LINK = `inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`
 const BACK = '/cucina/tecniche'
 
-function chip(on: boolean) {
-  return `min-h-10 rounded-lg border px-3 text-sm font-medium ${FOCUS_RING} ${
-    on
-      ? 'border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100'
-      : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-  }`
+function LessonList({ lessons }: { lessons: readonly Lesson[] }) {
+  return (
+    <ul className="grid gap-x-4 sm:grid-cols-2">
+      {lessons.map((l) => (
+        <li key={l.id}>
+          <Link
+            to={`${BACK}/${l.id}`}
+            data-testid="lesson-card"
+            className={`flex min-h-10 gap-3 rounded-lg py-2 hover:bg-slate-50 dark:hover:bg-slate-800 ${FOCUS_RING}`}
+          >
+            <span className="text-2xl" aria-hidden="true">
+              {l.emoji}
+            </span>
+            <span>
+              <span className="block text-sm font-semibold">{l.title}</span>
+              <span className={`${MUTED} block`}>{l.summary}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 export function Tecniche() {
   const [q, setQ] = useState('')
-  const [group, setGroup] = useState<LessonGroup | undefined>()
+  // One section per group, closed at first (UR1): a search shows its results flat instead.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (id: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
   const groups = GROUPS.filter((g) => LESSONS.some((l) => l.group === g))
-  const found = searchLessons(q, group)
+  const found = searchLessons(q)
   const terms = termIndex()
 
   return (
     <div>
-      <PageHeader
-        emoji="🔪"
-        title="Tecniche"
-        subtitle="Tagli e basi di cucina, lezione per lezione"
-        back={{ to: '/cucina', label: 'Cucina' }}
-      />
+      <CucinaHeader />
       <input
         type="search"
         aria-label="Cerca una tecnica o una parola"
         placeholder="Cerca (brunoise, julienne…)"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
+        className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
       />
-      {groups.length > 1 && (
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Gruppo">
-          <button type="button" aria-pressed={!group} onClick={() => setGroup(undefined)} className={chip(!group)}>
-            Tutte
-          </button>
-          {groups.map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={group === g}
-              onClick={() => setGroup(g)}
-              className={chip(group === g)}
+      <div className="mt-4">
+        {q.trim() ? (
+          found.length === 0 ? (
+            <p className={MUTED}>Nessuna lezione trovata.</p>
+          ) : (
+            <LessonList lessons={found} />
+          )
+        ) : (
+          <>
+            {groups.map((g) => {
+              const lessons = LESSONS.filter((l) => l.group === g)
+              return (
+                <CollapsibleSection
+                  key={g}
+                  title={GROUP_LABELS[g]}
+                  summary={`${lessons.length} lezioni`}
+                  open={open.has(g)}
+                  onToggle={() => toggle(g)}
+                  readOnly={false}
+                >
+                  <LessonList lessons={lessons} />
+                </CollapsibleSection>
+              )
+            })}
+            <CollapsibleSection
+              title="Indice delle parole"
+              summary={`${terms.length} parole`}
+              open={open.has('parole')}
+              onToggle={() => toggle('parole')}
+              readOnly={false}
             >
-              {GROUP_LABELS[g]}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Lezioni">
-        {found.map((l) => (
-          <li key={l.id}>
-            <Link
-              to={`${BACK}/${l.id}`}
-              data-testid="lesson-card"
-              className={`flex min-h-10 gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 ${FOCUS_RING}`}
-            >
-              <span className="text-2xl" aria-hidden="true">
-                {l.emoji}
-              </span>
-              <span>
-                <span className="block text-sm font-semibold">{l.title}</span>
-                <span className={`${MUTED} block`}>{l.summary}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {found.length === 0 && <p className={`${MUTED} mt-4`}>Nessuna lezione trovata.</p>}
-
-      <section aria-label="Indice delle parole" className="mt-8">
-        <h2 className="mb-2 text-sm font-semibold">Indice delle parole</h2>
-        <Card>
-          <ul className="grid gap-x-4 sm:grid-cols-2" data-testid="term-index">
-            {terms.map((t) => (
-              <li key={t.term}>
-                <Link to={`${BACK}/${t.lessonId}`} className={LINK}>
-                  {t.term}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </section>
+              <ul className="grid grid-cols-2 gap-x-4 sm:grid-cols-3" data-testid="term-index">
+                {terms.map((t) => (
+                  <li key={t.term}>
+                    <Link to={`${BACK}/${t.lessonId}`} className={LINK}>
+                      {t.term}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CollapsibleSection>
+          </>
+        )}
+      </div>
     </div>
   )
 }
