@@ -13,7 +13,10 @@ test('Cucina: the three sections are one tap apart; a product opens its food pag
   await expect(page.getByTestId('compare-bar')).toBeVisible()
 
   await nav.getByRole('link', { name: 'Tecniche' }).click()
+  // By name: the Glossario's own search box is still there until the page changes.
+  const search = page.getByRole('searchbox', { name: 'Cerca una tecnica o una parola' })
+  await expect(search).toBeVisible()
   await expect(page.getByTestId('lesson-card')).toHaveCount(0)
-  await page.getByRole('searchbox').fill('brunoise')
+  await search.fill('brunoise')
   await expect(page.getByTestId('lesson-card').first()).toBeVisible()
 })

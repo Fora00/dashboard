@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { CoursePage } from './course/CoursePage'
 import { DiaryPage } from './course/DiaryPage'
 import { courseGroups } from './courses/registry'
-import { GroupPage } from './home/GroupPage'
 import { HomePage } from './home/HomePage'
 import { ModulePage } from './module/ModulePage'
 import ReviewPage from './review/ReviewPage'
@@ -34,9 +33,9 @@ export function Learning() {
         }
       />
       <Route path="ripasso" element={<ReviewPage />} />
-      {/* Areas: static segments too (a test keeps course ids distinct from these). */}
+      {/* The areas had their own pages until UR1: old links go to the home (a test keeps course ids distinct). */}
       {courseGroups.map((g) => (
-        <Route key={g.id} path={g.id} element={<GroupPage groupId={g.id} />} />
+        <Route key={g.id} path={g.id} element={<Navigate to="/learning" replace />} />
       ))}
       {/* A guest only reaches her granted courses (CourseGate); signed out and the owner reach every course. */}
       <Route

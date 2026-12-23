@@ -1,12 +1,11 @@
-// The Learning home: Oggi (continue + Ripasso), search across courses, the areas; sync status at the bottom.
-// Two taps to a course: area (/learning/<groupId>) then course; Continua covers the usual case in one.
+// The Learning home: Oggi (continue + Ripasso), search across courses, then every course by area (UR1: one tap each).
 import { useState } from 'react'
 import { EmptyState } from '../../../components/EmptyState'
 import { FOCUS_RING_FIELD } from '../../../components/focus'
 import { PageHeader } from '../../../components/PageHeader'
 import { sync } from '../../../lib/learningSync'
 import { courseMetas } from '../courses/registry'
-import { GroupTiles } from './CourseRows'
+import { CourseList } from './CourseRows'
 import { OfflineDownload } from './OfflineDownload'
 import { SearchResults } from './SearchResults'
 import { TodayBlock } from './TodayBlock'
@@ -25,12 +24,7 @@ export function HomePage() {
   )
   return (
     <div>
-      <PageHeader
-        sync={sync}
-        emoji="🎓"
-        title="Learning"
-        subtitle="Lezioni, quiz, flashcard e ripasso, anche offline."
-      />
+      <PageHeader sync={sync} emoji="🎓" title="Learning" />
       {!access ? (
         <CourseLoading />
       ) : courseMetas.length === 0 ? (
@@ -52,10 +46,10 @@ export function HomePage() {
             aria-label="Cerca in tutti i corsi"
             className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_FIELD}`}
           />
-          {searching ? <SearchResults query={query} ready={ready} /> : <GroupTiles />}
+          {searching ? <SearchResults query={query} ready={ready} /> : <CourseList />}
         </div>
       )}
-      <div className="mt-8 flex flex-col gap-4">
+      <div className="mt-8">
         <OfflineDownload />
       </div>
     </div>

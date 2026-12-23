@@ -3,7 +3,6 @@
 // every course and every Vocabolario words chunk at once, so all of them work offline afterwards.
 import { useState } from 'react'
 import { Button } from '../../../components/Button'
-import { Card } from '../../../components/Card'
 import { useOnline } from '../../../lib/useOnline'
 import { courseMetas, loadCourse } from '../courses/registry'
 import { wordLoaders } from '../vocab'
@@ -72,26 +71,18 @@ export function OfflineDownload() {
     typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !navigator.serviceWorker.controller
 
   return (
-    <Card className="flex flex-col gap-2 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-medium">📥 Corsi offline</p>
-          <p className="text-slate-500 dark:text-slate-400" aria-live="polite">
-            {running
-              ? `Scarico ${state.done}/${total}…`
-              : state.kind === 'done'
-                ? 'Tutti i corsi disponibili offline.'
-                : state.kind === 'error'
-                  ? `${state.failed} su ${total} non scaricati: riprova con una connessione stabile.`
-                  : 'Un corso aperto una volta resta disponibile offline. Per averli tutti, scaricali ora.'}
-          </p>
-        </div>
-        <Button
-          variant={state.kind === 'done' ? 'ghost' : 'primary'}
-          onClick={() => void download()}
-          disabled={!online || running}
-          className="shrink-0"
-        >
+    <div className="flex flex-col gap-2 border-t border-slate-200 pt-3 text-sm dark:border-slate-800">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-slate-500 dark:text-slate-400" aria-live="polite">
+          {running
+            ? `Scarico ${state.done}/${total}…`
+            : state.kind === 'done'
+              ? 'Tutti i corsi disponibili offline.'
+              : state.kind === 'error'
+                ? `${state.failed} su ${total} non scaricati: riprova con una connessione stabile.`
+                : 'Offline trovi i corsi già aperti.'}
+        </p>
+        <Button variant="ghost" onClick={() => void download()} disabled={!online || running} className="shrink-0">
           {running ? `${state.done}/${total}` : state.kind === 'done' ? 'Scarica di nuovo' : 'Scarica per offline'}
         </Button>
       </div>
@@ -103,6 +94,6 @@ export function OfflineDownload() {
           L'app non è ancora pronta per l'offline: riaprila e premi di nuovo.
         </p>
       )}
-    </Card>
+    </div>
   )
 }

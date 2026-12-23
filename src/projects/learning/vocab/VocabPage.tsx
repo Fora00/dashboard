@@ -3,7 +3,7 @@ import { Link, Route, Routes, useParams } from 'react-router-dom'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
 import { Chip } from '../../../components/Chip'
-import { FOCUS_RING_FIELD } from '../../../components/focus'
+import { FOCUS_RING_FIELD, FOCUS_RING_INSET } from '../../../components/focus'
 import { BackLink } from '../../../components/PageHeader'
 import { SegmentedTabs } from '../../../components/SegmentedTabs'
 import type { LearningCard } from '../../../lib/db'
@@ -109,7 +109,7 @@ function ThemeList() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <BackLink to="/learning/lingue">Lingue</BackLink>
+        <BackLink to="/learning">Learning</BackLink>
         <h1 className="text-2xl font-semibold tracking-tight">
           <span className="mr-2">🗂️</span>Vocabolario
         </h1>
@@ -137,31 +137,36 @@ function ThemeList() {
       {searching ? (
         <SearchResults hits={hits} langs={langs} cards={cards} loading={!themes} />
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {visibleThemes(themes).map((m) => {
-            const t = loadedTheme(m.id)
-            const c = t ? themeCount(t.words, known, langs) : { done: 0, total: 0 }
-            const p = percent(c.done, c.total)
-            const info = [m.level, t && `${t.words.length} parole`].filter(Boolean).join(' · ')
-            return (
-              <li key={m.id}>
-                <Link to={m.id} className="block h-full rounded-xl focus-visible:outline-none">
-                  <Card className="flex h-full min-h-10 flex-col gap-1.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800">
-                    <div className="flex items-start justify-between gap-2">
-                      <strong className="font-medium">
-                        <span className="mr-2">{m.emoji}</span>
-                        {m.title}
-                      </strong>
+        <Card className="overflow-hidden p-0!">
+          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+            {visibleThemes(themes).map((m) => {
+              const t = loadedTheme(m.id)
+              const c = t ? themeCount(t.words, known, langs) : { done: 0, total: 0 }
+              const p = percent(c.done, c.total)
+              const info = [m.level, t && `${t.words.length} parole`].filter(Boolean).join(' · ')
+              return (
+                <li key={m.id}>
+                  <Link
+                    to={m.id}
+                    className={`flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 ${FOCUS_RING_INSET}`}
+                  >
+                    <span className="w-7 text-center text-xl" aria-hidden>
+                      {m.emoji}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{m.title}</span>
+                      <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{info || '…'}</span>
+                    </span>
+                    <span className="flex w-12 shrink-0 flex-col items-end gap-1">
                       <span className="text-sm text-slate-500 tabular-nums">{p}%</span>
-                    </div>
-                    <span className="text-sm text-slate-500 dark:text-slate-400">{info || '…'}</span>
-                    <ProgressBar percent={p} label={`${m.title}: parole conosciute`} />
-                  </Card>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+                      <ProgressBar percent={p} label={`${m.title}: parole conosciute`} />
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
       )}
     </div>
   )

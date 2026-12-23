@@ -2436,6 +2436,9 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Meal Diary (2026-12-23): the text field at full width with the meal above and day / by eye / mood in a small row
       below; entries show text and calories, a tap opens macros, edit and Elimina; days before yesterday closed with
       their total; one Andamento card (chart + counts); all in Italian. Still one line and one tap per meal.
+      Learning (2026-12-23): every course on the home by area (the area pages are gone, their links redirect); a course
+      page shows progress, Riprendi, closed "Come funziona il corso", and levels as sections with only the current one
+      open and modules as rows; module tabs fit on the phone; offline download is a small row at the bottom.
 
 ## Ideas / later
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { FOCUS_RING_INSET } from '../../../components/focus'
 import { setPosition } from '../../../lib/learningSync'
@@ -19,12 +19,20 @@ import { SegmentedTabs } from '../../../components/SegmentedTabs'
 
 type TabId = 'lesson' | 'quiz' | 'cards' | 'practice'
 
-function tabsFor(m: CourseModule): { id: TabId; label: string }[] {
+/** Tab name with its count where there is room (the four must fit on a phone without scrolling). */
+const counted = (name: string, n: number) => (
+  <>
+    {name}
+    <span className="hidden sm:inline"> ({n})</span>
+  </>
+)
+
+function tabsFor(m: CourseModule): { id: TabId; label: ReactNode }[] {
   return [
     { id: 'lesson' as const, label: 'Lezione' },
-    ...(m.quiz.length ? [{ id: 'quiz' as const, label: `Quiz (${m.quiz.length})` }] : []),
-    { id: 'cards' as const, label: `Flashcard (${m.cards.length})` },
-    { id: 'practice' as const, label: `Pratica (${m.practice.length})` },
+    ...(m.quiz.length ? [{ id: 'quiz' as const, label: counted('Quiz', m.quiz.length) }] : []),
+    { id: 'cards' as const, label: counted('Carte', m.cards.length) },
+    { id: 'practice' as const, label: counted('Pratica', m.practice.length) },
   ]
 }
 
@@ -169,7 +177,13 @@ function ModuleView({ course, mod }: { course: Course; mod: CourseModule }) {
         className="sticky z-[5] -mx-1 bg-slate-50/95 px-1 py-1 backdrop-blur dark:bg-slate-900/95"
         style={{ top: stickyTop }}
       >
-        <SegmentedTabs label="Sezioni del modulo" options={tabs} value={tab} onChange={setTab} />
+        <SegmentedTabs
+          label="Sezioni del modulo"
+          className="flex gap-1 rounded-xl bg-slate-100 p-1 *:px-1 dark:bg-slate-800"
+          options={tabs}
+          value={tab}
+          onChange={setTab}
+        />
       </div>
 
       <div role="tabpanel">
@@ -200,7 +214,7 @@ export function ModulePage() {
   const { course, status } = useCourse(courseId)
   if (status === 'loading') return <CourseLoading />
   const mod = course?.modules.find((m) => m.id === moduleId)
-  if (!course || !mod) return <NotFound what="Module" />
+  if (!course || !mod) return <NotFound what="Modulo" />
   // key: switching module resets the tab and any per-module local state.
   return <ModuleView key={mod.id} course={course} mod={mod} />
 }

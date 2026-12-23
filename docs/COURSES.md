@@ -8,7 +8,7 @@ Read this before touching `src/projects/learning/`. Status and queues live in `R
 ```
 src/projects/learning/
   Learning.tsx        routes only
-  home/               the Learning home (Oggi, search, areas) and the area pages (/learning/<groupId>)
+  home/               the Learning home (Oggi, search, every course by area)
   course/             course page, photo diary
   module/             module page and its tabs (lesson, quiz, cards, practice, sketches)
   review/             Ripasso page, its queue hook, the home card

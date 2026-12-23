@@ -2,39 +2,103 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
+import { FOCUS_RING_INSET } from '../../../components/focus'
+import { MoreMenu } from '../../../components/MoreMenu'
 import { CourseLoading } from '../ui/CourseLoading'
 import { NotFound } from '../ui/NotFound'
-import { courseGroups, courseMetaById } from '../courses/registry'
 import { useCourse } from '../engine/useCourse'
-import { ProgressBar, ProgressBars } from '../ui/ProgressBar'
-import { courseProgress, EMPTY_STATE } from '../engine/progress'
+import { ProgressBars } from '../ui/ProgressBar'
+import { courseProgress, EMPTY_STATE, percent, type ModuleProgress } from '../engine/progress'
 import { resetCourse } from '../../../lib/learningSync'
 import { useCourseState, useResume } from '../engine/store'
-import type { Course } from '../engine/types'
+import type { Course, CourseModule } from '../engine/types'
 import { BackLink } from '../../../components/PageHeader'
 
-function ResetCourse({ course }: { course: Course }) {
-  const [armed, setArmed] = useState(false)
-  return armed ? (
-    <div className="flex flex-wrap items-center gap-2">
+/** Shown after picking "Azzera i progressi" in ⋯: asks once more. */
+function ConfirmReset({ course, onClose }: { course: Course; onClose: () => void }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
       <Button
         variant="danger"
         onClick={() => {
           // Ticks go with the progress; the photo diary stays (delete photos one by one).
           void resetCourse(course.id)
-          setArmed(false)
+          onClose()
         }}
       >
         Conferma: azzera tutto
       </Button>
-      <Button variant="ghost" onClick={() => setArmed(false)}>
+      <Button variant="ghost" onClick={onClose}>
         Annulla
       </Button>
     </div>
-  ) : (
-    <Button variant="ghost" onClick={() => setArmed(true)}>
-      Azzera i progressi
-    </Button>
+  )
+}
+
+/** Intro, notes and references: useful the first time, so closed. */
+function AboutCourse({ course }: { course: Course }) {
+  return (
+    <details className="mt-3 rounded-xl border border-slate-200 dark:border-slate-800">
+      <summary className={`flex min-h-10 cursor-pointer items-center px-3 text-sm font-medium ${FOCUS_RING_INSET}`}>
+        Come funziona il corso
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pb-3">
+        <p className="text-sm text-slate-600 dark:text-slate-400">{course.intro}</p>
+        {course.notes?.map((n) => (
+          <p key={n} className="text-xs text-slate-500">
+            {n}
+          </p>
+        ))}
+        {course.references?.map((r) => (
+          <p key={r.path} className="text-xs break-words text-slate-500">
+            <strong>{r.label}:</strong> <code>{r.path}</code>
+            {r.note && <> — {r.note}</>}
+          </p>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+/** One module: title and percent (the subtitle only where there is room; it is on the module page anyway). */
+function ModuleRow({
+  courseId,
+  mod,
+  p,
+  split,
+}: {
+  courseId: string
+  mod: CourseModule
+  p: ModuleProgress
+  split: boolean
+}) {
+  return (
+    <li>
+      <Link
+        to={`/learning/${courseId}/${mod.id}`}
+        className={`flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 ${FOCUS_RING_INSET}`}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{mod.title}</span>
+          <span className="hidden truncate text-xs text-slate-500 sm:block dark:text-slate-400">{mod.subtitle}</span>
+          {split && (
+            <span className="block text-xs text-slate-500 dark:text-slate-400">
+              Sapere {p.know.percent}% · Saper fare {p.skill.total === 0 ? '—' : `${p.skill.percent}%`}
+            </span>
+          )}
+          {mod.verify && (
+            <span className="block text-xs font-medium text-amber-700 dark:text-amber-300">⚠ da verificare</span>
+          )}
+        </span>
+        {!split && (
+          <span
+            className={`shrink-0 text-sm tabular-nums ${p.percent === 100 ? 'font-medium text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'}`}
+          >
+            {p.percent === 100 ? '✓' : `${p.percent}%`}
+          </span>
+        )}
+      </Link>
+    </li>
   )
 }
 
@@ -43,18 +107,44 @@ function CourseView({ course }: { course: Course }) {
   const progress = courseProgress(course, state)
   const resume = useResume(course.id)
   const resumeModule = resume && course.modules.find((m) => m.id === resume.moduleId)
-  // Back to the course's area (Lingue, Sviluppo...).
-  const back = courseGroups.find((g) => g.id === courseMetaById(course.id)?.group)
+  const [resetting, setResetting] = useState(false)
+  // Levels whose state the user flipped from the default (only the level you are at is open).
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set())
+  const groupOf = (m: CourseModule) => m.group ?? course.groups[0]?.id
+  const levels = course.groups
+    .map((g) => {
+      const mods = course.modules.filter((m) => groupOf(m) === g.id)
+      const sum = (f: (p: ModuleProgress) => number) => mods.reduce((n, m) => n + f(progress.modules[m.id]!), 0)
+      return {
+        ...g,
+        mods,
+        percent: percent(
+          sum((p) => p.done),
+          sum((p) => p.total),
+        ),
+      }
+    })
+    .filter((g) => g.mods.length > 0)
+  const current = resumeModule ? groupOf(resumeModule) : (levels.find((g) => g.percent < 100) ?? levels[0])?.id
+  const toggle = (id: string) =>
+    setFlipped((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div>
-        <BackLink to={`/learning/${back?.id ?? ''}`}>{back?.title ?? 'Learning'}</BackLink>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          <span className="mr-2">{course.emoji}</span>
-          {course.title}
-        </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{course.intro}</p>
-        <div className="mt-4">
+        <BackLink to="/learning">Learning</BackLink>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            <span className="mr-2">{course.emoji}</span>
+            {course.title}
+          </h1>
+          <MoreMenu items={[{ label: 'Azzera i progressi', onSelect: () => setResetting(true) }]} />
+        </div>
+        {resetting && <ConfirmReset course={course} onClose={() => setResetting(false)} />}
+        <div className="mt-3">
           <ProgressBars
             split={progress.split}
             overall={progress}
@@ -67,7 +157,7 @@ function CourseView({ course }: { course: Course }) {
         {resume && resumeModule && (
           <Link
             to={`/learning/${course.id}/${resume.moduleId}?tab=${resume.tab}`}
-            className="mt-3 flex min-h-10 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-sm font-medium text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300"
+            className="mt-3 flex min-h-10 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300"
           >
             ▶ Riprendi da: {resumeModule.title}
           </Link>
@@ -80,74 +170,43 @@ function CourseView({ course }: { course: Course }) {
             📷 Diario dei fogli
           </Link>
         )}
-        {course.notes?.map((n) => (
-          <p key={n} className="mt-3 text-xs text-slate-500">
-            {n}
-          </p>
-        ))}
+        <AboutCourse course={course} />
       </div>
 
-      {course.groups.map((g) => {
-        const mods = course.modules.filter((m) => (m.group ?? course.groups[0]?.id) === g.id)
-        if (mods.length === 0) return null
+      {levels.map((g) => {
+        const open = (g.id === current) !== flipped.has(g.id)
         return (
-          <section key={g.id} aria-labelledby={`g-${g.id}`}>
-            <h2 id={`g-${g.id}`} className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              {g.label}
+          <Card key={g.id} className="overflow-hidden p-0!">
+            <h2>
+              <button
+                type="button"
+                onClick={() => toggle(g.id)}
+                aria-expanded={open}
+                className={`flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm font-semibold ${FOCUS_RING_INSET}`}
+              >
+                <span className="min-w-0">{g.label}</span>
+                <span className="shrink-0 text-xs font-normal text-slate-500 tabular-nums dark:text-slate-400">
+                  {g.mods.length === 1 ? '1 modulo' : `${g.mods.length} moduli`} · {g.percent}%{' '}
+                  <span aria-hidden>{open ? '▾' : '▸'}</span>
+                </span>
+              </button>
             </h2>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {mods.map((m) => {
-                const p = progress.modules[m.id]
-                return (
-                  <li key={m.id}>
-                    <Link
-                      to={`/learning/${course.id}/${m.id}`}
-                      className="block h-full rounded-xl focus-visible:outline-none"
-                    >
-                      <Card className="flex h-full min-h-10 flex-col gap-1.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800">
-                        <div className="flex items-start justify-between gap-2">
-                          <strong className="font-medium">{m.title}</strong>
-                          {!progress.split && (
-                            <span className="text-sm text-slate-500 tabular-nums">{p?.percent ?? 0}%</span>
-                          )}
-                        </div>
-                        <span className="text-sm text-slate-500 dark:text-slate-400">{m.subtitle}</span>
-                        {m.verify && (
-                          <span className="w-fit rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                            ⚠ da verificare
-                          </span>
-                        )}
-                        {progress.split && p ? (
-                          <ProgressBars
-                            split
-                            overall={p}
-                            know={p.know}
-                            skill={p.skill}
-                            label={`${m.title}: progresso`}
-                          />
-                        ) : (
-                          <ProgressBar percent={p?.percent ?? 0} label={`${m.title}: progresso`} />
-                        )}
-                      </Card>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+            {open && (
+              <ul className="divide-y divide-slate-100 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                {g.mods.map((m) => (
+                  <ModuleRow
+                    key={m.id}
+                    courseId={course.id}
+                    mod={m}
+                    p={progress.modules[m.id]!}
+                    split={progress.split}
+                  />
+                ))}
+              </ul>
+            )}
+          </Card>
         )
       })}
-
-      {course.references?.map((r) => (
-        <p key={r.path} className="text-xs text-slate-500">
-          <strong>{r.label}:</strong> <code>{r.path}</code>
-          {r.note && <> — {r.note}</>}
-        </p>
-      ))}
-
-      <div>
-        <ResetCourse course={course} />
-      </div>
     </div>
   )
 }
@@ -156,5 +215,5 @@ export function CoursePage() {
   const { courseId } = useParams()
   const { course, status } = useCourse(courseId)
   if (status === 'loading') return <CourseLoading />
-  return course ? <CourseView course={course} /> : <NotFound what="Course" />
+  return course ? <CourseView course={course} /> : <NotFound what="Corso" />
 }
