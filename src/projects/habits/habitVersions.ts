@@ -1,7 +1,7 @@
 // Habit versions (HB-AUTO B, owner 2026-12-14): a change of a habit's rules
 // counts from the day it is made; the past stays judged by the rules valid
 // then. One table (Dexie habitVersions / Supabase habit_versions) is both the
-// timeline the views read and the "Storico modifiche" the habit page shows.
+// timeline the views read and the "Storico" the habit page shows.
 //
 // - A version holds `rules`, the snapshot AFTER the change of every field that
 //   judges the habit (JUDGED_KEYS) plus the logged ones (LOGGED_KEYS), and
@@ -39,7 +39,7 @@ import {
   cleanMoneyLimits,
   clipEmoji,
 } from '../../lib/habitCaps.ts'
-import { isDateKey } from '../../lib/dates.ts'
+import { dayKey, isDateKey } from '../../lib/dates.ts'
 
 /** The fields that judge a habit: a version applies exactly these. */
 export const JUDGED_KEYS = [
@@ -221,6 +221,17 @@ function graceUnit(r: HabitRules, n: number): string {
  * no field of the snapshot changed. Pure.
  */
 export function habitChangeLines(before: HabitRules | null | undefined, after: HabitRules): string[] {
+  return changeLines(before, after, clipped)
+    .map((l) => l.slice(0, MAX_CHANGE_LENGTH))
+    .slice(0, MAX_VERSION_CHANGES)
+}
+
+/** habitChangeLines before the caps; `long` renders the two long texts (why, anchor). */
+function changeLines(
+  before: HabitRules | null | undefined,
+  after: HabitRules,
+  long: (s: string | undefined) => string,
+): string[] {
   const b = before ?? {}
   const a = after
   const out: string[] = []
@@ -287,14 +298,12 @@ export function habitChangeLines(before: HabitRules | null | undefined, after: H
   const engine = (r: HabitRules) => (r.engine ? engineLabel(r.engine) : DASH)
   line(out, 'Engine', engine(b), engine(a))
   // Compared whole, shown clipped: a change past the clip still leaves its line.
-  if (plain(b.why) !== plain(a.why)) out.push(`Perché: ${clipped(b.why)} → ${clipped(a.why)}`)
+  if (plain(b.why) !== plain(a.why)) out.push(`Perché: ${long(b.why)} → ${long(a.why)}`)
   const social = (r: HabitRules) => (r.social ? SOCIAL_TEXT[r.social] : DASH)
   line(out, 'Con chi', social(b), social(a))
   if (plain(b.anchor) !== plain(a.anchor))
-    out.push(
-      `${a.direction === 'avoid' ? 'Cosa faccio invece' : 'Ancora'}: ${clipped(b.anchor)} → ${clipped(a.anchor)}`,
-    )
-  return out.map((l) => l.slice(0, MAX_CHANGE_LENGTH)).slice(0, MAX_VERSION_CHANGES)
+    out.push(`${a.direction === 'avoid' ? 'Cosa faccio invece' : 'Ancora'}: ${long(b.anchor)} → ${long(a.anchor)}`)
+  return out
 }
 
 // --- Timeline --------------------------------------------------------------------
@@ -424,68 +433,35 @@ export interface VersionWrite {
   newId: () => string
 }
 
-export type VersionPlan = { put: HabitVersion } | { remove: string } | null
-
-/** The day row's `before`, completed from `current` (the habit just before this edit) when that row was
- *  written before FILED_KEYS were logged: else every one of them would read as added today. */
-function dayBefore(day: HabitVersion, current: HabitRules): HabitRules {
-  const before = day.before ?? {}
-  if (FILED_KEYS.some((k) => before[k] !== undefined || day.rules[k] !== undefined)) return before
-  return { ...before, ...Object.fromEntries(FILED_KEYS.flatMap((k) => (current[k] ? [[k, current[k]]] : []))) }
-}
-
 const cleanNote = (n: string | undefined) => n?.trim().slice(0, MAX_VERSION_NOTE_LENGTH) || undefined
 
 /**
- * What a change writes to the habit's history, given the versions it already has. 'create', 'archive' and
- * 'unarchive' always write their own row. An edit writes only when a field of the snapshot changed
- * (habitChangeLines), or a note was given ('note'); a second edit on the same day merges into that
- * day's edit row: rules = the latest, lines = from the day's first `before` to the last `after` (a field
- * changed back drops out), the newest note kept; nothing left = the row goes. 'create', 'archive' and
- * rebuilt ('ricostruito') rows are never merged into: an edit on the creation day is its own row, later
- * than the 'create' one, so it judges that day. Pure.
+ * The row a change writes to the habit's history. 'create', 'archive' and 'unarchive' always write one. An
+ * edit writes one only when a field of the snapshot changed (habitChangeLines), or a note was given ('note');
+ * null = nothing to write. Every save is its own row, also on the same day (owner, 2026-12-23: the history
+ * is complete, a change undone later that day stays in it); the day is judged by its last row. Pure.
  */
-export function planVersionWrite(existing: readonly HabitVersion[], w: VersionWrite): VersionPlan {
+export function planVersionWrite(w: VersionWrite): HabitVersion | null {
   const note = cleanNote(w.note)
   const after = rulesOf(w.after)
   const base = {
+    id: w.newId(),
     habitId: w.habitId,
     validFrom: w.day,
     rules: after,
+    ...(note ? { note } : {}),
     source: w.source,
     createdAt: w.now,
     updatedAt: w.now,
   }
   if (w.kind !== 'edit' && w.kind !== 'note') {
     const before = w.kind === 'create' ? undefined : rulesOf(w.before ?? after)
-    return {
-      put: {
-        ...base,
-        id: w.newId(),
-        kind: w.kind,
-        ...(before ? { before } : {}),
-        changes: [KIND_LINE[w.kind]!],
-        ...(note ? { note } : {}),
-      },
-    }
+    return { ...base, kind: w.kind, ...(before ? { before } : {}), changes: [KIND_LINE[w.kind]!] }
   }
-  const sameDay = existing.filter((v) => v.habitId === w.habitId && v.validFrom === w.day && v.source !== 'ricostruito')
-  const day = sameDay.find((v) => v.kind === 'edit' || v.kind === 'note')
-  const current = rulesOf(w.before ?? {})
-  const before = day?.before ? dayBefore(day, current) : current
+  const before = rulesOf(w.before ?? {})
   const lines = habitChangeLines(before, after)
-  const keptNote = note ?? day?.note
-  if (lines.length === 0 && !keptNote) return day ? { remove: day.id } : null
-  const row: HabitVersion = {
-    ...base,
-    id: day?.id ?? w.newId(),
-    kind: lines.length > 0 ? 'edit' : 'note',
-    before,
-    changes: lines,
-    ...(keptNote ? { note: keptNote } : {}),
-    createdAt: day?.createdAt ?? w.now,
-  }
-  return { put: row }
+  if (lines.length === 0 && !note) return null
+  return { ...base, kind: lines.length > 0 ? 'edit' : 'note', before, changes: lines }
 }
 
 // --- Reading for the views and the exports ---------------------------------------
@@ -517,4 +493,57 @@ export function periodChanges(
     ...(v.note ? { note: v.note } : {}),
     ...(v.source === 'ricostruito' ? { rebuilt: true as const } : {}),
   }))
+}
+
+/** One entry of the habit page's "Storico". */
+export interface HabitLogEntry {
+  id: string
+  day: string
+  /** When it was saved; absent on rebuilt rows (only their day is known). */
+  at?: number
+  lines: string[]
+  note?: string
+  source?: HabitVersionSource
+}
+
+/** A row's lines with the long texts whole: the stored ones are clipped to fit their caps. */
+function wholeLines(v: HabitVersion): string[] {
+  const clippedRow =
+    v.changes.length >= MAX_VERSION_CHANGES || v.changes.some((l) => l.includes('…') || l.length >= MAX_CHANGE_LENGTH)
+  return v.kind === 'edit' && v.source !== 'ricostruito' && clippedRow
+    ? changeLines(v.before, v.rules, plain)
+    : v.changes
+}
+
+/**
+ * Everything that happened to the habit itself (never its check-offs), newest first: each version, plus the
+ * creation and the archiving read from the habit's own row when they came before the history existed
+ * (14/12/2026). `partial` = the habit is older than its history, so earlier changes are unknown. Pure.
+ */
+export function habitLog(habit: Pick<Habit, 'id' | 'createdAt' | 'archivedAt'>): {
+  entries: HabitLogEntry[]
+  partial: boolean
+} {
+  const versions = historyOf(habit) ?? []
+  const entries: HabitLogEntry[] = versions.map((v) => ({
+    id: v.id,
+    day: v.validFrom,
+    ...(v.source === 'ricostruito' ? {} : { at: v.createdAt }),
+    lines: wholeLines(v),
+    ...(v.note ? { note: v.note } : {}),
+    source: v.source,
+  }))
+  const own = (kind: HabitVersionKind, at: number): HabitLogEntry => ({
+    id: `${habit.id}-${kind}`,
+    day: dayKey(new Date(at)),
+    at,
+    lines: [KIND_LINE[kind]!],
+  })
+  const partial = !versions.some((v) => v.kind === 'create')
+  if (partial) entries.unshift(own('create', habit.createdAt))
+  if (habit.archivedAt !== undefined && !versions.some((v) => v.kind === 'archive'))
+    entries.push(own('archive', habit.archivedAt))
+  // Stable: entries of the same day keep the order above.
+  entries.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))
+  return { entries: entries.reverse(), partial }
 }

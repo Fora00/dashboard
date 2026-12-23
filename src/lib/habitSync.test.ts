@@ -541,7 +541,7 @@ describe('habit history (HB-AUTO B2)', () => {
   const versionsOf = async (id: string) =>
     (await db.habitVersions.where('habitId').equals(id).toArray()).sort((a, b) => a.createdAt - b.createdAt)
 
-  it('create, a grace change (merged on the same day, with its note), archive; delete drops them', async () => {
+  it('create, grace changes (each its own row, also on the same day), archive; delete drops them', async () => {
     const h = await addHabit('Habit A', '🅰️', { direction: 'avoid', grace: 2 })
     expect((await versionsOf(h.id)).map((v) => [v.kind, v.changes])).toEqual([['create', ['Creata']]])
     // An edit on the creation day is its own row, after the create one.
@@ -550,20 +550,17 @@ describe('habit history (HB-AUTO B2)', () => {
       { kind: 'create', rules: { grace: 2 } },
       { kind: 'edit', rules: { grace: 3 }, changes: ['Tolleranza: 2 → 3 scivoloni a settimana'] },
     ])
-    // A habit edited on a later day gets its own row; a second edit that day merges into it.
+    // A habit edited on a later day gets its own row, and so does a second edit that day.
     await db.habitVersions.where('habitId').equals(h.id).modify({ validFrom: '2026-01-01' })
     const stored = (await db.habits.get(h.id))!
     await updateHabit(stored, stored.name, stored.emoji, { direction: 'avoid', grace: 4 }, { note: 'più largo' })
     await updateHabit(stored, stored.name, stored.emoji, { direction: 'avoid', grace: 5 })
     const edits = (await versionsOf(h.id)).filter((v) => v.kind === 'edit' && v.validFrom !== '2026-01-01')
-    expect(edits).toHaveLength(1)
-    expect(edits[0]).toMatchObject({
-      source: 'form',
-      before: { grace: 3 },
-      rules: { grace: 5 },
-      changes: ['Tolleranza: 3 → 5 scivoloni a settimana'],
-      note: 'più largo',
-    })
+    expect(edits).toMatchObject([
+      { source: 'form', changes: ['Tolleranza: 3 → 4 scivoloni a settimana'], note: 'più largo' },
+      { source: 'form', changes: ['Tolleranza: 4 → 5 scivoloni a settimana'] },
+    ])
+    expect(edits[1]!.updatedAt).toBeGreaterThan(edits[0]!.updatedAt)
     // Saving without a change writes nothing.
     const n = (await versionsOf(h.id)).length
     await updateHabit(stored, stored.name, stored.emoji, { direction: 'avoid', grace: 5 })

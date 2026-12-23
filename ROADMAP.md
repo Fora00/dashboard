@@ -2406,6 +2406,14 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       fours. It is a normal zine afterwards (`photos: true` only adds one switch in Zine settings: all the photos in
       photocopy, or back to colour). Undo steps now share the photos' data (`cloneDoc`). Later, if wanted: 2-4 photos a page.
 
+## UI, project by project (owner, 2026-12-22)
+
+- [ ] UR1 **Rethink the UI of each project** (owner: "ripensare la ui di progetto per progetto, ci sono problemini da
+      risolvere") [with the owner, one project at a time]: look at it together on iPhone and Mac, list what is annoying,
+      decide, fix, tick it in the Things checklist (Home, Habits, Life, Soldi, Events, Cucina, Meal Diary, Learning,
+      Links, Siti, Tarocchi, Strumenti, Zine, Local Transfer, Settings, Sharing). A problem shared by several pages is
+      fixed once in `src/components/`, like the ☁️ sync sheet (`SyncCloud.tsx`, 2026-12-22).
+
 ## Ideas / later
 
 - [x] **UP1 Habits: a weekly habit with daily uses at the Minimo** **DONE 2026-12-22** (owner's Upgrade
@@ -2419,6 +2427,12 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       recap rows and `judgeDays` weight 🌱 days 0.5; the form shows an optional "Pieno" quantity on a weekly
       habit, typing it adds the day's Minimo. Daily habits unchanged (a 🌱 still holds the day). Note: a week
       with one lone 🌱 day (0.5) no longer reaches a Minimo of 1 day.
+- [x] **UP3 Habits: complete history** **DONE 2026-12-23** (Things "Hiatory log per le abitudine completo"). Owner:
+      each habit has a collapsible section with every change made to the habit itself, never its check-offs. "🕘 Storico"
+      on the habit page (`HabitHistory.tsx`, `habitLog` in `habitVersions.ts`): always there, day + time, long texts
+      whole; a habit older than the history starts from its creation and says since when changes are kept. Every save is
+      its own `habit_versions` row (the same-day merge of HB-AUTO B2 hid a change undone the same day); the day is
+      judged by its last row. No migration. e2e `habit-history.spec.ts`.
 - [ ] **UP2 Things + Notion view from the work PC, synced from the personal Mac** [opus, analysis first]
       (owner's Upgrade list, 2026-12-21). The work PC has no Things or personal apps: a dashboard page to see and
       manage Things (and Notion) there, then one command on the personal Mac applies the changes quickly.

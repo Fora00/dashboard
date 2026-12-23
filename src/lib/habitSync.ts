@@ -428,7 +428,7 @@ function cleanDetails(d: HabitDetails): HabitDetails {
   }
 }
 
-/** Who wrote a habit change, and why (HB-AUTO B2: the "Storico modifiche" row). */
+/** Who wrote a habit change, and why (HB-AUTO B2: the "Storico" row). */
 export interface HabitChangeOptions {
   /** 'form' (default), 'import' (habits plan), 'script'. */
   source?: Exclude<HabitVersionSource, 'ricostruito'>
@@ -438,8 +438,8 @@ export interface HabitChangeOptions {
 
 /**
  * Record a change in the habit's history (habits/habitVersions.ts planVersionWrite): a row only when the
- * rules or a logged field (name, cycle, why…) changed (create / archive / unarchive always), merged into the same day's
- * row. Today is the day the change counts from. Runs after the habit row's own write.
+ * rules or a logged field (name, cycle, why…) changed (create / archive / unarchive always). Today is the day
+ * the change counts from. Runs after the habit row's own write.
  */
 async function recordVersion(
   habitId: string,
@@ -449,7 +449,7 @@ async function recordVersion(
   opts: HabitChangeOptions = {},
 ): Promise<void> {
   const existing = await db.habitVersions.where('habitId').equals(habitId).toArray()
-  const plan = planVersionWrite(existing, {
+  const row = planVersionWrite({
     habitId,
     day: dayKey(new Date()),
     kind,
@@ -457,12 +457,11 @@ async function recordVersion(
     after,
     note: opts.note,
     source: opts.source ?? 'form',
-    now: Date.now(),
+    // Always after the habit's other rows: the day's last one judges it, also with another device's clock ahead.
+    now: Math.max(Date.now(), ...existing.map((v) => v.updatedAt + 1)),
     newId: () => crypto.randomUUID(),
   })
-  if (!plan) return
-  if ('put' in plan) await engine.upsert('habit_versions', plan.put)
-  else await engine.remove('habit_versions', plan.remove)
+  if (row) await engine.upsert('habit_versions', row)
 }
 
 /** Only the stored fields of a habit (no in-memory extras such as its attached versions). */

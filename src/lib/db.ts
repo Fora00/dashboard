@@ -168,13 +168,13 @@ export interface HabitCheck {
 }
 
 // HB-AUTO B (2026-12-14): one row per change of a habit's rules, the habit's
-// history and its "Storico modifiche" in one table. `rules` is the snapshot of
+// history and its "Storico" in one table. `rules` is the snapshot of
 // every field that judges the habit (plus the logged-only ones) AFTER the change;
 // `before` the snapshot just before it (absent on 'create'). A change counts
 // for DAYS from `validFrom` on; a WEEK is judged by the version valid on its
 // Monday (habits/habitVersions.ts habitAsOf). Written only by lib/habitSync.ts
 // (form, import, archive) and the habit-history import ('ricostruito'), never
-// edited by hand. Same-day form edits merge into that day's row. Synced with
+// edited by hand. Every save is its own row. Synced with
 // the habits (is_member('habits')), see supabase/migrations/*_habit_versions.sql.
 export type HabitVersionKind = 'create' | 'edit' | 'archive' | 'unarchive' | 'note'
 export type HabitVersionSource = 'form' | 'import' | 'script' | 'ricostruito'

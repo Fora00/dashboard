@@ -7,10 +7,12 @@ import {
   cleanRules,
   habitAsOf,
   habitChangeLines,
+  habitLog,
   periodChanges,
   planVersionWrite,
   rulesOf,
   sortVersions,
+  withHistory,
   type VersionWrite,
 } from './habitVersions'
 import { activeDaysOf, habitDayStates } from './habitDayStates'
@@ -59,7 +61,7 @@ describe('habitChangeLines', () => {
   })
 })
 
-describe('planVersionWrite (same-day merge)', () => {
+describe('planVersionWrite', () => {
   const write = (over: Partial<VersionWrite>): VersionWrite => ({
     habitId: 'h1',
     day: '2026-12-14',
@@ -73,33 +75,34 @@ describe('planVersionWrite (same-day merge)', () => {
   })
 
   it('writes nothing when nothing that judges the habit changed and there is no note', () => {
-    expect(planVersionWrite([], write({ after: { grace: 2, direction: 'avoid' } }))).toBeNull()
+    expect(planVersionWrite(write({ after: { grace: 2, direction: 'avoid' } }))).toBeNull()
   })
 
-  it('a second edit on the same day merges: rules = latest, lines from the first before to the last after', () => {
-    const first = planVersionWrite([], write({}))
-    expect(first && 'put' in first && first.put.changes).toEqual(['Tolleranza: 2 → 3 scivoloni a settimana'])
-    const row = (first as { put: HabitVersion }).put
-    const second = planVersionWrite(
-      [row],
-      write({ before: { grace: 3, direction: 'avoid' }, after: { grace: 4, direction: 'avoid' }, now: 20 }),
-    )
-    expect(second).toMatchObject({
-      put: {
-        id: 'new',
-        rules: { grace: 4 },
-        before: { grace: 2 },
-        changes: ['Tolleranza: 2 → 4 scivoloni a settimana'],
-      },
-    })
-    expect((second as { put: HabitVersion }).put.updatedAt).toBe(20)
+  it('every save is its own row, also a change undone on the same day', () => {
+    const [a, b] = [
+      { grace: 2, direction: 'avoid' as const },
+      { grace: 3, direction: 'avoid' as const },
+    ]
+    const first = planVersionWrite(write({ newId: () => 'z' }))!
+    const undo = planVersionWrite(write({ before: b, after: a, now: 20, newId: () => 'a' }))!
+    expect(first.changes).toEqual(['Tolleranza: 2 → 3 scivoloni a settimana'])
+    expect(undo).toMatchObject({ id: 'a', before: b, changes: ['Tolleranza: 3 → 2 scivoloni a settimana'] })
+    // The day is judged by its last row, the days before by the first row's `before`.
+    const sorted = sortVersions([undo, first])
+    expect(habitAsOf(base, sorted, '2026-12-14').grace).toBe(2)
+    expect(habitAsOf(base, sortVersions([first]), '2026-12-13').grace).toBe(2)
+    expect(habitLog(withHistory(base, sorted)).entries.map((e) => e.lines)).toEqual([
+      undo.changes,
+      first.changes,
+      ['Creata'],
+    ])
   })
 
   it('logs cycle, verdict, why and anchor changes, without applying them to the past', () => {
     const old: Habit = { ...base, kind: 'experiment', cycleEnd: '2027-01-03', why: 'x'.repeat(300) }
     const now: Habit = { ...base, kind: 'forever', verdict: 'stay', why: `${'x'.repeat(299)}y`, anchor: 'Dopo cena' }
-    const plan = planVersionWrite([], write({ before: rulesOf(old), after: rulesOf(now) }))
-    const row = (plan as { put: HabitVersion }).put
+    const plan = planVersionWrite(write({ before: rulesOf(old), after: rulesOf(now) }))
+    const row = plan!
     expect(row.changes).toEqual([
       'Ciclo: esperimento → per sempre',
       'Fine ciclo: 03/01/2027 → —',
@@ -110,15 +113,27 @@ describe('planVersionWrite (same-day merge)', () => {
     expect(habitAsOf(now, [row], '2026-12-13')).toMatchObject({ kind: 'forever', verdict: 'stay' })
     expect(cleanRules(row.rules)).toEqual(row.rules)
   })
+})
 
-  it('merging into a row written before the cycle fields were logged adds only what changed now', () => {
-    const legacy = version('2026-12-14', { name: 'Habit A', target: 3 }, { name: 'Habit A', target: 2 })
-    const current: HabitRules = { name: 'Habit A', target: 3, kind: 'experiment', cycleEnd: '2027-01-03', why: 'w' }
-    const plan = planVersionWrite([legacy], write({ before: current, after: { ...current, cycleEnd: '2026-12-29' } }))
-    expect((plan as { put: HabitVersion }).put.changes).toEqual([
-      'Volte a settimana: 2 → 3',
-      'Fine ciclo: 03/01/2027 → 29/12/2026',
+describe('habitLog', () => {
+  it('a habit older than the history still shows its creation and archiving', () => {
+    const { entries, partial } = habitLog({ ...base, archivedAt: created('2026-11-20') })
+    expect(partial).toBe(true)
+    expect(entries.map((e) => [e.day, e.lines])).toEqual([
+      ['2026-11-20', ['Archiviata']],
+      ['2026-11-02', ['Creata']],
     ])
+  })
+
+  it('shows the long texts whole and does not repeat a recorded creation', () => {
+    const [w1, w2] = ['x'.repeat(300), 'y'.repeat(300)]
+    const rows = [
+      version('2026-11-02', { why: w1 }, undefined, { kind: 'create', changes: ['Creata'] }),
+      version('2026-12-14', { why: w2 }, { why: w1 }),
+    ]
+    const { entries, partial } = habitLog(withHistory(base, rows))
+    expect(partial).toBe(false)
+    expect(entries.map((e) => e.lines)).toEqual([[`Perché: ${w1} → ${w2}`], ['Creata']])
   })
 })
 
