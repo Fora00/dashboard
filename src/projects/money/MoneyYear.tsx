@@ -10,10 +10,10 @@ import type { BudgetedLine } from './moneyBudgets'
 import type { Group } from './moneyGroups'
 import { IncomeTab } from './MoneyIncomeTab'
 import { NeedWantChart } from './MoneyNeedWantChart'
-import { NavButton, Tile, type MonthTab } from './MoneyParts'
+import { FoldRow, NavButton, Tile, type MonthTab } from './MoneyParts'
 import { SpendTab } from './MoneySpendTab'
 import { PALETTE } from './moneyStyle'
-import { SpendCalendar, YearChangesCard } from './MoneyYearExtras'
+import { SpendCalendar, YearChangesRow } from './MoneyYearExtras'
 import { MONTHS_IT, addMonths, monthLabel } from './moneyPeriod'
 import { spendTx } from './recurring'
 import { spanTx } from './yearChanges'
@@ -43,6 +43,8 @@ import { MUTED } from '../../components/text'
 // Dexie only.
 // MO24: under Spese, what changed against the same span of the year before
 // (per category, then its payees); under Andamento, the spending calendar.
+// UR1 (2026-12-23): the tiles open the page; the budget, what changed and the biggest spends are closed rows of one
+// card at the bottom (FoldRow), whatever the tab, like the month view.
 
 interface Props {
   lines: readonly BudgetedLine[]
@@ -161,13 +163,7 @@ export function MoneyYear(props: Props) {
         value={tab}
         onChange={setTab}
       />
-      {tab === 'spese' && (
-        <>
-          <SpendTab key={year} rows={rows.spend} groups={groups} scope={{ year }} />
-          <YearChangesCard key={year} year={year} cur={rows.spend} prev={prevRows} tx={changeTx} />
-          <TopSpendCard year={year} tx={yearTx} top={top} />
-        </>
-      )}
+      {tab === 'spese' && <SpendTab key={year} rows={rows.spend} groups={groups} scope={{ year }} />}
       {tab === 'entrate' && <IncomeTab key={year} rows={rows.income} scope={{ year }} />}
       {tab === 'andamento' && (
         <>
@@ -187,7 +183,11 @@ export function MoneyYear(props: Props) {
         </>
       )}
 
-      <YearBudgetCard rows={budgets} span={span} />
+      <Card className="divide-y divide-slate-200 !p-0 dark:divide-slate-700" data-testid="money-year-more">
+        <YearBudgetRows rows={budgets} span={span} />
+        <YearChangesRow key={year} year={year} cur={rows.spend} prev={prevRows} tx={changeTx} />
+        <TopSpendRow year={year} tx={yearTx} top={top} />
+      </Card>
     </div>
   )
 }
@@ -282,29 +282,27 @@ function YearTiles({ t, cmp, span }: { t: Totals; cmp: YearCompare | null; span:
 const SHOWN_BUDGETS = 6
 
 /** The year budget per category: spent in the budget months against the sum of their effective budgets. */
-function YearBudgetCard({ rows, span }: { rows: readonly YearBudgetRow[]; span: YearSpan }) {
+function YearBudgetRows({ rows, span }: { rows: readonly YearBudgetRow[]; span: YearSpan }) {
   const [all, setAll] = useState(false)
   if (rows.length === 0)
     return (
-      <Card data-testid="money-year-budgets">
-        <h2 className="text-sm font-semibold">Budget dell'anno</h2>
-        <p className={`mt-1 ${MUTED}`}>Nessun budget nel {span.year}.</p>
-      </Card>
+      <FoldRow title="Budget" testId="money-year-budgets" summary="nessuno">
+        <p className={MUTED}>Nessun budget nel {span.year}.</p>
+      </FoldRow>
     )
   const B = rows.reduce((a, r) => a + r.budget, 0)
   const S = rows.reduce((a, r) => a + r.spent, 0)
   const shown = all ? rows : rows.slice(0, SHOWN_BUDGETS)
   return (
-    <Card data-testid="money-year-budgets">
-      <h2 className="text-sm font-semibold">Budget dell'anno</h2>
-      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
-        <div className={`text-2xl font-semibold tabular-nums ${S > B ? 'text-red-600 dark:text-red-400' : ''}`}>
-          {S <= B ? `${euro(B - S)} ${span.inProgress ? 'rimasti' : 'avanzati'}` : `${euro(S - B)} oltre`}
-        </div>
-        <div className={MUTED}>
-          speso {euro(S)} di {euro(B)} in {rows.length} {rows.length === 1 ? 'categoria' : 'categorie'}
-        </div>
-      </div>
+    <FoldRow
+      title="Budget"
+      testId="money-year-budgets"
+      tone={S > B ? 'bad' : undefined}
+      summary={S <= B ? `${euro(B - S)} ${span.inProgress ? 'rimasti' : 'avanzati'}` : `${euro(S - B)} oltre`}
+    >
+      <p className={MUTED}>
+        speso {euro(S)} di {euro(B)} in {rows.length} {rows.length === 1 ? 'categoria' : 'categorie'}
+      </p>
       <ul className="mt-2 space-y-2" aria-label="Budget per categoria">
         {shown.map((r) => {
           const over = r.over > 0
@@ -354,11 +352,11 @@ function YearBudgetCard({ rows, span }: { rows: readonly YearBudgetRow[]; span: 
         Conta solo i mesi con un budget.
         {span.inProgress ? ` Anno in corso: budget sommati da gennaio a ${short(span.to)} compreso.` : ''}
       </p>
-    </Card>
+    </FoldRow>
   )
 }
 
-function TopSpendCard({
+function TopSpendRow({
   year,
   tx,
   top,
@@ -368,8 +366,19 @@ function TopSpendCard({
   top: ReturnType<typeof topSpend>
 }) {
   return (
-    <Card data-testid="money-year-top">
-      <h2 className="text-sm font-semibold">Le spese più grandi del {year}</h2>
+    <FoldRow
+      title="Spese più grandi"
+      testId="money-year-top"
+      summary={
+        tx === undefined
+          ? ''
+          : tx.length === 0
+            ? 'servono le transazioni'
+            : top[0]
+              ? `${top[0].title || top[0].category} ${euro(-top[0].amount)}`
+              : 'nessuna'
+      }
+    >
       {tx === undefined ? null : tx.length === 0 ? (
         <p className={`mt-1 ${MUTED}`} data-testid="money-year-top-none">
           Nessuna transazione importata per il {year}. Sul Mac, in ~/life: _sync/greenbooks-sync.sh (oppure{' '}
@@ -403,6 +412,6 @@ function TopSpendCard({
           </p>
         </>
       )}
-    </Card>
+    </FoldRow>
   )
 }

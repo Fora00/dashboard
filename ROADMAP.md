@@ -2421,8 +2421,8 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       layout until its turn); the settings form on `/habits/:id` is closed until asked; all in Italian.
       Soldi (2026-12-23): Cerca and ⋯ (Patrimonio, Ricorrenti, Beneficiari, Importa transazioni) in the header instead of
       five links; Mese and Anno start with the three tiles; in Mese the budget is second-order information (owner):
-      Budget, A fine mese, Spese insolite and Gestione are closed rows of one card at the bottom (`FoldRow`); smaller
-      donut on phones; a group says "N € oltre budget" (the sum of its categories' overruns).
+      Budget, A fine mese, Spese insolite and Gestione are closed rows of one card at the bottom (`FoldRow`), and in
+      Anno Budget, Rispetto all'anno prima and Spese più grandi; smaller donut on phones; a group says "N € oltre budget" (the sum of its categories' overruns).
 
 ## Ideas / later
 

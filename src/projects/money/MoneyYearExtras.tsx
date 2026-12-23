@@ -3,14 +3,15 @@ import { useMemo, useState } from 'react'
 import type { MoneyTransaction } from '../../lib/db'
 import { Card } from '../../components/Card'
 import { MUTED } from '../../components/text'
+import { FoldRow } from './MoneyParts'
 import { TxRows } from './MoneyTxList'
 import { MONTHS_IT } from './moneyPeriod'
 import { euro } from './moneyStats'
 import { categoryChanges, dayTotals, heatScale, HEAT_LEVELS, payeeChanges } from './yearChanges'
 import type { CategoryRow } from './moneyStats'
 
-// MO24, two cards of the year view (MoneyYear.tsx); pure logic in yearChanges.ts.
-// YearChangesCard (tab Spese): per spend category the change from the same
+// MO24, two parts of the year view (MoneyYear.tsx); pure logic in yearChanges.ts.
+// YearChangesRow (a closed row): per spend category the change from the same
 // span of the year before, the biggest first; tap a category → the payees
 // that explain it. SpendCalendar (tab Andamento): one row per month, one cell
 // per day, darker = more spend on a quantile scale; tap a day → its
@@ -23,7 +24,7 @@ const DOWN = 'text-emerald-700 dark:text-emerald-400'
 const MORE =
   'mt-1 min-h-10 w-full rounded-lg text-sm font-medium text-slate-600 underline underline-offset-2 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
 
-export function YearChangesCard({
+export function YearChangesRow({
   year,
   cur,
   prev,
@@ -41,8 +42,13 @@ export function YearChangesCard({
   const [showAll, setShowAll] = useState(false)
   if (prev === null) return null
   return (
-    <Card data-testid="money-year-changes">
-      <h2 className="text-sm font-semibold">Cosa è cambiato rispetto al {year - 1}</h2>
+    <FoldRow
+      title={`Rispetto al ${year - 1}`}
+      testId="money-year-changes"
+      summary={
+        changes.length === 0 ? 'nessuna differenza' : `${signed(changes.reduce((a, c) => a + c.diff, 0))} di uscite`
+      }
+    >
       <p className={MUTED}>Stesso periodo, per categoria. Tocca per vedere i beneficiari.</p>
       {changes.length === 0 ? (
         <p className={`mt-1 ${MUTED}`}>Nessuna differenza.</p>
@@ -78,7 +84,7 @@ export function YearChangesCard({
           Mostra tutte ({changes.length})
         </button>
       )}
-    </Card>
+    </FoldRow>
   )
 }
 
