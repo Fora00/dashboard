@@ -143,6 +143,7 @@ export function LifeEditor() {
       ...(existing?.plan.recap ? { recap: existing.plan.recap } : {}),
       // Same for the playbook practice.
       ...(existing?.plan.playbook ? { playbook: existing.plan.playbook } : {}),
+      ...(existing?.plan.engines ? { engines: existing.plan.engines } : {}),
     }
   }
 
@@ -163,7 +164,7 @@ export function LifeEditor() {
     setSaveError(null)
     try {
       await importWeek(previewPlan)
-      await navigate('/life')
+      await navigate('/life?vista=settimana')
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : String(err))
     } finally {

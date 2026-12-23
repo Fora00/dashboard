@@ -35,6 +35,7 @@ test('the timeline opens offline and a week expands', async ({ page, context }) 
   await page.goto('#/life/import')
   await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
   await page.getByRole('button', { name: /^Salva/ }).click()
+  await expect(page).toHaveURL(/#\/life\?vista=settimana$/) // saved: the preview shows the same titles
   await expect(page.getByText('Timeline focus A')).toBeVisible()
 
   // Every chunk precached by the service worker, the page controlled by it
@@ -44,7 +45,7 @@ test('the timeline opens offline and a week expands', async ({ page, context }) 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   await context.setOffline(true)
 
-  await page.getByRole('link', { name: 'Timeline' }).click()
+  await page.getByRole('link', { name: 'Timeline', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeVisible()
 
   const row = page.getByTestId(`timeline-week-${week}`)
@@ -84,6 +85,7 @@ test('timeline: the open week and month review are in the URL, Back returns', as
   await page.goto('#/life/import')
   await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
   await page.getByRole('button', { name: /^Salva/ }).click()
+  await expect(page).toHaveURL(/#\/life\?vista=settimana$/) // saved: the preview shows the same titles
   await expect(page.getByText('Timeline url focus')).toBeVisible()
 
   await page.goto('#/life/timeline')

@@ -120,7 +120,7 @@ export function ExportSection({
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator
 
   return (
-    <CollapsibleSection title="Esporta" open={open} onToggle={onToggle} readOnly={readOnly}>
+    <CollapsibleSection title="📋 Esporta" summary="per /settimana" open={open} onToggle={onToggle} readOnly={readOnly}>
       <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
         Copia un riepilogo della settimana (focus, abitudini, risposte della domenica, check-in, attività, cibo, eventi
         salvati della prossima settimana) da incollare in /settimana sul Mac. Esportare da domenica in poi chiude anche

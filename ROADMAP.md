@@ -2444,7 +2444,13 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       title opens the link, read ones are in a closed "Letti (N)". Sharing: one row per guest, the links in three closed
       rows, no permission logic touched. Shared texts (dialogs, search, help, update toast) are Italian too; closed rows
       are `src/components/Fold.tsx`. Zine: page edges in the
-      Mac thumbnails; Carta e fotocopia, Margini and Scorciatoie closed in the side panel. Left: Life.
+      Mac thumbnails; Carta e fotocopia, Margini and Scorciatoie closed in the side panel.
+      Life (2026-12-23): two tabs. Oggi (`week/TodayTab.tsx`, works without a plan): the day's focus, today's habits as
+      the Habits page's even tiles, the mini habit and Budget as rows. Settimana (`?vista=settimana`): glance card (engine names inside the bar, the narrow ones under it), focus,
+      check-ins and notes open, the rest closed rows; the habits' week recap is one of them. Owner: nothing removed, but
+      Studio, Cibo and Budget are one line that opens their project (`week/LinkRow.tsx`). Riordina is in ⋯. Timeline:
+      Anno in pixel and Insieme in ⋯; Mese: habits day by day and screen time closed. Editing a week by hand no longer
+      drops its engines. e2e `life-tabs.spec.ts`. Every page is done: the owner tries them, then UR1 closes.
 
 ## Ideas / later
 

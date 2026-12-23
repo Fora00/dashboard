@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifePlan } from '../../../lib/db'
 import { pastTrackers, summarizeLearningWeek, summarizeMealsWeek, summarizeWeek } from '../model'
@@ -27,12 +27,12 @@ import { NotesForLater } from './NotesForLater'
 import { RecapSection } from './RecapSection'
 import { ProgressAside } from './ProgressAside'
 import { useSections } from './useSections'
-import { HabitsLiveSection } from './HabitsLiveSection'
+import { HabitsWeekSection } from './HabitsLiveSection'
 import { PastTrackersSection } from './PastTrackersSection'
 
 // Week body (shared by the current week and read-only past weeks). Sections are
-// collapsible (per-device preference, see useSections.ts). The Oggi block and
-// the week-at-a-glance line live on the Life page, above this (LF2).
+// collapsible (per-device preference, see useSections.ts). Today's part
+// (focus, habits, mini habit) is TodayTab, the other tab of the Life page (UR1).
 
 const COURSE_IDS = courseMetas.map((m) => m.id)
 
@@ -44,6 +44,9 @@ interface WeekBodyProps {
   /** On a read-only past week: the Sunday check and check-ins still take
    *  answers (last week, until Tuesday — see lateEdit.ts). */
   lateEdit?: boolean
+  /** The live week's "Riordina" mode, opened from Life's ⋯ menu. */
+  editing?: boolean
+  onEditingDone?: () => void
 }
 
 /** In "Rearrange" mode a block gets its move buttons; otherwise it renders as is. */
@@ -90,7 +93,15 @@ function Movable({
   )
 }
 
-export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: WeekBodyProps) {
+export function WeekBody({
+  week,
+  plan,
+  entries,
+  readOnly,
+  lateEdit = false,
+  editing = false,
+  onEditingDone,
+}: WeekBodyProps) {
   const summary = useMemo(() => summarizeWeek(plan, entries), [plan, entries])
   // The meal diary's entries for this week (read-only here), live.
   const meals = useLiveQuery(() => db.meals.where('day').between(week, addDays(week, 6), true, true).toArray(), [week])
@@ -145,11 +156,11 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: We
   // Past weeks always use the default; the live week follows the synced layout.
   const savedLayout = useBlockLayout()
   const layout: BlockLayout = readOnly ? DEFAULT_LAYOUT : savedLayout
-  const [editing, setEditing] = useState(false)
 
   // Blocks that exist for this week; absent ones are skipped when moving.
   const blocks: Partial<Record<BlockId, ReactNode>> = {}
-  if (plan.playbook && summary.playbook)
+  // On the live week the mini habit is ticked in Life → Oggi.
+  if (readOnly && plan.playbook && summary.playbook)
     blocks.playbook = (
       <PlaybookSection
         week={week}
@@ -177,9 +188,7 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: We
   // The live week: the Habits project, live (the weekly trackers and Streaks are
   // retired). A past week that had trackers shows them read-only, as they were.
   if (!readOnly)
-    blocks.trackers = (
-      <HabitsLiveSection open={sections.trackers} onToggle={() => toggleSection('trackers')} readOnly={false} />
-    )
+    blocks.trackers = <HabitsWeekSection open={sections.trackers} onToggle={() => toggleSection('trackers')} />
   else if (plan.trackers.length > 0)
     blocks.trackers = (
       <PastTrackersSection
@@ -228,8 +237,8 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: We
   if (summary.checkins.length > 0)
     blocks.checkins = (
       <CollapsibleSection
-        title="Check-in"
-        summary={`Check-in · ${summary.checkins.filter((c) => c.done).length}/${summary.checkins.length} fatti`}
+        title="📍 Check-in"
+        summary={`${summary.checkins.filter((c) => c.done).length}/${summary.checkins.length} fatti`}
         open={sections.checkins}
         onToggle={() => toggleSection('checkins')}
         readOnly={readOnly}
@@ -272,25 +281,9 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: We
         <NotesForLater week={week} target="settimana" trigger={trigger} />
       </CollapsibleSection>
     )
-  if (food.days.length > 0)
-    blocks.food = (
-      <FoodSection
-        week={week}
-        food={food}
-        open={sections.food}
-        onToggle={() => toggleSection('food')}
-        readOnly={readOnly}
-      />
-    )
+  if (food.days.length > 0) blocks.food = <FoodSection week={week} food={food} readOnly={readOnly} />
   if (learning && learning.courses.length > 0)
-    blocks.learning = (
-      <LearningSection
-        learning={learning}
-        open={sections.learning}
-        onToggle={() => toggleSection('learning')}
-        readOnly={readOnly}
-      />
-    )
+    blocks.learning = <LearningSection learning={learning} readOnly={readOnly} />
   blocks.screen = (
     <ScreenTimeSection
       week={week}
@@ -342,16 +335,12 @@ export function WeekBody({ week, plan, entries, readOnly, lateEdit = false }: We
     <>
       {/* The live week has its engines in the glance line on the Life page. */}
       {readOnly && <AttentionLine plan={plan} />}
-      {!readOnly && (
+      {editing && (
         <div className="mb-3 flex justify-end gap-2">
-          {editing && (
-            <Button variant="ghost" onClick={reset}>
-              Ripristina
-            </Button>
-          )}
-          <Button variant="ghost" onClick={() => setEditing((e) => !e)}>
-            {editing ? 'Fatto' : 'Riordina'}
+          <Button variant="ghost" onClick={reset}>
+            Ripristina
           </Button>
+          <Button onClick={() => onEditingDone?.()}>Fatto</Button>
         </div>
       )}
       <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 xl:grid-cols-3">

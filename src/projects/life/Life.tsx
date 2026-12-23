@@ -12,9 +12,9 @@ import { EmptyState } from '../../components/EmptyState'
 import { SkeletonList } from '../../components/Skeleton'
 import { LastWeekCard } from './week/LastWeekCard'
 import { PastWeek } from './week/PastWeek'
-import { DayFocusSection } from './week/DayFocusSection'
+import { SegmentedTabs } from '../../components/SegmentedTabs'
+import { TodayTab } from './week/TodayTab'
 import { WeekGlance } from './week/WeekGlance'
-import { BudgetAlertsNote } from '../money/BudgetAlertsNote'
 import { WeekBody } from './week/WeekBody'
 import { MoreMenu } from '../../components/MoreMenu'
 
@@ -23,17 +23,29 @@ import { MoreMenu } from '../../components/MoreMenu'
 // offline and signed out. Mutations go through src/lib/lifeSync.ts only. The
 // page shell lives here; everything below it is in ./week/.
 //
-// Order (LF2): Oggi first (today's focus + habits), one "week at a glance"
-// line, then the rest (budget alerts, last week, the week body). Past weeks,
-// months and the month review live in the Timeline (/life/timeline).
+// Two tabs (UR1): Oggi (the day's focus, habits, mini habit) and Settimana (the
+// week body). The tab is in the URL (?vista=settimana), so Back returns to it.
+// Past weeks, months and the month review live in the Timeline (/life/timeline).
 
-const WEEK_ID = 'life-week'
+const TAB_ROW = 'mb-4 flex gap-1 rounded-xl bg-slate-100 p-1 lg:max-w-sm dark:bg-slate-800'
+
+type Tab = 'oggi' | 'settimana'
+const TABS = [
+  { id: 'oggi', label: 'Oggi' },
+  { id: 'settimana', label: 'Settimana' },
+] as const
 
 export function Life() {
   const today = useToday()
   const week = weekKey(parseDayKey(today))
   const [past, setPast] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
+  const tab: Tab = searchParams.get('vista') === 'settimana' ? 'settimana' : 'oggi'
+  const showTab = (next: Tab) => {
+    setEditing(false)
+    setSearchParams(next === 'oggi' ? {} : { vista: next }, { replace: true })
+  }
 
   // Things appends `?x-things-ids=<JSON array>` to the xSuccess return URL
   // (see lifeReturnUrl in model.ts) — strip it once so the address bar stays
@@ -56,12 +68,7 @@ export function Life() {
   }
 
   const header = (
-    <PageHeader
-      sync={sync}
-      emoji="🧭"
-      title="Life"
-      subtitle="Oggi, la settimana e il check della domenica. Solo per te."
-    >
+    <PageHeader sync={sync} emoji="🧭" title="Life">
       <div className="flex items-center gap-2">
         <Link to="/life/timeline">
           <Button variant="ghost">Timeline</Button>
@@ -70,6 +77,17 @@ export function Life() {
           items={[
             { to: '/life/import', label: 'Importa' },
             { to: `/life/edit?week=${week}`, label: 'Modifica settimana' },
+            ...(weekRow
+              ? [
+                  {
+                    label: 'Riordina la settimana',
+                    onSelect: () => {
+                      showTab('settimana')
+                      setEditing(true)
+                    },
+                  },
+                ]
+              : []),
           ]}
         />
       </div>
@@ -88,34 +106,44 @@ export function Life() {
   return (
     <div>
       {header}
-      <DayFocusSection day={today} className="mb-3" />
-      <WeekGlance week={week} row={weekRow} entries={entries} targetId={WEEK_ID} />
-      <BudgetAlertsNote />
       <LastWeekCard week={week} onOpen={setPast} />
-      <section id={WEEK_ID} tabIndex={-1} aria-label="La settimana" className="scroll-mt-4 outline-none">
-        {weekRow ? (
-          <WeekBody week={week} plan={weekRow.plan} entries={entries} readOnly={false} />
-        ) : (
-          <>
-            <EmptyState
-              emoji="🧭"
-              title="Nessun piano per questa settimana"
-              hint="Importa il piano della settimana per iniziare: incolla il JSON o apri un link di import dal Mac."
+      <SegmentedTabs label="Vista" options={TABS} value={tab} onChange={showTab} className={TAB_ROW} />
+      {tab === 'oggi' ? (
+        <TodayTab today={today} week={week} plan={weekRow?.plan ?? null} entries={entries} />
+      ) : (
+        <>
+          <WeekGlance week={week} row={weekRow} entries={entries} />
+          {weekRow ? (
+            <WeekBody
+              week={week}
+              plan={weekRow.plan}
+              entries={entries}
+              readOnly={false}
+              editing={editing}
+              onEditingDone={() => setEditing(false)}
             />
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <Button onClick={() => void runSafe(startQuickWeek, 'Salvataggio non riuscito')(week)}>
-                Inizia la settimana
-              </Button>
-              <Link to="/life/import">
-                <Button variant="ghost">Importa la settimana</Button>
-              </Link>
-              <Link to="/life/edit">
-                <Button variant="ghost">Crea a mano</Button>
-              </Link>
-            </div>
-          </>
-        )}
-      </section>
+          ) : (
+            <>
+              <EmptyState
+                emoji="🧭"
+                title="Nessun piano per questa settimana"
+                hint="Importa il piano della settimana per iniziare: incolla il JSON o apri un link di import dal Mac."
+              />
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button onClick={() => void runSafe(startQuickWeek, 'Salvataggio non riuscito')(week)}>
+                  Inizia la settimana
+                </Button>
+                <Link to="/life/import">
+                  <Button variant="ghost">Importa la settimana</Button>
+                </Link>
+                <Link to="/life/edit">
+                  <Button variant="ghost">Crea a mano</Button>
+                </Link>
+              </div>
+            </>
+          )}
+        </>
+      )}
     </div>
   )
 }

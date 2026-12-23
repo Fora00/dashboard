@@ -102,7 +102,7 @@ function Criterion({ c }: { c: NonNullable<LifeRecapItem['criterion']> }) {
         ))}
       </span>
       <span>
-        {c.text} · {c.met} of {c.of}
+        {c.text} · {c.met} di {c.of}
       </span>
     </p>
   )
@@ -117,7 +117,9 @@ export function RecapItems({ week, items }: { week: string; items: LifeRecapItem
           <p className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
             <span className="min-w-0 truncate">{item.label}</span>
             {item.closed && (
-              <span className="shrink-0 text-xs font-normal text-slate-500 dark:text-slate-400">experiment closed</span>
+              <span className="shrink-0 text-xs font-normal text-slate-500 dark:text-slate-400">
+                esperimento chiuso
+              </span>
             )}
           </p>
           {item.kind === 'minimum' ? (
@@ -125,7 +127,7 @@ export function RecapItems({ week, items }: { week: string; items: LifeRecapItem
               <MinimumBars item={item} week={week} />
               {item.returns !== undefined && (
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  ↩ {item.returns} return{item.returns === 1 ? '' : 's'} in the last week
+                  ↩ {item.returns} ritorn{item.returns === 1 ? 'o' : 'i'} nell’ultima settimana
                 </p>
               )}
             </div>

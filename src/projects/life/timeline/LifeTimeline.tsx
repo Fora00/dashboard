@@ -8,6 +8,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { SkeletonList } from '../../../components/Skeleton'
 import { FOCUS_RING } from '../../../components/focus'
 import { Button } from '../../../components/Button'
+import { MoreMenu } from '../../../components/MoreMenu'
 import {
   ATTENTION_COLOR,
   ATTENTION_KEYS,
@@ -74,21 +75,18 @@ export function LifeTimeline() {
 
   return (
     <div>
-      <PageHeader
-        emoji="🧭"
-        title="Timeline"
-        subtitle="Mesi e settimane, dal più recente: engine, focus e lente. Tocca una settimana per aprirla."
-        back={{ to: '/life', label: 'Life' }}
-      >
-        <Button variant="ghost" onClick={() => setReview(monthOf(today))}>
-          Rivedi il mese
-        </Button>
-        <Button variant="ghost" onClick={() => navigate('/life/anno')}>
-          🟩 Anno in pixel
-        </Button>
-        <Button variant="ghost" onClick={() => navigate('/life/insieme')}>
-          🔗 Insieme
-        </Button>
+      <PageHeader emoji="🧭" title="Timeline" back={{ to: '/life', label: 'Life' }}>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={() => setReview(monthOf(today))}>
+            Rivedi il mese
+          </Button>
+          <MoreMenu
+            items={[
+              { to: '/life/anno', label: '🟩 Anno in pixel' },
+              { to: '/life/insieme', label: '🔗 Insieme' },
+            ]}
+          />
+        </div>
       </PageHeader>
       {months === undefined ? (
         <SkeletonList rows={6} rowClassName="h-12" />

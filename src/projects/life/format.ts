@@ -37,13 +37,13 @@ export function formatLastSent(at: number): string {
   return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
 }
 
-/** "today" / "tomorrow" / "in N days" / "N days ago" from summarizeWeek's daysLeft. */
+/** "oggi" / "domani" / "tra N giorni" / "N giorni fa" from summarizeWeek's daysLeft. */
 export function relativeCheckinDate(daysLeft: number): string {
-  if (daysLeft === 0) return 'today'
-  if (daysLeft === 1) return 'tomorrow'
-  if (daysLeft === -1) return '1 day ago'
-  if (daysLeft > 0) return `in ${daysLeft} days`
-  return `${-daysLeft} days ago`
+  if (daysLeft === 0) return 'oggi'
+  if (daysLeft === 1) return 'domani'
+  if (daysLeft === -1) return 'ieri'
+  if (daysLeft > 0) return `tra ${daysLeft} giorni`
+  return `${-daysLeft} giorni fa`
 }
 
 export function weekdayShort(day: string): string {
@@ -61,7 +61,7 @@ export function formatDuration(minutes: number): string {
 
 export function describeAnswer(question: LifeQuestion, answer: LifeAnswer): string {
   if (answer === null) return '—'
-  if (typeof answer === 'boolean') return answer ? 'Yes' : 'No'
+  if (typeof answer === 'boolean') return answer ? 'Sì' : 'No'
   if (question.type === 'scale5') return `${answer}/5`
   if (question.type === 'apps')
     return (

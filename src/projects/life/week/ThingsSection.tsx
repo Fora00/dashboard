@@ -71,8 +71,8 @@ export function ThingsSection({
 
   return (
     <CollapsibleSection
-      title="Things"
-      summary={`Things · ${sent.length} di ${plan.tasks.length} inviati`}
+      title="☑️ Things"
+      summary={`${sent.length} di ${plan.tasks.length} inviati`}
       open={open}
       onToggle={onToggle}
       readOnly={false}
@@ -92,7 +92,9 @@ export function ThingsSection({
               {unsent.map((t) => (
                 <li key={t.id} className="flex items-center justify-between gap-2">
                   <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                  <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{t.when ?? '—'}</span>
+                  <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                    {t.when === 'today' ? 'oggi' : (t.when ?? '')}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -30,7 +30,7 @@ export function CheckinRow({ week, status, readOnly }: { week: string; status: C
           disabled={readOnly}
           aria-pressed={done}
           onClick={() => void runSafe(toggleDone, 'Salvataggio non riuscito')()}
-          className={`flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left text-base font-medium transition-colors ${
+          className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left text-base font-medium transition-colors ${
             readOnly ? '' : 'active:bg-slate-100 dark:active:bg-slate-800'
           } ${
             done

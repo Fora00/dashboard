@@ -4,7 +4,8 @@ import { parseDayKey } from '../model'
 import { useToday } from '../../../lib/useToday'
 
 // --- Collapsible sections (per-device UI preference, guarded localStorage) --
-// Every section starts open except Rules and Playbook (folded, LF2). The
+// Open at first: what gets filled in during the week (focus, check-ins,
+// notes); the rest is a closed row with its summary (UR1). The
 // Sunday check is special: its default depends on the day (open on Sunday) and
 // on the answers (open while partly answered), so only an explicit choice made
 // THIS week (sundayWeek matches the current week key) overrides that default —
@@ -22,8 +23,6 @@ export type SectionId =
   | 'rules'
   | 'checkins'
   | 'things'
-  | 'food'
-  | 'learning'
   | 'upgrades'
   | 'notes'
   | 'screen'
@@ -37,8 +36,6 @@ interface SectionsState {
   rules: boolean
   checkins: boolean
   things: boolean
-  food: boolean
-  learning: boolean
   upgrades: boolean
   notes: boolean
   screen: boolean
@@ -47,23 +44,21 @@ interface SectionsState {
   sundayOpen: boolean
 }
 
-/** Stored before LF2 (no `v`): its playbook/rules choices are dropped once, so both start folded. */
-const SECTIONS_VERSION = 2
+/** Choices stored before UR1 (v < 3) are dropped once, so the new closed rows start closed. */
+const SECTIONS_VERSION = 3
 
 const DEFAULT_SECTIONS: SectionsState = {
   playbook: false,
   focus: true,
-  trackers: true,
-  recap: true,
+  trackers: false,
+  recap: false,
   rules: false,
   checkins: true,
-  things: true,
-  food: true,
-  learning: true,
-  upgrades: true,
+  things: false,
+  upgrades: false,
   notes: true,
-  screen: true,
-  export: true,
+  screen: false,
+  export: false,
   sundayWeek: null,
   sundayOpen: false,
 }
@@ -75,17 +70,15 @@ function isBool(v: unknown): v is boolean {
 export function sanitizeSections(raw: unknown): SectionsState {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_SECTIONS
   const r = raw as Record<string, unknown>
-  const current = r.v === SECTIONS_VERSION
+  if (r.v !== SECTIONS_VERSION) return DEFAULT_SECTIONS
   return {
-    playbook: current && isBool(r.playbook) ? r.playbook : DEFAULT_SECTIONS.playbook,
+    playbook: isBool(r.playbook) ? r.playbook : DEFAULT_SECTIONS.playbook,
     focus: isBool(r.focus) ? r.focus : DEFAULT_SECTIONS.focus,
     trackers: isBool(r.trackers) ? r.trackers : DEFAULT_SECTIONS.trackers,
     recap: isBool(r.recap) ? r.recap : DEFAULT_SECTIONS.recap,
-    rules: current && isBool(r.rules) ? r.rules : DEFAULT_SECTIONS.rules,
+    rules: isBool(r.rules) ? r.rules : DEFAULT_SECTIONS.rules,
     checkins: isBool(r.checkins) ? r.checkins : DEFAULT_SECTIONS.checkins,
     things: isBool(r.things) ? r.things : DEFAULT_SECTIONS.things,
-    food: isBool(r.food) ? r.food : DEFAULT_SECTIONS.food,
-    learning: isBool(r.learning) ? r.learning : DEFAULT_SECTIONS.learning,
     upgrades: isBool(r.upgrades) ? r.upgrades : DEFAULT_SECTIONS.upgrades,
     notes: isBool(r.notes) ? r.notes : DEFAULT_SECTIONS.notes,
     screen: isBool(r.screen) ? r.screen : DEFAULT_SECTIONS.screen,

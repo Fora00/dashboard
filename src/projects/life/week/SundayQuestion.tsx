@@ -123,7 +123,7 @@ export function DurationInput({
         type="number"
         inputMode="numeric"
         min={0}
-        aria-label={`${label} — hours`}
+        aria-label={`${label} — ore`}
         defaultValue={total === null ? '' : Math.floor(total / 60)}
         className={box}
       />
@@ -133,7 +133,7 @@ export function DurationInput({
         type="number"
         inputMode="numeric"
         min={0}
-        aria-label={`${label} — minutes`}
+        aria-label={`${label} — minuti`}
         defaultValue={total === null ? '' : total % 60}
         className={box}
       />
@@ -252,7 +252,7 @@ export function AppsInput({
               min={0}
               value={r.h}
               onChange={(e) => patch(i, { h: e.target.value })}
-              aria-label={`${r.locked ? r.app : `App ${i + 1}`} hours`}
+              aria-label={`${r.locked ? r.app : `App ${i + 1}`} ore`}
               className={`${box} w-16`}
             />
             h
@@ -262,7 +262,7 @@ export function AppsInput({
               min={0}
               value={r.m}
               onChange={(e) => patch(i, { m: e.target.value })}
-              aria-label={`${r.locked ? r.app : `App ${i + 1}`} minutes`}
+              aria-label={`${r.locked ? r.app : `App ${i + 1}`} minuti`}
               className={`${box} w-16`}
             />
             m
@@ -275,7 +275,7 @@ export function AppsInput({
           onClick={() => setRows((rs) => [...rs, toRow('', undefined, false)])}
           className="min-h-10 text-sm text-slate-500 dark:text-slate-400"
         >
-          + Add app
+          + Aggiungi app
         </button>
       )}
     </div>

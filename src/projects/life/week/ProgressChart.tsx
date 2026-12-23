@@ -63,7 +63,7 @@ export function ProgressChart({
 
   return (
     <Card className="mb-4 space-y-2">
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Progress, % done per week</p>
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Andamento, % fatta per settimana</p>
       <p className="flex flex-wrap gap-x-3 text-xs text-slate-600 dark:text-slate-300">
         {SERIES.map((s) => (
           <span key={s.key}>
@@ -75,7 +75,7 @@ export function ProgressChart({
         viewBox={`0 0 ${W} ${H + 14}`}
         className="w-full"
         role="img"
-        aria-label={`Percent of focus, habits, Oggi lines and chores done over the last ${points.length} weeks`}
+        aria-label={`Percentuale fatta di focus, abitudini, Oggi e casa nelle ultime ${points.length} settimane`}
       >
         {[0, 50, 100].map((v) => (
           <g key={v}>
@@ -121,7 +121,7 @@ export function ProgressChart({
                   strokeWidth="1.5"
                   className={p.current ? `${s.stroke} fill-white dark:fill-slate-900` : `${s.fill} ${s.stroke}`}
                 >
-                  <title>{`${s.label} ${p.v}% · ${points[p.i]!.week}${p.current ? ' (in progress)' : ''}`}</title>
+                  <title>{`${s.label} ${p.v}% · ${points[p.i]!.week}${p.current ? ' (in corso)' : ''}`}</title>
                 </circle>
               ))}
               {active !== null && points[active]![s.key] !== null && (
@@ -182,7 +182,7 @@ export function ProgressChart({
           <>
             <span>
               {shown.week}
-              {shown.current ? ' (in progress)' : ''}
+              {shown.current ? ' (in corso)' : ''}
             </span>
             {SERIES.map((s) => (
               <span key={s.key}>

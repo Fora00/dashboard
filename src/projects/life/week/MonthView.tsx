@@ -4,6 +4,7 @@ import { db, type LifeEntry, type LifeWeek } from '../../../lib/db'
 import { Button } from '../../../components/Button'
 import { useFlash } from '../../../lib/useFlash'
 import { Card } from '../../../components/Card'
+import { Fold, FOLD_CARD } from '../../../components/Fold'
 import { EmptyState } from '../../../components/EmptyState'
 import { PageHeader } from '../../../components/PageHeader'
 import { SkeletonList } from '../../../components/Skeleton'
@@ -81,7 +82,7 @@ function HabitsMonthCard({ month, today, data }: { month: string; today: string;
   const [sheet, dispatch] = useHabitSheets()
   if (!data || data.active.length === 0) return null
   return (
-    <Card>
+    <>
       <HabitRecap
         kind="month"
         anchor={`${month}-01`}
@@ -95,7 +96,7 @@ function HabitsMonthCard({ month, today, data }: { month: string; today: string;
         onOpen={(id) => dispatch({ kind: 'detail', id })}
       />
       <HabitSheets data={data} today={today} sheet={sheet} dispatch={dispatch} />
-    </Card>
+    </>
   )
 }
 
@@ -232,7 +233,7 @@ export function MonthView({
 
   return (
     <div>
-      <PageHeader emoji="🧭" title="Mese" subtitle="Com'è andato il mese, per decidere: salire, restare o scendere.">
+      <PageHeader emoji="🧭" title="Mese">
         <Button variant="ghost" onClick={onBack}>
           {backLabel}
         </Button>
@@ -293,7 +294,21 @@ export function MonthView({
             </Card>
           )}
 
-          <HabitsMonthCard month={month} today={today} data={habitData} />
+          <div className={FOLD_CARD}>
+            {liveHabits > 0 && (
+              <Fold title="✅ Abitudini, giorno per giorno" summary={String(liveHabits)}>
+                <HabitsMonthCard month={month} today={today} data={habitData} />
+              </Fold>
+            )}
+            <Fold title="📱 Tempo schermo">
+              <div className="space-y-3">
+                {weeks && entries && (
+                  <ScreenTimeChart weeks={weeks} entries={entries} currentWeek={weekKey(parseDayKey(today))} />
+                )}
+                <ScreenMeasuredView mode="month" month={month} />
+              </div>
+            </Fold>
+          </div>
 
           {liveHabits ? null : (
             <EmptyState
@@ -302,11 +317,6 @@ export function MonthView({
               hint="Lo riempiono le abitudini (la pagina Abitudini)."
             />
           )}
-
-          {weeks && entries && (
-            <ScreenTimeChart weeks={weeks} entries={entries} currentWeek={weekKey(parseDayKey(today))} />
-          )}
-          <ScreenMeasuredView mode="month" month={month} />
 
           <EnginesSection month={month} prevMonth={prev} prevLabel={shortDay(`${prev}-01`).slice(-3)} />
 

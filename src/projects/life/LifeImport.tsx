@@ -46,7 +46,7 @@ export function LifeImport() {
     setSaveError(null)
     try {
       await importWeek(result.plan)
-      await navigate('/life', { replace: true })
+      await navigate('/life?vista=settimana', { replace: true })
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : String(err))
     } finally {

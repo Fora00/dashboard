@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fillLevels } from './habitLevels'
 
 // HB2: Life → Habits is the same panel as the Habits page. Local-first, signed
-// out: on #/habits and inside #/life the same flow works in place (tap a tile,
+// out: on #/habits and inside #/life (tabs Oggi and Settimana) the same flow works in place (tap a tile,
 // hold for a rest day with its reason, open the detail, re-pick the day from
 // the week tab and keep its reason). No navigation away from Life.
 
@@ -20,15 +20,15 @@ function thisMonday(): string {
 const NAME = 'Panel test habit'
 
 async function hold(page: Page, target: Locator) {
-  const box = await target.boundingBox()
-  if (!box) throw new Error('no tile')
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  // In Life the day's focus loads on its own, above the tiles, and pushes them down.
+  if (page.url().includes('#/life')) await expect(page.getByRole('heading', { name: /Focus di oggi/ })).toBeVisible()
+  await target.hover() // scrolls to it and waits until it stands still
   await page.mouse.down()
   await page.waitForTimeout(800)
   await page.mouse.up()
 }
 
-async function sameFlow(page: Page, root: Locator) {
+async function sameFlow(page: Page, root: Locator, openWeek?: () => Promise<void>) {
   await root.getByRole('tab', { name: 'Oggi' }).click()
   const tile = root.getByRole('button', { name: new RegExp(`^${NAME}: `) })
   await tile.click()
@@ -53,6 +53,7 @@ async function sameFlow(page: Page, root: Locator) {
 
   // Week tab: re-picking Rest for today keeps the reason.
   await root.getByRole('tab', { name: 'Settimana' }).click()
+  await openWeek?.()
   await root.getByRole('button', { name: `${NAME}, ${dayKey()}: scegli lo stato` }).click()
   await root
     .getByRole('group', { name: `Stato del ${dayKey()}` })
@@ -134,13 +135,11 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
   await page.goto('#/life/import')
   await page.getByLabel('JSON della settimana').fill(JSON.stringify(plan))
   await page.getByRole('button', { name: /^Salva/ }).click()
+  await expect(page).toHaveURL(/#\/life\?vista=settimana$/) // saved: the preview shows the same titles
   await expect(page.getByText('Focus A')).toBeVisible()
 
-  const section = page
-    .locator('section')
-    .filter({ has: page.getByRole('tablist', { name: 'Vista' }) })
-    .last()
-  await expect(section.getByRole('tab', { name: 'Settimana' })).toBeVisible()
-  await sameFlow(page, section)
+  // Life's own tabs: today's tiles in Oggi, the week recap in a closed row of Settimana.
+  const main = page.locator('main')
+  await sameFlow(page, main, () => main.getByRole('button', { name: /^✅ Abitudini/ }).click())
   await expect(page).toHaveURL(/#\/life/)
 })

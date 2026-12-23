@@ -92,7 +92,7 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
   }),
   week: kind({
     title: 'Settimana',
-    to: '/life',
+    to: '/life?vista=settimana',
     decode: async (d) => decodeWeekPayload(d),
     load: () => db.lifeWeeks.toArray(),
     plan: (p, stored) => ({
@@ -107,7 +107,7 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
   }),
   engines: kind({
     title: 'Engine (storico)',
-    to: '/life',
+    to: '/life?vista=settimana',
     decode: async (d) => decodeEnginesPayload(d),
     load: () => db.lifeEngineWeeks.toArray(),
     plan: (p, stored) => planEngineHistoryImport(p, stored, 0),
@@ -183,7 +183,7 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
   }),
   screen: kind({
     title: 'Tempo schermo',
-    to: '/life',
+    to: '/life?vista=settimana',
     decode: async (d) => {
       const r = await decodeScreenParam(d)
       return r.ok ? { ok: true as const, payload: r.days } : r

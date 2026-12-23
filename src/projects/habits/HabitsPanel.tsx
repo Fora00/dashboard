@@ -32,8 +32,9 @@ interface Props {
   today: string
   /** From useHabitView, held by the caller. */
   view: HabitView
-  onView: (next: HabitView) => void
-  /** The Habits page (UR1): three tabs, the other views from its ⋯ menu, even tiles. Life still has the full layout. */
+  /** Absent: one fixed view, just its tiles or recap, no tabs and no page extras (Life's Oggi and Settimana). */
+  onView?: (next: HabitView) => void
+  /** UR1: three tabs, the other views from the Habits page's ⋯ menu, even tiles. */
   compact?: boolean
   /** Shown instead of the tiles when there is no habit at all. */
   empty?: ReactNode
@@ -82,7 +83,7 @@ export function HabitsPanel({ data, today, view, onView, compact = false, empty,
 
   return (
     <div>
-      {compact && !PAGE_TABS.includes(view) ? (
+      {!onView ? null : compact && !PAGE_TABS.includes(view) ? (
         // A view from the ⋯ menu: its name and the way back, instead of tabs with none selected.
         <div className="mb-4 flex items-center gap-2">
           <Button variant="ghost" onClick={() => onView('today')}>
@@ -112,7 +113,8 @@ export function HabitsPanel({ data, today, view, onView, compact = false, empty,
         />
       )}
 
-      {view === 'today' &&
+      {onView &&
+        view === 'today' &&
         (() => {
           const missing = active.filter((h) => levelsProblem(toForm(h)) !== null)
           if (missing.length === 0) return null
@@ -180,22 +182,24 @@ export function HabitsPanel({ data, today, view, onView, compact = false, empty,
         <div className="space-y-6">
           {active.length > 0 && (
             <section>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <SectionTitle>
-                  Oggi · {data.doneToday}/{active.length} fatte
-                </SectionTitle>
-                {!compact && (
-                  <SegmentedTabs
-                    label="Ordina"
-                    kind="choice"
-                    variant="joined"
-                    className="flex w-44"
-                    options={HABIT_SORTS.map((o) => ({ id: o.key, label: <span title={o.hint}>{o.label}</span> }))}
-                    value={sort}
-                    onChange={setSort}
-                  />
-                )}
-              </div>
+              {onView && (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <SectionTitle>
+                    Oggi · {data.doneToday}/{active.length} fatte
+                  </SectionTitle>
+                  {!compact && (
+                    <SegmentedTabs
+                      label="Ordina"
+                      kind="choice"
+                      variant="joined"
+                      className="flex w-44"
+                      options={HABIT_SORTS.map((o) => ({ id: o.key, label: <span title={o.hint}>{o.label}</span> }))}
+                      value={sort}
+                      onChange={setSort}
+                    />
+                  )}
+                </div>
+              )}
               <HabitTodayTiles
                 data={data}
                 today={today}
@@ -204,16 +208,20 @@ export function HabitsPanel({ data, today, view, onView, compact = false, empty,
                 sort={compact ? 'alpha' : sort}
                 compact={compact}
               />
-              <p className="mt-2 text-xs text-slate-500">
-                Tocca = Pieno. Tieni premuto = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
-                {active.length > MAX_OPEN &&
-                  ` ${active.length} aperte: oltre ${MAX_OPEN} non se ne finisce nessuna. Ne chiudi una?`}
-              </p>
-              <HabitLegend />
+              {onView && (
+                <>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Tocca = Pieno. Tieni premuto = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
+                    {active.length > MAX_OPEN &&
+                      ` ${active.length} aperte: oltre ${MAX_OPEN} non se ne finisce nessuna. Ne chiudi una?`}
+                  </p>
+                  <HabitLegend />
+                </>
+              )}
             </section>
           )}
 
-          {archived.length > 0 && (
+          {onView && archived.length > 0 && (
             <details className="rounded-xl border border-dashed border-slate-300 p-3 dark:border-slate-700">
               <summary className="cursor-pointer text-sm font-medium text-slate-500 dark:text-slate-400">
                 Abitudini archiviate · {archived.length} (la storia resta sulla Board)

@@ -13,6 +13,8 @@ import { serializeApps } from '../../../lib/appUsage'
 import { measuredSundayAnswers, screenDaysIn, screenDuration, SUNDAY_CATEGORY_IDS } from '../model/screenDays'
 import { ScreenMeasuredView } from '../screen/ScreenMeasuredView'
 
+type ScreenQuestion = (typeof SCREEN_QUESTIONS)[number]
+
 /** Phone screen time for the week (from iOS Screen Time): total, daily
  *  average, the iPhone's categories (fill only the ones it shows) and the
  *  most-used apps. Always available — the
@@ -56,9 +58,35 @@ export function ScreenTimeSection({
   const missing = missingApps(summary.screen.get('screen-apps') ?? null, required)
   const answered = SCREEN_QUESTIONS.filter((q) => summary.screen.has(q.id)).length
   const filled = answered === 0 ? 'vuoto' : `${answered} compilat${answered === 1 ? 'o' : 'i'}`
-  const save = (id: string, type: (typeof SCREEN_QUESTIONS)[number]['type']) => async (next: LifeAnswer) => {
+  const save = (id: string, type: ScreenQuestion['type']) => async (next: LifeAnswer) => {
     if (validateAnswer(type, next)) return
     await setSundayAnswer(week, id, next)
+  }
+
+  const isMain = (q: ScreenQuestion) => ['screen-total', 'screen-avg', 'screen-apps'].includes(q.id)
+  const main = SCREEN_QUESTIONS.filter(isMain)
+  const categories = SCREEN_QUESTIONS.filter((q) => !isMain(q))
+  const question = (q: ScreenQuestion) => {
+    const value = summary.screen.get(q.id) ?? null
+    return (
+      <div key={`${q.id}:${JSON.stringify(value)}${q.type === 'apps' ? `:${required.join('|')}` : ''}`}>
+        <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">{q.label}</p>
+        {!editable ? (
+          <p className="text-sm text-slate-800 dark:text-slate-100">{describeAnswer(q, value)}</p>
+        ) : q.type === 'apps' ? (
+          <>
+            <AppsInput label={q.label} value={value} onSave={save(q.id, q.type)} required={required} />
+            {missing.length > 0 && (
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                Da compilare (anche 0): {missing.join(', ')}. Servono a verificare i limiti app.
+              </p>
+            )}
+          </>
+        ) : (
+          <DurationInput label={q.label} value={value} onSave={save(q.id, q.type)} />
+        )}
+      </div>
+    )
   }
 
   return (
@@ -94,28 +122,13 @@ export function ScreenTimeSection({
             )}
           </div>
         )}
-        {SCREEN_QUESTIONS.map((q) => {
-          const value = summary.screen.get(q.id) ?? null
-          return (
-            <div key={`${q.id}:${JSON.stringify(value)}${q.type === 'apps' ? `:${required.join('|')}` : ''}`}>
-              <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">{q.label}</p>
-              {!editable ? (
-                <p className="text-sm text-slate-800 dark:text-slate-100">{describeAnswer(q, value)}</p>
-              ) : q.type === 'apps' ? (
-                <>
-                  <AppsInput label={q.label} value={value} onSave={save(q.id, q.type)} required={required} />
-                  {missing.length > 0 && (
-                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                      Da compilare (anche 0): {missing.join(', ')}. Servono a verificare i limiti app.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <DurationInput label={q.label} value={value} onSave={save(q.id, q.type)} />
-              )}
-            </div>
-          )
-        })}
+        {main.map(question)}
+        <details>
+          <summary className="flex min-h-10 cursor-pointer items-center text-sm font-medium text-slate-700 dark:text-slate-200">
+            Categorie · {categories.filter((q) => summary.screen.has(q.id)).length}/{categories.length}
+          </summary>
+          <div className="space-y-3 pt-2">{categories.map(question)}</div>
+        </details>
       </Card>
     </CollapsibleSection>
   )

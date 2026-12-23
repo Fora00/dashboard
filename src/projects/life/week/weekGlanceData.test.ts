@@ -35,12 +35,8 @@ describe('sundayDefaultOpen', () => {
 })
 
 describe('sanitizeSections', () => {
-  it('drops the playbook/rules choice stored before LF2, keeps it after', () => {
-    expect(sanitizeSections({ playbook: true, rules: true, focus: false })).toMatchObject({
-      playbook: false,
-      rules: false,
-      focus: false,
-    })
-    expect(sanitizeSections({ v: 2, playbook: true, rules: true })).toMatchObject({ playbook: true, rules: true })
+  it('drops the choices stored before UR1, keeps them after', () => {
+    expect(sanitizeSections({ v: 2, things: true, focus: false })).toMatchObject({ things: false, focus: true })
+    expect(sanitizeSections({ v: 3, things: true, focus: false })).toMatchObject({ things: true, focus: false })
   })
 })

@@ -27,7 +27,7 @@ export function CollapsibleSection({
     )
   }
   return (
-    <section className="mb-6">
+    <section className="mb-3">
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-800/50">
         <button
           type="button"
