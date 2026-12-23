@@ -156,6 +156,14 @@ export function Sharing() {
   }
 
   async function removeGuest(guest: Guest) {
+    const links = guest.memberships.length > 0
+    const ok = await confirm({
+      title: `Rimuovere ${guest.email}?`,
+      body: `Non potrà più vedere progetti e corsi condivisi.${links ? ' I link d’invito dei suoi progetti smettono di funzionare per tutti: chi è già entrato resta.' : ''}`,
+      confirmLabel: 'Rimuovi',
+      danger: true,
+    })
+    if (!ok) return
     await run(async () => {
       // Revoke through the RPCs first so every invite link that could re-add
       // this guest (each project they're in) is rotated.
