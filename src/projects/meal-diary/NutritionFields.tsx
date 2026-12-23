@@ -5,15 +5,15 @@ import type { NutritionField, NutritionForm } from './nutrition'
 // empty field stays empty (= null).
 
 const FIELDS: { key: NutritionField; label: string; unit: string }[] = [
-  { key: 'grams', label: '⚖️ Grams', unit: 'g' },
-  { key: 'kcal', label: '🔥 Calories', unit: 'kcal' },
-  { key: 'proteinG', label: '🥩 Protein', unit: 'g' },
-  { key: 'carbsG', label: '🍞 Carbs', unit: 'g' },
-  { key: 'fatG', label: '🥑 Fat', unit: 'g' },
+  { key: 'grams', label: '⚖️ Grammi', unit: 'g' },
+  { key: 'kcal', label: '🔥 Calorie', unit: 'kcal' },
+  { key: 'proteinG', label: '🥩 Proteine', unit: 'g' },
+  { key: 'carbsG', label: '🍞 Carbo', unit: 'g' },
+  { key: 'fatG', label: '🥑 Grassi', unit: 'g' },
 ]
 
 const BOX =
-  'min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-(color:--accent-ring) focus:outline-none focus-visible:ring-2 focus-visible:ring-(color:--accent-ring) dark:border-slate-700 dark:bg-slate-800'
+  'min-h-10 w-full rounded-lg border border-slate-300 bg-white px-1 text-base focus:border-(color:--accent-ring) focus:outline-none focus-visible:ring-2 focus-visible:ring-(color:--accent-ring) dark:border-slate-700 dark:bg-slate-800'
 
 interface Props {
   value: NutritionForm
@@ -27,7 +27,7 @@ export function NutritionFields({ value, onChange }: Props) {
   }
 
   return (
-    <div className="grid grid-cols-5 gap-2">
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
       {FIELDS.map((f) => (
         <label
           key={f.key}

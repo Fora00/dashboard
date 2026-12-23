@@ -152,7 +152,7 @@ export function LocalTransfer() {
     const snapshot: TransferFile = { ...f }
     await deleteFile(f)
     await refreshRemote()
-    trigger(`Deleted "${f.name}" · Undo`, async () => {
+    trigger(`Deleted "${f.name}"`, async () => {
       await db.files.put({ ...snapshot, synced: 0, remoteUrl: undefined })
       await syncTransfer()
       await refreshRemote()

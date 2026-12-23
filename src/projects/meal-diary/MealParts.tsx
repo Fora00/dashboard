@@ -10,7 +10,7 @@ export function DayTotalsLine({ entries }: { entries: MealEntry[] }) {
   return (
     <p
       className="text-xs text-slate-500 dark:text-slate-400"
-      title={`${t.approximate ? 'About ' : ''}${t.kcal} kcal · ${t.proteinG} g protein · ${t.carbsG} g carbs · ${t.fatG} g fat${t.uncounted > 0 ? ` · ${t.uncounted} entries without values` : ''}`}
+      title={`${t.approximate ? 'Circa ' : ''}${t.kcal} kcal · ${t.proteinG} g proteine · ${t.carbsG} g carboidrati · ${t.fatG} g grassi${t.uncounted > 0 ? ` · ${t.uncounted} voci senza valori` : ''}`}
     >
       {MACRO_EMOJI.kcal} {t.approximate ? '≈ ' : ''}
       {t.kcal} · {MACRO_EMOJI.proteinG} {t.proteinG} · {MACRO_EMOJI.carbsG} {t.carbsG} · {MACRO_EMOJI.fatG} {t.fatG}
@@ -22,7 +22,7 @@ export function DayTotalsLine({ entries }: { entries: MealEntry[] }) {
 // ⚖️ weighed on a scale vs 👁️ by eye: a hint for the AI estimate, which trusts a
 // written quantity when weighed and applies the owner's habits when not.
 export function WeighedToggle({ weighed, onChange }: { weighed: boolean; onChange: (next: boolean) => void }) {
-  const label = weighed ? 'Weighed on a scale (tap for by eye)' : 'By eye (tap for weighed)'
+  const label = weighed ? 'Pesato (tocca per «a occhio»)' : 'A occhio (tocca per «pesato»)'
   return (
     <Button
       type="button"
@@ -31,9 +31,9 @@ export function WeighedToggle({ weighed, onChange }: { weighed: boolean; onChang
       aria-label={label}
       title={label}
       onClick={() => onChange(!weighed)}
-      className="min-w-10 px-2"
+      className="px-3"
     >
-      {weighed ? '⚖️' : '👁️'}
+      {weighed ? '⚖️ pesato' : '👁️ a occhio'}
     </Button>
   )
 }
@@ -49,7 +49,7 @@ export function MoodPicker({
 }) {
   const [open, setOpen] = useState(false)
   const current = MOODS.find((m) => m.value === mood)
-  const label = current ? `Mood: ${current.label} (tap to change)` : 'Add a mood (optional)'
+  const label = current ? `Umore: ${current.label} (tocca per cambiare)` : 'Aggiungi l’umore (facoltativo)'
   return (
     <div className="relative">
       <Button
@@ -61,13 +61,13 @@ export function MoodPicker({
         onClick={() => setOpen(!open)}
         className="min-w-10 px-2"
       >
-        {current ? current.face : '😶'}
+        {current ? current.face : '😶 umore'}
       </Button>
       {open && (
         <div
           role="group"
-          aria-label="Mood"
-          className="absolute right-0 top-full z-10 mt-1 flex gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          aria-label="Umore"
+          className="absolute top-full right-0 max-sm:-right-16 z-10 mt-1 flex gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
         >
           {MOODS.map((m) => (
             <Button

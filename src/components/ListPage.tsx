@@ -107,7 +107,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
   async function remove(row: T) {
     if (expandedId === row.id) setExpandedId(null)
     await config.remove(row.id)
-    if (restore) trigger(`Deleted "${row.text}" · Undo`, () => restore(row))
+    if (restore) trigger(`Deleted "${row.text}"`, () => restore(row))
   }
 
   async function clearDone() {
@@ -115,7 +115,7 @@ export function ListPage<T extends ListPageItem>({ config }: { config: ListPageC
     const snapshot = done
     await doneCfg.clear()
     if (!restore) return
-    trigger(`Cleared ${snapshot.length} · Undo`, async () => {
+    trigger(`Cleared ${snapshot.length}`, async () => {
       for (const row of snapshot) await restore(row)
     })
   }

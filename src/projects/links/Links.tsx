@@ -98,7 +98,7 @@ export function Links() {
     if (swapped) {
       setSelectedTags((cur) => [...new Set(cur.map((t) => (t === from ? to : t)))])
     }
-    trigger(`"${from}" → "${to}" on ${changed} ${changed === 1 ? 'link' : 'links'} · Undo`, async () => {
+    trigger(`"${from}" → "${to}" on ${changed} ${changed === 1 ? 'link' : 'links'}`, async () => {
       await sync.upsertMany(
         'links',
         snapshot.map((l) => ({ ...l, updatedAt: Date.now() })),
@@ -169,7 +169,7 @@ export function Links() {
   async function remove(link: LinkItem) {
     if (expandedId === link.id) setExpandedId(null)
     await deleteLink(link.id)
-    trigger(`Deleted "${link.title}" · Undo`, () => sync.upsert('links', link))
+    trigger(`Deleted "${link.title}"`, () => sync.upsert('links', link))
   }
 
   const renderLink = (link: LinkItem) => {

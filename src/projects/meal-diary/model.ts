@@ -4,9 +4,9 @@ import type { MealEntry, MealKind } from '../../lib/db'
 import { dayKey } from '../../lib/dates'
 
 export const MEALS: { id: MealKind; label: string; emoji: string }[] = [
-  { id: 'breakfast', label: 'Breakfast', emoji: '☕' },
-  { id: 'lunch', label: 'Lunch', emoji: '🍝' },
-  { id: 'dinner', label: 'Dinner', emoji: '🍽️' },
+  { id: 'breakfast', label: 'Colazione', emoji: '☕' },
+  { id: 'lunch', label: 'Pranzo', emoji: '🍝' },
+  { id: 'dinner', label: 'Cena', emoji: '🍽️' },
   { id: 'snack', label: 'Snack', emoji: '🍎' },
 ]
 
@@ -43,15 +43,15 @@ export function groupByDay(entries: readonly MealEntry[]): DayGroup[] {
     }))
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const WEEKDAYS = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab']
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
 
-/** "Today", "Yesterday", else "Mon 5 Oct" (with the year when it is not the current one). */
+/** "Oggi", "Ieri", else "lun 5 ott" (with the year when it is not the current one). */
 export function dayLabel(day: string, now: Date): string {
   const today = dayKey(now)
   const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))
-  if (day === today) return 'Today'
-  if (day === yesterday) return 'Yesterday'
+  if (day === today) return 'Oggi'
+  if (day === yesterday) return 'Ieri'
   const [y, m, d] = day.split('-').map(Number) as [number, number, number]
   const date = new Date(y, m - 1, d)
   const base = `${WEEKDAYS[date.getDay()]} ${d} ${MONTHS[m - 1]}`

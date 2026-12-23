@@ -93,7 +93,7 @@ export function Siti() {
   async function remove(site: Site) {
     if (editingId === site.id) setEditingId(null)
     const notes = await deleteSite(site.id)
-    trigger(`Eliminato “${siteName(site)}” · Undo`, () => restoreSite(site, notes))
+    trigger(`Eliminato “${siteName(site)}”`, () => restoreSite(site, notes))
   }
 
   async function saveName(site: Site, input: HTMLInputElement) {

@@ -48,9 +48,9 @@ describe('groupByDay', () => {
 describe('dayLabel', () => {
   const now = new Date(2026, 9, 5, 14, 0) // Mon 5 Oct 2026
   it('names today and yesterday, dates the rest', () => {
-    expect(dayLabel('2026-10-05', now)).toBe('Today')
-    expect(dayLabel('2026-10-04', now)).toBe('Yesterday')
-    expect(dayLabel('2026-10-02', now)).toBe('Fri 2 Oct')
-    expect(dayLabel('2025-12-31', now)).toBe('Wed 31 Dec 2025')
+    expect(dayLabel('2026-10-05', now)).toBe('Oggi')
+    expect(dayLabel('2026-10-04', now)).toBe('Ieri')
+    expect(dayLabel('2026-10-02', now)).toBe('ven 2 ott')
+    expect(dayLabel('2025-12-31', now)).toBe('mer 31 dic 2025')
   })
 })

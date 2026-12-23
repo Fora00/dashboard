@@ -1,4 +1,4 @@
-// Fixed-bottom, safe-area-aware toast with an "Undo" action — same visual
+// Fixed-bottom, safe-area-aware toast with an "Annulla" action — same visual
 // family as UpdateToast.tsx. Pair with useUndoSnackbar.ts: render
 // `pending && <Snackbar label={pending.label} onUndo={confirmUndo} />`.
 
@@ -20,7 +20,7 @@ export function Snackbar({ label, onUndo }: SnackbarProps) {
           onClick={onUndo}
           className="min-h-10 shrink-0 rounded-full px-3 font-semibold text-indigo-600 transition-colors hover:text-indigo-500 active:bg-slate-100 dark:text-indigo-300 dark:hover:text-indigo-200 dark:active:bg-slate-700"
         >
-          Undo
+          Annulla
         </button>
       </div>
     </div>
