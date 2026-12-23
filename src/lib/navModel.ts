@@ -9,11 +9,9 @@ import type { ProjectLayout, ProjectMeta } from './projects'
 
 /**
  * Sidebar sections: Starred first, then one per area in Home's stored area
- * order (default areas.ts order; the same split Home uses). `visible` must already be ownerOnly- and
+ * order (default areas.ts order). `visible` must already be ownerOnly- and
  * hidden-filtered (useVisibleProjects). Inside a section the REGISTRY order
- * is kept on purpose: Home's "most used / recent" orders reshuffle on every
- * open, which is fine for a grid you scan but bad for a nav you click by
- * position.
+ * is kept on purpose: an entry must not move, a nav is clicked by position.
  */
 export function navSections(
   visible: ProjectMeta[],

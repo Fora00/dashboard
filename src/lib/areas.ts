@@ -5,11 +5,11 @@ import type { ProjectMeta } from './projects'
 export type AreaId = 'utility' | 'casa' | 'organizzazione' | 'sport' | 'svago'
 
 export const areas: Record<AreaId, { name: string; color: string }> = {
-  utility: { name: 'Utility', color: '#64748b' },
   casa: { name: 'Casa e cibo', color: '#e11d48' },
   organizzazione: { name: 'Organizzazione e crescita', color: '#22c55e' },
   sport: { name: 'Sport, viaggi e uscite', color: '#0ea5e9' },
   svago: { name: 'Svago e idee', color: '#f59e0b' },
+  utility: { name: 'Utility', color: '#64748b' },
 }
 
 export const areaIds = Object.keys(areas) as AreaId[]

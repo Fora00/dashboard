@@ -1,370 +1,72 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../lib/db'
-import type { AreaId } from '../../lib/areas'
-import { habitProgress } from '../../lib/homeToday'
-import { readHabitsWithChecks } from '../habits/readHabitChecks'
-import { useToday } from '../../lib/useToday'
-import type { ProjectMeta } from '../../lib/projects'
-import { usePersistedState, type Codec } from '../../lib/safeStorage'
-import { toggleStar } from '../../lib/projectStats'
-import { useVisibleProjects } from '../../lib/useVisibleProjects'
-import { useOwner } from '../../lib/useOwner'
-import { Card } from '../../components/Card'
-import { ProjectIcon } from '../../components/ProjectIcon'
-import { useAreaOrder } from '../../lib/useAreaOrder'
-import { groupByArea, moveArea } from '../../lib/groupByArea'
+import { Link, Navigate } from 'react-router-dom'
 import { FOCUS_RING_INSET } from '../../components/focus'
 import { InstallHint } from '../../components/InstallHint'
-import { runSafe } from '../../lib/runSafe'
-import { TodayPanel } from './TodayPanel'
-import { useAuth } from '../../lib/useAuth'
-import { useSyncChoice } from '../../lib/syncSwitch'
-import { switchableProjectIds } from '../../lib/engines'
+import { ProjectIcon } from '../../components/ProjectIcon'
+import { SkeletonList } from '../../components/Skeleton'
+import { groupByArea } from '../../lib/groupByArea'
+import { useAreaOrder } from '../../lib/useAreaOrder'
+import { useNavBadges } from '../../lib/useNavBadges'
+import { useOwner } from '../../lib/useOwner'
+import { useVisibleProjects } from '../../lib/useVisibleProjects'
 
-// Within-group order shown in the home grid (starred/unstarred grouping is
-// separate and always wins — see the sort in Home()). Persisted per-device
-// as a UI preference, deliberately NOT a Dexie table: no schema bump for a
-// value this small, and it never needs to sync.
-type HomeOrder = 'used' | 'recent' | 'name' | 'default' | 'custom'
-const HOME_ORDER_KEY = 'dashboard:home-order'
-
-function isHomeOrder(value: string | null): value is HomeOrder {
-  return value === 'used' || value === 'recent' || value === 'name' || value === 'default' || value === 'custom'
-}
-
-// Guarded storage (see safeStorage.ts): this runs on the app's entry point, an
-// unguarded read here would white-screen the whole dashboard. A garbage or
-// missing stored value falls back to 'used' (today's default behaviour).
-const orderCodec: Codec<HomeOrder> = {
-  parse: (raw) => (isHomeOrder(raw) ? raw : 'used'),
-  serialize: (order) => order,
-}
-
-// Whether the selected mode runs backwards. A separate boolean rather than
-// folding into HomeOrder as 'asc'/'desc': each mode has its own natural
-// direction (most-first for 'used'/'recent', A-Z for 'name', registry order
-// for 'default'), so "ascending" is ambiguous across modes while "reversed"
-// is not. Same guarded persistence pattern as HOME_ORDER_KEY.
-const HOME_REVERSED_KEY = 'dashboard:home-order-reversed'
-
-function isReversedValue(value: string | null): value is 'true' | 'false' {
-  return value === 'true' || value === 'false'
-}
-
-const reversedCodec: Codec<boolean> = {
-  parse: (raw) => (isReversedValue(raw) ? raw === 'true' : false),
-  serialize: (reversed) => (reversed ? 'true' : 'false'),
-}
-
-// Per-device toggle: sections by area (default) or the flat grid.
-const HOME_GROUPED_KEY = 'dashboard:home-grouped'
-
-const groupedCodec: Codec<boolean> = {
-  parse: (raw) => (raw === 'false' ? false : true),
-  serialize: (grouped) => (grouped ? 'true' : 'false'),
-}
-
-// Per-device hand-picked project order ('custom' mode), ids first to last.
-const HOME_PROJECT_ORDER_KEY = 'dashboard:home-project-order'
-const sanitizeIds = (raw: unknown): string[] =>
-  Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : []
-
-// Per-device order of the home sections (Riordina mode, up/down buttons).
-
-// Project grid: 2 columns at sm, 3 at lg, 4 at xl (the content is up to 72rem wide from lg).
-const GRID = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4'
-
-// The dashboard home is itself the first "project": the entry point that
-// surfaces every subproject and a live stat pulled from its data — an example
-// of one project reading another project's data through the shared db.
-/** Muted note on a tile whose sync is switched off (signed in, switchable projects only). */
-function LocalOnlyBadge({ projectId }: { projectId: string }) {
-  const choice = useSyncChoice(projectId)
-  if (choice.loading || choice.on) return null
-  return <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Solo su questo dispositivo</p>
-}
-
+// The app's landing route. The owner lands on Life (2026-12-23): everything else is in the sidebar / ☰ menu.
+// Guests and signed-out visitors cannot see Life, so they get their projects as icons.
 export function Home() {
-  // ownerOnly + hidden filtering, shared with the sidebar (useVisibleProjects).
-  const { stats, statsById, prefs, visible, hiddenCount, isStarred } = useVisibleProjects()
-  const [order, setOrder] = usePersistedState<HomeOrder>(HOME_ORDER_KEY, 'used', undefined, orderCodec)
-  const [reversed, setReversed] = usePersistedState<boolean>(HOME_REVERSED_KEY, false, undefined, reversedCodec)
-
-  const [grouped, setGrouped] = usePersistedState<boolean>(HOME_GROUPED_KEY, true, undefined, groupedCodec)
-
-  const [areaOrder, setAreaOrder] = useAreaOrder()
-  const [customIds, setCustomIds] = usePersistedState<string[]>(HOME_PROJECT_ORDER_KEY, [], sanitizeIds)
-  const [rearranging, setRearranging] = useState(false)
-
-  function handleOrderChange(e: ChangeEvent<HTMLSelectElement>) {
-    const next = e.target.value
-    if (!isHomeOrder(next)) return
-    setOrder(next)
-  }
-
-  function handleReversedToggle() {
-    const next = !reversed
-    setReversed(next)
-  }
-
-  // Within-group comparator for the selected mode. Deliberately excludes the
-  // starred/unstarred split — that's handled by sorting the two groups
-  // separately below, which is what lets reversal flip each group on its own
-  // while keeping the starred block pinned above the unstarred block.
-  const compareWithinGroup = (a: ProjectMeta, b: ProjectMeta): number => {
-    const sa = statsById.get(a.id)
-    const sb = statsById.get(b.id)
-    switch (order) {
-      case 'recent':
-        // A never-opened project has no row — treat it as 0 so it sorts last.
-        return (sb?.lastOpenedAt ?? 0) - (sa?.lastOpenedAt ?? 0)
-      case 'name':
-        return a.name.localeCompare(b.name)
-      case 'custom': {
-        const ia = customIds.indexOf(a.id)
-        const ib = customIds.indexOf(b.id)
-        return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib)
-      }
-      case 'default':
-        // Registry order — let the stable sort's tie-breaking do the work.
-        return 0
-      case 'used':
-      default:
-        return (sb?.opens ?? 0) - (sa?.opens ?? 0)
-    }
-  }
-
-  // Starred first — always, in every mode, reversed or not — then the
-  // selected within-group order. Each group is sorted (stable, so ties —
-  // including the all-zero fresh-device case and 'default' mode's always-0
-  // comparator — keep the registry's hand-curated order from
-  // src/lib/projects.ts) and, when reversed, reversed independently before
-  // the two groups are re-concatenated. Reversing a comparator's sign instead
-  // would be a no-op for 'default' (0 negates to 0) and wouldn't visibly
-  // flip tied entries either, which is why this reverses the OUTPUT instead.
-  // While stats are still loading, render the registry order untouched —
-  // reversal doesn't apply to that fallback.
-  const ordered: ProjectMeta[] =
-    stats === undefined || prefs === undefined
-      ? visible
-      : (() => {
-          const starredGroup = visible.filter((p) => isStarred(p.id)).sort(compareWithinGroup)
-          const unstarredGroup = visible.filter((p) => !isStarred(p.id)).sort(compareWithinGroup)
-          if (reversed && order !== 'custom') {
-            starredGroup.reverse()
-            unstarredGroup.reverse()
-          }
-          return [...starredGroup, ...unstarredGroup]
-        })()
-  // Move a project one step inside its section (swaps with its neighbour in the
-  // shown order) and switch to the hand-picked order so the move sticks.
-  function moveProject(sectionIds: string[], id: string, dir: -1 | 1) {
-    const j = sectionIds.indexOf(id) + dir
-    const other = sectionIds[j]
-    if (other === undefined) return
-    const all = ordered.map((p) => p.id)
-    const a = all.indexOf(id)
-    const b = all.indexOf(other)
-    ;[all[a], all[b]] = [other, id]
-    setCustomIds(all)
-    setOrder('custom')
-  }
-  const today = useToday()
-  const habitStats = useLiveQuery(async () => {
-    const { habits, checks } = await readHabitsWithChecks(today)
-    return habitProgress(habits, checks, today)
-  }, [today])
-  const linksStats = useLiveQuery(async () => {
-    const unread = await db.links.where('read').equals(0).count()
-    return { unread }
-  })
-
-  // Small live counts shown as a pill on the tile; hidden entirely at zero.
-  const badgeFor = (id: string): number | null => {
-    if (id === 'habits') return habitStats && habitStats.remaining > 0 ? habitStats.remaining : null
-    if (id === 'links') return linksStats && linksStats.unread > 0 ? linksStats.unread : null
-    return null
-  }
-
-  const signedIn = useAuth() != null
   const owner = useOwner()
-  // Guests get no badge on projects that sync only for the owner (Cucina, Events: CU7b).
-  const switchable = useMemo(() => new Set(switchableProjectIds({ owner })), [owner])
+  if (owner === undefined) return <SkeletonList rows={5} rowClassName="h-14" />
+  return owner ? <Navigate to="/life" replace /> : <Launcher />
+}
 
-  function renderCard(p: ProjectMeta, sectionIds: string[] = []) {
-    const starred = isStarred(p.id)
-    return (
-      <div key={p.id} className="relative">
-        <button
-          type="button"
-          onClick={() => void runSafe(toggleStar, 'Could not update star')(p.id)}
-          aria-pressed={starred}
-          aria-label={starred ? `Unstar ${p.name}` : `Star ${p.name}`}
-          className={`absolute right-1 top-1 z-10 flex h-10 w-10 items-center justify-center rounded-full text-xl text-slate-500 hover:bg-slate-200/60 active:bg-slate-300/60 dark:text-slate-400 dark:hover:bg-slate-700/60 dark:active:bg-slate-600/60 ${FOCUS_RING_INSET}`}
-        >
-          {starred ? <span className="text-amber-500 dark:text-amber-400">★</span> : '☆'}
-        </button>
-        {rearranging && sectionIds.length > 0 && (
-          <div className="absolute bottom-1 right-1 z-10 flex gap-1">
-            {([-1, 1] as const).map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                onClick={() => moveProject(sectionIds, p.id, dir)}
-                aria-label={`${dir === -1 ? 'Sposta prima' : 'Sposta dopo'}: ${p.name}`}
-                className={`flex size-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-base dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_INSET}`}
-              >
-                {dir === -1 ? '◀' : '▶'}
-              </button>
-            ))}
-          </div>
-        )}
-        <Link to={p.path} className="group">
-          <Card
-            className={`h-full !p-3 ${rearranging ? '!pb-12' : ''} transition-colors group-hover:border-slate-400 group-active:bg-slate-100 dark:group-hover:border-slate-600 dark:group-active:bg-slate-800`}
-          >
-            <div className="mb-2 flex items-center justify-between pr-10">
-              <ProjectIcon project={p} />
-              {badgeFor(p.id) !== null && (
-                <span className="rounded-full bg-(--accent)/20 px-2.5 py-1 text-xs font-medium text-(--accent-border)">
-                  {badgeFor(p.id)}
-                </span>
-              )}
-            </div>
-            <h2 className="font-semibold">{p.name}</h2>
-            <p className="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">{p.description}</p>
-            {signedIn && switchable.has(p.id) && <LocalOnlyBadge projectId={p.id} />}
-          </Card>
-        </Link>
-      </div>
-    )
-  }
-
-  const sections = grouped ? groupByArea(ordered, isStarred, areaOrder) : []
-
+function Launcher() {
+  const { visible, isStarred } = useVisibleProjects()
+  const [areaOrder] = useAreaOrder()
+  const badges = useNavBadges(new Set(visible.map((p) => p.id)))
   return (
     <div>
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
-        <div className="flex items-center gap-2">
-          <select
-            value={order}
-            onChange={handleOrderChange}
-            aria-label="Sort projects by"
-            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-(--accent-ring) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent-ring) dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          >
-            <option value="used">Most used</option>
-            <option value="recent">Recently opened</option>
-            <option value="name">Name</option>
-            <option value="default">Default order</option>
-            <option value="custom">Mio ordine</option>
-          </select>
-          <button
-            type="button"
-            onClick={() => setGrouped(!grouped)}
-            aria-pressed={grouped}
-            className={`min-h-10 rounded-lg border px-3 text-sm transition-colors ${FOCUS_RING_INSET} ${
-              grouped
-                ? 'border-(--accent-ring) bg-(--accent-soft) text-(--accent-border)'
-                : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-            }`}
-          >
-            Group by area
-          </button>
-          {grouped && (
-            <button
-              type="button"
-              onClick={() => setRearranging(!rearranging)}
-              aria-pressed={rearranging}
-              className={`min-h-10 rounded-lg border px-3 text-sm transition-colors ${FOCUS_RING_INSET} ${
-                rearranging
-                  ? 'border-(--accent-ring) bg-(--accent-soft) text-(--accent-border)'
-                  : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-              }`}
-            >
-              {rearranging ? 'Fatto' : 'Riordina'}
-            </button>
-          )}
-          {order !== 'custom' && (
-            <button
-              type="button"
-              onClick={handleReversedToggle}
-              aria-pressed={reversed}
-              aria-label={reversed ? 'Restore normal order' : 'Reverse order'}
-              className={`flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-base text-slate-700 transition-colors hover:bg-slate-100 active:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 ${FOCUS_RING_INSET}`}
-            >
-              {reversed ? '↑' : '↓'}
-            </button>
-          )}
-        </div>
-      </div>
-      <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-        Everything lives on this device and works offline. Sign in to sync across devices.
-      </p>
       <InstallHint />
-      <TodayPanel visibleIds={new Set(visible.map((p) => p.id))} />
-      {grouped ? (
-        <div className="space-y-6">
-          {sections.map((section) => (
-            <section key={section.id} aria-labelledby={`home-section-${section.id}`}>
-              <h2
-                id={`home-section-${section.id}`}
-                className="mb-3 flex min-h-6 items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {section.color === null ? (
-                  <span aria-hidden="true" className="text-amber-500 dark:text-amber-400">
-                    ★
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight">Progetti</h1>
+      <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+        {groupByArea(visible, isStarred, areaOrder).map((section) => (
+          <section key={section.id} aria-labelledby={`home-section-${section.id}`} className="min-w-0">
+            <h2
+              id={`home-section-${section.id}`}
+              className="mb-1 flex min-h-6 items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300"
+            >
+              {section.color === null ? (
+                <span aria-hidden="true" className="text-amber-500 dark:text-amber-400">
+                  ★
+                </span>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: section.color }}
+                />
+              )}
+              {section.title}
+            </h2>
+            <div className="grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-5">
+              {section.projects.map((p) => (
+                <Link
+                  key={p.id}
+                  to={p.path}
+                  className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-2 text-center transition-colors hover:bg-slate-200/60 active:bg-slate-300/60 dark:hover:bg-slate-800 dark:active:bg-slate-700 ${FOCUS_RING_INSET}`}
+                >
+                  <span className="relative">
+                    <ProjectIcon project={p} size="lg" />
+                    {badges.has(p.id) && (
+                      <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-semibold tabular-nums text-white ring-2 ring-white dark:ring-slate-900">
+                        {badges.get(p.id)}
+                      </span>
+                    )}
                   </span>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: section.color }}
-                  />
-                )}
-                {section.title}
-                {rearranging && section.id !== 'starred' && (
-                  <span className="ml-auto flex gap-1">
-                    {([-1, 1] as const).map((dir) => (
-                      <button
-                        key={dir}
-                        type="button"
-                        onClick={() => setAreaOrder(moveArea(areaOrder, section.id as AreaId, dir))}
-                        aria-label={`${dir === -1 ? 'Sposta su' : 'Sposta giù'}: ${section.title}`}
-                        className={`flex size-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-base dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_INSET}`}
-                      >
-                        {dir === -1 ? '▲' : '▼'}
-                      </button>
-                    ))}
-                  </span>
-                )}
-              </h2>
-              <div className={GRID}>
-                {section.projects.map((p) =>
-                  renderCard(
-                    p,
-                    section.projects.map((x) => x.id),
-                  ),
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <div className={GRID}>{ordered.map((p) => renderCard(p))}</div>
-      )}
-      {hiddenCount > 0 && (
-        <div className="mt-6 flex justify-center">
-          <Link
-            to="/settings"
-            className="flex min-h-10 items-center rounded-lg px-3 text-sm text-slate-500 hover:text-slate-700 active:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-200 dark:active:bg-slate-700/60"
-          >
-            {hiddenCount} hidden · manage
-          </Link>
-        </div>
-      )}
+                  <span className="line-clamp-2 w-full text-xs font-medium leading-tight">{p.name}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   )
 }

@@ -149,8 +149,11 @@ a trigger. Owner plus per-project/per-area guests.
   area beside it; the header is hidden there (`lg:hidden`) and only its 2px
   accent line stays on top of the content. CSS only (`hidden lg:flex`), no
   matchMedia or UA checks, so resizing a window just works.
-- **Sidebar.** Same list as Home: `useVisibleProjects()` (`src/lib/`; ownerOnly
-  for the owner, per-user hidden removed) split by `groupByArea` (Starred
+- **Landing.** `/` sends the owner to `/life` (2026-12-23); guests and signed-out visitors get their projects as
+  icons (`src/projects/home/Home.tsx`). Below `lg` the header's ☰ opens `MobileMenu`, the same `ProjectNav` list as
+  the sidebar. Stars, hidden projects and area order are edited in Settings.
+- **Sidebar.** The list (`ProjectNav`) is `useVisibleProjects()` (`src/lib/`; ownerOnly
+  for the owner, per-user hidden removed) split by `groupByArea` (Preferiti
   first, then areas), but in REGISTRY order inside a section so entries don't
   move as open counts change. Active entry = `aria-current="page"`, accent
   tint (`--accent-soft`) and an accent bar. Online badge at the bottom.

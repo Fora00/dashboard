@@ -2413,6 +2413,9 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       decide, fix, tick it in the Things checklist (Home, Habits, Life, Soldi, Events, Cucina, Meal Diary, Learning,
       Links, Siti, Tarocchi, Strumenti, Zine, Local Transfer, Settings, Sharing). A problem shared by several pages is
       fixed once in `src/components/`, like the ☁️ sync sheet (`SyncCloud.tsx`, 2026-12-22).
+      Home (2026-12-23, owner's decision after trying a new one): no Home for the owner, the app opens on **Life**; the
+      other projects are in the sidebar (Mac) or behind ☰ (phone, iPad portrait), same list with counts. Guests land on
+      their projects as icons. Stars and area order moved to Settings; the last page is still reopened at launch.
 
 ## Ideas / later
 

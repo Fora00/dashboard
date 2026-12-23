@@ -14,6 +14,8 @@ import { useHomeScreenMeta } from '../lib/homeScreenMeta'
 import { useProjectAccent } from '../lib/useProjectAccent'
 import { activeProjectId, contentWidthClass, layoutForPath } from '../lib/navModel'
 import { Sidebar } from './Sidebar'
+import { MobileMenu } from './MobileMenu'
+import { ICON_BUTTON } from './Button'
 import { FOCUS_RING } from './focus'
 import { ConfirmHost } from './ConfirmDialog'
 import { CommandPalette } from './CommandPalette'
@@ -55,6 +57,7 @@ export function Layout() {
   // Global shortcuts (lib/shortcuts.ts): palette, help, sidebar.
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const closePalette = () => setPaletteOpen(false)
   const openHelp = () => setHelpOpen(true)
   useHotkey(
@@ -62,12 +65,13 @@ export function Layout() {
     (e) => {
       e.preventDefault()
       setHelpOpen(false)
+      setMenuOpen(false)
       setPaletteOpen((o) => !o)
     },
     { allowInInput: true },
   )
   useHotkey('?', () => setHelpOpen(true), {
-    enabled: !paletteOpen && !helpOpen,
+    enabled: !paletteOpen && !helpOpen && !menuOpen,
   })
   useHotkey('[', () => toggleSidebarCollapsed(), {
     enabled: !paletteOpen && !helpOpen,
@@ -98,9 +102,31 @@ export function Layout() {
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/90">
             <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-              <Link to="/" className="text-lg font-semibold tracking-tight">
-                <span className="mr-2">🏠</span>Dashboard
-              </Link>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(true)}
+                  aria-label="Apri menu"
+                  aria-haspopup="dialog"
+                  className={`-ml-2 ${ICON_BUTTON}`}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width={22}
+                    height={22}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                  >
+                    <path d="M4 7h16M4 12h16M4 17h16" />
+                  </svg>
+                </button>
+                <Link to="/" className="flex min-h-10 items-center text-lg font-semibold tracking-tight">
+                  Dashboard
+                </Link>
+              </div>
               <div className="flex items-center gap-1">
                 <OnlineBadge />
                 <HelpButton onClick={openHelp} />
@@ -177,6 +203,7 @@ export function Layout() {
           </main>
         </div>
       </div>
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       <CommandPalette open={paletteOpen} onClose={closePalette} onShowShortcuts={openHelp} />
       <ShortcutsSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
       <ConfirmHost />

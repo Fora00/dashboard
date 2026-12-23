@@ -124,7 +124,7 @@ export const gestures: Gesture[] = [
 export const layoutTips: string[] = [
   'The sidebar groups projects by area.',
   'A hidden project you open still shows in the sidebar while you are on it.',
-  'On Home, "Group by area" arranges the cards the same way.',
+  'On a phone, ☰ opens the same list. Stars and area order are in Settings.',
 ]
 
 export const typingNote = 'Shortcuts never fire while you are typing in a field or while a dialog is open.'

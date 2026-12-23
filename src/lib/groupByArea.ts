@@ -24,7 +24,7 @@ export function groupByArea(
   if (starred.length > 0)
     sections.push({
       id: 'starred',
-      title: 'Starred',
+      title: 'Preferiti',
       color: null,
       projects: starred,
     })

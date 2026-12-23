@@ -5,14 +5,17 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, requestPersistentStorage, type ProjectPref } from '../../lib/db'
 import { formatBytes } from '../../lib/format'
+import { areas } from '../../lib/areas'
+import { moveArea } from '../../lib/groupByArea'
+import { useAreaOrder } from '../../lib/useAreaOrder'
 import { isPermitted, projects } from '../../lib/projects'
-import { NEVER_HIDDEN, isHidden, setHidden, useApplyHiddenDefaults } from '../../lib/projectStats'
+import { NEVER_HIDDEN, isHidden, setHidden, toggleStar, useApplyHiddenDefaults } from '../../lib/projectStats'
 import { sync as projectPrefsSync } from '../../lib/projectPrefsSync'
 import { syncEnabled } from '../../lib/sync'
 import { useAuth } from '../../lib/useAuth'
 import { useOwner } from '../../lib/useOwner'
 import { useHasLearningGrants } from '../../lib/learningAccess'
-import { Button } from '../../components/Button'
+import { Button, ICON_BUTTON } from '../../components/Button'
 import { ProjectIcon } from '../../components/ProjectIcon'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
@@ -35,12 +38,13 @@ import {
 // Settings: project visibility (per user, synced when signed in), storage
 // usage, persistence, sync status, local wipe.
 
-// Show/hide switches for the home grid. Same ownerOnly rule as Home, minus
-// the never-hideable projects (this page and Sharing).
+// The menu (sidebar, ☰, guests' landing): star and show/hide per project, then the order of the areas (per device).
+// Same ownerOnly rule as the menu, minus the never-hideable projects (this page and Sharing).
 function ProjectVisibility() {
   const owner = useOwner()
   const learningGrants = useHasLearningGrants()
   const applyDefaults = useApplyHiddenDefaults()
+  const [areaOrder, setAreaOrder] = useAreaOrder()
   const prefs = useLiveQuery(() => db.projectPrefs.toArray())
   if (prefs === undefined) return null
   const prefsById = new Map<string, ProjectPref>(prefs.map((p) => [p.id, p]))
@@ -48,23 +52,34 @@ function ProjectVisibility() {
 
   return (
     <section>
-      <SectionTitle>Projects</SectionTitle>
+      <SectionTitle>Menu dei progetti</SectionTitle>
       <Card className="text-sm">
         <p className="mb-2 text-slate-500 dark:text-slate-400">
-          Hidden projects stay reachable by URL; no data is deleted.
+          ★ mette un progetto in cima al menu. Quelli nascosti restano raggiungibili dal link; nessun dato viene
+          cancellato.
         </p>
         <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
           {hideable.map((p) => {
+            const starred = prefsById.get(p.id)?.starred === 1
             const shown = !isHidden(p.id, prefsById.get(p.id), applyDefaults)
             return (
-              <li key={p.id}>
+              <li key={p.id} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-pressed={starred}
+                  aria-label={`Preferito: ${p.name}`}
+                  onClick={() => void runSafe(toggleStar, 'Salvataggio non riuscito')(p.id)}
+                  className={ICON_BUTTON}
+                >
+                  {starred ? <span className="text-amber-500 dark:text-amber-400">★</span> : '☆'}
+                </button>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={shown}
-                  aria-label={`Show ${p.name} on home`}
-                  onClick={() => void runSafe(setHidden, 'Could not save')(p.id, shown)}
-                  className="flex min-h-11 w-full items-center gap-3 text-left"
+                  aria-label={`Mostra ${p.name} nel menu`}
+                  onClick={() => void runSafe(setHidden, 'Salvataggio non riuscito')(p.id, shown)}
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
                 >
                   <ProjectIcon project={p} size="sm" />
                   <span className="flex-1 text-slate-800 dark:text-slate-200">{p.name}</span>
@@ -73,6 +88,31 @@ function ProjectVisibility() {
               </li>
             )
           })}
+        </ul>
+        <h3 className="mb-1 mt-4 font-medium text-slate-600 dark:text-slate-300">Ordine delle aree</h3>
+        <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
+          {areaOrder.map((id, i) => (
+            <li key={id} className="flex min-h-11 items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: areas[id].color }}
+              />
+              <span className="min-w-0 flex-1 text-slate-800 dark:text-slate-200">{areas[id].name}</span>
+              {([-1, 1] as const).map((dir) => (
+                <button
+                  key={dir}
+                  type="button"
+                  disabled={dir === -1 ? i === 0 : i === areaOrder.length - 1}
+                  onClick={() => setAreaOrder(moveArea(areaOrder, id, dir))}
+                  aria-label={`${dir === -1 ? 'Sposta su' : 'Sposta giù'}: ${areas[id].name}`}
+                  className={ICON_BUTTON}
+                >
+                  {dir === -1 ? '▲' : '▼'}
+                </button>
+              ))}
+            </li>
+          ))}
         </ul>
       </Card>
     </section>

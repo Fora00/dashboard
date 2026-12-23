@@ -102,32 +102,32 @@ export function InstallHint() {
     <div className="mb-4 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-800/50">
       <span className="text-xl">{eligible === 'ios' ? '⬆️' : '📲'}</span>
       <div className="flex-1 text-sm">
-        <p className="font-medium text-slate-800 dark:text-slate-200">Install this app</p>
+        <p className="font-medium text-slate-800 dark:text-slate-200">Installa l&apos;app</p>
         <p className="mt-0.5 text-slate-500 dark:text-slate-400">
           {eligible === 'ios' ? (
             <>
-              Tap <span className={strong}>Share</span>, then <span className={strong}>Add to Home Screen</span> for the
-              full-screen app experience.
+              Tocca <span className={strong}>Condividi</span>, poi{' '}
+              <span className={strong}>Aggiungi alla schermata Home</span> per usarla a schermo intero.
             </>
           ) : canPrompt ? (
-            <>Add it to your home screen for the full-screen app experience.</>
+            <>Aggiungila alla schermata Home per usarla a schermo intero.</>
           ) : (
             <>
-              Open the browser menu <span className={strong}>⋮</span>, then <span className={strong}>Install app</span>{' '}
-              (or Add to Home screen).
+              Apri il menu del browser <span className={strong}>⋮</span>, poi{' '}
+              <span className={strong}>Installa app</span> (o Aggiungi a schermata Home).
             </>
           )}
         </p>
         {canPrompt && (
           <Button className="mt-2" onClick={() => void install()}>
-            Install
+            Installa
           </Button>
         )}
       </div>
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Dismiss install hint"
+        aria-label="Chiudi il suggerimento"
         className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:text-slate-600 dark:hover:text-slate-300"
       >
         ✕

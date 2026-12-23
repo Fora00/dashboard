@@ -20,8 +20,8 @@ const ids = (s: { projects: ProjectMeta[] } | undefined) => (s?.projects ?? []).
 describe('groupByArea', () => {
   it('groups by area in area order and keeps input order inside', () => {
     const s = groupByArea(list, () => false)
-    expect(s.map((x) => x.id)).toEqual(['utility', 'casa', 'svago'])
-    expect(ids(s[2])).toEqual(['a', 'c'])
+    expect(s.map((x) => x.id)).toEqual(['casa', 'svago', 'utility'])
+    expect(ids(s[1])).toEqual(['a', 'c'])
   })
 
   it('puts starred projects in a Starred section on top, not repeated below', () => {
@@ -53,16 +53,16 @@ describe('section order', () => {
     expect(sanitizeAreaOrder(['sport', 'x', 'sport', 'casa'])).toEqual([
       'sport',
       'casa',
-      'utility',
       'organizzazione',
       'svago',
+      'utility',
     ])
-    expect(sanitizeAreaOrder(null)).toEqual(['utility', 'casa', 'organizzazione', 'sport', 'svago'])
+    expect(sanitizeAreaOrder(null)).toEqual(['casa', 'organizzazione', 'sport', 'svago', 'utility'])
   })
   it('moves one step and stops at the ends', () => {
     const o = sanitizeAreaOrder(null)
-    expect(moveArea(o, 'casa', -1)[0]).toBe('casa')
-    expect(moveArea(o, 'utility', -1)).toEqual(o)
-    expect(moveArea(o, 'svago', 1)).toEqual(o)
+    expect(moveArea(o, 'organizzazione', -1)[0]).toBe('organizzazione')
+    expect(moveArea(o, 'casa', -1)).toEqual(o)
+    expect(moveArea(o, 'utility', 1)).toEqual(o)
   })
 })

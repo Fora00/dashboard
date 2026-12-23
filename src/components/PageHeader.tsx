@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type { CloudSync } from '../lib/cloudSync'
+import { projectForPath } from '../lib/accent'
 import { useProjectAccent } from '../lib/useProjectAccent'
 import { SyncCloud } from './SyncCloud'
 
@@ -8,7 +9,7 @@ interface Props {
   emoji: string
   title: string
   subtitle?: string
-  /** Back link; defaults to "← All projects". */
+  /** Back link; by default a sub-page links to its project, a project page has none (the menu is always there). */
   back?: { to: string; label: string }
   /** The project's sync engine: a ☁️ beside the title opens its sync sheet ('account' = sign-in only). */
   sync?: CloudSync | 'account' | undefined
@@ -27,12 +28,22 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
   )
 }
 
+function defaultBack(pathname: string): { to: string; label: string } | null {
+  const project = projectForPath(pathname)
+  if (!project) return { to: '/', label: 'Progetti' }
+  if (pathname !== project.path) return { to: project.path, label: project.name }
+  // Tools are not in the menu: they are listed on Strumenti.
+  return project.tool ? { to: '/strumenti', label: 'Strumenti' } : null
+}
+
 export function PageHeader({ emoji, title, subtitle, back, sync, children }: Props) {
   // Accent marker only on project pages; join pages keep the plain title.
   const accent = useProjectAccent()
+  const { pathname } = useLocation()
+  const link = back ?? defaultBack(pathname)
   return (
     <div className="mb-6">
-      <BackLink to={back?.to ?? '/'}>{back?.label ?? 'All projects'}</BackLink>
+      {link && <BackLink to={link.to}>{link.label}</BackLink>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-1">

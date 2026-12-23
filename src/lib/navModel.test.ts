@@ -9,10 +9,10 @@ describe('navSections', () => {
   it('puts starred first, then areas in areas.ts order, registry order inside', () => {
     const visible = ['habits', 'events', 'links', 'life', 'settings'].map(byId)
     const s = navSections(visible, (id) => id === 'events')
-    expect(s.map((x) => x.id)).toEqual(['starred', 'utility', 'organizzazione'])
+    expect(s.map((x) => x.id)).toEqual(['starred', 'organizzazione', 'utility'])
     expect(s[0]?.projects.map((p) => p.id)).toEqual(['events'])
-    expect(s[1]?.projects.map((p) => p.id)).toEqual(['links', 'settings'])
-    expect(s[2]?.projects.map((p) => p.id)).toEqual(['habits', 'life'])
+    expect(s[1]?.projects.map((p) => p.id)).toEqual(['habits', 'life'])
+    expect(s[2]?.projects.map((p) => p.id)).toEqual(['links', 'settings'])
   })
 
   it('shows nothing for an empty list', () => {
@@ -30,8 +30,8 @@ describe('navSections with a current page that is not listed', () => {
 
   it('creates the area section in areas.ts order when it would be empty', () => {
     const s = navSections(visible, () => false, byId('tarocchi'))
-    expect(s.map((x) => x.id)).toEqual(['utility', 'organizzazione', byId('tarocchi').area])
-    expect(s[s.length - 1]?.projects.map((p) => p.id)).toEqual(['tarocchi'])
+    expect(s.map((x) => x.id)).toEqual(['organizzazione', byId('tarocchi').area, 'utility'])
+    expect(s[1]?.projects.map((p) => p.id)).toEqual(['tarocchi'])
   })
 
   it('does nothing when the page is already listed or there is none', () => {
