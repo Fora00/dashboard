@@ -214,6 +214,8 @@ export interface EditorState {
   selFrame: HTMLElement | null
   quickTimer: ReturnType<typeof setTimeout> | undefined
   layersOpen: boolean
+  /** Desktop panel: the zine settings sections left open (closed at first). */
+  openFolds: Set<string>
   cancelPdf: boolean
   followFrame: number
   followTimer: ReturnType<typeof setTimeout> | undefined
@@ -318,6 +320,7 @@ const newState = (): EditorState => ({
   selFrame: null,
   quickTimer: undefined,
   layersOpen: true,
+  openFolds: new Set(),
   cancelPdf: false,
   followFrame: 0,
   followTimer: undefined,

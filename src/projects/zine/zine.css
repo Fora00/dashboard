@@ -118,10 +118,20 @@
 .zine-app.z-compact .z-lsheet {
   display: flex;
 }
+.zine-app .z-fold {
+  margin-bottom: 4px;
+}
+:is(.zine-app .z-layers-sec, .zine-app .z-fold) > summary::after {
+  content: '▸';
+  margin-left: auto;
+}
+:is(.zine-app .z-layers-sec, .zine-app .z-fold)[open] > summary::after {
+  content: '▾';
+}
 .zine-app .z-layers-sec {
   margin-bottom: 14px;
 }
-.zine-app .z-layers-sec > summary {
+:is(.zine-app .z-layers-sec, .zine-app .z-fold) > summary {
   display: flex;
   align-items: center;
   min-height: 40px;
@@ -230,6 +240,17 @@
 }
 .zine-app .thumb-box .spread {
   pointer-events: none;
+}
+/* A thin edge around every page: blank white ones would disappear on the white column. */
+.zine-app .thumb-box .spread > :not(.slot) {
+  position: relative;
+}
+.zine-app .thumb-box .spread > :not(.slot)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: calc(1.5px / var(--scale, 1)) solid var(--color-slate-300);
 }
 .zine-app .thumb-label {
   text-align: center;

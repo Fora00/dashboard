@@ -34,7 +34,7 @@ export function renderNav() {
     ? 124
     : window.matchMedia('(max-width: 1100px) and (min-width: 761px)').matches
       ? 124
-      : 170
+      : 160
   const s = tw / (2 * PW() * MM)
   spreads().forEach((_, i) => {
     const sp = h('div', { class: 'spread', style: { transform: `scale(${s})` } })

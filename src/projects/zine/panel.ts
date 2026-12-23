@@ -152,6 +152,22 @@ export const tabOf = (kind: TabKind) => {
   return t && PANEL_TABS[kind].includes(t) ? t : PANEL_TABS[kind][0]!
 }
 
+/** Desktop: a closed section of the zine settings, remembered while the editor is open. Compact: just its nodes (tabs do the job there). */
+function fold(title: string, nodes: Node[]): Node[] {
+  if (compact()) return nodes
+  const d = h(
+    'details',
+    { class: 'z-fold', open: ed.openFolds.has(title) },
+    h('summary', { class: ui.heading }, title),
+    ...nodes,
+  )
+  d.addEventListener('toggle', () => {
+    if (d.open) ed.openFolds.add(title)
+    else ed.openFolds.delete(title)
+  })
+  return [d]
+}
+
 export function renderPanel() {
   renderLayers()
   dom.panel.innerHTML = ''
@@ -192,37 +208,6 @@ export function renderPanel() {
     ),
     ed.zine.photos &&
       check('tutte le foto in fotocopia (bianco e nero)', allCopied(ed.zine), (v) => void setAllCopied(v)),
-    h(
-      'button',
-      {
-        class: ui.toggle(isCleanWhite(ed.zine)),
-        type: 'button',
-        'aria-pressed': String(isCleanWhite(ed.zine)),
-        onclick: () =>
-          change(() => {
-            ed.zine.paper = WHITE_PAPER
-            ed.zine.dirt = 0
-            ed.zine.crooked = false
-          }),
-      },
-      'Carta bianca pulita',
-    ),
-    h(
-      'label',
-      { class: 'field' },
-      dirtLabel,
-      range(ed.zine.dirt, 0, 1, 0.05, (v) =>
-        liveChange(() => {
-          ed.zine.dirt = v
-          dirtLabel.textContent = `Sporcizia fotocopia: ${Math.round(v * 100)}%`
-        }),
-      ),
-    ),
-    check('copia storta (pagine leggermente ruotate)', ed.zine.crooked, (v) =>
-      change(() => {
-        ed.zine.crooked = v
-      }),
-    ),
     check('numeri di pagina', ed.zine.pageNumbers, (v) =>
       change(() => {
         ed.zine.pageNumbers = v
@@ -238,68 +223,103 @@ export function renderPanel() {
         ed.zine.snap = v
       }),
     ),
-    h(
-      'div',
-      { class: 'z-margins' },
-      (
-        [
-          ['top', 'Alto mm'],
-          ['bottom', 'Basso mm'],
-          ['outer', 'Esterno mm'],
-          ['spine', 'Dorso mm'],
-        ] as const
-      ).map(([side, label]) =>
-        field(
-          label,
-          h('input', {
-            type: 'number',
-            class: ui.input,
-            inputmode: 'decimal',
-            min: 0,
-            max: marginLimits(pageSizeOf(ed.zine)).maxMargin,
-            step: 0.5,
-            value: ed.zine.margins[side],
-            'data-margin': side,
-            onchange: (e: Event) => {
-              const v = parseFloat(target(e).value.replace(',', '.'))
-              if (isNaN(v)) return render()
-              change(() => {
-                ed.zine.margins = setMargin(ed.zine.margins, side, v, ed.zine.linkMargins, pageSizeOf(ed.zine))
-              })
-            },
+    ...fold('Carta e fotocopia', [
+      h(
+        'button',
+        {
+          class: ui.toggle(isCleanWhite(ed.zine)),
+          type: 'button',
+          'aria-pressed': String(isCleanWhite(ed.zine)),
+          onclick: () =>
+            change(() => {
+              ed.zine.paper = WHITE_PAPER
+              ed.zine.dirt = 0
+              ed.zine.crooked = false
+            }),
+        },
+        'Carta bianca pulita',
+      ),
+      h(
+        'label',
+        { class: 'field' },
+        dirtLabel,
+        range(ed.zine.dirt, 0, 1, 0.05, (v) =>
+          liveChange(() => {
+            ed.zine.dirt = v
+            dirtLabel.textContent = `Sporcizia fotocopia: ${Math.round(v * 100)}%`
           }),
         ),
       ),
-    ),
-    check('collega alto, basso ed esterno', ed.zine.linkMargins, (v) =>
-      change(() => {
-        ed.zine.linkMargins = v
-      }),
-    ),
-    field(
-      'Colore carta (anteprima)',
-      h('input', {
-        type: 'color',
-        class: ui.color,
-        value: ed.zine.paper,
-        onchange: (e: Event) =>
-          change(() => {
-            ed.zine.paper = target(e).value
-          }),
-      }),
-    ),
-    field(
-      'Colore inchiostro',
-      h('input', {
-        type: 'color',
-        class: ui.color,
-        value: ed.zine.ink,
-        onchange: (e: Event) =>
-          change(() => {
-            ed.zine.ink = target(e).value
-          }),
-      }),
-    ),
+      check('copia storta (pagine leggermente ruotate)', ed.zine.crooked, (v) =>
+        change(() => {
+          ed.zine.crooked = v
+        }),
+      ),
+      field(
+        'Colore carta (anteprima)',
+        h('input', {
+          type: 'color',
+          class: ui.color,
+          value: ed.zine.paper,
+          onchange: (e: Event) =>
+            change(() => {
+              ed.zine.paper = target(e).value
+            }),
+        }),
+      ),
+      field(
+        'Colore inchiostro',
+        h('input', {
+          type: 'color',
+          class: ui.color,
+          value: ed.zine.ink,
+          onchange: (e: Event) =>
+            change(() => {
+              ed.zine.ink = target(e).value
+            }),
+        }),
+      ),
+    ]),
+    ...fold('Margini', [
+      h(
+        'div',
+        { class: 'z-margins' },
+        (
+          [
+            ['top', 'Alto mm'],
+            ['bottom', 'Basso mm'],
+            ['outer', 'Esterno mm'],
+            ['spine', 'Dorso mm'],
+          ] as const
+        ).map(([side, label]) =>
+          field(
+            label,
+            h('input', {
+              type: 'number',
+              class: ui.input,
+              inputmode: 'decimal',
+              min: 0,
+              max: marginLimits(pageSizeOf(ed.zine)).maxMargin,
+              step: 0.5,
+              value: ed.zine.margins[side],
+              'data-margin': side,
+              onchange: (e: Event) => {
+                const v = parseFloat(target(e).value.replace(',', '.'))
+                if (isNaN(v)) return render()
+                change(() => {
+                  ed.zine.margins = setMargin(ed.zine.margins, side, v, ed.zine.linkMargins, pageSizeOf(ed.zine))
+                })
+              },
+            }),
+          ),
+        ),
+      ),
+      check('collega alto, basso ed esterno', ed.zine.linkMargins, (v) =>
+        change(() => {
+          ed.zine.linkMargins = v
+        }),
+      ),
+    ]),
   ]
   const pageSec: Node[] = [
     h('h3', { class: ui.heading }, `Pagina ${ed.selPage + 1}`),
@@ -371,11 +391,13 @@ export function renderPanel() {
             { class: ui.hint },
             'Clicca una pagina per selezionarla. Trascina immagini dal computer direttamente sulla pagina, oppure incollale (Ctrl/Cmd+V). Trascina le guide azzurre per spostare i margini.',
           ),
-          h(
-            'p',
-            { class: ui.hint },
-            'Scorciatoie: Canc elimina · frecce spostano (Shift = 5mm) · Cmd/Ctrl+D duplica · Shift mentre ridimensioni un testo = scala il font · Shift mentre ruoti = scatti di 15° · Alt mentre trascini = senza calamita.',
-          ),
+          ...fold('Scorciatoie', [
+            h(
+              'p',
+              { class: ui.hint },
+              'Canc elimina · frecce spostano (Shift = 5mm) · Cmd/Ctrl+D duplica · Shift mentre ridimensioni un testo = scala il font · Shift mentre ruoti = scatti di 15° · Alt mentre trascini = senza calamita.',
+            ),
+          ]),
         ]),
   ]
   showSecs('none', [

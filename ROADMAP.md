@@ -2443,7 +2443,8 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       same style: short header, compact rows in one card, details and Elimina behind a tap, all in Italian. Links: the
       title opens the link, read ones are in a closed "Letti (N)". Sharing: one row per guest, the links in three closed
       rows, no permission logic touched. Shared texts (dialogs, search, help, update toast) are Italian too; closed rows
-      are `src/components/Fold.tsx`. Left: Zine (two small Mac fixes) and Life.
+      are `src/components/Fold.tsx`. Zine: page edges in the
+      Mac thumbnails; Carta e fotocopia, Margini and Scorciatoie closed in the side panel. Left: Life.
 
 ## Ideas / later
 
