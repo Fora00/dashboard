@@ -28,6 +28,7 @@ import { clearKeysExcept } from '../../lib/safeStorage'
 import { runSafe } from '../../lib/runSafe'
 import { buildBackup, parseBackup, restoreBackup, type RestoreResult } from '../../lib/backup'
 import { DataView } from './DataView'
+import { FOLD_CARD, Fold } from '../../components/Fold'
 import {
   PRIVATE_DATA_LABEL,
   clearPrivateData,
@@ -35,16 +36,14 @@ import {
   removePrivateDataConfirm,
 } from '../../lib/privateData'
 
-// Settings: project visibility (per user, synced when signed in), storage
-// usage, persistence, sync status, local wipe.
+// Settings, most used first: sync, backup, the project menu (per user, synced when signed in). The rare or
+// technical ones (area order, per-project sync, storage, local data, removing data) are closed rows.
 
-// The menu (sidebar, ☰, guests' landing): star and show/hide per project, then the order of the areas (per device).
-// Same ownerOnly rule as the menu, minus the never-hideable projects (this page and Sharing).
+// The menu (sidebar, ☰, guests' landing): star and show/hide per project. Same ownerOnly rule as the menu, minus the never-hideable projects (this page and Sharing).
 function ProjectVisibility() {
   const owner = useOwner()
   const learningGrants = useHasLearningGrants()
   const applyDefaults = useApplyHiddenDefaults()
-  const [areaOrder, setAreaOrder] = useAreaOrder()
   const prefs = useLiveQuery(() => db.projectPrefs.toArray())
   if (prefs === undefined) return null
   const prefsById = new Map<string, ProjectPref>(prefs.map((p) => [p.id, p]))
@@ -53,11 +52,7 @@ function ProjectVisibility() {
   return (
     <section>
       <SectionTitle>Menu dei progetti</SectionTitle>
-      <Card className="text-sm">
-        <p className="mb-2 text-slate-500 dark:text-slate-400">
-          ★ mette un progetto in cima al menu. Quelli nascosti restano raggiungibili dal link; nessun dato viene
-          cancellato.
-        </p>
+      <Card className="!py-1 text-sm">
         <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
           {hideable.map((p) => {
             const starred = prefsById.get(p.id)?.starred === 1
@@ -89,33 +84,42 @@ function ProjectVisibility() {
             )
           })}
         </ul>
-        <h3 className="mb-1 mt-4 font-medium text-slate-600 dark:text-slate-300">Ordine delle aree</h3>
-        <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
-          {areaOrder.map((id, i) => (
-            <li key={id} className="flex min-h-11 items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: areas[id].color }}
-              />
-              <span className="min-w-0 flex-1 text-slate-800 dark:text-slate-200">{areas[id].name}</span>
-              {([-1, 1] as const).map((dir) => (
-                <button
-                  key={dir}
-                  type="button"
-                  disabled={dir === -1 ? i === 0 : i === areaOrder.length - 1}
-                  onClick={() => setAreaOrder(moveArea(areaOrder, id, dir))}
-                  aria-label={`${dir === -1 ? 'Sposta su' : 'Sposta giù'}: ${areas[id].name}`}
-                  className={ICON_BUTTON}
-                >
-                  {dir === -1 ? '▲' : '▼'}
-                </button>
-              ))}
-            </li>
-          ))}
-        </ul>
       </Card>
+      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        ★ mette in cima al menu. Un progetto nascosto si apre ancora dal link, senza perdere dati.
+      </p>
     </section>
+  )
+}
+
+// The order of the areas in the menu (per device).
+function AreaOrder() {
+  const [areaOrder, setAreaOrder] = useAreaOrder()
+  return (
+    <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
+      {areaOrder.map((id, i) => (
+        <li key={id} className="flex min-h-11 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: areas[id].color }}
+          />
+          <span className="min-w-0 flex-1 text-slate-800 dark:text-slate-200">{areas[id].name}</span>
+          {([-1, 1] as const).map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              disabled={dir === -1 ? i === 0 : i === areaOrder.length - 1}
+              onClick={() => setAreaOrder(moveArea(areaOrder, id, dir))}
+              aria-label={`${dir === -1 ? 'Sposta su' : 'Sposta giù'}: ${areas[id].name}`}
+              className={ICON_BUTTON}
+            >
+              {dir === -1 ? '▲' : '▼'}
+            </button>
+          ))}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -129,10 +133,9 @@ function ProjectSync() {
   const list = projects.filter((p) => ids.has(p.id) && isPermitted(p, { owner, learningGrants }))
   if (list.length === 0) return null
   return (
-    <Card className="text-sm">
+    <Fold title="Sincronizzazione per progetto">
       <p className="mb-2 text-slate-500 dark:text-slate-400">
-        Sincronizza tra dispositivi, progetto per progetto. Spenta, i dati restano solo su questo dispositivo; nulla
-        viene cancellato qui.
+        Spenta, i dati restano solo su questo dispositivo: qui non si cancella nulla.
       </p>
       <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
         {list.map((p) => (
@@ -141,7 +144,7 @@ function ProjectSync() {
           </li>
         ))}
       </ul>
-    </Card>
+    </Fold>
   )
 }
 
@@ -153,31 +156,31 @@ function PrivateDataCard() {
 
   async function remove() {
     const s = await privateDataSummary()
-    const ok = await confirm({ ...removePrivateDataConfirm(s.unsynced), confirmLabel: 'Remove', danger: true })
+    const ok = await confirm({ ...removePrivateDataConfirm(s.unsynced), confirmLabel: 'Rimuovi', danger: true })
     if (!ok) return
     await clearPrivateData()
   }
 
   return (
-    <Card className="space-y-2 text-sm">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-slate-500 dark:text-slate-400">
-          {has
-            ? `${PRIVATE_DATA_LABEL} are stored on this device. The cloud copy is kept.`
-            : 'No private data on this device.'}
-        </span>
-        <Button variant="danger" disabled={!has} onClick={() => void runSafe(remove, 'Could not remove data')()}>
-          Remove private data from this device
-        </Button>
-      </div>
+    <div className="space-y-2">
+      <h3 className="font-medium text-slate-700 dark:text-slate-300">Dati privati</h3>
+      <p className="text-slate-500 dark:text-slate-400">
+        {has
+          ? `Su questo dispositivo: ${PRIVATE_DATA_LABEL}. La copia nel cloud resta.`
+          : 'Nessun dato privato su questo dispositivo.'}
+      </p>
       {summary && summary.unsynced > 0 && (
         <p className="text-rose-600 dark:text-rose-400">
-          ⚠️ {summary.unsynced} change
-          {summary.unsynced === 1 ? ' has' : 's have'} not reached the cloud yet. Removing deletes{' '}
-          {summary.unsynced === 1 ? 'it' : 'them'} for good.
+          ⚠️{' '}
+          {summary.unsynced === 1
+            ? '1 modifica non è ancora arrivata nel cloud. Rimuovendo la perdi per sempre.'
+            : `${summary.unsynced} modifiche non sono ancora arrivate nel cloud. Rimuovendo le perdi per sempre.`}
         </p>
       )}
-    </Card>
+      <Button variant="danger" disabled={!has} onClick={() => void runSafe(remove, 'Rimozione non riuscita')()}>
+        Rimuovi i dati privati
+      </Button>
+    </div>
   )
 }
 
@@ -227,14 +230,14 @@ export function Settings() {
 
   async function wipeLocal() {
     const ok = await confirm({
-      title: 'Wipe all data on this device?',
+      title: 'Cancellare tutti i dati su questo dispositivo?',
       body:
-        'Everything stored on this device is deleted.' +
-        (session ? ' Synced data in the cloud is kept, and you stay signed in.' : '') +
+        'Tutto quello che è salvato su questo dispositivo viene eliminato.' +
+        (session ? ' I dati sincronizzati nel cloud restano e rimani connesso.' : '') +
         (unsyncedAll
-          ? `\n\n${unsyncedAll} change${unsyncedAll === 1 ? ' has' : 's have'} not reached the cloud and will be lost for good.`
+          ? `\n\n${unsyncedAll === 1 ? '1 modifica non è arrivata nel cloud e andrà persa' : `${unsyncedAll} modifiche non sono arrivate nel cloud e andranno perse`} per sempre.`
           : ''),
-      confirmLabel: 'Wipe',
+      confirmLabel: 'Cancella tutto',
       danger: true,
     })
     if (!ok) return
@@ -249,127 +252,119 @@ export function Settings() {
     clearKeysExcept(isAuthKey)
   }
 
+  const usage = estimate?.usage !== undefined ? formatBytes(estimate.usage) : '…'
+
   return (
     <div>
-      <PageHeader emoji="⚙️" title="Settings" subtitle="This device's storage and sync." />
+      <PageHeader emoji="⚙️" title="Settings" />
 
-      <div className="space-y-6">
-        <ProjectVisibility />
+      {/* Phone: sync, backup, menu, closed rows. Wide screens: the menu on the left, the rest beside it. */}
+      <div className="grid gap-6 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          {/* The engine shown here is the home layout's (starred/hidden), the one sync this page owns: its
+              Riprova/Scarta live here. The card brings its own bottom margin. */}
+          <SyncCard sync={projectPrefsSync} />
 
-        <section>
-          <SectionTitle>Cloud sync</SectionTitle>
-          {syncEnabled ? (
-            // The engine shown here is the home layout's (starred/hidden), the
-            // one sync this page owns: its Retry/Discard live here.
-            <div className="space-y-3">
-              <SyncCard sync={projectPrefsSync} />
-              {session && <ProjectSync />}
-            </div>
-          ) : (
-            <Card className="text-sm text-slate-500 dark:text-slate-400">☁️ Sync isn't configured in this build.</Card>
-          )}
-        </section>
+          <section>
+            <SectionTitle>Backup</SectionTitle>
+            <Card className="space-y-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="ghost" onClick={() => void runSafe(exportData, 'Esportazione non riuscita')()}>
+                  Esporta backup
+                </Button>
+                {canShareFiles && (
+                  <Button variant="ghost" onClick={() => void runSafe(sendData, 'Invio del backup non riuscito')()}>
+                    Invia backup…
+                  </Button>
+                )}
+                <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg bg-slate-100 px-3.5 text-sm font-medium text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                  Importa backup
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      e.target.value = ''
+                      if (file) void runSafe(() => importData(file), 'Importazione non riuscita')()
+                    }}
+                  />
+                </label>
+              </div>
+              {imported !== null && (
+                <p className="text-emerald-700 dark:text-emerald-300">
+                  Righe ripristinate: {imported.restored}
+                  {imported.kept > 0 && <> (già aggiornate qui: {imported.kept})</>} ✅
+                </p>
+              )}
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Un solo file con tutto quello che è su questo dispositivo. Importare non cancella nulla: vince la copia
+                più recente.
+                {syncEnabled &&
+                  (session
+                    ? ' Le righe importate dei progetti sincronizzati vanno anche nel cloud; quelle che il server rifiuta restano qui tra le modifiche rifiutate.'
+                    : ' Le righe importate restano qui e vanno nel cloud al prossimo accesso.')}
+              </p>
+            </Card>
+          </section>
+        </div>
 
-        <section>
-          <SectionTitle>Storage</SectionTitle>
-          <Card className="space-y-3 text-sm">
-            <p className="text-slate-500 dark:text-slate-400">
-              Used:{' '}
-              <span className="text-slate-800 dark:text-slate-200">
-                {estimate?.usage !== undefined ? formatBytes(estimate.usage) : '…'}
-              </span>
-              {estimate?.quota !== undefined && <> of {formatBytes(estimate.quota)} available</>}
-            </p>
-            <p className="text-slate-500 dark:text-slate-400">
-              Protected from eviction:{' '}
-              <span className="text-slate-800 dark:text-slate-200">
-                {persisted === null ? '…' : persisted ? 'yes ✅' : 'no'}
-              </span>
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <ProjectVisibility />
+        </div>
+
+        <div className={`min-w-0 lg:col-start-2 lg:row-start-2 ${FOLD_CARD}`}>
+          <Fold title="Ordine delle aree">
+            <AreaOrder />
+          </Fold>
+          {syncEnabled && session && <ProjectSync />}
+          <Fold title="Spazio sul dispositivo" summary={persisted === false ? `${usage} · non protetto` : usage}>
+            <div className="space-y-2">
+              <p className="text-slate-500 dark:text-slate-400">
+                Usati: <span className="text-slate-800 dark:text-slate-200">{usage}</span>
+                {estimate?.quota !== undefined && <> su {formatBytes(estimate.quota)} disponibili</>}
+              </p>
+              <p className="text-slate-500 dark:text-slate-400">
+                Protetto dalla pulizia automatica:{' '}
+                <span className="text-slate-800 dark:text-slate-200">
+                  {persisted === null ? '…' : persisted ? 'sì ✅' : 'no'}
+                </span>
+              </p>
               {persisted === false && (
                 <Button
                   variant="ghost"
-                  className="ml-3"
-                  onClick={() => void runSafe(requestPersist, 'Could not request persistence')()}
+                  onClick={() => void runSafe(requestPersist, 'Richiesta di protezione non riuscita')()}
                 >
-                  Request
+                  Chiedi protezione
                 </Button>
               )}
-            </p>
-          </Card>
-        </section>
-
-        <DataView />
-
-        <section>
-          <SectionTitle>Backup</SectionTitle>
-          <Card className="space-y-3 text-sm">
-            <p className="text-slate-500 dark:text-slate-400">
-              Save everything on this device to one file (Send backup… opens the share sheet: AirDrop it to the Mac,
-              save it to Files), or merge a saved file back in. Importing never deletes current data, and where this
-              device has a newer copy of a row, the newer one stays.
-            </p>
-            {syncEnabled && (
-              <p className="text-slate-500 dark:text-slate-400">
-                {session
-                  ? 'Signed in: imported rows of synced projects are uploaded too. Rows the server refuses (projects you are not part of) stay on this device and show up as rejected changes.'
-                  : 'Signed out: imported rows stay on this device and upload the next time you sign in.'}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="ghost" onClick={() => void runSafe(exportData, 'Could not export data')()}>
-                Export backup
-              </Button>
-              {canShareFiles && (
-                <Button variant="ghost" onClick={() => void runSafe(sendData, 'Could not send the backup')()}>
-                  Send backup…
+            </div>
+          </Fold>
+          <DataView />
+          <Fold title="Cancella dati">
+            <div className="space-y-4">
+              <PrivateDataCard />
+              <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700/60">
+                <h3 className="font-medium text-slate-700 dark:text-slate-300">Tutto il dispositivo</h3>
+                <p className="text-slate-500 dark:text-slate-400">
+                  Elimina ogni dato salvato qui.
+                  {session && ' I dati sincronizzati nel cloud restano e rimani connesso.'}
+                </p>
+                {unsyncedAll !== undefined && unsyncedAll > 0 && (
+                  <p className="text-rose-600 dark:text-rose-400">
+                    ⚠️{' '}
+                    {unsyncedAll === 1
+                      ? '1 modifica non è ancora arrivata nel cloud. Cancellando la perdi per sempre.'
+                      : `${unsyncedAll} modifiche non sono ancora arrivate nel cloud. Cancellando le perdi per sempre.`}
+                  </p>
+                )}
+                <Button variant="danger" onClick={() => void runSafe(wipeLocal, 'Cancellazione non riuscita')()}>
+                  Cancella i dati del dispositivo
                 </Button>
-              )}
-              <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-                Import backup
-                <input
-                  type="file"
-                  accept="application/json,.json"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    e.target.value = ''
-                    if (file) void runSafe(() => importData(file), 'Could not import backup')()
-                  }}
-                />
-              </label>
-              {imported !== null && (
-                <span className="text-emerald-700 dark:text-emerald-300">
-                  Restored {imported.restored} rows
-                  {imported.kept > 0 && <> ({imported.kept} already up to date here)</>} ✅
-                </span>
-              )}
+              </div>
             </div>
-          </Card>
-        </section>
-
-        <section>
-          <SectionTitle>Danger zone</SectionTitle>
-          <div className="mb-3">
-            <PrivateDataCard />
-          </div>
-          <Card className="space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-500 dark:text-slate-400">
-                Delete all data stored on this device.
-                {session && ' Synced data in the cloud is kept, and you stay signed in.'}
-              </span>
-              <Button variant="danger" onClick={() => void runSafe(wipeLocal, 'Could not wipe data')()}>
-                Wipe device data
-              </Button>
-            </div>
-            {unsyncedAll !== undefined && unsyncedAll > 0 && (
-              <p className="text-rose-600 dark:text-rose-400">
-                ⚠️ {unsyncedAll} change{unsyncedAll === 1 ? ' has' : 's have'} not reached the cloud yet. Wiping deletes{' '}
-                {unsyncedAll === 1 ? 'it' : 'them'} for good.
-              </p>
-            )}
-          </Card>
-        </section>
+          </Fold>
+        </div>
       </div>
     </div>
   )

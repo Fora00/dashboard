@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { formatBytes, formatDateTime, relativeTime } from '../../lib/format'
+import { formatBytes, formatDateTime, relativeTimeIt } from '../../lib/format'
 import { engines } from '../../lib/engines'
 import { useAuth } from '../../lib/useAuth'
 import { useOnline } from '../../lib/useOnline'
 
-// Settings → "Data on this device" → System: connection, last pull, build and
+// Settings → "Dati su questo dispositivo" → Sistema: connection, last pull, build and
 // storage. All local (no network calls), so it works signed out and offline.
 
 /** Latest successful pull across every watched engine, re-read on any change. */
@@ -49,13 +49,13 @@ export function SystemStatus() {
 
   return (
     <div>
-      <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">System</h3>
+      <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">Sistema</h3>
       <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
-        <Row label="Connection" value={online ? 'Online' : 'Offline'} />
-        <Row label="Account" value={session === undefined ? '…' : session ? 'Signed in' : 'Signed out'} />
-        <Row label="Last pull" value={lastPull === null ? 'Not yet' : relativeTime(lastPull)} />
-        <Row label="Build" value={`${__BUILD_COMMIT__} · ${formatDateTime(Date.parse(__BUILD_TIME__))}`} />
-        {storage && <Row label="Storage" value={`${formatBytes(storage.used)} of ${formatBytes(storage.quota)}`} />}
+        <Row label="Connessione" value={online ? 'Online' : 'Offline'} />
+        <Row label="Account" value={session === undefined ? '…' : session ? 'Connesso' : 'Non connesso'} />
+        <Row label="Ultimo scaricamento" value={lastPull === null ? 'Non ancora' : relativeTimeIt(lastPull)} />
+        <Row label="Versione" value={`${__BUILD_COMMIT__} · ${formatDateTime(Date.parse(__BUILD_TIME__))}`} />
+        {storage && <Row label="Spazio" value={`${formatBytes(storage.used)} di ${formatBytes(storage.quota)}`} />}
       </ul>
     </div>
   )

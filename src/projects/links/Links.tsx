@@ -19,10 +19,11 @@ import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { Kbd } from '../../components/Kbd'
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { Button } from '../../components/Button'
-import { ListRow } from '../../components/ListRow'
+import { Card } from '../../components/Card'
+import { MoreMenu } from '../../components/MoreMenu'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
-import { ListEmptyState } from '../../components/ListEmptyState'
+import { useGuestViewer } from '../../lib/useGuestViewer'
 import { Snackbar } from '../../components/Snackbar'
 import { SwipeableRow } from '../../components/SwipeableRow'
 import { SkeletonList } from '../../components/Skeleton'
@@ -39,6 +40,7 @@ const MAX_TAG_LENGTH = 30
 const TAG_OPTIONS_ID = 'link-tag-options'
 // Tags shown inline on a collapsed row before they collapse into "+N".
 const ROW_TAG_LIMIT = 3
+const ROW_BUTTON = `flex size-10 shrink-0 items-center justify-center rounded-lg text-lg text-slate-500 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-700 ${FOCUS_RING_INSET}`
 
 function hostname(url: string): string {
   try {
@@ -59,11 +61,11 @@ export function Links() {
   // Filter selection is deliberately component state — never persisted.
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const raw = useLiveQuery(() => db.links.orderBy('createdAt').reverse().toArray())
-  // Unread first, then newest-first within each group — a stable sort keeps
-  // the createdAt-desc order the query already produced.
-  const links = raw ? [...raw].sort((a, b) => a.read - b.read) : raw
+  const links = raw
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   const [manageOpen, setManageOpen] = useState(false)
+  const [showRead, setShowRead] = useState(false)
+  const guest = useGuestViewer()
 
   const canAdd = normalizeUrl(text) !== null
 
@@ -79,6 +81,9 @@ export function Links() {
   // AND semantics: a link shows only if it carries EVERY selected tag.
   const filtering = selectedTags.length > 0
   const visible = links?.filter((l) => selectedTags.every((t) => (l.tags ?? []).includes(t)))
+  // Unread on top; read links sit in a closed section at the bottom. Both keep the query's newest-first order.
+  const unread = visible?.filter((l) => l.read !== 1) ?? []
+  const done = visible?.filter((l) => l.read === 1) ?? []
 
   function toggleTagFilter(tag: string) {
     setSelectedTags((current) => (current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]))
@@ -98,7 +103,7 @@ export function Links() {
     if (swapped) {
       setSelectedTags((cur) => [...new Set(cur.map((t) => (t === from ? to : t)))])
     }
-    trigger(`"${from}" → "${to}" on ${changed} ${changed === 1 ? 'link' : 'links'}`, async () => {
+    trigger(`"${from}" → "${to}" su ${changed} link`, async () => {
       await sync.upsertMany(
         'links',
         snapshot.map((l) => ({ ...l, updatedAt: Date.now() })),
@@ -169,9 +174,10 @@ export function Links() {
   async function remove(link: LinkItem) {
     if (expandedId === link.id) setExpandedId(null)
     await deleteLink(link.id)
-    trigger(`Deleted "${link.title}"`, () => sync.upsert('links', link))
+    trigger(`"${link.title}" eliminato`, () => sync.upsert('links', link))
   }
 
+  // One link, one row: read circle, the title area opens the link, "⋯" opens the details below.
   const renderLink = (link: LinkItem) => {
     const expanded = expandedId === link.id
     const read = link.read === 1
@@ -180,27 +186,36 @@ export function Links() {
     const hiddenTagCount = tags.length - rowTags.length
     return (
       <li key={link.id}>
-        <SwipeableRow onSwipeRight={() => void toggle(link)} onSwipeLeft={() => void remove(link)}>
-          <div className="flex items-stretch gap-2">
-            <ListRow
+        <SwipeableRow
+          className="!rounded-none"
+          onSwipeRight={() => void toggle(link)}
+          onSwipeLeft={() => void remove(link)}
+        >
+          <div className="flex min-h-14 items-center gap-1 bg-white px-1 dark:bg-slate-800">
+            <button
+              type="button"
               onClick={() => void toggle(link)}
-              aria-label={read ? 'Mark as unread' : 'Mark as read'}
-              className="flex min-h-12 w-10 shrink-0 items-center justify-center text-lg"
+              aria-label={read ? 'Segna come da leggere' : 'Segna come letto'}
+              className={ROW_BUTTON}
             >
               {read ? '●' : '○'}
-            </ListRow>
-            <ListRow
-              onClick={() => toggleExpand(link.id)}
-              aria-expanded={expanded}
-              className="flex min-h-12 w-full min-w-0 flex-1 flex-col items-start justify-center gap-0.5 px-4 py-2 text-left"
+            </button>
+            {/* draggable={false}: a mouse swipe must not turn into the browser's link drag. */}
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              draggable={false}
+              aria-label={`Apri ${link.title}`}
+              className={`flex min-h-14 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-lg px-1 py-1.5 ${FOCUS_RING_INSET}`}
             >
-              <span className={`w-full min-w-0 truncate ${read ? 'text-slate-500 line-through' : ''}`}>
+              <span className={`truncate text-sm font-medium ${read ? 'text-slate-500 dark:text-slate-400' : ''}`}>
                 {link.title}
               </span>
               {/* Hostname keeps the whole remaining width and truncates; the
                   chips are shrink-0 but individually capped, so a 30-char tag
                   can't push the line past the row at 320px. */}
-              <span className="flex w-full min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+              <span className="flex min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                 <span className="min-w-0 flex-1 truncate">{hostname(link.url)}</span>
                 {rowTags.map((tag) => (
                   <span
@@ -210,40 +225,37 @@ export function Links() {
                     {tag}
                   </span>
                 ))}
-                {hiddenTagCount > 0 && (
-                  <span className="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">+{hiddenTagCount}</span>
-                )}
+                {hiddenTagCount > 0 && <span className="shrink-0 text-[10px]">+{hiddenTagCount}</span>}
               </span>
-            </ListRow>
-            <ListRow
-              as="a"
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open ${link.title}`}
-              className="flex min-h-12 min-w-10 shrink-0 items-center justify-center px-2 text-lg"
+            </a>
+            <button
+              type="button"
+              onClick={() => toggleExpand(link.id)}
+              aria-expanded={expanded}
+              aria-label={`Dettagli di ${link.title}`}
+              className={ROW_BUTTON}
             >
-              ↗
-            </ListRow>
+              ⋯
+            </button>
           </div>
         </SwipeableRow>
         {expanded && (
-          <div className="mt-2 space-y-2">
+          <div className="space-y-2 px-3 pt-1 pb-3">
             <input
               key={`title-${link.id}`}
               defaultValue={link.title}
               onBlur={(e) => void saveTitle(link, e.target)}
               maxLength={300}
-              aria-label={`Title of ${link.title}`}
-              placeholder="Title…"
+              aria-label={`Titolo di ${link.title}`}
+              placeholder="Titolo…"
               className={TEXTAREA}
             />
             <textarea
               key={`notes-${link.id}`}
               defaultValue={link.notes}
               onBlur={(e) => void saveNotes(link, e.target.value)}
-              aria-label={`Notes for ${link.title}`}
-              placeholder="Notes…"
+              aria-label={`Note su ${link.title}`}
+              placeholder="Note…"
               rows={3}
               maxLength={2000}
               className={TEXTAREA}
@@ -261,10 +273,15 @@ export function Links() {
                 unreachable by keyboard — so the row's delete lives here. */}
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => void copyLink(link)}>
-                {copiedId === link.id ? 'Copied ✓' : '🔗 Copy'}
+                {copiedId === link.id ? 'Copiato ✓' : '🔗 Copia'}
               </Button>
-              <Button variant="danger" onClick={() => void remove(link)} aria-label={`Delete ${link.title}`}>
-                ✕ Delete
+              <Button
+                variant="danger"
+                className="ml-auto"
+                onClick={() => void remove(link)}
+                aria-label={`Elimina ${link.title}`}
+              >
+                Elimina
               </Button>
             </div>
           </div>
@@ -273,16 +290,19 @@ export function Links() {
     )
   }
 
-  return (
-    <div>
-      <PageHeader
-        sync={sync}
-        emoji="🔗"
-        title="Links"
-        subtitle="Save links to read later. Works offline, syncs when signed in."
-      />
+  const renderList = (items: LinkItem[]) => (
+    <Card className="overflow-hidden !p-0">
+      <ul className="divide-y divide-slate-100 dark:divide-slate-700">{items.map(renderLink)}</ul>
+    </Card>
+  )
 
-      <form onSubmit={handleAdd} className="mb-6 flex gap-2">
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader sync={sync} emoji="🔗" title="Links">
+        {allTags.length > 0 && <MoreMenu items={[{ label: 'Gestisci tag', onSelect: () => setManageOpen(true) }]} />}
+      </PageHeader>
+
+      <form onSubmit={handleAdd} className="mb-4 flex gap-2">
         <div className="relative min-w-0 flex-1">
           <input
             ref={addRef}
@@ -295,14 +315,14 @@ export function Links() {
             spellCheck={false}
             enterKeyHint="done"
             maxLength={2000}
-            aria-label="Link URL"
-            placeholder="Paste a URL…"
+            aria-label="Indirizzo del link"
+            placeholder="Incolla un indirizzo…"
             className={INPUT}
           />
           {!text && <Kbd>/</Kbd>}
         </div>
         <Button type="submit" disabled={!canAdd}>
-          Add
+          Aggiungi
         </Button>
       </form>
 
@@ -323,17 +343,6 @@ export function Links() {
         }))}
         filtering={filtering}
         onClear={clearFilters}
-        trailing={
-          allTags.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setManageOpen(true)}
-              className={`min-h-10 shrink-0 rounded-full px-3 text-xs whitespace-nowrap text-slate-500 underline-offset-2 hover:underline dark:text-slate-400 ${FOCUS_RING_INSET}`}
-            >
-              Manage tags
-            </button>
-          )
-        }
       />
 
       <ManageTagsSheet
@@ -345,28 +354,56 @@ export function Links() {
       />
 
       {links === undefined || visible === undefined ? (
-        <SkeletonList rows={4} rowClassName="h-12" />
+        <SkeletonList rows={4} rowClassName="h-14" />
       ) : links.length === 0 ? (
-        <ListEmptyState
+        <EmptyState
           emoji="🔗"
-          title="No links yet"
-          hint="Links you save are kept on this device and work offline."
+          title="Ancora nessun link"
+          hint={
+            guest
+              ? 'Non c’è ancora niente di condiviso con te: chiedi a Francesco di invitarti dalla pagina Sharing.'
+              : 'I link che salvi restano su questo dispositivo e funzionano offline.'
+          }
         />
       ) : visible.length === 0 ? (
         <div className="space-y-3">
           <EmptyState
             emoji="🏷️"
-            title="No links with these tags"
-            hint={`Nothing carries ${selectedTags.map((t) => `"${t}"`).join(' + ')}.`}
+            title="Nessun link con questi tag"
+            hint={`Niente ha ${selectedTags.map((t) => `"${t}"`).join(' + ')}.`}
           />
           <div className="flex justify-center">
             <Button variant="ghost" onClick={clearFilters}>
-              ✕ Clear filters
+              ✕ Togli filtri
             </Button>
           </div>
         </div>
       ) : (
-        <ul className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2 xl:grid-cols-3">{visible.map(renderLink)}</ul>
+        <>
+          {unread.length > 0 ? (
+            renderList(unread)
+          ) : (
+            <p className="text-sm text-slate-500 dark:text-slate-400">Niente da leggere.</p>
+          )}
+          {done.length > 0 && (
+            <section className="mt-4">
+              <h2 className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                <button
+                  type="button"
+                  onClick={() => setShowRead((v) => !v)}
+                  aria-expanded={showRead}
+                  className="flex min-h-10 items-center gap-1.5"
+                >
+                  <span aria-hidden="true" className="text-xs">
+                    {showRead ? '▾' : '▸'}
+                  </span>
+                  Letti ({done.length})
+                </button>
+              </h2>
+              {showRead && renderList(done)}
+            </section>
+          )}
+        </>
       )}
 
       {pending && <Snackbar label={pending.label} onUndo={confirmUndo} />}

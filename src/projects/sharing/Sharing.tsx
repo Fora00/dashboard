@@ -9,6 +9,9 @@ import type { ProjectMeta } from '../../lib/projects'
 import { publicProjects, shareable } from './shareable'
 import { APP_URL, projectInviteUrl, projectUrl, shareOrCopy } from '../../lib/projectInvites'
 import { Button } from '../../components/Button'
+import { MoreMenu } from '../../components/MoreMenu'
+import { SectionTitle } from '../../components/SectionTitle'
+import { FOLD_CARD, Fold } from '../../components/Fold'
 import { ProjectIcon } from '../../components/ProjectIcon'
 import { runSafe } from '../../lib/runSafe'
 import { grantLabel } from '../learning/engine/access'
@@ -30,11 +33,14 @@ import { SyncCard } from '../../components/SyncCard'
 // Learning is shared per course (learning_course_grants) with its own per-course links (learning_invites), not
 // the single project link; every other invitable project keeps one link each.
 const LEARNING_ID = 'learning'
-const learningProject = shareable.find((p) => p.id === LEARNING_ID)
+const hasLearning = shareable.some((p) => p.id === LEARNING_ID)
 const singleLinkProjects = shareable.filter((p) => p.id !== LEARNING_ID)
 
 const learningInviteText = (courses: string, token: string) =>
-  `Join my 🎓 Learning (${courses}) on my dashboard — open the link and sign in with your email: ${projectInviteUrl(token)}`
+  `Entra nel mio 🎓 Learning (${courses}) sulla mia dashboard: apri il link e accedi con la tua email: ${projectInviteUrl(token)}`
+
+const projectInviteText = (p: ProjectMeta, token: string) =>
+  `Entra nel mio ${p.emoji} ${p.name} sulla mia dashboard: apri il link e accedi con la tua email: ${projectInviteUrl(token)}`
 
 export function Sharing() {
   const session = useAuth()
@@ -42,6 +48,7 @@ export function Sharing() {
   const [guests, setGuests] = useState<Guest[] | null>(null)
   const [learningInvites, setLearningInvites] = useState<LearningInvite[]>([])
   const [email, setEmail] = useState('')
+  const [inviting, setInviting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -172,15 +179,15 @@ export function Sharing() {
   }
 
   async function shareAppLink() {
-    const text = `You're invited to my dashboard — open it and sign in with your email: ${APP_URL}`
+    const text = `Ti invito sulla mia dashboard: aprila e accedi con la tua email: ${APP_URL}`
     await shareOrCopy(text).catch(() => {})
   }
 
   // Share (or copy) a text and confirm it next to the project row.
   async function shareFor(id: string, text: string) {
     const outcome = await shareOrCopy(text)
-    if (outcome === 'copied') setNotice({ id, text: 'Link copied' })
-    else if (outcome === 'shared') setNotice({ id, text: 'Shared' })
+    if (outcome === 'copied') setNotice({ id, text: 'Link copiato' })
+    else if (outcome === 'shared') setNotice({ id, text: 'Condiviso' })
   }
 
   async function shareInvite(p: ProjectMeta) {
@@ -189,11 +196,8 @@ export function Sharing() {
         pid: p.id,
       })
       if (err) throw err
-      if (!data) throw new Error('Could not get the invite link.')
-      await shareFor(
-        p.id,
-        `Join my ${p.emoji} ${p.name} on my dashboard — open the link and sign in with your email: ${projectInviteUrl(data)}`,
-      )
+      if (!data) throw new Error('Non riesco a ottenere il link d’invito.')
+      await shareFor(p.id, projectInviteText(p, data))
     })
   }
 
@@ -201,21 +205,18 @@ export function Sharing() {
   // already joined keep access), then share the fresh one.
   async function resetInvite(p: ProjectMeta) {
     const ok = await confirm({
-      title: `Reset the ${p.name} invite link?`,
-      body: 'Links you already sent stop working. Guests who already joined keep access.',
-      confirmLabel: 'Reset',
+      title: `Reimpostare il link d’invito di ${p.name}?`,
+      body: 'I link che hai già mandato smettono di funzionare. Chi è già entrato mantiene l’accesso.',
+      confirmLabel: 'Reimposta',
       danger: true,
     })
     if (!ok) return
     await run(async () => {
       const { data, error: err } = await supabase!.rpc('rotate_project_invite', { pid: p.id })
       if (err) throw err
-      if (!data) throw new Error('Could not reset the invite link.')
-      setNotice({ id: p.id, text: 'Old link reset' })
-      await shareFor(
-        p.id,
-        `Join my ${p.emoji} ${p.name} on my dashboard — open the link and sign in with your email: ${projectInviteUrl(data)}`,
-      )
+      if (!data) throw new Error('Non riesco a reimpostare il link d’invito.')
+      setNotice({ id: p.id, text: 'Vecchio link annullato' })
+      await shareFor(p.id, projectInviteText(p, data))
     })
   }
 
@@ -225,7 +226,7 @@ export function Sharing() {
     await run(async () => {
       const { data, error: err } = await supabase!.rpc('create_learning_invite', { course_ids: courses })
       if (err) throw err
-      if (!data) throw new Error('Could not create the invite link.')
+      if (!data) throw new Error('Non riesco a creare il link d’invito.')
       ok = true
       await shareFor('learning:new', learningInviteText(grantLabel(courses), data))
     })
@@ -240,26 +241,26 @@ export function Sharing() {
 
   async function resetLearningInvite(inv: LearningInvite) {
     const ok = await confirm({
-      title: 'Reset this Learning link?',
-      body: `${grantLabel(inv.courses)}. The link you already sent stops working. Guests who already joined keep their courses.`,
-      confirmLabel: 'Reset',
+      title: 'Reimpostare questo link di Learning?',
+      body: `${grantLabel(inv.courses)}. Il link che hai già mandato smette di funzionare. Chi è già entrato mantiene i suoi corsi.`,
+      confirmLabel: 'Reimposta',
       danger: true,
     })
     if (!ok) return
     await run(async () => {
       const { data, error: err } = await supabase!.rpc('rotate_learning_invite', { invite_id: inv.id })
       if (err) throw err
-      if (!data) throw new Error('Could not reset the invite link.')
-      setNotice({ id: inv.id, text: 'Old link reset' })
+      if (!data) throw new Error('Non riesco a reimpostare il link d’invito.')
+      setNotice({ id: inv.id, text: 'Vecchio link annullato' })
       await shareFor(inv.id, learningInviteText(grantLabel(inv.courses), data))
     })
   }
 
   async function deleteLearningInvite(inv: LearningInvite) {
     const ok = await confirm({
-      title: 'Delete this Learning link?',
-      body: `${grantLabel(inv.courses)}. The link stops working. Guests who already joined keep their courses.`,
-      confirmLabel: 'Delete',
+      title: 'Eliminare questo link di Learning?',
+      body: `${grantLabel(inv.courses)}. Il link smette di funzionare. Chi è già entrato mantiene i suoi corsi.`,
+      confirmLabel: 'Elimina',
       danger: true,
     })
     if (!ok) return
@@ -273,14 +274,14 @@ export function Sharing() {
     await shareFor(p.id, `${p.emoji} ${p.name}: ${projectUrl(p.path)}`).catch((err) => setError(friendlyError(err)))
   }
 
-  const header = <PageHeader emoji="👥" title="Sharing" subtitle="Guests and their project access." />
+  const header = <PageHeader emoji="👥" title="Sharing" />
 
   if (!syncEnabled) {
     return (
       <div>
         {header}
         <Card className="text-sm text-slate-500 dark:text-slate-400">
-          ☁️ Cloud sync isn't configured in this build, so there's nothing to share.
+          ☁️ La sincronizzazione cloud non è configurata in questa versione: non c’è niente da condividere.
         </Card>
       </div>
     )
@@ -300,7 +301,7 @@ export function Sharing() {
       <div>
         {header}
         <Card className="text-sm text-slate-500 dark:text-slate-400">
-          🔒 Only the dashboard owner can manage sharing.
+          🔒 Solo il proprietario della dashboard gestisce le condivisioni.
         </Card>
       </div>
     )
@@ -308,127 +309,140 @@ export function Sharing() {
 
   if (owner === undefined) return <div>{header}</div>
 
+  // With nobody yet, the form is the page.
+  const formOpen = inviting || guests?.length === 0
+  const safe = <A extends unknown[]>(fn: (...args: A) => unknown) => runSafe(fn, 'Operazione non riuscita')
+
   return (
     <div>
-      {header}
+      <PageHeader emoji="👥" title="Sharing">
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" aria-expanded={formOpen} onClick={() => setInviting((v) => !v)}>
+            ＋ Invita
+          </Button>
+          <MoreMenu items={[{ label: 'Condividi il link dell’app', onSelect: () => void safe(shareAppLink)() }]} />
+        </div>
+      </PageHeader>
 
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-        <div className="min-w-0">
-          <form onSubmit={invite} className="mb-6 space-y-3">
-            <div className="flex gap-2">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="guest@example.com"
-                aria-label="Guest email"
-                autoComplete="off"
-                required
-                className={INPUT}
-              />
-              <Button type="submit" disabled={busy || !email.trim() || selected.length === 0}>
-                Invite
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {shareable.map((p) => {
-                const on = selected.includes(p.id)
-                return (
-                  <Chip
-                    key={p.id}
-                    active={on}
-                    onClick={() => setSelected((s) => (on ? s.filter((id) => id !== p.id) : [...s, p.id]))}
-                  >
-                    <ProjectIcon project={p} size="sm" /> {p.name}
-                  </Chip>
-                )
-              })}
-            </div>
-          </form>
+      {error && <p className="mb-4 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
-          {error && <p className="mb-4 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="min-w-0 space-y-6">
+          {formOpen && (
+            <Card>
+              <form onSubmit={invite} className="space-y-3">
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="ospite@esempio.it"
+                    aria-label="Email dell’ospite"
+                    autoComplete="off"
+                    required
+                    className={INPUT}
+                  />
+                  <Button type="submit" disabled={busy || !email.trim() || selected.length === 0}>
+                    Invita
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Progetti da dare">
+                  {shareable.map((p) => {
+                    const on = selected.includes(p.id)
+                    return (
+                      <Chip
+                        key={p.id}
+                        active={on}
+                        className="inline-flex items-center gap-1.5"
+                        onClick={() => setSelected((s) => (on ? s.filter((id) => id !== p.id) : [...s, p.id]))}
+                      >
+                        <ProjectIcon project={p} size="sm" /> {p.name}
+                      </Chip>
+                    )
+                  })}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Poi mandagli il link dell’app (⋯): accede con la sua email e un codice.
+                </p>
+              </form>
+            </Card>
+          )}
 
-          {guests === null ? null : guests.length === 0 ? (
-            <EmptyState
-              emoji="🫥"
-              title="No guests yet"
-              hint="Invite someone above, then send them the app link — they sign in with their email and a code."
-            />
-          ) : (
-            <ul className="space-y-3">
-              {guests.map((g) => (
-                <GuestCard
-                  key={g.email}
-                  guest={g}
-                  busy={busy}
-                  onRemove={() => void runSafe(removeGuest)(g)}
-                  onToggleMembership={(pid) => void runSafe(toggleMembership)(g, pid)}
-                  onSetCourses={(courses) => void runSafe(setCourses)(g, courses)}
-                />
-              ))}
-            </ul>
+          {guests !== null && (
+            <section>
+              <SectionTitle>Chi ha accesso</SectionTitle>
+              {guests.length === 0 ? (
+                <EmptyState emoji="🫥" title="Ancora nessun ospite" />
+              ) : (
+                <ul className={listBox}>
+                  {guests.map((g) => (
+                    <GuestCard
+                      key={g.email}
+                      guest={g}
+                      busy={busy}
+                      onRemove={() => void safe(removeGuest)(g)}
+                      onToggleMembership={(pid) => void safe(toggleMembership)(g, pid)}
+                      onSetCourses={(courses) => void safe(setCourses)(g, courses)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
         </div>
-        <div className="min-w-0">
-          <section className="mt-6 lg:mt-0 lg:mb-6">
-            <h2 className="mb-1 text-sm font-semibold">Invite links</h2>
-            <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-              One link per project. Whoever opens it enters their email and gets that project only. Removing a guest
-              resets the link; Reset kills links you already sent. Learning has one link per set of courses (removing a
-              Learning guest resets all of them).
-            </p>
-            <div className={listBox}>
-              {learningProject && (
+
+        <section className="min-w-0">
+          <SectionTitle>Link</SectionTitle>
+          <div className={FOLD_CARD}>
+            <Fold title="Invito a un progetto" summary="un link ciascuno">
+              <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+                Chi apre il link scrive la sua email e riceve solo quel progetto. Rimuovere un ospite reimposta il link.
+              </p>
+              <ul className="-mx-4 divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                {singleLinkProjects.map((p) => (
+                  <ProjectInviteRow
+                    key={p.id}
+                    project={p}
+                    notice={notice?.id === p.id ? notice.text : null}
+                    busy={busy}
+                    onReset={() => void safe(resetInvite)(p)}
+                    onInvite={() => void safe(shareInvite)(p)}
+                  />
+                ))}
+              </ul>
+            </Fold>
+            {hasLearning && (
+              <Fold title="Invito a Learning" summary={`per corso · ${learningInvites.length} link`}>
                 <LearningInvites
-                  project={learningProject}
                   invites={learningInvites}
                   busy={busy}
                   notice={notice}
                   onCreate={createLearningInvite}
-                  onShare={(inv) => void runSafe(shareLearningInvite)(inv)}
-                  onReset={(inv) => void runSafe(resetLearningInvite)(inv)}
-                  onDelete={(inv) => void runSafe(deleteLearningInvite)(inv)}
+                  onShare={(inv) => void safe(shareLearningInvite)(inv)}
+                  onReset={(inv) => void safe(resetLearningInvite)(inv)}
+                  onDelete={(inv) => void safe(deleteLearningInvite)(inv)}
                 />
-              )}
-              {singleLinkProjects.map((p) => (
-                <ProjectInviteRow
-                  key={p.id}
-                  project={p}
-                  notice={notice?.id === p.id ? notice.text : null}
-                  busy={busy}
-                  onReset={() => void runSafe(resetInvite)(p)}
-                  onInvite={() => void runSafe(shareInvite)(p)}
-                />
-              ))}
-            </div>
-          </section>
-
-          {publicProjects.length > 0 && (
-            <section className="mt-6 lg:mt-0 lg:mb-6">
-              <h2 className="mb-1 text-sm font-semibold">Public — no invite needed</h2>
-              <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-                Anyone with the plain link can use these, no sign-in.
-              </p>
-              <div className={listBox}>
-                {publicProjects.map((p) => (
-                  <PublicLinkRow
-                    key={p.id}
-                    project={p}
-                    notice={notice?.id === p.id ? notice.text : null}
-                    onShare={() => void runSafe(sharePublic)(p)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          <Card className="mt-6 flex items-center justify-between gap-3 text-sm text-slate-500 dark:text-slate-400">
-            <span>Send guests the app link — they sign in with their email.</span>
-            <Button variant="ghost" onClick={() => void runSafe(shareAppLink)()}>
-              Share link
-            </Button>
-          </Card>
-        </div>
+              </Fold>
+            )}
+            {publicProjects.length > 0 && (
+              <Fold title="Pubblici, senza invito">
+                <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+                  Chiunque abbia il link li usa, senza accedere.
+                </p>
+                <ul className="-mx-4 divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                  {publicProjects.map((p) => (
+                    <PublicLinkRow
+                      key={p.id}
+                      project={p}
+                      notice={notice?.id === p.id ? notice.text : null}
+                      onShare={() => void safe(sharePublic)(p)}
+                    />
+                  ))}
+                </ul>
+              </Fold>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   )

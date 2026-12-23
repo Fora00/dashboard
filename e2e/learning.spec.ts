@@ -54,7 +54,7 @@ test('a course opened online opens offline after a reload', async ({ page, conte
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('progressbar', { name: 'Progresso complessivo' })).toBeVisible()
-  await expect(page.getByText(/something went wrong/i)).toHaveCount(0)
+  await expect(page.getByText(/qualcosa è andato storto/i)).toHaveCount(0)
 })
 
 test('"Scarica per offline" fetches every course and shows the done state', async ({ page }) => {

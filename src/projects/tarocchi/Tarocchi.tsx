@@ -14,9 +14,10 @@ import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { Chip } from '../../components/Chip'
+import { CollapsibleSection } from '../../components/CollapsibleSection'
 import { EmptyState } from '../../components/EmptyState'
 import { INPUT, TEXTAREA } from '../../components/field'
-import { FOCUS_RING } from '../../components/focus'
+import { FOCUS_RING, FOCUS_RING_INSET } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { SectionTitle } from '../../components/SectionTitle'
 import { Snackbar } from '../../components/Snackbar'
@@ -38,7 +39,6 @@ const ANSWER_STYLE: Record<string, string> = {
 
 function formatWhen(ms: number): string {
   return new Date(ms).toLocaleString('it-IT', {
-    weekday: 'short',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -140,6 +140,7 @@ export function Tarocchi() {
   const [pickedReversed, setPickedReversed] = useState(false)
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [showFrequent, setShowFrequent] = useState(false)
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
 
   const current = currentId ? readings?.find((r) => r.id === currentId) : undefined
@@ -166,17 +167,12 @@ export function Tarocchi() {
     if (openId === reading.id) setOpenId(null)
     if (currentId === reading.id) setCurrentId(null)
     await deleteReading(reading.id)
-    trigger(`Lettura eliminata · Annulla`, () => restoreReading(reading))
+    trigger('Lettura eliminata', () => restoreReading(reading))
   }
 
   return (
-    <div className="pb-24">
-      <PageHeader
-        sync={sync}
-        emoji="🔮"
-        title="Tarocchi"
-        subtitle="Gli Arcani Maggiori: pesca a caso, o scegli tu la carta per leggerne il significato."
-      />
+    <div className="max-w-3xl pb-24">
+      <PageHeader sync={sync} emoji="🔮" title="Tarocchi" />
 
       <Card className="mb-6">
         <form onSubmit={(e) => void draw(e)} className="space-y-3">
@@ -201,7 +197,7 @@ export function Tarocchi() {
             </Chip>
           </div>
           {mode === 'draw' ? (
-            <div role="radiogroup" aria-label="Stesa" className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label="Stesa" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {SPREADS.map((s) => (
                 <Chip
                   key={s.id}
@@ -319,9 +315,62 @@ export function Tarocchi() {
         </section>
       )}
 
+      <section className="mb-6">
+        <SectionTitle>Diario</SectionTitle>
+        {readings !== undefined && readings.length === 0 && (
+          <EmptyState
+            emoji="🔮"
+            title="Nessuna lettura"
+            hint="Le letture finiscono qui, con le tue note. Si sincronizzano solo tra i tuoi dispositivi."
+          />
+        )}
+        {readings !== undefined && readings.length > 0 && past.length === 0 && (
+          <p className="text-sm text-slate-500 dark:text-slate-400">Per ora c’è solo la lettura qui sopra.</p>
+        )}
+        {past.length > 0 && (
+          <Card className="!p-0">
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {past.map((r) => {
+                const open = openId === r.id
+                const names = r.cards.map((c, i) => `${CARDS[c]?.name ?? '?'}${r.reversed[i] ? ' ↺' : ''}`)
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenId(open ? null : r.id)}
+                      className={`flex min-h-14 w-full flex-col justify-center gap-0.5 rounded-xl px-4 py-2 text-left ${FOCUS_RING_INSET}`}
+                    >
+                      <span className="w-full truncate text-sm font-medium">{names.join(' · ')}</span>
+                      <span className="w-full truncate text-xs text-slate-500 dark:text-slate-400">
+                        {formatWhen(r.createdAt)} · {spreadById(r.spread).name}
+                        {r.question && ` · ${r.question}`}
+                      </span>
+                    </button>
+                    {open && (
+                      <div className="space-y-3 px-4 pt-1 pb-3">
+                        <ReadingView reading={r} />
+                        <Button variant="danger" onClick={() => void remove(r)}>
+                          Elimina
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </Card>
+        )}
+      </section>
+
       {frequent.length > 0 && (readings?.length ?? 0) >= 3 && (
-        <section className="mb-6">
-          <SectionTitle>Carte più uscite · {readings?.length} letture</SectionTitle>
+        <CollapsibleSection
+          title="Carte più uscite"
+          summary={`${readings?.length} letture`}
+          open={showFrequent}
+          onToggle={() => setShowFrequent((v) => !v)}
+          readOnly={false}
+        >
           <ul className="flex flex-wrap gap-2 text-sm">
             {frequent.map((f) => (
               <li
@@ -332,55 +381,8 @@ export function Tarocchi() {
               </li>
             ))}
           </ul>
-        </section>
+        </CollapsibleSection>
       )}
-
-      <section>
-        <SectionTitle>Diario</SectionTitle>
-        {readings !== undefined && readings.length === 0 && (
-          <EmptyState
-            emoji="🔮"
-            title="Nessuna lettura"
-            hint="Ogni lettura finisce qui, con le tue note. Solo tua: si sincronizza solo tra i tuoi dispositivi."
-          />
-        )}
-        {readings !== undefined && readings.length > 0 && past.length === 0 && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Per ora c’è solo la lettura qui sopra.</p>
-        )}
-        <ul className="space-y-2">
-          {past.map((r) => {
-            const open = openId === r.id
-            return (
-              <li key={r.id}>
-                <Card className="overflow-hidden p-0!">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : r.id)}
-                    className={`block min-h-10 w-full rounded-xl px-4 py-3 text-left ${FOCUS_RING}`}
-                  >
-                    <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {formatWhen(r.createdAt)} · {spreadById(r.spread).name}
-                    </span>
-                    <span className="block truncate text-sm font-medium">{r.question || 'Senza domanda'}</span>
-                    <span className="block truncate text-xs text-slate-600 dark:text-slate-300">
-                      {r.cards.map((c, i) => `${CARDS[c]?.name ?? '?'}${r.reversed[i] ? ' ↺' : ''}`).join(' · ')}
-                    </span>
-                  </button>
-                  {open && (
-                    <div className="space-y-3 border-t border-slate-200 px-4 py-3 dark:border-slate-800">
-                      <ReadingView reading={r} />
-                      <Button variant="danger" onClick={() => void remove(r)}>
-                        ✕ Elimina
-                      </Button>
-                    </div>
-                  )}
-                </Card>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
 
       {pending && <Snackbar label={pending.label} onUndo={confirmUndo} />}
     </div>

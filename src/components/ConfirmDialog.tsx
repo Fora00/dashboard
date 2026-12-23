@@ -23,11 +23,11 @@ export function ConfirmHost() {
     <Sheet
       open={req !== null}
       onClose={() => req?.resolve(false)}
-      title={shown?.title ?? 'Confirm'}
+      title={shown?.title ?? 'Confermi?'}
       footer={
         <div className="flex justify-end gap-2 pb-3">
           <Button ref={safeRef} variant="ghost" onClick={() => req?.resolve(false)}>
-            Cancel
+            Annulla
           </Button>
           <Button
             ref={okRef}

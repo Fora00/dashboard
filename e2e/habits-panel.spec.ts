@@ -48,7 +48,7 @@ async function sameFlow(page: Page, root: Locator) {
   await expect(detail.getByRole('group', { name: 'Oggi: stato' })).toBeVisible()
   await expect(detail.getByRole('region', { name: 'Calendario' })).toBeVisible()
   await expect(detail.getByRole('link', { name: /Apri dettaglio/ })).toBeVisible()
-  await detail.getByRole('button', { name: 'Close', exact: true }).click()
+  await detail.getByRole('button', { name: 'Chiudi', exact: true }).click()
   await expect(detail).toBeHidden()
 
   // Week tab: re-picking Rest for today keeps the reason.

@@ -3,7 +3,7 @@ import { downloadBlob } from '../../lib/downloadBlob'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, requestPersistentStorage, type TransferFile } from '../../lib/db'
-import { formatBytes, formatDateTime } from '../../lib/format'
+import { formatBytes } from '../../lib/format'
 import { shareFile, shareOrCopy } from '../../lib/share'
 import { useOnline } from '../../lib/useOnline'
 import { useAuth } from '../../lib/useAuth'
@@ -24,13 +24,21 @@ import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { Snackbar } from '../../components/Snackbar'
 import { SkeletonList } from '../../components/Skeleton'
+import { FileRow } from './FileRow'
 import { runSafe } from '../../lib/runSafe'
 import { filesFromTransfer, hasFiles } from './drop'
+
+function formatWhen(ms: number): string {
+  return new Date(ms).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
 
 export function LocalTransfer() {
   const online = useOnline()
   const session = useAuth()
   const inputRef = useRef<HTMLInputElement>(null)
+  // One row open at a time: its actions show below it.
+  const [openId, setOpenId] = useState<string | null>(null)
+  const toggleOpen = (id: string) => setOpenId((current) => (current === id ? null : id))
   const [dragActive, setDragActive] = useState(false)
   const [remote, setRemote] = useState<RemoteFile[] | null>(null)
   const [busy, setBusy] = useState(false)
@@ -83,7 +91,7 @@ export function LocalTransfer() {
   // which would make the overlay flicker. Same add path as the file picker.
   const dropRef = useRef<(files: File[]) => void>(() => {})
   useEffect(() => {
-    dropRef.current = (files) => void runSafe(addFiles, 'Could not add files')(files)
+    dropRef.current = (files) => void runSafe(addFiles, 'Non riesco ad aggiungere i file')(files)
   })
   useEffect(() => {
     let depth = 0
@@ -152,7 +160,7 @@ export function LocalTransfer() {
     const snapshot: TransferFile = { ...f }
     await deleteFile(f)
     await refreshRemote()
-    trigger(`Deleted "${f.name}"`, async () => {
+    trigger(`"${f.name}" eliminato`, async () => {
       await db.files.put({ ...snapshot, synced: 0, remoteUrl: undefined })
       await syncTransfer()
       await refreshRemote()
@@ -170,8 +178,8 @@ export function LocalTransfer() {
 
   async function deleteRemote(r: RemoteFile) {
     const ok = await confirm({
-      title: `Delete "${r.name}" from the cloud?`,
-      confirmLabel: 'Delete',
+      title: `Eliminare "${r.name}" dal cloud?`,
+      confirmLabel: 'Elimina',
       danger: true,
     })
     if (!ok) return
@@ -181,40 +189,21 @@ export function LocalTransfer() {
   }
 
   return (
-    <div>
-      <PageHeader
-        sync="account"
-        emoji="📁"
-        title="Local Transfer"
-        subtitle="Files are stored on this device and available offline."
-      />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader sync="account" emoji="📁" title="Local Transfer" />
 
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            inputRef.current?.click()
-          }
-        }}
-        className={`mb-6 flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
-          dragActive
-            ? 'border-(color:--accent-ring) bg-(color:--accent-soft)'
-            : 'border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'
-        }`}
-      >
-        <span className="text-3xl">⬆️</span>
-        <p className="font-medium">Tap to add files</p>
-        <p className="text-sm text-slate-500">or drag &amp; drop files anywhere on this page</p>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button className="w-full sm:w-auto" onClick={() => inputRef.current?.click()}>
+          Aggiungi file
+        </Button>
+        <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">o trascinali nella pagina</p>
         <input
           ref={inputRef}
           type="file"
           multiple
           hidden
           onChange={(e) => {
-            if (e.target.files) void runSafe(addFiles, 'Could not add files')(e.target.files)
+            if (e.target.files) void runSafe(addFiles, 'Non riesco ad aggiungere i file')(e.target.files)
             e.target.value = ''
           }}
         />
@@ -225,7 +214,7 @@ export function LocalTransfer() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-2xl border-4 border-dashed border-(color:--accent-ring) bg-(color:--accent-soft)/90 text-xl font-semibold text-slate-900 dark:text-slate-100"
         >
-          Drop files to add
+          Lascia qui i file
         </div>
       )}
 
@@ -234,99 +223,107 @@ export function LocalTransfer() {
           role="status"
           className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"
         >
-          <p className="min-w-0 break-words">⚠️ Cloud: {cloudProblem}</p>
-          <Button variant="ghost" disabled={cloud.syncing} onClick={() => void runSafe(retryCloud, 'Retry failed')()}>
-            Retry
+          <p className="min-w-0 break-words">⚠️ Il cloud non è aggiornato: {cloudProblem}</p>
+          <Button
+            variant="ghost"
+            disabled={cloud.syncing}
+            onClick={() => void runSafe(retryCloud, 'Non riesco a riprovare')()}
+          >
+            Riprova
           </Button>
         </div>
       )}
 
       {files === undefined ? (
-        <SkeletonList rows={3} rowClassName="h-20" />
+        <SkeletonList rows={3} rowClassName="h-14" />
       ) : files.length === 0 && cloudOnly.length === 0 ? (
         <EmptyState
           emoji="🗂️"
-          title="Nothing stored yet"
-          hint="Files you add are kept in the browser and survive restarts, even offline."
+          title="Ancora nessun file"
+          hint="I file che aggiungi restano su questo dispositivo, anche offline."
         />
       ) : (
         <div className="space-y-6">
           {files.length > 0 && (
             <section>
-              <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
-                On this device: {files.length} file{files.length === 1 ? '' : 's'} · {formatBytes(totalBytes)}
-              </p>
-              <ul className="space-y-3">
-                {files.map((f) => (
-                  <li key={f.id}>
-                    <Card>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{f.name}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            {formatBytes(f.size)} · {formatDateTime(f.createdAt)}
-                            {f.synced === 1 ? ' · ☁️ in cloud' : session ? ' · ⏳ upload pending' : ''}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Button variant="ghost" onClick={() => download(f)}>
-                          Download
+              <h2 className="mb-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+                Su questo dispositivo · {files.length} file · {formatBytes(totalBytes)}
+              </h2>
+              <Card className="!p-0">
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {files.map((f) => (
+                    <FileRow
+                      key={f.id}
+                      name={f.name}
+                      detail={`${formatBytes(f.size)} · ${formatWhen(f.createdAt)}${
+                        f.synced === 1 ? ' · ☁️ nel cloud' : session ? ' · ⏳ da caricare' : ''
+                      }`}
+                      open={openId === f.id}
+                      onToggle={() => toggleOpen(f.id)}
+                    >
+                      <Button variant="ghost" onClick={() => download(f)}>
+                        Scarica
+                      </Button>
+                      <Button variant="ghost" onClick={() => void share(f)}>
+                        Condividi
+                      </Button>
+                      {f.synced === 1 && (
+                        <Button
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => void runSafe(copyLink, 'Non riesco a creare il link')(f)}
+                        >
+                          🔗 Link
                         </Button>
-                        <Button variant="ghost" onClick={() => void share(f)}>
-                          Share
-                        </Button>
-                        {f.synced === 1 && (
-                          <Button
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() => void runSafe(copyLink, 'Could not create a link')(f)}
-                          >
-                            🔗 Link
-                          </Button>
-                        )}
-                        <Button variant="danger" onClick={() => void runSafe(remove, 'Could not delete the file')(f)}>
-                          Delete
-                        </Button>
-                      </div>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
+                      )}
+                      <Button
+                        variant="danger"
+                        className="ml-auto"
+                        onClick={() => void runSafe(remove, 'Non riesco a eliminare il file')(f)}
+                      >
+                        Elimina
+                      </Button>
+                    </FileRow>
+                  ))}
+                </ul>
+              </Card>
             </section>
           )}
 
           {cloudOnly.length > 0 && (
             <section>
-              <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
-                ☁️ In the cloud (not on this device): {cloudOnly.length}
-              </p>
-              <ul className="space-y-3">
-                {cloudOnly.map((r) => (
-                  <li key={r.path}>
-                    <Card>
-                      <p className="truncate font-medium">{r.name}</p>
-                      {r.size !== null && <p className="mt-0.5 text-xs text-slate-500">{formatBytes(r.size)}</p>}
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Button
-                          variant="ghost"
-                          disabled={busy || !online}
-                          onClick={() => void runSafe(fetchRemote, 'Could not download the file')(r)}
-                        >
-                          ⬇️ Get on this device
-                        </Button>
-                        <Button
-                          variant="danger"
-                          disabled={busy}
-                          onClick={() => void runSafe(deleteRemote, 'Could not delete the file')(r)}
-                        >
-                          Delete
-                        </Button>
-                      </div>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
+              <h2 className="mb-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+                ☁️ Solo nel cloud · {cloudOnly.length} file
+              </h2>
+              <Card className="!p-0">
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {cloudOnly.map((r) => (
+                    <FileRow
+                      key={r.path}
+                      name={r.name}
+                      detail={r.size !== null ? formatBytes(r.size) : undefined}
+                      open={openId === r.path}
+                      onToggle={() => toggleOpen(r.path)}
+                    >
+                      <Button
+                        variant="ghost"
+                        disabled={busy || !online}
+                        onClick={() => void runSafe(fetchRemote, 'Non riesco a scaricare il file')(r)}
+                      >
+                        ⬇️ Scarica qui
+                      </Button>
+                      <Button
+                        variant="danger"
+                        className="ml-auto"
+                        disabled={busy}
+                        onClick={() => void runSafe(deleteRemote, 'Non riesco a eliminare il file')(r)}
+                      >
+                        Elimina
+                      </Button>
+                    </FileRow>
+                  ))}
+                </ul>
+              </Card>
             </section>
           )}
         </div>

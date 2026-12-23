@@ -92,7 +92,7 @@ export function Layout() {
         }}
         className={`sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-900 shadow focus:not-sr-only focus:fixed focus:left-4 focus:top-4 dark:bg-slate-800 dark:text-slate-100 ${FOCUS_RING}`}
       >
-        Skip to content
+        Vai al contenuto
       </a>
       {/* Shell (UI1): below lg (1024px) the header + one column, as before;
           from lg a persistent sidebar (Sidebar hides itself below lg) and the
@@ -133,7 +133,7 @@ export function Layout() {
                 <button
                   type="button"
                   onClick={() => setPaletteOpen(true)}
-                  aria-label="Search and commands"
+                  aria-label="Cerca e comandi"
                   className={`flex size-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/60 active:bg-slate-300/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:active:bg-slate-700 ${FOCUS_RING}`}
                 >
                   <svg

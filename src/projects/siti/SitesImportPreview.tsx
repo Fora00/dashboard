@@ -41,12 +41,12 @@ function Group({ title, tone, sites, testId }: { title: string; tone: string; si
       <h3 className={`mb-1 text-xs font-semibold ${tone}`}>
         {title} ({sites.length})
       </h3>
-      <ul className="space-y-1" data-testid={testId}>
+      <ul
+        className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700"
+        data-testid={testId}
+      >
         {sites.map((s) => (
-          <li
-            key={s.id}
-            className="flex min-h-10 flex-wrap items-center gap-x-3 rounded-xl border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-700"
-          >
+          <li key={s.id} className="flex min-h-10 flex-wrap items-center gap-x-3 px-3 py-1.5 text-sm">
             <span className="font-medium">{siteName(s)}</span>
             <span className="min-w-0 truncate text-xs text-slate-500 dark:text-slate-400">{s.repo}</span>
           </li>

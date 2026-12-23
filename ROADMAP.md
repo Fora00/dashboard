@@ -2439,6 +2439,11 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Learning (2026-12-23): every course on the home by area (the area pages are gone, their links redirect); a course
       page shows progress, Riprendi, closed "Come funziona il corso", and levels as sections with only the current one
       open and modules as rows; module tabs fit on the phone; offline download is a small row at the bottom.
+      Links, Local Transfer, Tarocchi, Siti, Strumenti, Settings, Sharing (2026-12-23, three sonnet workers in parallel):
+      same style: short header, compact rows in one card, details and Elimina behind a tap, all in Italian. Links: the
+      title opens the link, read ones are in a closed "Letti (N)". Sharing: one row per guest, the links in three closed
+      rows, no permission logic touched. Shared texts (dialogs, search, help, update toast) are Italian too; closed rows
+      are `src/components/Fold.tsx`. Left: Zine (two small Mac fixes) and Life.
 
 ## Ideas / later
 

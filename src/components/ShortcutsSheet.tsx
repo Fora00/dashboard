@@ -29,13 +29,13 @@ const H = 'mb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dar
 export function ShortcutsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const scopes = (Object.keys(scopeTitles) as ShortcutScope[]).filter((s) => shortcuts.some((x) => x.scope === s))
   return (
-    <Sheet open={open} onClose={onClose} title="Shortcuts and gestures">
+    <Sheet open={open} onClose={onClose} title="Scorciatoie e gesti">
       <div className="space-y-6 pb-2">
         <section aria-labelledby="help-keyboard">
           <h3 id="help-keyboard" className="text-base font-semibold">
-            Keyboard
+            Tastiera
           </h3>
-          <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">Mac, or iPad with a keyboard.</p>
+          <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">Mac, o iPad con tastiera.</p>
           <div className="space-y-4">
             {scopes.map((scope) => (
               <div key={scope}>
@@ -62,9 +62,9 @@ export function ShortcutsSheet({ open, onClose }: { open: boolean; onClose: () =
 
         <section aria-labelledby="help-touch">
           <h3 id="help-touch" className="text-base font-semibold">
-            Touch
+            Tocco
           </h3>
-          <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">iPhone and iPad.</p>
+          <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">iPhone e iPad.</p>
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {gestures.map((g) => (
               <li key={g.id} className="flex min-h-10 items-start justify-between gap-3 py-2 text-sm">
@@ -79,7 +79,7 @@ export function ShortcutsSheet({ open, onClose }: { open: boolean; onClose: () =
 
         <section aria-labelledby="help-layout">
           <h3 id="help-layout" className="mb-1 text-base font-semibold">
-            Sidebar and layout
+            Barra laterale e disposizione
           </h3>
           <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
             {layoutTips.map((t) => (

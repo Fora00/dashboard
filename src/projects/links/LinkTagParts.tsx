@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Chip } from '../../components/Chip'
 
 // The filter chip bar and the tag editor of the Links page.
@@ -12,7 +11,7 @@ export interface FilterChip {
 
 /**
  * Filter bar. Scrolls horizontally with a full-bleed gutter so chips don't
- * clip on a phone; Clear sits first so it never scrolls out of reach.
+ * clip on a phone; the clear chip sits first so it never scrolls out of reach.
  * Rendered while a selection exists even if its values are gone, otherwise
  * the filter could get stuck on with no way out.
  */
@@ -20,13 +19,10 @@ export function ChipFilterBar({
   chips,
   filtering,
   onClear,
-  trailing,
 }: {
   chips: FilterChip[]
   filtering: boolean
   onClear: () => void
-  /** Optional extra control after the chips (e.g. a "Manage tags" link). */
-  trailing?: ReactNode
 }) {
   if (chips.length === 0 && !filtering) return null
   return (
@@ -34,7 +30,7 @@ export function ChipFilterBar({
       <div className="flex w-max items-center gap-2">
         {filtering && (
           <Chip toggle={false} active={false} onClick={onClear}>
-            ✕ Clear
+            ✕ Togli filtri
           </Chip>
         )}
         {chips.map((c) => (
@@ -42,7 +38,6 @@ export function ChipFilterBar({
             {c.label}
           </Chip>
         ))}
-        {trailing}
       </div>
     </div>
   )
@@ -89,7 +84,7 @@ export function TagEditor({
           <button
             type="button"
             onClick={() => onRemove(tag)}
-            aria-label={`Remove tag ${tag}`}
+            aria-label={`Rimuovi il tag ${tag}`}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 dark:active:bg-slate-600"
           >
             ✕
@@ -97,7 +92,7 @@ export function TagEditor({
         </span>
       ))}
       {tags.length >= max ? (
-        <span className="text-xs text-slate-500 dark:text-slate-400">{max} tags max</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">Massimo {max} tag</span>
       ) : (
         <input
           list={optionsId}
@@ -108,12 +103,12 @@ export function TagEditor({
           }}
           onBlur={(e) => void commit(e.target)}
           maxLength={maxLength}
-          placeholder="Add tag…"
+          placeholder="Aggiungi tag…"
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="done"
-          aria-label={`Add a tag to ${itemLabel}`}
+          aria-label={`Aggiungi un tag a ${itemLabel}`}
           className="min-h-10 w-32 rounded-full border border-slate-300 bg-white px-3.5 text-xs placeholder:text-slate-500 focus:border-(color:--accent-ring) focus:outline-none focus-visible:ring-2 focus-visible:ring-(color:--accent-ring) dark:border-slate-700 dark:bg-slate-800"
         />
       )}

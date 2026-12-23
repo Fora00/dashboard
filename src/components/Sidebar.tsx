@@ -85,8 +85,8 @@ export function Sidebar({ onOpenPalette, onOpenHelp }: { onOpenPalette: () => vo
         <button
           type="button"
           onClick={onOpenPalette}
-          aria-label="Search and commands"
-          title={`Search and commands (${comboLabel('mod+k')})`}
+          aria-label="Cerca e comandi"
+          title={`Cerca e comandi (${comboLabel('mod+k')})`}
           className={FOOT_BTN}
         >
           <svg

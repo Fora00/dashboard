@@ -1,5 +1,4 @@
 import { confirm } from '../../lib/confirm'
-import { SectionTitle } from '../../components/SectionTitle'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
@@ -8,11 +7,11 @@ import { useSyncStatus } from '../../lib/useSyncStatus'
 import { engines } from '../../lib/engines'
 import { discardDeadConfirm, type WatchedEngine } from '../../lib/syncHealth'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
+import { Fold } from '../../components/Fold'
 import { SystemStatus } from './SystemStatus'
 import { deadEntries, groupOutbox, tableCounts } from './dataStats'
 
-// Settings → "Data on this device": what is in the local db, for the phone
+// Settings → "Dati su questo dispositivo": what is in the local db, for the phone
 // where DevTools is awkward. Counts only (never row contents), all from
 // Dexie, so it works signed out and offline. Dead-lettered changes can be
 // recovered per engine (Retry all / Discard all); the buttons only appear
@@ -33,25 +32,29 @@ function EngineRecovery({ engine }: { engine: WatchedEngine }) {
   }
   async function discard() {
     const n = status.dead
-    const ok = await confirm({ ...discardDeadConfirm(n, engine.label), confirmLabel: 'Discard', danger: true })
+    const ok = await confirm({ ...discardDeadConfirm(n, engine.label), confirmLabel: 'Scarta', danger: true })
     if (ok) await run(engine.sync.discardDead)
   }
 
   return (
     <li className="space-y-2 py-2">
       <p className="text-rose-600 dark:text-rose-400">
-        ⚠️ {engine.label}: {status.dead} rejected change{status.dead === 1 ? '' : 's'}
+        ⚠️ {engine.label}: {status.dead === 1 ? '1 modifica rifiutata' : `${status.dead} modifiche rifiutate`}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="ghost"
           disabled={busy}
-          onClick={() => void runSafe(() => run(engine.sync.retryDead), 'Could not retry')()}
+          onClick={() => void runSafe(() => run(engine.sync.retryDead), 'Nuovo tentativo non riuscito')()}
         >
-          Retry all
+          Riprova tutte
         </Button>
-        <Button variant="danger" disabled={busy} onClick={() => void runSafe(discard, 'Could not discard')()}>
-          Discard all
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={() => void runSafe(discard, 'Non sono riuscito a scartarle')()}
+        >
+          Scarta tutte
         </Button>
       </div>
     </li>
@@ -65,11 +68,11 @@ function Body() {
   const dead = deadEntries(outbox ?? [])
 
   return (
-    <Card className="space-y-4 text-sm">
+    <div className="space-y-4">
       <SystemStatus />
 
       <div>
-        <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">Rows per table</h3>
+        <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">Righe per tabella</h3>
         {counts === undefined ? (
           <p className="text-slate-500 dark:text-slate-400">…</p>
         ) : (
@@ -85,17 +88,17 @@ function Body() {
       </div>
 
       <div>
-        <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">Waiting to sync</h3>
+        <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">In attesa di sincronizzazione</h3>
         {groups.length === 0 ? (
-          <p className="text-slate-500 dark:text-slate-400">Nothing queued.</p>
+          <p className="text-slate-500 dark:text-slate-400">Niente in coda.</p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
             {groups.map((g) => (
               <li key={g.table} className="flex min-h-8 items-center justify-between gap-3">
                 <span className="min-w-0 truncate text-slate-600 dark:text-slate-400">{g.table}</span>
                 <span className="shrink-0 tabular-nums text-slate-800 dark:text-slate-200">
-                  {g.pending} pending
-                  {g.dead > 0 && <span className="text-rose-600 dark:text-rose-400"> · {g.dead} rejected</span>}
+                  {g.pending} in attesa
+                  {g.dead > 0 && <span className="text-rose-600 dark:text-rose-400"> · rifiutate: {g.dead}</span>}
                 </span>
               </li>
             ))}
@@ -105,7 +108,7 @@ function Body() {
 
       {dead.length > 0 && (
         <div>
-          <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">Rejected changes</h3>
+          <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">Modifiche rifiutate</h3>
           <ul className="divide-y divide-slate-200 dark:divide-slate-700/60">
             {dead.map((e) => (
               <li key={e.seq} className="flex min-h-8 items-center justify-between gap-3">
@@ -113,7 +116,7 @@ function Body() {
                   {e.table} · {e.rowId}
                 </span>
                 <span className="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">
-                  {e.op}, {e.tries ?? 0} tries
+                  {e.op}, tentativi: {e.tries ?? 0}
                 </span>
               </li>
             ))}
@@ -125,25 +128,15 @@ function Body() {
           </ul>
         </div>
       )}
-    </Card>
+    </div>
   )
 }
 
 export function DataView() {
-  const [open, setOpen] = useState(false)
+  const dead = useLiveQuery(() => db.outbox.filter((e) => !!e.dead).count())
   return (
-    <section>
-      <SectionTitle>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="flex min-h-10 items-center gap-1.5"
-        >
-          <span aria-hidden="true">{open ? '▾' : '▸'}</span> Data on this device
-        </button>
-      </SectionTitle>
-      {open && <Body />}
-    </section>
+    <Fold title="Dati su questo dispositivo" summary={dead ? `⚠️ rifiutate: ${dead}` : ''}>
+      <Body />
+    </Fold>
   )
 }

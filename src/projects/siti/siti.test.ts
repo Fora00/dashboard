@@ -81,7 +81,7 @@ describe('sites link', () => {
   it('refuses damaged links, other formats and bad rows', async () => {
     expect((await decodeSitesParam('%%%')).ok).toBe(false)
     expect((await decodeSitesParam('AAAA')).ok).toBe(false)
-    expect(parseSitesPayloadJson('{')).toEqual({ ok: false, errors: ['The import link is damaged (not JSON)'] })
+    expect(parseSitesPayloadJson('{')).toEqual({ ok: false, errors: ['Il link è rovinato (non è JSON)'] })
     expect(parseSitesPayloadJson(JSON.stringify({ v: 'balances-1' })).ok).toBe(false)
     const bad = parseSitesPayloadJson(
       JSON.stringify({
@@ -100,13 +100,13 @@ describe('sites link', () => {
     expect(bad.ok).toBe(false)
     if (bad.ok) return
     expect(bad.errors).toEqual([
-      'rows[0]: repo must be owner/name',
-      'rows[1]: url must be an http(s) address',
-      'rows[2]: private must be 0 or 1',
-      'rows[2]: pagesStatus must be built, errored, building or null',
-      'rows[2]: pagesBuiltAt must be a time or null',
-      'rows[4]: Example-User/C is listed twice',
-      'rows[5] must be [repo, url, description, private, pushedAt, pagesStatus, pagesBuiltAt]',
+      'rows[0]: repo deve essere proprietario/nome',
+      'rows[1]: url deve essere un indirizzo http(s)',
+      'rows[2]: private deve essere 0 o 1',
+      'rows[2]: pagesStatus deve essere built, errored, building o null',
+      'rows[2]: pagesBuiltAt deve essere un orario o null',
+      'rows[4]: Example-User/C è ripetuto',
+      'rows[5] deve essere [repo, url, description, private, pushedAt, pagesStatus, pagesBuiltAt]',
     ])
   })
 

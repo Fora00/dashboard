@@ -19,7 +19,7 @@ function flash(message: string): void {
 
 export function runSafe<A extends unknown[]>(
   fn: (...args: A) => unknown,
-  message = 'Something went wrong',
+  message = 'Qualcosa è andato storto',
 ): (...args: A) => Promise<void> {
   return async (...args: A) => {
     try {

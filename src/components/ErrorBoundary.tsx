@@ -38,16 +38,16 @@ export class ErrorBoundary extends Component<Props, State> {
         className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center dark:border-slate-700"
       >
         <span className="text-4xl">💥</span>
-        <p className="font-medium text-slate-600 dark:text-slate-300">Something went wrong</p>
-        <p className="max-w-full break-words text-sm text-slate-500">{error.message || 'Unknown error'}</p>
+        <p className="font-medium text-slate-600 dark:text-slate-300">Qualcosa è andato storto</p>
+        <p className="max-w-full break-words text-sm text-slate-500">{error.message || 'Errore sconosciuto'}</p>
         <Button className="mt-3 min-h-11 px-5" onClick={() => window.location.reload()}>
-          Reload
+          Ricarica
         </Button>
         <a
           href="#/"
           className="inline-flex min-h-10 items-center text-sm font-medium text-indigo-600 dark:text-indigo-400"
         >
-          Back to home
+          Torna all’inizio
         </a>
       </div>
     )

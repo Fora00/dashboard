@@ -34,7 +34,7 @@ export function SiteNotesPanel({ siteId, siteLabel, notes, onUndoable }: Props) 
 
   async function remove(note: SiteNote) {
     await deleteSiteNote(note.id)
-    onUndoable(`Eliminata la nota`, () => restoreSiteNote(note))
+    onUndoable('Nota eliminata', () => restoreSiteNote(note))
   }
 
   const row = (n: SiteNote) => (

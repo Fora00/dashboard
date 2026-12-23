@@ -8,15 +8,15 @@ import { repoShortName } from './sitesLink.ts'
 export type SiteFilter = 'all' | SiteStatus
 
 export const FILTERS: { id: SiteFilter; label: string }[] = [
-  { id: 'all', label: 'tutti' },
-  { id: 'live', label: 'live' },
-  { id: 'preview', label: 'preview' },
-  { id: 'archived', label: 'archiviati' },
+  { id: 'all', label: 'Tutti' },
+  { id: 'live', label: 'Online' },
+  { id: 'preview', label: 'In prova' },
+  { id: 'archived', label: 'Archiviati' },
 ]
 
 export const STATUS_LABEL: Record<SiteStatus, string> = {
-  live: 'live',
-  preview: 'preview',
+  live: 'online',
+  preview: 'in prova',
   archived: 'archiviato',
 }
 

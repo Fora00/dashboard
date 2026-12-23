@@ -7,12 +7,11 @@ import { projectUrl } from '../../lib/projectInvites'
 import { shareOrCopy } from '../../lib/share'
 import { projects, type ProjectMeta } from '../../lib/projects'
 import { runSafe } from '../../lib/runSafe'
-import { Button } from '../../components/Button'
+import { ICON_BUTTON } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { ProjectIcon } from '../../components/ProjectIcon'
-import { SectionTitle } from '../../components/SectionTitle'
-import { FOCUS_RING } from '../../components/focus'
+import { FOCUS_RING_INSET } from '../../components/focus'
 
 // Picker for the small self-contained tools (registry entries with `tool: true`).
 // Each works offline and signed out, so the share button hands out the plain
@@ -29,7 +28,7 @@ function useToolStat(id: string): string | null {
   return fileStats.count === 0 ? 'Nessun file' : `${fileStats.count} file · ${formatBytes(fileStats.bytes)}`
 }
 
-function ToolCard({ tool }: { tool: ProjectMeta }) {
+function ToolRow({ tool }: { tool: ProjectMeta }) {
   const stat = useToolStat(tool.id)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -41,41 +40,44 @@ function ToolCard({ tool }: { tool: ProjectMeta }) {
   }
 
   return (
-    <Card className="flex flex-col gap-3">
-      <Link to={tool.path} className={`-m-1 flex items-start gap-3 rounded-lg p-1 ${FOCUS_RING}`}>
+    <li className="flex items-center gap-1 pr-2">
+      <Link to={tool.path} className={`flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 ${FOCUS_RING_INSET}`}>
         <ProjectIcon project={tool} />
-        <span className="min-w-0">
-          <span className="block font-medium">{tool.name}</span>
-          <span className="mt-0.5 block text-sm text-slate-500 dark:text-slate-400">{tool.description}</span>
-          {stat && <span className="mt-2 block text-xs font-medium text-(--accent-border)">{stat}</span>}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="truncate font-medium">{tool.name}</span>
+            {stat && <span className="shrink-0 text-xs font-medium text-(--accent-border)">{stat}</span>}
+          </span>
+          <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{tool.description}</span>
         </span>
       </Link>
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" onClick={() => void runSafe(share)()}>
-          Condividi link
-        </Button>
-        <span role="status" className="text-xs text-slate-500 dark:text-slate-400">
-          {notice}
-        </span>
-      </div>
-    </Card>
+      <span role="status" className="text-xs text-slate-500 dark:text-slate-400">
+        {notice}
+      </span>
+      <button
+        type="button"
+        onClick={() => void runSafe(share)()}
+        aria-label={`Condividi il link di ${tool.name}`}
+        title="Condividi link"
+        className={ICON_BUTTON}
+      >
+        🔗
+      </button>
+    </li>
   )
 }
 
 export function Strumenti() {
   return (
     <div>
-      <PageHeader
-        emoji="🧰"
-        title="Strumenti"
-        subtitle="Piccoli strumenti: funzionano offline e senza account. Condividi il link con chi vuoi."
-      />
-      <SectionTitle>Strumenti</SectionTitle>
-      <div className="flex flex-col gap-3">
-        {tools.map((t) => (
-          <ToolCard key={t.id} tool={t} />
-        ))}
-      </div>
+      <PageHeader emoji="🧰" title="Strumenti" />
+      <Card className="overflow-hidden p-0!">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          {tools.map((t) => (
+            <ToolRow key={t.id} tool={t} />
+          ))}
+        </ul>
+      </Card>
     </div>
   )
 }

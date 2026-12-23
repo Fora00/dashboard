@@ -19,72 +19,72 @@ export const shortcuts: Shortcut[] = [
   {
     id: 'palette',
     combo: 'mod+k',
-    label: 'Jump to a project or action',
+    label: 'Vai a un progetto o a un’azione',
     description:
-      'Open the command palette: jump to any project (shown with its icon and area), Home, toggle the sidebar or show this help.',
+      'Apre la ricerca: vai a un progetto o alla pagina iniziale, apri o chiudi la barra laterale, mostra questo aiuto.',
     scope: 'global',
   },
   {
     id: 'help',
     combo: '?',
-    label: 'Show keyboard shortcuts',
-    description: 'Open this help.',
+    label: 'Mostra le scorciatoie',
+    description: 'Apre questo aiuto.',
     scope: 'global',
   },
   {
     id: 'sidebar',
     combo: '[',
-    label: 'Collapse or expand the sidebar',
-    description: 'Collapse or expand the sidebar (it appears from 1024px wide).',
+    label: 'Apri o chiudi la barra laterale',
+    description: 'Apre o chiude la barra laterale (c’è da 1024px di larghezza).',
     scope: 'global',
   },
   {
     id: 'search',
     combo: '/',
-    label: 'Focus the search field',
-    description: 'Focus the search or add field on Events, Links and Habits.',
+    label: 'Vai alla ricerca',
+    description: 'Va al campo per cercare o aggiungere in Events, Links e Habits.',
     scope: 'lists',
   },
   {
     id: 'new',
     combo: 'n',
-    label: 'Add a new item',
-    description: 'Add a new item on those same pages.',
+    label: 'Aggiungi una voce',
+    description: 'Aggiunge una voce in quelle stesse pagine.',
     scope: 'lists',
   },
   {
     id: 'events-move',
     combo: 'j',
-    label: 'Next event (k = previous, arrows too)',
-    description: 'Move through the list: J for next, K for previous (the arrow keys work too).',
+    label: 'Evento dopo (k = prima, anche le frecce)',
+    description: 'Scorre la lista: J avanti, K indietro (vanno bene anche le frecce).',
     scope: 'events',
   },
   {
     id: 'events-clear',
     combo: 'escape',
-    label: 'Clear the selection',
-    description: 'Clear the current selection.',
+    label: 'Togli la selezione',
+    description: 'Toglie la selezione.',
     scope: 'events',
   },
   {
     id: 'events-range',
     combo: 'shift+click',
-    label: 'Select a range of events (in selection mode)',
-    description: 'While selecting, click an event with Shift held to select everything in between.',
+    label: 'Seleziona più eventi di fila (in selezione multipla)',
+    description: 'In selezione multipla, clic con Maiusc su un evento: seleziona anche quelli in mezzo.',
     scope: 'events',
   },
   {
     id: 'drop',
     combo: 'drag',
-    label: 'Drop files anywhere on the page to add them',
-    description: 'Drag files from Finder anywhere on the page to add them.',
+    label: 'Trascina i file nella pagina per aggiungerli',
+    description: 'Trascina i file dal Finder in un punto qualsiasi della pagina.',
     scope: 'local-transfer',
   },
 ]
 
 export const scopeTitles: Record<ShortcutScope, string> = {
-  global: 'Everywhere',
-  lists: 'Lists (Events, Links, Habits)',
+  global: 'Ovunque',
+  lists: 'Liste (Events, Links, Habits)',
   events: 'Events',
   'local-transfer': 'Local Transfer',
 }
@@ -100,34 +100,34 @@ export interface Gesture {
 export const gestures: Gesture[] = [
   {
     id: 'swipe-right',
-    gesture: 'Swipe right',
-    description: 'Swipe a row to the right to mark it done.',
+    gesture: 'Scorri a destra',
+    description: 'Scorri una riga a destra per segnarla come fatta.',
   },
   {
     id: 'swipe-left',
-    gesture: 'Swipe left',
-    description: 'Swipe a row to the left to delete it. An Undo appears.',
+    gesture: 'Scorri a sinistra',
+    description: 'Scorri una riga a sinistra per eliminarla. Compare Annulla.',
   },
-  { id: 'tap', gesture: 'Tap a card', description: 'Tap a card to expand it.' },
+  { id: 'tap', gesture: 'Tocca una riga', description: 'Tocca una riga per aprirla.' },
   {
     id: 'search-button',
-    gesture: 'Search button',
-    description: 'The search button in the header opens the same palette as the keyboard shortcut.',
+    gesture: 'Pulsante Cerca',
+    description: 'La lente in alto apre la stessa ricerca della scorciatoia.',
   },
   {
     id: 'wide',
-    gesture: 'Go wider',
-    description: 'From 1024px wide (iPad landscape, Mac) a sidebar appears.',
+    gesture: 'Schermo largo',
+    description: 'Da 1024px (iPad in orizzontale, Mac) compare la barra laterale.',
   },
 ]
 
 export const layoutTips: string[] = [
-  'The sidebar groups projects by area.',
-  'A hidden project you open still shows in the sidebar while you are on it.',
-  'On a phone, ☰ opens the same list. Stars and area order are in Settings.',
+  'La barra laterale raggruppa i progetti per area.',
+  'Un progetto nascosto compare nella barra finché lo tieni aperto.',
+  'Sul telefono la stessa lista si apre con ☰. Stelle e ordine delle aree sono in Settings.',
 ]
 
-export const typingNote = 'Shortcuts never fire while you are typing in a field or while a dialog is open.'
+export const typingNote = 'Le scorciatoie non partono mentre scrivi in un campo o con una finestra aperta.'
 
 export function shortcutFor(id: string): Shortcut {
   const s = shortcuts.find((x) => x.id === id)

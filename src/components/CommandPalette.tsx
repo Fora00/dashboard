@@ -64,8 +64,8 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
       },
       {
         key: 'a:sidebar',
-        label: 'Toggle sidebar',
-        keywords: ['collapse', 'expand', 'menu'],
+        label: 'Apri o chiudi la barra laterale',
+        keywords: ['sidebar', 'collapse', 'expand', 'menu'],
         hint: comboLabel(shortcutFor('sidebar').combo),
         run: () => {
           onClose()
@@ -74,8 +74,8 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
       },
       {
         key: 'a:help',
-        label: 'Show keyboard shortcuts',
-        keywords: ['help', 'keys', 'hotkeys'],
+        label: 'Mostra le scorciatoie',
+        keywords: ['help', 'aiuto', 'keyboard', 'shortcuts', 'hotkeys'],
         hint: comboLabel(shortcutFor('help').combo),
         run: () => {
           onClose()
@@ -169,8 +169,8 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
             aria-controls={listId}
             aria-activedescendant={results.length ? optionId(idx) : undefined}
             aria-autocomplete="list"
-            aria-label="Search projects and actions"
-            placeholder="Jump to a project or action"
+            aria-label="Cerca progetti e azioni"
+            placeholder="Vai a un progetto o a un’azione"
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="none"
@@ -181,7 +181,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label="Chiudi"
             className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 ${FOCUS_RING_INSET}`}
           >
             ✕
@@ -191,7 +191,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
           ref={listRef}
           id={listId}
           role="listbox"
-          aria-label="Results"
+          aria-label="Risultati"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
         >
           {results.map((r, i) => (
@@ -230,7 +230,7 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
           ))}
           {results.length === 0 && (
             <li role="presentation" className="px-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Nothing matches “{query}”
+              Niente per “{query}”
             </li>
           )}
         </ul>

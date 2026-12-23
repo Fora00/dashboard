@@ -81,9 +81,9 @@ test('guest: sync is off by default (nothing written), turning it on pushes the 
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByText('Solo su questo dispositivo').first()).toBeVisible()
 
-  await page.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('textbox', { name: 'Link URL' }).fill('example.org/latte-e2e')
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Chiudi' }).click()
+  await page.getByRole('textbox', { name: 'Indirizzo del link' }).fill('example.org/latte-e2e')
+  await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
   await expect(page.getByText(/latte-e2e/).first()).toBeVisible()
   // The switch had its fresh answer (prefs pulled), and a sync cycle ran: still nothing written to links.
   await expect.poll(prefsPulled).toBe(true)

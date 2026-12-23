@@ -1,6 +1,6 @@
 import { FOCUS_RING } from './focus'
 
-export const HELP_LABEL = 'Keyboard shortcuts and gestures'
+export const HELP_LABEL = 'Scorciatoie e gesti'
 
 /**
  * The "?" button that opens the help sheet; the same component in the header

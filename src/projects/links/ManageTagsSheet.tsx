@@ -16,7 +16,7 @@ interface Props {
   onRename: (from: string, to: string) => void | Promise<void>
 }
 
-/** Rename / merge sheet: tap a tag, type the new name, Save. */
+/** Rename / merge sheet: tap a tag, type the new name, save. */
 export function ManageTagsSheet({ open, onClose, tags, optionsId, onRename }: Props) {
   const [editing, setEditing] = useState<string | null>(null)
   const [value, setValue] = useState('')
@@ -52,9 +52,9 @@ export function ManageTagsSheet({ open, onClose, tags, optionsId, onRename }: Pr
   }
 
   return (
-    <Sheet open={open} onClose={close} title="Manage tags">
+    <Sheet open={open} onClose={close} title="Gestisci tag">
       {tags.length === 0 ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">No tags yet.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Ancora nessun tag.</p>
       ) : (
         <ul className="space-y-1">
           {tags.map(([tag, count]) => (
@@ -66,9 +66,7 @@ export function ManageTagsSheet({ open, onClose, tags, optionsId, onRename }: Pr
                 className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors hover:bg-slate-100 active:bg-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700"
               >
                 <span className="min-w-0 truncate">{tag}</span>
-                <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                  {count} {count === 1 ? 'link' : 'links'}
-                </span>
+                <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{count} link</span>
               </button>
               {editing === tag && (
                 <form onSubmit={save} className="space-y-1 px-1 pt-1 pb-2">
@@ -83,15 +81,15 @@ export function ManageTagsSheet({ open, onClose, tags, optionsId, onRename }: Pr
                       autoCapitalize="off"
                       spellCheck={false}
                       enterKeyHint="done"
-                      aria-label={`New name for ${tag}`}
+                      aria-label={`Nuovo nome per ${tag}`}
                       className={INPUT}
                     />
                     <Button type="submit" disabled={!canSave}>
-                      Save
+                      Salva
                     </Button>
                   </div>
                   {merges && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">“{target}” already exists: will merge</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-400">“{target}” esiste già: li unisco</p>
                   )}
                 </form>
               )}

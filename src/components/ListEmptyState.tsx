@@ -2,7 +2,7 @@ import { useGuestViewer } from '../lib/useGuestViewer'
 import { EmptyState } from './EmptyState'
 
 /** What a guest sees on an empty shared list: the owner has not shared anything (yet). */
-export const GUEST_EMPTY_HINT = 'Nothing shared with you yet — ask Francesco to invite you from the Sharing page.'
+export const GUEST_EMPTY_HINT = 'Ancora niente di condiviso con te: chiedi un invito a chi gestisce la dashboard.'
 
 /**
  * The empty state of a project's main list. `hint` is the local/owner copy

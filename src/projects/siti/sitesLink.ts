@@ -116,40 +116,40 @@ export function parseSitesPayloadJson(text: string): SitesPayloadResult {
   try {
     raw = JSON.parse(text)
   } catch {
-    return { ok: false, errors: ['The import link is damaged (not JSON)'] }
+    return { ok: false, errors: ['Il link è rovinato (non è JSON)'] }
   }
   if (!isObj(raw) || raw.v !== SITES_LINK_VERSION)
-    return { ok: false, errors: [`Unknown import link format (expected v ${SITES_LINK_VERSION})`] }
+    return { ok: false, errors: [`Formato del link sconosciuto (serve v ${SITES_LINK_VERSION})`] }
   const errors: string[] = []
   const err = (m: string) => errors.push(m)
-  if (!isTime(raw.fetchedAt)) err('fetchedAt must be a time in epoch milliseconds')
+  if (!isTime(raw.fetchedAt)) err('fetchedAt deve essere un orario in millisecondi')
   const sites: SiteFromGithub[] = []
   const seen = new Set<string>()
-  if (!Array.isArray(raw.rows)) err('rows must be an array')
-  else if (raw.rows.length > MAX_SITES) err(`Too many sites (${raw.rows.length}, max ${MAX_SITES})`)
+  if (!Array.isArray(raw.rows)) err('rows deve essere un elenco')
+  else if (raw.rows.length > MAX_SITES) err(`Troppi siti (${raw.rows.length}, max ${MAX_SITES})`)
   else
     raw.rows.forEach((r, i) => {
       const at = `rows[${i}]`
       if (!Array.isArray(r) || r.length !== 7) {
-        err(`${at} must be [repo, url, description, private, pushedAt, pagesStatus, pagesBuiltAt]`)
+        err(`${at} deve essere [repo, url, description, private, pushedAt, pagesStatus, pagesBuiltAt]`)
         return
       }
       const [repo, url, description, priv, pushedAt, pagesStatus, pagesBuiltAt] = r as unknown[]
       const before = errors.length
-      if (!isRepoName(repo)) err(`${at}: repo must be owner/name`)
+      if (!isRepoName(repo)) err(`${at}: repo deve essere proprietario/nome`)
       const cleanUrl = typeof url === 'string' && url.length <= MAX_URL_LENGTH ? normalizeUrl(url) : null
-      if (!cleanUrl || cleanUrl.length > MAX_URL_LENGTH) err(`${at}: url must be an http(s) address`)
+      if (!cleanUrl || cleanUrl.length > MAX_URL_LENGTH) err(`${at}: url deve essere un indirizzo http(s)`)
       if (typeof description !== 'string' || description.length > MAX_DESCRIPTION_LENGTH)
-        err(`${at}: description must be text up to ${MAX_DESCRIPTION_LENGTH} characters`)
-      if (priv !== 0 && priv !== 1) err(`${at}: private must be 0 or 1`)
-      if (!isTimeOrNull(pushedAt)) err(`${at}: pushedAt must be a time or null`)
+        err(`${at}: description deve essere un testo di massimo ${MAX_DESCRIPTION_LENGTH} caratteri`)
+      if (priv !== 0 && priv !== 1) err(`${at}: private deve essere 0 o 1`)
+      if (!isTimeOrNull(pushedAt)) err(`${at}: pushedAt deve essere un orario o null`)
       if (pagesStatus !== null && pagesStatusFrom(pagesStatus) !== pagesStatus)
-        err(`${at}: pagesStatus must be built, errored, building or null`)
-      if (!isTimeOrNull(pagesBuiltAt)) err(`${at}: pagesBuiltAt must be a time or null`)
+        err(`${at}: pagesStatus deve essere built, errored, building o null`)
+      if (!isTimeOrNull(pagesBuiltAt)) err(`${at}: pagesBuiltAt deve essere un orario o null`)
       if (errors.length > before) return
       const key = (repo as string).toLowerCase()
       if (seen.has(key)) {
-        err(`${at}: ${repo as string} is listed twice`)
+        err(`${at}: ${repo as string} è ripetuto`)
         return
       }
       seen.add(key)

@@ -69,12 +69,7 @@ export function SitiImport() {
 
   return (
     <div>
-      <PageHeader
-        emoji="📥"
-        title="Importa siti"
-        subtitle="I repo con GitHub Pages, da npm run sync:sites:link."
-        back={{ to: '/siti', label: 'Siti' }}
-      />
+      <PageHeader emoji="📥" title="Importa siti" back={{ to: '/siti', label: 'Siti' }} />
       {session === null && <SignedOutNotice />}
       {!text && !linkErrors && (
         <Card className="text-sm text-slate-600 dark:text-slate-300">

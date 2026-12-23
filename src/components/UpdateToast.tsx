@@ -63,17 +63,17 @@ export function UpdateToast() {
           role="status"
           className="flex items-center gap-1 rounded-full bg-white py-2 pl-4 pr-2 text-sm font-medium text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
         >
-          <span className="min-w-0">New version available</span>
+          <span className="min-w-0">C’è una versione nuova</span>
           <button
             type="button"
             onClick={() => void updateServiceWorker(true)}
             className="min-h-10 shrink-0 rounded-full px-3 font-semibold text-indigo-600 transition-colors hover:text-indigo-500 active:bg-slate-100 dark:text-indigo-300 dark:hover:text-indigo-200 dark:active:bg-slate-700"
           >
-            Tap to update
+            Aggiorna
           </button>
           <button
             type="button"
-            aria-label="Dismiss"
+            aria-label="Chiudi"
             onClick={() => setNeedRefresh(false)}
             className="flex size-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-slate-700 active:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:active:bg-slate-700"
           >

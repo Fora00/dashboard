@@ -25,7 +25,7 @@ describe('runSafe', () => {
       })(),
     ).resolves.toBeUndefined()
     expect(err).toHaveBeenCalledTimes(2)
-    expect(seen).toEqual(['Could not save', 'Something went wrong'])
+    expect(seen).toEqual(['Could not save', 'Qualcosa è andato storto'])
     off()
   })
 })
