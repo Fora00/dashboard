@@ -91,7 +91,7 @@ describe('formToRow', () => {
   })
 
   it('rejects missing or inconsistent input', () => {
-    expect(formToRow(form({ title: '   ' }), NOW)).toEqual({ ok: false, error: 'Add a title.' })
+    expect(formToRow(form({ title: '   ' }), NOW)).toEqual({ ok: false, error: 'Aggiungi un titolo.' })
     expect(formToRow(form({ endDate: '2026-10-01' }), NOW).ok).toBe(false)
     expect(formToRow(form({ time: '20:30', endTime: '19:00' }), NOW).ok).toBe(false)
     expect(formToRow(form({ image: 'data:text/html;base64,PHNjcmlwdD4=' }), NOW).ok).toBe(false)

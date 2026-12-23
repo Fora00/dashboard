@@ -14,21 +14,21 @@
  * chip. `other` is the fallback.
  */
 export const CATEGORIES = [
-  { id: 'boardgames', label: 'Board games' },
-  { id: 'nerd', label: 'Comics & games' },
-  { id: 'creative', label: 'Creative' },
+  { id: 'boardgames', label: 'Giochi da tavolo' },
+  { id: 'nerd', label: 'Fumetti e giochi' },
+  { id: 'creative', label: 'Creatività' },
   { id: 'courses', label: 'Corsi' },
-  { id: 'theatre', label: 'Theatre' },
-  { id: 'exhibitions', label: 'Exhibitions' },
-  { id: 'concerts', label: 'Concerts & music' },
+  { id: 'theatre', label: 'Teatro' },
+  { id: 'exhibitions', label: 'Mostre' },
+  { id: 'concerts', label: 'Concerti e musica' },
   { id: 'cinema', label: 'Cinema' },
-  { id: 'talks', label: 'Talks' },
+  { id: 'talks', label: 'Incontri' },
   { id: 'food', label: 'Cibo e vino' },
   { id: 'tours', label: 'Visite' },
-  { id: 'outdoor', label: 'Outdoor' },
-  { id: 'festivals', label: 'Festivals & food' },
+  { id: 'outdoor', label: 'All’aperto' },
+  { id: 'festivals', label: 'Feste e sagre' },
   { id: 'adjacent', label: 'Interessi adiacenti' },
-  { id: 'other', label: 'Other' },
+  { id: 'other', label: 'Altro' },
 ] as const satisfies readonly { id: string; label: string }[]
 
 /** A primary category (`events.json` `category`): every id above except the `adjacent` tag. */

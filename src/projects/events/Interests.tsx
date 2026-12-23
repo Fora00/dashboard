@@ -50,7 +50,7 @@ function ScoreBar({ value, label }: { value: number; label: string }) {
     <div className="flex items-center gap-2">
       <div
         role="img"
-        aria-label={`${label}: ${up ? 'likes' : 'dislikes'}, ${Math.abs(Math.round(value * 100))} out of 100`}
+        aria-label={`${label}: ${up ? 'ti piace' : 'non ti piace'}, ${Math.abs(Math.round(value * 100))} su 100`}
         className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
       >
         <div aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-slate-400 dark:bg-slate-500" />
@@ -68,9 +68,9 @@ function ScoreBar({ value, label }: { value: number; label: string }) {
 }
 
 const PIN_BUTTONS: { pin: Pin; label: string; text: string }[] = [
-  { pin: 'up', label: 'Pin as liked', text: '▲ Up' },
-  { pin: 'down', label: 'Pin as disliked', text: '▼ Down' },
-  { pin: 'mute', label: 'Mute (ignore this feature)', text: 'Mute' },
+  { pin: 'up', label: 'Fissa come «mi piace»', text: '▲ Su' },
+  { pin: 'down', label: 'Fissa come «non mi piace»', text: '▼ Giù' },
+  { pin: 'mute', label: 'Ignora', text: 'Ignora' },
 ]
 
 function PinButtons({ id, pin }: { id: string; pin: Pin | null }) {
@@ -96,11 +96,11 @@ function PinButtons({ id, pin }: { id: string; pin: Pin | null }) {
       {pin && (
         <button
           type="button"
-          aria-label={`Clear pin: ${name}`}
+          aria-label={`Togli il blocco: ${name}`}
           onClick={() => void setPin(id, null)}
           className={`min-h-10 rounded-lg px-2.5 text-xs font-medium text-(--accent-border) underline ${FOCUS_RING}`}
         >
-          Clear pin
+          Togli il blocco
         </button>
       )}
     </div>
@@ -199,7 +199,7 @@ export function Interests() {
   if (!rows || !model) {
     return (
       <div>
-        <PageHeader emoji="🎯" title="Your interests" />
+        <PageHeader emoji="🎯" title="I tuoi interessi" />
         <SkeletonList rows={3} rowClassName="h-24" />
       </div>
     )
@@ -234,7 +234,7 @@ export function Interests() {
     try {
       await saveSeed(parsed.seed)
       setText('')
-      setFlash({ where: 'seed', text: `Seed saved (${Object.keys(parsed.seed).length} features).` })
+      setFlash({ where: 'seed', text: `Seed salvato (${Object.keys(parsed.seed).length} voci).` })
     } finally {
       setSaving(false)
     }
@@ -244,8 +244,8 @@ export function Interests() {
     <div>
       <PageHeader
         emoji="🎯"
-        title="Your interests"
-        subtitle="What the events list has learned from your 👍 / 👎, saved and hidden events."
+        title="I tuoi interessi"
+        subtitle="Quello che la lista ha imparato da 👍 / 👎, eventi salvati e nascosti."
       />
       <Link
         to="/events"
@@ -256,7 +256,7 @@ export function Interests() {
 
       {session === null && (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-          Signed out: everything here stays on this device.
+          Non hai fatto il login: qui tutto resta su questo dispositivo.
         </p>
       )}
 
@@ -264,15 +264,15 @@ export function Interests() {
         <div className="space-y-4">
           <Card className="space-y-3">
             <h2 className="text-base font-semibold">
-              {nSignals} {nSignals === 1 ? 'signal' : 'signals'} so far
+              {nSignals} {nSignals === 1 ? 'segnale' : 'segnali'} finora
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              👍 {counts.up} · 👎 {counts.down} · saved {counts.saved} · going {counts.going} · hidden {counts.hidden} ·
-              your own events {counts.manual}
+              👍 {counts.up} · 👎 {counts.down} · salvati {counts.saved} · ci vai {counts.going} · nascosti{' '}
+              {counts.hidden} · eventi tuoi {counts.manual}
             </p>
             <p className={MUTED}>
-              Hides made by a 👎 count once (as the 👎). Older signals weigh less: half after{' '}
-              {INTEREST_WEIGHTS.halfLifeDays} days.
+              Un evento nascosto da un 👎 conta una volta sola. I segnali vecchi pesano meno: la metà dopo{' '}
+              {INTEREST_WEIGHTS.halfLifeDays} giorni.
             </p>
             <label className="flex min-h-10 items-center justify-between gap-2 text-sm font-medium">
               Ordina per te
@@ -285,36 +285,36 @@ export function Interests() {
             </label>
             <p id="for-you-status" className={MUTED}>
               {!available
-                ? `Locked: ordering needs at least ${min} signals (${nSignals} so far). Nothing is reordered until then.`
+                ? `Non ancora attivo: servono almeno ${min} segnali (finora ${nSignals}). Fino ad allora l’ordine non cambia.`
                 : forYouSetting
-                  ? 'Active on this device: each day of the events list puts what matches these interests first.'
-                  : 'Off on this device: the events list keeps its usual order.'}
+                  ? 'Attivo su questo dispositivo: ogni giorno mette per primo quello che ti interessa.'
+                  : 'Spento su questo dispositivo: la lista tiene il suo ordine normale.'}
             </p>
           </Card>
 
           <Card className="space-y-2">
-            <h2 className="text-base font-semibold">What you like</h2>
+            <h2 className="text-base font-semibold">Cosa ti piace</h2>
             {liked.length ? (
               <Grouped rows={liked} limit={PER_GROUP} />
             ) : (
-              <p className={MUTED}>Nothing learned yet. Tap 👍 or save events you like.</p>
+              <p className={MUTED}>Ancora niente. Tocca 👍 o salva gli eventi che ti piacciono.</p>
             )}
           </Card>
 
           <Card className="space-y-2">
-            <h2 className="text-base font-semibold">What you skip</h2>
+            <h2 className="text-base font-semibold">Cosa salti</h2>
             {disliked.length ? (
               <Grouped rows={disliked} limit={PER_GROUP} />
             ) : (
-              <p className={MUTED}>Nothing learned yet. Tap 👎 or hide events you don't want.</p>
+              <p className={MUTED}>Ancora niente. Tocca 👎 sugli eventi che non vuoi.</p>
             )}
           </Card>
 
           {pinned.length > 0 && (
             <Card className="space-y-2">
-              <h2 className="text-base font-semibold">Pinned</h2>
+              <h2 className="text-base font-semibold">Fissati da te</h2>
               <p className={MUTED}>
-                A pin overrides what was learned: up and down count fully, mute ignores the feature.
+                Vincono su quello che la lista ha imparato: Su e Giù contano al massimo, Ignora non conta.
               </p>
               <Grouped rows={pinned} />
             </Card>
@@ -323,46 +323,46 @@ export function Interests() {
 
         <div className="space-y-4">
           <Card className="space-y-3">
-            <h2 className="text-base font-semibold">Starting guess (seed)</h2>
+            <h2 className="text-base font-semibold">Punto di partenza (seed)</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              A guess you give up front, not something learned. It fades as real signals arrive: it counts{' '}
-              <strong>{Math.round(seedStrength * 100)}%</strong> now and nothing from {INTEREST_WEIGHTS.seedFadeSignals}{' '}
-              signals on.
+              Un’ipotesi data da te, non imparata. Sfuma con i segnali veri: ora conta{' '}
+              <strong>{Math.round(seedStrength * 100)}%</strong>, e niente da {INTEREST_WEIGHTS.seedFadeSignals} segnali
+              in su.
             </p>
             {seeded.length > 0 ? (
               <>
                 <Grouped rows={seeded} pins={false} />
                 {confirm === 'clear-seed' ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm">Remove the whole seed? Pins stay.</span>
+                    <span className="text-sm">Togliere tutto il seed? I blocchi restano.</span>
                     <Button
                       variant="danger"
                       onClick={() => {
                         setConfirm(null)
-                        void saveSeed({}).then(() => setFlash({ where: 'seed', text: 'Seed removed.' }))
+                        void saveSeed({}).then(() => setFlash({ where: 'seed', text: 'Seed tolto.' }))
                       }}
                     >
-                      Remove seed
+                      Togli il seed
                     </Button>
                     <Button variant="ghost" onClick={() => setConfirm(null)}>
-                      Cancel
+                      Annulla
                     </Button>
                   </div>
                 ) : (
                   <Button variant="ghost" onClick={() => setConfirm('clear-seed')}>
-                    Remove seed…
+                    Togli il seed…
                   </Button>
                 )}
               </>
             ) : (
-              <p className={MUTED}>No seed yet.</p>
+              <p className={MUTED}>Ancora nessun seed.</p>
             )}
 
-            <h3 className="pt-2 text-sm font-semibold">Import seed</h3>
+            <h3 className="pt-2 text-sm font-semibold">Importa un seed</h3>
             <p className={MUTED}>
-              Paste <code>{'{ "seed": { "<kind>:<value>": number } }'}</code>, values from −1 to 1, at most 200 keys.
-              Kinds: cat, sub, tag, city, src, ring, wd (1-7), hour (morning, afternoon, evening, night). A new seed
-              replaces the old one; pins are kept. Nothing is saved until you tap Save.
+              Incolla <code>{'{ "seed": { "<kind>:<value>": number } }'}</code>, valori da −1 a 1, al massimo 200
+              chiavi. Tipi: cat, sub, tag, city, src, ring, wd (1-7), hour (morning, afternoon, evening, night). Un seed
+              nuovo sostituisce il vecchio; i blocchi restano. Non si salva niente finché non tocchi Salva.
             </p>
             <textarea
               value={text}
@@ -384,16 +384,16 @@ export function Interests() {
                 {flash.text}
               </p>
             )}
-            {linkErrors && !text.trim() && <ErrorList title="The seed link couldn't be read:" errors={linkErrors} />}
+            {linkErrors && !text.trim() && <ErrorList title="Il link del seed non si legge:" errors={linkErrors} />}
             {text.length > MAX_SEED_INPUT_CHARS && (
-              <p className="text-sm text-rose-600 dark:text-rose-400">Too large.</p>
+              <p className="text-sm text-rose-600 dark:text-rose-400">Troppo grande.</p>
             )}
-            {parsed && !parsed.ok && <ErrorList title="This isn't a valid seed:" errors={parsed.errors} />}
+            {parsed && !parsed.ok && <ErrorList title="Questo seed non è valido:" errors={parsed.errors} />}
             {parsed?.ok && diff && (
               <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
                 <p className="text-sm font-medium">
-                  Preview: {Object.keys(parsed.seed).length} features · {diff.added.length} new · {diff.changed.length}{' '}
-                  changed · {diff.removed.length} removed · {diff.unchanged.length} unchanged
+                  Anteprima: {Object.keys(parsed.seed).length} voci · {diff.added.length} nuove · {diff.changed.length}{' '}
+                  cambiate · {diff.removed.length} tolte · {diff.unchanged.length} uguali
                 </p>
                 <ul className="max-h-64 space-y-0.5 overflow-y-auto text-xs">
                   {Object.entries(parsed.seed)
@@ -404,7 +404,7 @@ export function Interests() {
                           {featureLabel(k)} <span className="text-slate-500 dark:text-slate-400">({k})</span>
                         </span>
                         <span className="shrink-0 tabular-nums">
-                          {diff.added.includes(k) ? 'new ' : diff.changed.includes(k) ? 'changed ' : ''}
+                          {diff.added.includes(k) ? 'nuova ' : diff.changed.includes(k) ? 'cambiata ' : ''}
                           {pct(v)}
                         </span>
                       </li>
@@ -412,16 +412,16 @@ export function Interests() {
                   {diff.removed.map((k) => (
                     <li key={k} className="flex justify-between gap-2 text-slate-500 dark:text-slate-400">
                       <span className="truncate line-through">{featureLabel(k)}</span>
-                      <span className="shrink-0">removed</span>
+                      <span className="shrink-0">tolta</span>
                     </li>
                   ))}
                 </ul>
                 <div className="flex flex-wrap gap-2">
                   <Button disabled={saving} onClick={() => void onSaveSeed()}>
-                    {saving ? 'Saving…' : 'Save seed'}
+                    {saving ? 'Salvo…' : 'Salva il seed'}
                   </Button>
                   <Button variant="ghost" onClick={() => setText('')}>
-                    Discard
+                    Scarta
                   </Button>
                 </div>
               </div>
@@ -429,10 +429,10 @@ export function Interests() {
           </Card>
 
           <Card className="space-y-2">
-            <h2 className="text-base font-semibold">Reset what was learned</h2>
+            <h2 className="text-base font-semibold">Azzera quello che ha imparato</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Deletes your {explicit} 👍 / 👎 on every device. Saved and hidden events stay as they are (and keep
-              counting); the seed and the pins stay too.
+              Cancella i tuoi {explicit} 👍 / 👎 su tutti i dispositivi. Gli eventi salvati e nascosti restano (e
+              continuano a contare), come il seed e i blocchi.
             </p>
             {confirm === 'reset' ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -441,19 +441,22 @@ export function Interests() {
                   onClick={() => {
                     setConfirm(null)
                     void clearAllInterest().then((n) =>
-                      setFlash({ where: 'reset', text: `${n} ${n === 1 ? 'signal' : 'signals'} deleted.` }),
+                      setFlash({
+                        where: 'reset',
+                        text: `${n} ${n === 1 ? 'segnale cancellato' : 'segnali cancellati'}.`,
+                      }),
                     )
                   }}
                 >
-                  Yes, delete {explicit} {explicit === 1 ? 'signal' : 'signals'}
+                  Sì, cancella {explicit} {explicit === 1 ? 'segnale' : 'segnali'}
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirm(null)}>
-                  Cancel
+                  Annulla
                 </Button>
               </div>
             ) : (
               <Button variant="danger" disabled={explicit === 0} onClick={() => setConfirm('reset')}>
-                Reset…
+                Azzera…
               </Button>
             )}
             {flash?.where === 'reset' && (

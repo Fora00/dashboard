@@ -26,6 +26,7 @@ export {
   TZ,
   cadenceLabel,
   dayLabel,
+  formatInDay,
   formatRange,
   isLongRunning,
   isNew,

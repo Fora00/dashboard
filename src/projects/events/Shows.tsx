@@ -8,7 +8,6 @@ import { Snackbar } from '../../components/Snackbar'
 import { db } from '../../lib/db'
 import { mergeEvents } from './custom'
 import { EventCard } from './EventCard'
-import { EventsNav } from './EventsNav'
 import { dayLabel, relativeTime, romeDate } from './model'
 import { filmsOn, type Film } from './screenings'
 import { HORIZON_DAYS, showDay, showKind, stageOn, upcomingShows, type ShowKind } from './showList'
@@ -126,18 +125,15 @@ export function Shows() {
   const concerts = stage.filter((e) => e.category === 'concerts')
 
   const header = (
-    <>
-      <PageHeader
-        emoji="🎭"
-        title="Spettacoli"
-        subtitle={
-          file
-            ? `Cinema, teatro e concerti · updated ${relativeTime(file.generatedAt, now)}`
-            : 'Cinema, teatro e concerti in Trentino.'
-        }
-      />
-      <EventsNav />
-    </>
+    <PageHeader
+      emoji="🎭"
+      title="Spettacoli"
+      subtitle={
+        file
+          ? `Cinema, teatro e concerti · aggiornati ${relativeTime(file.generatedAt, now)}`
+          : 'Cinema, teatro e concerti in Trentino.'
+      }
+    />
   )
 
   if (cache === null) {
@@ -158,8 +154,8 @@ export function Shows() {
         ) : (
           <EmptyState
             emoji="🎭"
-            title="Programme unavailable"
-            hint="Connect once to download it; it then works offline."
+            title="Programma non disponibile"
+            hint="Connettiti una volta per scaricarlo: poi funziona anche offline."
           />
         )}
       </div>
@@ -181,13 +177,14 @@ export function Shows() {
       onToggleHide={actions.onToggleHide}
       interest={interest.get(event.id) ?? 0}
       onInterest={actions.onInterest}
+      day={day}
       extra={extra}
     />
   )
   return (
     <div>
       {header}
-      <div className="-mx-4 mb-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Kind">
+      <div className="-mx-4 mb-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Tipo">
         <div className="flex w-max items-center gap-2">
           {KINDS.map(([id, label]) => (
             <Chip key={label} active={kind === id} onClick={() => setKind(id)}>
@@ -198,10 +195,10 @@ export function Shows() {
       </div>
 
       {days.length === 0 ? (
-        <EmptyState emoji="🎭" title="Nothing scheduled" hint="The programme shows here after the next daily update." />
+        <EmptyState emoji="🎭" title="Niente in programma" hint="Il programma arriva con il prossimo aggiornamento." />
       ) : (
         <>
-          <div className="-mx-4 mb-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Day">
+          <div className="-mx-4 mb-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Giorno">
             <div className="flex w-max items-center gap-2">
               {days.map((d) => (
                 <Chip key={d} active={d === day} onClick={() => setPicked(d)}>
@@ -230,7 +227,11 @@ export function Shows() {
           )}
 
           {films.length + stage.length === 0 ? (
-            <EmptyState emoji="🎭" title="Nothing here" hint="Nothing on this day here: try another day or zone." />
+            <EmptyState
+              emoji="🎭"
+              title="Qui niente"
+              hint="Niente in questo giorno: prova un altro giorno o un’altra zona."
+            />
           ) : (
             <>
               {films.length > 0 && (

@@ -13,14 +13,14 @@ export function FilterSheet({ open, onClose, ...p }: Props) {
     <Sheet
       open={open}
       onClose={onClose}
-      title="Filters"
+      title="Filtri"
       footer={
         <div className="flex gap-2">
           <Button variant="ghost" onClick={p.onClearAll}>
-            Clear all
+            Azzera
           </Button>
           <Button className="flex-1" onClick={onClose}>
-            Show {p.total} {p.total === 1 ? 'event' : 'events'}
+            Mostra {p.total} {p.total === 1 ? 'evento' : 'eventi'}
           </Button>
         </div>
       }

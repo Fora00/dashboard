@@ -2426,6 +2426,10 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Owner: **comparisons stay apart from the default, which is the current period.** Mese and Anno show no "vs"; the old
       period views, plus what changed against the year before, are the page Confronta periodi (`/soldi/confronta`, in ⋯).
       Andamento keeps only charts (12 months or the year, messo da parte, calendar); "troppo veloce" is in the Budget row.
+      Events (2026-12-23): header with + and ⋯ (Spettacoli, I tuoi interessi, selection, failed sources); two rows of
+      controls (search + Filtri; Oggi, Domani, Weekend, Salvati), the rest in Filtri (Mostra, In scadenza, zone,
+      distance); compact cards (time only under the day, one badge, 👍 👎 ★; the other actions in the open card);
+      on Mac the first event is already open; all in Italian (the seed's technical errors stay in English).
 
 ## Ideas / later
 

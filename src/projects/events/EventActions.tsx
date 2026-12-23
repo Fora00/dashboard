@@ -30,10 +30,12 @@ interface Props {
   onToggleHide: (e: EventItem) => void
   /** Hand-added events only: open the edit sheet. */
   onEdit?: ((e: EventItem) => void) | undefined
+  /** The list card has its own ★ (always visible): no Salva here. */
+  save?: boolean
   className?: string
 }
 
-/** Save · Go · Things · Calendar · Hide · Share (· Edit): the card footer and the detail panel (👍 / 👎 sit beside the card's text, InterestButtons). */
+/** (Salva ·) Ci vado · Things · Calendario · Condividi (· Nascondi · Modifica): the open card and the detail panel. */
 export function EventActions({
   event: e,
   saved,
@@ -43,6 +45,7 @@ export function EventActions({
   onToggleGoing,
   onToggleHide,
   onEdit,
+  save = true,
   className = '',
 }: Props) {
   const [copied, flashCopied] = useFlash(2000)
@@ -64,60 +67,65 @@ export function EventActions({
 
   return (
     <div className={`flex items-center justify-between gap-1 ${className}`}>
-      <button
-        type="button"
-        onClick={() => onToggleSave(e)}
-        aria-pressed={saved}
-        aria-label={saved ? 'Remove from saved' : 'Save'}
-        title={saved ? 'Remove from saved' : 'Save'}
-        className={`${ICON} ${saved ? 'text-amber-500' : ''}`}
-      >
-        <StarIcon filled={saved} />
-        {saved ? 'Saved' : 'Save'}
-      </button>
+      {save && (
+        <button
+          type="button"
+          onClick={() => onToggleSave(e)}
+          aria-pressed={saved}
+          aria-label={saved ? 'Togli dai salvati' : 'Salva'}
+          title={saved ? 'Togli dai salvati' : 'Salva'}
+          className={`${ICON} ${saved ? 'text-amber-500' : ''}`}
+        >
+          <StarIcon filled={saved} />
+          {saved ? 'Salvato' : 'Salva'}
+        </button>
+      )}
       <button
         type="button"
         onClick={() => onToggleGoing(e)}
         aria-pressed={going}
-        aria-label={going ? 'Not going' : "I'm going"}
-        title={going ? 'Not going' : "I'm going"}
+        aria-label={going ? 'Non ci vado più' : 'Ci vado'}
+        title={going ? 'Non ci vado più' : 'Ci vado'}
         className={`${ICON} ${going ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
       >
         <CheckCircleIcon filled={going} />
-        {going ? 'Going' : 'Go'}
+        {going ? 'Ci vai' : 'Ci vado'}
       </button>
-      <a href={buildThingsAddUrl(e)} aria-label="Add to Things" title="Add to Things" className={ICON}>
+      <a href={buildThingsAddUrl(e)} aria-label="Aggiungi a Things" title="Aggiungi a Things" className={ICON}>
         <ThingsIcon />
         Things
       </a>
       <button
         type="button"
         onClick={() => void addToCalendar(e)}
-        aria-label="Add to calendar"
-        title="Add to calendar"
+        aria-label="Aggiungi al calendario"
+        title="Aggiungi al calendario"
         className={ICON}
       >
         <CalendarPlusIcon />
-        Calendar
+        Calendario
       </button>
-      <button
-        type="button"
-        onClick={() => onToggleHide(e)}
-        aria-label={hidden ? 'Unhide' : 'Hide'}
-        title={hidden ? 'Unhide' : 'Hide'}
-        className={`${ICON} ${hidden ? 'text-(--accent-border)' : ''}`}
-      >
-        {hidden ? <EyeIcon /> : <EyeOffIcon />}
-        {hidden ? 'Unhide' : 'Hide'}
-      </button>
-      <button type="button" onClick={() => void share()} aria-label="Share" title="Share" className={ICON}>
+      {/* 👎 already hides an event: Nascondi stays for the owner's own ones, which have no 👎. */}
+      {(hidden || isManual(e)) && (
+        <button
+          type="button"
+          onClick={() => onToggleHide(e)}
+          aria-label={hidden ? 'Mostra' : 'Nascondi'}
+          title={hidden ? 'Mostra' : 'Nascondi'}
+          className={`${ICON} ${hidden ? 'text-(--accent-border)' : ''}`}
+        >
+          {hidden ? <EyeIcon /> : <EyeOffIcon />}
+          {hidden ? 'Mostra' : 'Nascondi'}
+        </button>
+      )}
+      <button type="button" onClick={() => void share()} aria-label="Condividi" title="Condividi" className={ICON}>
         {copied ? <CheckIcon /> : <ShareIcon />}
-        {copied ? 'Copied' : 'Share'}
+        {copied ? 'Copiato' : 'Condividi'}
       </button>
       {isManual(e) && onEdit && (
-        <button type="button" onClick={() => onEdit(e)} aria-label="Edit" title="Edit" className={ICON}>
+        <button type="button" onClick={() => onEdit(e)} aria-label="Modifica" title="Modifica" className={ICON}>
           <PencilIcon />
-          Edit
+          Modifica
         </button>
       )}
     </div>

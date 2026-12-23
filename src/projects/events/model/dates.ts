@@ -105,6 +105,13 @@ export function formatRange(e: EventItem): string {
   return `${head} – ${fmt(e.end, DATE_SHORT)}, ${fmt(e.end, TIME)}`
 }
 
+/** Under the heading of `day`: only the time ("20:30–23:00", "tutto il giorno") when the event is all in that day. */
+export function formatInDay(e: EventItem, day: string): string {
+  if (localDay(e.start) !== day || lastDay(e) !== day) return formatRange(e)
+  if (e.allDay) return 'tutto il giorno'
+  return e.end ? `${fmt(e.start, TIME)}–${fmt(e.end, TIME)}` : fmt(e.start, TIME)
+}
+
 /** "Oggi", "Domani", else "gio 2 ott" for a local day key. */
 export function dayLabel(day: string, now: number): string {
   const today = romeDayKey(now)
@@ -136,7 +143,7 @@ export function cadenceLabel(e: Pick<EventItem, 'series'>): string | null {
   return null
 }
 
-const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+const rtf = new Intl.RelativeTimeFormat('it', { numeric: 'auto' })
 
 /** "3 hours ago" style age of an ISO timestamp. */
 export function relativeTime(iso: string, now: number): string {

@@ -150,15 +150,15 @@ export function formToRow(
   newId: () => string = () => crypto.randomUUID(),
 ): FormResult {
   const title = clean(f.title, MAX_TITLE_LENGTH)
-  if (!title) return { ok: false, error: 'Add a title.' }
-  if (!isValidDate(f.date)) return { ok: false, error: 'Pick a date.' }
+  if (!title) return { ok: false, error: 'Aggiungi un titolo.' }
+  if (!isValidDate(f.date)) return { ok: false, error: 'Scegli una data.' }
   const endDate = f.endDate && f.endDate !== f.date ? f.endDate : ''
-  if (endDate && !isValidDate(endDate)) return { ok: false, error: 'The end date is not valid.' }
-  if (endDate && endDate < f.date) return { ok: false, error: 'The end date is before the start.' }
+  if (endDate && !isValidDate(endDate)) return { ok: false, error: 'La data di fine non è valida.' }
+  if (endDate && endDate < f.date) return { ok: false, error: 'La data di fine è prima dell’inizio.' }
   const time = f.time.trim()
-  if (time && !isValidTime(time)) return { ok: false, error: 'The time is not valid.' }
+  if (time && !isValidTime(time)) return { ok: false, error: 'L’ora non è valida.' }
   const endTime = time ? f.endTime.trim() : ''
-  if (endTime && !isValidTime(endTime)) return { ok: false, error: 'The end time is not valid.' }
+  if (endTime && !isValidTime(endTime)) return { ok: false, error: 'L’ora di fine non è valida.' }
 
   const allDay = !time
   const start = romeIso(f.date, allDay ? '00:00' : time)
@@ -171,12 +171,12 @@ export function formToRow(
     end = romeIso(endDate, '23:59')
   }
   if (end && Date.parse(end) < Date.parse(start)) {
-    return { ok: false, error: 'The end is before the start.' }
+    return { ok: false, error: 'La fine è prima dell’inizio.' }
   }
 
   const rawImage = f.image
   if (rawImage !== null && !isSafeImageDataUrl(rawImage)) {
-    return { ok: false, error: 'The image is too large or not a JPEG/PNG.' }
+    return { ok: false, error: 'L’immagine è troppo grande o non è JPEG/PNG.' }
   }
 
   return {

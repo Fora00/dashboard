@@ -26,14 +26,14 @@ export function SelectionBar({
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
     >
       <div className="flex items-center gap-1 rounded-full bg-white py-2 pl-4 pr-2 text-sm font-medium text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700">
-        <span className="shrink-0">{count} selected</span>
+        <span className="shrink-0">{count} selezionati</span>
         <button
           type="button"
           onClick={onSelectAll}
           className="flex min-h-10 min-w-10 items-center justify-center rounded-full px-3 text-(--accent-border)"
         >
           <ListChecksIcon />
-          <span className="sr-only">Select all</span>
+          <span className="sr-only">Seleziona tutti</span>
         </button>
         <button
           type="button"
@@ -42,7 +42,7 @@ export function SelectionBar({
           className="flex min-h-10 min-w-12 items-center justify-center rounded-full bg-(color:--accent-selected) px-4 font-semibold text-(color:--accent-fg) disabled:opacity-40"
         >
           <EyeOffIcon />
-          <span className="sr-only">Hide selected</span>
+          <span className="sr-only">Nascondi i selezionati</span>
         </button>
       </div>
     </div>
@@ -83,11 +83,11 @@ function RepeatRows({
             {open ? '▾' : '▸'}
           </span>
           <span>
-            {dates.length} dates{first ? ` · next ≈ ${shortDay(listingDay(first, now))}` : ''}
+            {dates.length} date{first ? ` · prossima ≈ ${shortDay(listingDay(first, now))}` : ''}
           </span>
           {anyNew && (
             <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
-              New
+              Nuovo
             </span>
           )}
         </button>
@@ -106,7 +106,7 @@ function RepeatRows({
                     className={`flex min-h-10 w-full flex-col items-start justify-center rounded-lg px-2 py-1 text-left text-sm ${FOCUS_RING}`}
                   >
                     <span className="font-medium text-slate-700 dark:text-slate-200">
-                      {isNew(d, since) && <span className="mr-1.5 text-violet-700 dark:text-violet-300">New ·</span>}
+                      {isNew(d, since) && <span className="mr-1.5 text-violet-700 dark:text-violet-300">Nuovo ·</span>}
                       {formatRange(d)}
                     </span>
                     {eventPlace(d) && (
@@ -218,15 +218,15 @@ export function WeekSections({
                   type="button"
                   onClick={() => onToggleWeek(w.key)}
                   aria-expanded={!folded}
-                  title={folded ? 'Show this week' : 'Hide this week'}
+                  title={folded ? 'Mostra la settimana' : 'Chiudi la settimana'}
                   className={`flex min-h-10 w-full items-center gap-1.5 rounded-lg text-left ${FOCUS_RING}`}
                 >
                   <span aria-hidden="true" className="text-xs">
                     {folded ? '▸' : '▾'}
                   </span>
                   {w.label}
-                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400" title={`${w.count} events`}>
-                    · {w.count} 📍
+                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400" title={`${w.count} eventi`}>
+                    · {w.count}
                   </span>
                 </button>
               )}
@@ -248,7 +248,7 @@ export function WeekSections({
                         <ul className="space-y-2">
                           {shown.map((e) => (
                             <Fragment key={`${g.key}-${e.id}`}>
-                              <EventCard {...cardProps(e)} />
+                              <EventCard {...cardProps(e)} day={isFlatGroup(w.key) ? undefined : g.key} />
                               {!selecting && repeats?.get(e.id) && (
                                 <RepeatRows
                                   dates={repeats.get(e.id) ?? []}
@@ -265,7 +265,7 @@ export function WeekSections({
                         <button
                           type="button"
                           onClick={() => setOpenDays((prev) => new Set(prev).add(dayKey))}
-                          title={low > 0 ? `${low} folded by "Ordina per te"` : undefined}
+                          title={low > 0 ? `${low} raccolti da «Ordina per te»` : undefined}
                           className={`mt-1 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 text-sm font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300 ${FOCUS_RING}`}
                         >
                           Altri {hidden}

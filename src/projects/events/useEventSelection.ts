@@ -14,7 +14,9 @@ export function useActiveEvent(
   marksRaw: readonly EventMark[] | undefined,
   selecting: boolean,
 ) {
-  const [activeId, setActiveId] = useState<string | null>(null)
+  // undefined = nothing chosen yet: the first event of the list is shown. null = closed by the owner.
+  const [picked, setActiveId] = useState<string | null | undefined>(undefined)
+  const activeId = picked === undefined ? (order[0] ?? null) : picked
   const listRef = useRef<HTMLDivElement>(null)
   // The shown event, even after it leaves the list (hidden, filtered out) so
   // Unhide/Save stay at hand; a saved one may only exist as its mark snapshot.

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { formatDate } from '../../lib/dates'
 import { relativeTime } from './model'
@@ -6,47 +5,40 @@ import type { EventsFile } from './types'
 import type { View } from './useEventFilters'
 import type { FetchState } from './useEventsFile'
 
-/** "Offline — showing copy from …" and the failed sources, above the list. */
+/** "Offline: copia del …" and the failed sources, above the list. */
 export function EventsNotices({
   file,
   offline,
   fetchedAt,
   now,
+  showSources,
 }: {
   file: EventsFile | undefined
   offline: boolean
   fetchedAt: number
   now: number
+  /** The failed sources, opened from the ⋯ menu. */
+  showSources: boolean
 }) {
-  const [showSources, setShowSources] = useState(false)
   const failed = file?.sources.filter((s) => !s.ok) ?? []
   return (
     <>
       {file && offline && (
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          Offline — showing copy from {formatDate(fetchedAt, undefined, 'it-IT')}
+          Offline: copia del {formatDate(fetchedAt, undefined, 'it-IT')}
         </p>
       )}
-      {failed.length > 0 && (
-        <div className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-          <button
-            type="button"
-            onClick={() => setShowSources((v) => !v)}
-            aria-expanded={showSources}
-            className="min-h-10 text-left underline"
-          >
-            {failed.length} {failed.length === 1 ? 'source' : 'sources'} failed — showing their last events
-          </button>
-          {showSources && (
-            <ul className="mt-1 space-y-0.5">
-              {failed.map((s) => (
-                <li key={s.id}>
-                  {s.name}: {s.error ?? 'error'}
-                  {s.lastSuccess ? ` (last ok ${relativeTime(s.lastSuccess, now)})` : ''}
-                </li>
-              ))}
-            </ul>
-          )}
+      {showSources && failed.length > 0 && (
+        <div className="mb-3 text-xs text-slate-500 dark:text-slate-400" data-testid="events-failed-sources">
+          <p>Fonti non aggiornate: si vedono i loro ultimi eventi.</p>
+          <ul className="mt-1 space-y-0.5">
+            {failed.map((x) => (
+              <li key={x.id}>
+                {x.name}: {x.error ?? 'errore'}
+                {x.lastSuccess ? ` (ultimo aggiornamento riuscito ${relativeTime(x.lastSuccess, now)})` : ''}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </>
@@ -60,23 +52,23 @@ export function EventsListEmpty({ view, narrowed }: { view: View; narrowed: bool
       emoji={view === 'saved' ? '☆' : view === 'went' ? '✅' : view === 'series' ? '🔁' : '🔎'}
       title={
         view === 'saved'
-          ? 'Nothing saved yet'
+          ? 'Ancora niente di salvato'
           : view === 'went'
-            ? 'Nothing logged yet'
+            ? 'Ancora niente di segnato'
             : view === 'series'
-              ? 'Nothing repeats yet'
-              : 'No events match'
+              ? 'Niente che si ripete'
+              : 'Nessun evento trovato'
       }
       hint={
         view === 'saved'
-          ? 'Open an event and tap Save to keep it here.'
+          ? 'Tocca ★ su un evento per tenerlo qui.'
           : view === 'went'
-            ? 'Events you tap Go on are kept here once they are over.'
+            ? 'Gli eventi con «Ci vado» restano qui quando sono finiti.'
             : view === 'series'
-              ? 'Weekly and monthly activities show here after the next daily update, or when the filters let them through.'
+              ? 'Le attività settimanali e mensili arrivano con il prossimo aggiornamento, o quando i filtri le lasciano passare.'
               : narrowed
-                ? 'Try clearing the filters.'
-                : 'Nothing to show right now.'
+                ? 'Prova ad azzerare i filtri.'
+                : 'Per ora niente da mostrare.'
       }
     />
   )
@@ -88,16 +80,16 @@ export function EventsNoFile({ fetchState }: { fetchState: FetchState }) {
     return (
       <EmptyState
         emoji="📍"
-        title="No events file found"
-        hint="In dev, run `npm run events:crawl` once to create it. When deployed, events load when you are online."
+        title="Nessun file di eventi"
+        hint="In sviluppo lancia una volta `npm run events:crawl`. Nella versione pubblicata gli eventi si caricano quando sei online."
       />
     )
   }
   return (
     <EmptyState
       emoji="📡"
-      title="Events load when you are online"
-      hint="Nothing is saved on this device yet. Connect once and they will be kept for offline use. Your own events (＋ Add) work offline."
+      title="Gli eventi si caricano quando sei online"
+      hint="Su questo dispositivo non c’è ancora niente. Connettiti una volta e resteranno anche offline. I tuoi eventi (＋) funzionano già offline."
     />
   )
 }

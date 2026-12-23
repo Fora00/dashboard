@@ -22,7 +22,7 @@ export function useEventActions() {
       const prev = await toggleEventMark(e, state)
       // Hiding makes the card vanish: offer Undo, restoring the previous mark.
       if (state === 'hidden' && prev?.state !== 'hidden') {
-        triggerUndo('Event hidden', () => restoreEventMark(e.id, prev))
+        triggerUndo('Evento nascosto', () => restoreEventMark(e.id, prev))
       }
     },
     [triggerUndo],
@@ -35,7 +35,7 @@ export function useEventActions() {
   const onInterest = useCallback(
     (e: EventItem, value: InterestValue) => {
       void toggleInterest(e, value).then(({ hid, undo }) => {
-        if (hid) triggerUndo('Nascosto · ranking aggiornato', undo)
+        if (hid) triggerUndo('Nascosto · classifica aggiornata', undo)
       })
     },
     [triggerUndo],

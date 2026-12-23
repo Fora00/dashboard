@@ -37,10 +37,10 @@ export function EventDetail({ event, ...rest }: Props) {
   if (!event) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 px-6 py-10 text-center dark:border-slate-700">
-        <p className="text-base font-medium text-slate-700 dark:text-slate-200">Select an event</p>
+        <p className="text-base font-medium text-slate-700 dark:text-slate-200">Scegli un evento</p>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Click a card, or use <kbd className="font-sans">↑</kbd> <kbd className="font-sans">↓</kbd> in the list.{' '}
-          <kbd className="font-sans">Esc</kbd> clears.
+          Clicca una scheda, o usa <kbd className="font-sans">↑</kbd> <kbd className="font-sans">↓</kbd> nella lista.{' '}
+          <kbd className="font-sans">Esc</kbd> chiude.
         </p>
       </div>
     )
@@ -96,8 +96,8 @@ function Detail({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close details"
-          title="Close (Esc)"
+          aria-label="Chiudi il dettaglio"
+          title="Chiudi (Esc)"
           className={`absolute top-2 right-2 flex size-10 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-sm hover:bg-white dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-900 ${FOCUS_RING}`}
         >
           <XIcon />
@@ -108,12 +108,12 @@ function Detail({
         <h2 className="text-lg leading-snug font-semibold">
           {e.title}
           {going && (
-            <span aria-label="Going" className="ml-1.5">
+            <span aria-label="Ci vai" className="ml-1.5">
               ✅
             </span>
           )}
           {saved && (
-            <span aria-label="Saved" className="ml-1.5 text-amber-500">
+            <span aria-label="Salvato" className="ml-1.5 text-amber-500">
               ★
             </span>
           )}
@@ -121,8 +121,8 @@ function Detail({
         <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{formatRange(e)}</p>
         {e.occurrences > 1 && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {e.occurrences} dates
-            {series ? ` · next ≈ ${shortDay(listingDay(e, now))}` : ''}
+            {e.occurrences} date
+            {series ? ` · prossima ≈ ${shortDay(listingDay(e, now))}` : ''}
           </p>
         )}
         {place && (
@@ -152,17 +152,17 @@ function Detail({
         {text ? (
           <p className="text-sm whitespace-pre-line text-slate-700 dark:text-slate-300">{text}</p>
         ) : (
-          <p className="text-sm text-slate-500 italic dark:text-slate-400">No description.</p>
+          <p className="text-sm text-slate-500 italic dark:text-slate-400">Nessuna descrizione.</p>
         )}
         <div className="flex flex-wrap gap-x-4">
           {url && (
             <a href={url} target="_blank" rel="noopener" className={LINK}>
-              Open event page ↗
+              Apri la pagina dell’evento ↗
             </a>
           )}
           {maps && (
             <a href={maps} target="_blank" rel="noopener" className={LINK}>
-              Map ↗
+              Mappa ↗
             </a>
           )}
         </div>

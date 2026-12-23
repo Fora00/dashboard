@@ -101,7 +101,7 @@ export function savedGroups(events: EventItem[], now: number): DayGroup[] {
     now,
   )
   const past = events.filter((e) => isOver(e, now)).reverse()
-  if (past.length) out.push({ key: 'past', label: 'Past', events: past })
+  if (past.length) out.push({ key: 'past', label: 'Passati', events: past })
   return out
 }
 
@@ -119,13 +119,13 @@ export function isoWeekNumber(monday: string): number {
   return Math.floor((thursday.getTime() - jan1) / 86_400_000 / 7) + 1
 }
 
-/** "This week", "Next week", else "Week 43 · 19 ott – 25 ott". */
+/** "Questa settimana", "Prossima settimana", else "Settimana 43 · 19 ott – 25 ott". */
 export function weekLabel(start: string, now: number): string {
   const thisWeek = weekStartUtc(romeDayKey(now))
-  if (start === thisWeek) return 'This week'
-  if (start === addDaysUtc(thisWeek, 7)) return 'Next week'
+  if (start === thisWeek) return 'Questa settimana'
+  if (start === addDaysUtc(thisWeek, 7)) return 'Prossima settimana'
   const noWeekday = (day: string) => shortDay(day).split(' ').slice(1).join(' ')
-  return `Week ${isoWeekNumber(start)} · ${noWeekday(start)} – ${noWeekday(addDaysUtc(start, 6))}`
+  return `Settimana ${isoWeekNumber(start)} · ${noWeekday(start)} – ${noWeekday(addDaysUtc(start, 6))}`
 }
 
 /** Buckets consecutive day groups into weeks (Mon–Sun); the 'open-now' and 'past' groups stay their own buckets. */

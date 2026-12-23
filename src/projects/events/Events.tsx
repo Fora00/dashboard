@@ -6,6 +6,7 @@ import { hideEvents, pruneEventMarks, restoreEventMark } from '../../lib/eventMa
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
+import { MoreMenu } from '../../components/MoreMenu'
 import { Snackbar } from '../../components/Snackbar'
 import { SkeletonList } from '../../components/Skeleton'
 import { FilterSheet } from './FilterSheet'
@@ -18,14 +19,13 @@ import { CustomEventSheet } from './CustomEventSheet'
 import { mergeEvents } from './custom'
 import { SelectionBar, WeekSections } from './EventsList'
 import { DAY_CAP } from './dayCap'
-import { ListChecksIcon, PlusIcon, XIcon } from './icons'
-import { useEventFilters } from './useEventFilters'
+import { PlusIcon, XIcon } from './icons'
+import { isPanelView, useEventFilters } from './useEventFilters'
 import type { EventItem } from './types'
 import { INTEREST_FEEDBACK, type InterestValue } from './interest'
 import { groupByWeek, isKidsEvent, isNew, relativeTime } from './model'
 import { recordVisit } from './visit'
 import { useEventsFile } from './useEventsFile'
-import { EventsNav } from './EventsNav'
 import { useEventActions } from './useEventActions'
 import { isScreening } from './screenings'
 import { canOrderForYou, explain, isLowScore, makeScorer } from './interestScore'
@@ -33,7 +33,7 @@ import { interestModelFrom, useInterestRows } from './useInterestModel'
 import { useForYouSetting } from './forYou'
 import { useActiveEvent, useMultiSelect } from './useEventSelection'
 import { useCustomEditor } from './useCustomEditor'
-import { ActiveFilterChips, EventsControls } from './EventsControls'
+import { EventsControls } from './EventsControls'
 import { EventsListEmpty, EventsNoFile, EventsNotices } from './EventsNotices'
 
 export function Events() {
@@ -61,6 +61,7 @@ export function Events() {
     useEventActions()
   const { editor, onEdit, openAdd, closeEditor, onDeleteCustom } = useCustomEditor(triggerUndo)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [showSources, setShowSources] = useState(false)
   // Baseline for "New" (visit.ts): read once on mount, before this visit is
   // recorded, so it stays the same for the whole visit (and reloads within it).
   // The toggle is never persisted with the filters: it would go stale.
@@ -170,41 +171,52 @@ export function Events() {
     exitSelect()
     void hideEvents(unique).then((changed) => {
       if (changed.length === 0) return
-      triggerUndo(`${changed.length} ${changed.length === 1 ? 'event' : 'events'} hidden`, async () => {
+      triggerUndo(`${changed.length} ${changed.length === 1 ? 'evento nascosto' : 'eventi nascosti'}`, async () => {
         for (const [id, prev] of changed) await restoreEventMark(id, prev)
       })
     })
   }
   const selectAllVisible = () => setSelectedIds(new Set(visibleGroups.flatMap((g) => g.events).map((e) => e.id)))
 
+  const failedSources = file?.sources.filter((x) => !x.ok).length ?? 0
   const header = (
-    <>
-      <PageHeader
-        sync={hasCustom ? customSync : undefined}
-        emoji="📍"
-        title="Events"
-        subtitle={
-          file
-            ? `${allEvents.length} events · updated ${relativeTime(file.generatedAt, now)}`
-            : 'Public events around Trentino, Bolzano and Verona.'
-        }
-      >
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            className="min-w-10 px-2"
-            aria-label={selecting ? 'Cancel selection' : 'Select events'}
-            onClick={() => (selecting ? exitSelect() : setSelecting(true))}
-          >
-            {selecting ? <XIcon /> : <ListChecksIcon />}
+    <PageHeader
+      sync={hasCustom ? customSync : undefined}
+      emoji="📍"
+      title="Events"
+      subtitle={
+        file
+          ? `${allEvents.length} eventi · aggiornati ${relativeTime(file.generatedAt, now)}`
+          : 'Eventi pubblici tra Trentino, Bolzano e Verona.'
+      }
+    >
+      <div className="flex items-center gap-2">
+        {selecting ? (
+          <Button variant="ghost" className="min-w-10 px-2" aria-label="Esci dalla selezione" onClick={exitSelect}>
+            <XIcon />
           </Button>
-          <Button className="min-w-10 px-2" onClick={openAdd} aria-label="Add event">
+        ) : (
+          <Button className="min-w-10 px-2" onClick={openAdd} aria-label="Nuovo evento">
             <PlusIcon />
           </Button>
-        </div>
-      </PageHeader>
-      <EventsNav />
-    </>
+        )}
+        <MoreMenu
+          items={[
+            { label: 'Spettacoli', to: '/events/shows' },
+            { label: 'I tuoi interessi', to: '/events/interests' },
+            { label: 'Seleziona più eventi', onSelect: () => setSelecting(true) },
+            ...(failedSources > 0
+              ? [
+                  {
+                    label: showSources ? 'Chiudi le fonti non aggiornate' : `Fonti non aggiornate (${failedSources})`,
+                    onSelect: () => setShowSources((v) => !v),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
+    </PageHeader>
   )
 
   const editorSheet = (
@@ -259,7 +271,11 @@ export function Events() {
     onToggleMaxMin: toggles.toggleMaxMin,
     showHidden,
     canShowHidden: view !== 'saved' && view !== 'went',
-    canReset: filtering || showHidden,
+    canReset: filtering || showHidden || isPanelView(view) || dateChip === 'ending',
+    view,
+    onView: toggles.setView,
+    ending: dateChip === 'ending',
+    onToggleEnding: () => toggles.toggleDateChip('ending'),
     total,
     onToggleCat: toggles.toggleCat,
     onToggleFavourite: (id) => void toggles.toggleFavourite(id),
@@ -281,19 +297,24 @@ export function Events() {
   }
 
   const notices = (
-    <EventsNotices file={file} offline={fetchState === 'offline'} fetchedAt={cache?.fetchedAt ?? 0} now={now} />
+    <EventsNotices
+      file={file}
+      offline={fetchState === 'offline'}
+      fetchedAt={cache?.fetchedAt ?? 0}
+      now={now}
+      showSources={showSources}
+    />
   )
   const controls = (
     <EventsControls
       filters={filters}
       toggles={toggles}
       marksRaw={marksRaw}
-      now={now}
       searchRef={searchRef}
       newCount={newCount}
       newOnly={newOnly}
       onToggleNew={() => setOnlyNew((v) => !v)}
-      phone={!wide}
+      onOpenFilters={wide ? undefined : () => setSheetOpen(true)}
     />
   )
 
@@ -329,7 +350,7 @@ export function Events() {
         {limit < total && (
           <div className="flex justify-center">
             <Button variant="ghost" onClick={toggles.showMore}>
-              Show more ({total - limit} left)
+              Mostra altri ({total - limit})
             </Button>
           </div>
         )}
@@ -385,13 +406,6 @@ export function Events() {
       {editorSheet}
       {notices}
       {controls}
-      <ActiveFilterChips
-        filters={filters}
-        toggles={toggles}
-        onOpenSheet={() => setSheetOpen(true)}
-        forYou={forYouAvailable ? { on: forYou, onChange: setForYou } : undefined}
-      />
-
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} {...filterProps} />
 
       {list}

@@ -234,7 +234,7 @@ describe('event score and explanation', () => {
   it('the top 3 contributions explain it, largest first; negatives after "meno"', () => {
     const s = scoreEvent(ev(), pinned)
     expect(s.reasons.map((r) => r.key)).toEqual(['cat:concerts', 'sub:jazz-blues', 'city:trento'])
-    expect(explain(s.reasons)).toBe('perché: Concerts & music, Jazz e blues · meno: Trento')
+    expect(explain(s.reasons)).toBe('perché: Concerti e musica, Jazz e blues · meno: Trento')
   })
 
   it('tags are averaged: many tags never outweigh the category', () => {
@@ -321,7 +321,7 @@ describe('ordering', () => {
     const { days: collapsed, repeats } = collapseRepeats(days, true)
     expect(collapsed[0]?.events.map((e) => e.id)).toEqual(['liked', 'r1', 'home1'])
     expect(repeats.get('r1')?.map((e) => e.id)).toEqual(['r1', 'r2', 'r3'])
-    expect(explain(score(liked).reasons)).toBe('perché: Theatre, Prosa')
+    expect(explain(score(liked).reasons)).toBe('perché: Teatro, Prosa')
   })
 })
 

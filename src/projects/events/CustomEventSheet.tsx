@@ -59,7 +59,7 @@ function Field({
 /** Add / edit a hand-added event. The body is mounted per opening, so state starts fresh. */
 export function CustomEventSheet(p: Props) {
   return (
-    <Sheet open={p.open} onClose={p.onClose} title={p.editing ? 'Edit event' : 'Add event'}>
+    <Sheet open={p.open} onClose={p.onClose} title={p.editing ? 'Modifica evento' : 'Nuovo evento'}>
       {p.open && <Body {...p} />}
     </Sheet>
   )
@@ -89,7 +89,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
     try {
       set('image', await compressImage(file))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'This image could not be used.')
+      setError(e instanceof Error ? e.message : 'Questa immagine non si può usare.')
     } finally {
       setImageBusy(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -107,7 +107,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
       await saveCustomEvent(res.row)
       onSaved(res.row, !editing)
     } catch {
-      setError('Could not save on this device.')
+      setError('Non riesco a salvare su questo dispositivo.')
       setSaving(false)
     }
   }
@@ -121,7 +121,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
       }}
       className="space-y-3 pb-3"
     >
-      <Field label="Title *" htmlFor={`${id}-title`}>
+      <Field label="Titolo *" htmlFor={`${id}-title`}>
         <input
           id={`${id}-title`}
           autoFocus={autoFocusTitle}
@@ -137,7 +137,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
       </Field>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Date *" htmlFor={`${id}-date`}>
+        <Field label="Data *" htmlFor={`${id}-date`}>
           <input
             id={`${id}-date`}
             type="date"
@@ -147,7 +147,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
             className={DATE}
           />
         </Field>
-        <Field label="End date" htmlFor={`${id}-end-date`}>
+        <Field label="Fino al" htmlFor={`${id}-end-date`}>
           <input
             id={`${id}-end-date`}
             type="date"
@@ -157,7 +157,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
             className={DATE}
           />
         </Field>
-        <Field label="Time" htmlFor={`${id}-time`}>
+        <Field label="Ora" htmlFor={`${id}-time`}>
           <input
             id={`${id}-time`}
             type="time"
@@ -166,7 +166,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
             className={INPUT}
           />
         </Field>
-        <Field label="End time" htmlFor={`${id}-end-time`}>
+        <Field label="Ora di fine" htmlFor={`${id}-end-time`}>
           <input
             id={`${id}-end-time`}
             type="time"
@@ -177,10 +177,10 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
           />
         </Field>
       </div>
-      <p className="-mt-1 text-xs text-slate-500 dark:text-slate-400">No time = all day.</p>
+      <p className="-mt-1 text-xs text-slate-500 dark:text-slate-400">Senza ora = tutto il giorno.</p>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Place" htmlFor={`${id}-venue`}>
+        <Field label="Luogo" htmlFor={`${id}-venue`}>
           <input
             id={`${id}-venue`}
             type="text"
@@ -191,7 +191,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
             className={INPUT}
           />
         </Field>
-        <Field label="City" htmlFor={`${id}-city`}>
+        <Field label="Città" htmlFor={`${id}-city`}>
           <input
             id={`${id}-city`}
             type="text"
@@ -225,7 +225,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
         />
       </Field>
 
-      <Field label="Category" htmlFor={`${id}-cat`}>
+      <Field label="Categoria" htmlFor={`${id}-cat`}>
         <select
           id={`${id}-cat`}
           value={form.category}
@@ -240,26 +240,26 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
         </select>
       </Field>
 
-      <Field label="Note" htmlFor={`${id}-note`}>
+      <Field label="Nota" htmlFor={`${id}-note`}>
         <textarea
           id={`${id}-note`}
           rows={3}
           maxLength={MAX_NOTE_LENGTH}
           value={form.note}
           onChange={(e) => set('note', e.target.value)}
-          placeholder="Price, booking, who's going…"
+          placeholder="Prezzo, prenotazione, chi viene…"
           className={`${INPUT} h-auto py-2`}
         />
       </Field>
 
       <div className="space-y-2">
         <span className="block text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-          Image
+          Immagine
         </span>
         {form.image && (
           <img
             src={form.image}
-            alt="Event image preview"
+            alt="Anteprima dell’immagine"
             className="max-h-48 w-full rounded-lg bg-slate-100 object-contain dark:bg-slate-800"
           />
         )}
@@ -267,7 +267,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
           <label
             className={`inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg bg-slate-100 px-3.5 text-sm font-medium text-slate-800 hover:bg-slate-200 focus-within:ring-2 focus-within:ring-(color:--accent-ring)dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700`}
           >
-            {imageBusy ? 'Shrinking…' : form.image ? 'Change image' : '🖼 Add image'}
+            {imageBusy ? 'Riduco…' : form.image ? 'Cambia immagine' : '🖼 Aggiungi immagine'}
             <input
               ref={fileRef}
               type="file"
@@ -279,7 +279,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
           </label>
           {form.image && (
             <Button type="button" variant="ghost" onClick={() => set('image', null)}>
-              Remove image
+              Togli immagine
             </Button>
           )}
         </div>
@@ -294,14 +294,14 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
       <div className="flex gap-2 pt-1">
         {editing && (
           <Button type="button" variant="danger" onClick={() => onDelete(editing)}>
-            Delete
+            Elimina
           </Button>
         )}
         <Button type="button" variant="ghost" onClick={onClose}>
-          Cancel
+          Annulla
         </Button>
         <Button type="submit" className="flex-1" disabled={saving || imageBusy}>
-          {editing ? 'Save' : 'Add event'}
+          {editing ? 'Salva' : 'Aggiungi'}
         </Button>
       </div>
     </form>

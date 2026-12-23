@@ -63,7 +63,7 @@ const ev = (over: Partial<EventItem> = {}): EventItem => ({
 describe('categories and tags', () => {
   it('unknown category ids (newer crawler) behave like other', () => {
     expect(categoryOf(ev({ category: 'quidditch' }))).toBe('other')
-    expect(categoryLabel('quidditch')).toBe('Other')
+    expect(categoryLabel('quidditch')).toBe('Altro')
   })
 
   it('kids events are detected by tag, tolerating a missing tags array', () => {
@@ -97,8 +97,8 @@ it('area, ring and series helpers', () => {
   expect(cadenceLabel({ series: { ...s, cadence: 'monthly', weekday: null } })).toBe('ogni mese')
   expect(cadenceLabel({ series: { ...s, cadence: 'biweekly' } })).toBe('ogni 2 settimane · giovedì')
   expect(cadenceLabel({})).toBeNull()
-  expect(relativeTime('2026-10-10T09:30:00Z', NOW)).toBe('30 minutes ago')
-  expect(relativeTime('2026-10-05T10:00:00Z', NOW)).toBe('5 days ago')
+  expect(relativeTime('2026-10-10T09:30:00Z', NOW)).toBe('30 minuti fa')
+  expect(relativeTime('2026-10-05T10:00:00Z', NOW)).toBe('5 giorni fa')
 })
 
 describe('safeHttpUrl', () => {
@@ -285,9 +285,9 @@ describe('weeks', () => {
     const w = groupByWeek([g('open-now'), g('2026-10-06'), g('2026-10-11'), g('2026-10-12'), g('2026-10-20')], now)
     expect(w.map((x) => [x.key, x.label, x.count])).toEqual([
       ['open-now', 'open-now', 1],
-      ['2026-10-05', 'This week', 2],
-      ['2026-10-12', 'Next week', 1],
-      ['2026-10-19', 'Week 43 · 19 ott – 25 ott', 1],
+      ['2026-10-05', 'Questa settimana', 2],
+      ['2026-10-12', 'Prossima settimana', 1],
+      ['2026-10-19', 'Settimana 43 · 19 ott – 25 ott', 1],
     ])
   })
 })

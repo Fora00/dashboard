@@ -53,7 +53,7 @@ export function inCategory(e: EventItem, id: string): boolean {
 }
 
 export function categoryLabel(id: string): string {
-  return CATEGORIES.find((c) => c.id === id)?.label ?? 'Other'
+  return CATEGORIES.find((c) => c.id === id)?.label ?? 'Altro'
 }
 
 const AREA_RANK = new Map<string, number>(AREAS.map((a, i) => [a.id, i]))

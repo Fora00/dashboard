@@ -8,8 +8,9 @@ import { EventActions } from './EventActions'
 import { InterestButtons, type InterestState } from './InterestButtons'
 import { INTEREST_FEEDBACK, interestEffect, type InterestValue } from './interest'
 import { EventBadges } from './EventBadges'
+import { StarIcon } from './icons'
 import { eventImage, eventPlace } from './display'
-import { categoryOf, formatRange, isSparseSeries, listingDay, safeHttpUrl, shortDay } from './model'
+import { categoryOf, formatInDay, formatRange, isSparseSeries, listingDay, safeHttpUrl, shortDay } from './model'
 
 function reducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
@@ -46,6 +47,8 @@ interface Props {
   onActivate?: ((e: EventItem) => void) | undefined
   /** "Ordina per te" on: why it ranks here ("perché: …"), shown when expanded. */
   why?: string | undefined
+  /** The day heading the card sits under ('YYYY-MM-DD'): the date is not repeated, only the time. */
+  day?: string | undefined
   /** Extra lines under the place (e.g. the other towns a film plays in). */
   extra?: ReactNode
 }
@@ -70,6 +73,7 @@ export const EventCard = memo(function EventCard({
   active = false,
   onActivate,
   why,
+  day,
   extra,
 }: Props) {
   const [open, setOpen] = useState(false)
@@ -127,7 +131,7 @@ export const EventCard = memo(function EventCard({
               : { 'aria-expanded': open })}
           className={`block min-h-10 w-full min-w-0 flex-1 text-left transition-colors active:bg-slate-100 dark:active:bg-slate-800 ${FOCUS_RING_INSET}`}
         >
-          <div className="flex items-start gap-3 px-3 py-3">
+          <div className="flex items-start gap-3 px-3 pt-3 pb-1">
             {selecting && (
               <span
                 aria-hidden
@@ -146,44 +150,55 @@ export const EventCard = memo(function EventCard({
                 alt=""
                 loading="lazy"
                 decoding="async"
-                width={80}
-                height={80}
+                width={56}
+                height={56}
                 onError={() => setImgOk(false)}
-                className="size-20 shrink-0 rounded-lg bg-slate-100 object-cover dark:bg-slate-700"
+                className="size-14 shrink-0 rounded-lg bg-slate-100 object-cover dark:bg-slate-700"
               />
             ) : (
-              <CategoryThumb category={categoryOf(e)} className="size-20 rounded-lg" />
+              <CategoryThumb category={categoryOf(e)} className="size-14 rounded-lg" />
             )}
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-start justify-between gap-2">
-                <span className="min-w-0 font-semibold leading-snug">{e.title}</span>
-                {going ? <span aria-label="Going">✅</span> : saved && <span aria-label="Saved">★</span>}
+                <span className={`min-w-0 font-semibold leading-snug ${expanded ? '' : 'line-clamp-2'}`}>
+                  {e.title}
+                </span>
+                {going && <span aria-label="Ci vai">✅</span>}
               </div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{formatRange(e)}</p>
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                {day ? formatInDay(e, day) : formatRange(e)}
+              </p>
               {place && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className={`text-xs text-slate-500 dark:text-slate-400 ${expanded ? '' : 'truncate'}`}>
                   {place}
                   {drive && <span className="whitespace-nowrap"> · 🚗 {drive}</span>}
                 </p>
               )}
               {extra}
-              <EventBadges event={e} hidden={hidden} now={now} since={since} />
-              {e.occurrences > 1 && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {e.occurrences} dates
-                  {series ? ` · next ≈ ${shortDay(listingDay(e, now))}` : ''}
-                </p>
-              )}
-              {e.summary && !(open && !master) && (
-                <p className="line-clamp-2 pt-1 text-sm text-slate-600 dark:text-slate-400">{e.summary}</p>
-              )}
             </div>
           </div>
         </button>
-        {!selecting && tapInterest && (
-          <div className="shrink-0 py-2 pr-1.5">
-            <InterestButtons event={e} interest={interest} onInterest={tapInterest} variant="inline" />
-          </div>
+      </div>
+      <div className="flex items-center gap-2 pr-1.5 pb-1 pl-3">
+        <div className="min-w-0 flex-1">
+          <EventBadges event={e} hidden={hidden} now={now} since={since} compact={!expanded} />
+        </div>
+        {!selecting && (
+          <>
+            {tapInterest && <InterestButtons event={e} interest={interest} onInterest={tapInterest} variant="inline" />}
+            <button
+              type="button"
+              onClick={() => onToggleSave(e)}
+              aria-pressed={saved}
+              aria-label={saved ? 'Togli dai salvati' : 'Salva'}
+              title={saved ? 'Togli dai salvati' : 'Salva'}
+              className={`flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-slate-100 active:bg-slate-200 dark:hover:bg-slate-700 dark:active:bg-slate-600 ${FOCUS_RING} ${
+                saved ? 'text-amber-500' : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <StarIcon filled={saved} />
+            </button>
+          </>
         )}
       </div>
       {flash && (
@@ -195,24 +210,28 @@ export const EventCard = memo(function EventCard({
               : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200'
           }`}
         >
-          {flash === 'up' ? '👍' : '👎'} Ranking aggiornato
+          {flash === 'up' ? '👍' : '👎'} Classifica aggiornata
         </p>
       )}
-      {selecting ? null : (
-        <EventActions
-          event={e}
-          saved={saved}
-          going={going}
-          hidden={hidden}
-          onToggleSave={onToggleSave}
-          onToggleGoing={onToggleGoing}
-          onToggleHide={onToggleHide}
-          onEdit={onEdit}
-          className="border-t border-slate-100 px-2 py-1 dark:border-slate-700/50"
-        />
-      )}
       {expanded && (
-        <div className="space-y-3 border-t border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div className="space-y-3 border-t border-slate-200 px-4 pt-1 pb-3 dark:border-slate-800">
+          <EventActions
+            event={e}
+            saved={saved}
+            going={going}
+            hidden={hidden}
+            onToggleSave={onToggleSave}
+            onToggleGoing={onToggleGoing}
+            onToggleHide={onToggleHide}
+            onEdit={onEdit}
+            save={false}
+            className="-mx-2"
+          />
+          {e.occurrences > 1 && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {e.occurrences} date{series ? ` · prossima ≈ ${shortDay(listingDay(e, now))}` : ''}
+            </p>
+          )}
           {why && <p className="text-xs text-slate-500 italic dark:text-slate-400">{why}</p>}
           {showImage && (
             <img
@@ -234,7 +253,7 @@ export const EventCard = memo(function EventCard({
               rel="noopener"
               className={`inline-flex min-h-10 items-center text-sm text-(--accent-border) underline ${FOCUS_RING}`}
             >
-              Open event page ↗
+              Apri la pagina dell’evento ↗
             </a>
           )}
         </div>

@@ -44,7 +44,7 @@ export function useCustomEditor(triggerUndo: (label: string, undo: () => void | 
   const closeEditor = () => setEditor({ open: false })
   const onDeleteCustom = (row: CustomEvent) => {
     closeEditor()
-    void deleteCustomEvent(row.id).then((undo) => triggerUndo('Event deleted', undo))
+    void deleteCustomEvent(row.id).then((undo) => triggerUndo('Evento eliminato', undo))
   }
   return { editor, onEdit, openAdd, closeEditor, onDeleteCustom }
 }

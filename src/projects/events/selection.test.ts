@@ -14,7 +14,7 @@ const weeks: WeekGroup[] = [
   },
   {
     key: '2026-10-05',
-    label: 'This week',
+    label: 'Questa settimana',
     count: 3,
     days: [
       { key: '2026-10-08', label: 'Oggi', events: [ev('c'), ev('a')] },
@@ -23,7 +23,7 @@ const weeks: WeekGroup[] = [
   },
   {
     key: '2026-10-12',
-    label: 'Next week',
+    label: 'Prossima settimana',
     count: 1,
     days: [{ key: '2026-10-13', label: 'mar 13 ott', events: [ev('e')] }],
   },

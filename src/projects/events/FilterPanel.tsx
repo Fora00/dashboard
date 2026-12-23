@@ -10,6 +10,14 @@ import { FORMAT_CHIPS, formatLabel } from './format'
 import { categoryOfSubcategory, subLabel, subcategoriesOf } from './subcategories'
 import { INTEREST_WEIGHTS } from './interestScore'
 import { ZONES, zoneLabel } from './zones'
+import { isPanelView, type View } from './useEventFilters'
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'all', label: 'Tutti' },
+  { id: 'open', label: 'Aperti ora' },
+  { id: 'series', label: 'Si ripetono' },
+  { id: 'went', label: 'Già stato' },
+]
 
 /** Everything the filters need; shared by the sheet (< lg) and the rail (lg+). */
 export interface FilterPanelProps {
@@ -38,6 +46,11 @@ export interface FilterPanelProps {
   noSubHidden: Map<string, number>
   selectedSubs: string[]
   onToggleSub: (id: string) => void
+  /** Which events: all, or one of the panel's views; Salvati is a chip above the list. */
+  view: View
+  onView: (v: View) => void
+  ending: boolean
+  onToggleEnding: () => void
   showHidden: boolean
   canShowHidden: boolean
   /** Any filter of the panel is active: the Reset at the top is shown. */
@@ -74,14 +87,14 @@ function ForYouSection({ forYou }: { forYou: FilterPanelProps['forYou'] }) {
       </label>
       <p id="for-you-hint" className="text-xs text-slate-500 dark:text-slate-400">
         {forYou.available
-          ? 'Each day of the list puts what matches your interests first.'
-          : `Needs at least ${min} signals (👍 / 👎, saved, hidden, your own events): ${forYou.signals} so far.`}
+          ? 'Ogni giorno mette per primo quello che ti interessa.'
+          : `Servono almeno ${min} segnali (👍 / 👎, salvati, nascosti, eventi tuoi): finora ${forYou.signals}.`}
       </p>
       <Link
         to="/events/interests"
         className={`mt-1 inline-flex min-h-10 items-center text-sm font-medium text-(--accent-border) underline ${FOCUS_RING}`}
       >
-        Your interests →
+        I tuoi interessi →
       </Link>
     </div>
   )
@@ -223,7 +236,7 @@ export function FilterPanel({ variant, ...p }: FilterPanelProps & { variant: Fil
     count: p.catCounts.get(id) ?? 0,
   }))
   const zeroLast = [...cats].sort((a, b) => Number(a.count === 0) - Number(b.count === 0))
-  const totalLabel = `${p.total} ${p.total === 1 ? 'event' : 'events'}`
+  const totalLabel = `${p.total} ${p.total === 1 ? 'evento' : 'eventi'}`
 
   return (
     <>
@@ -238,7 +251,7 @@ export function FilterPanel({ variant, ...p }: FilterPanelProps & { variant: Fil
       >
         {rail ? (
           <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-            Filters{' '}
+            Filtri{' '}
             <span className="font-normal text-slate-500 dark:text-slate-400" title={totalLabel}>
               · {p.total}
             </span>
@@ -254,9 +267,32 @@ export function FilterPanel({ variant, ...p }: FilterPanelProps & { variant: Fil
           }`}
           tabIndex={p.canReset ? 0 : -1}
         >
-          Reset
+          Azzera
         </button>
       </div>
+
+      <Section
+        title="Mostra"
+        summary={[VIEWS.find((v) => v.id === p.view && isPanelView(v.id))?.label, p.ending ? 'In scadenza' : null]
+          .filter(Boolean)
+          .join(' · ')}
+        defaultOpen
+      >
+        <ul className="grid grid-cols-2 gap-2">
+          {VIEWS.map(({ id, label }) => (
+            <li key={id}>
+              <Chip shape="row" active={p.view === id} onClick={() => p.onView(id)}>
+                {label}
+              </Chip>
+            </li>
+          ))}
+          <li className="col-span-2">
+            <Chip shape="row" active={p.ending} onClick={p.onToggleEnding}>
+              In scadenza
+            </Chip>
+          </li>
+        </ul>
+      </Section>
 
       <Section
         title="Zona"
@@ -316,7 +352,7 @@ export function FilterPanel({ variant, ...p }: FilterPanelProps & { variant: Fil
         </ul>
       </Section>
 
-      <Section title="Categories" summary={summarize(p.activeCats, categoryLabel)} defaultOpen>
+      <Section title="Categorie" summary={summarize(p.activeCats, categoryLabel)} defaultOpen>
         <ul className={gridClass}>
           {zeroLast.map(({ id, count }) => {
             const on = p.activeCats.includes(id)
@@ -345,7 +381,7 @@ export function FilterPanel({ variant, ...p }: FilterPanelProps & { variant: Fil
                 <button
                   type="button"
                   aria-pressed={fav}
-                  aria-label={`${fav ? 'Remove' : 'Add'} ${categoryLabel(id)} ${fav ? 'from' : 'to'} favourites`}
+                  aria-label={`${fav ? 'Togli' : 'Aggiungi'} ${categoryLabel(id)} ${fav ? 'dai' : 'ai'} preferiti`}
                   onClick={() => p.onToggleFavourite(id)}
                   className={`flex size-10 shrink-0 items-center justify-center text-base ${FOCUS_RING_INSET}`}
                 >
@@ -378,7 +414,7 @@ export function FilterPanel({ variant, ...p }: FilterPanelProps & { variant: Fil
 
       {p.canShowHidden && (
         <label className="mt-2 flex min-h-10 items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-200">
-          Show hidden
+          Mostra i nascosti
           <Switch checked={p.showHidden} onChange={p.onShowHidden} />
         </label>
       )}

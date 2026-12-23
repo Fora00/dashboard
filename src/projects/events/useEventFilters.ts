@@ -41,6 +41,8 @@ import { DEFAULT_ZONES, inZones, isSourceHome, zoneOf } from './zones'
 
 export type View = 'all' | 'open' | 'saved' | 'went' | 'series'
 export const PAGE = 60
+/** The views picked in the filter panel (Salvati has its own chip above the list). */
+export const isPanelView = (v: View) => v === 'open' || v === 'series' || v === 'went'
 /** How far back the history view offers unlogged events (the file keeps only a few days). */
 const RECENT_DAYS = 14
 
@@ -313,18 +315,18 @@ export function useEventFilters(
           scoreOf ? compareForYou(scoreOf, usual) : usual,
         ),
       )
-      if (running.length) out.push({ key: 'open-now', label: 'Open now', events: running })
+      if (running.length) out.push({ key: 'open-now', label: 'Aperti ora', events: running })
     } else if (view === 'series') {
       // Not through collapseRepeats: seriesGroups already builds one card per series.
       return seriesGroups(filtered, now)
     } else if (view === 'open') {
       const running = [...filtered].sort((a, b) => Date.parse(a.end ?? a.start) - Date.parse(b.end ?? b.start))
-      if (running.length) out.push({ key: 'open-now', label: 'Open now', events: running })
+      if (running.length) out.push({ key: 'open-now', label: 'Aperti ora', events: running })
     } else if (view === 'went') {
       const done = filtered.filter((e) => marks.get(e.id)?.state === 'going').sort((a, b) => byStart(b, a))
       const recent = filtered.filter((e) => marks.get(e.id)?.state !== 'going').sort((a, b) => byStart(b, a))
-      if (done.length) out.push({ key: 'past', label: 'Been there', events: done })
-      if (recent.length) out.push({ key: 'recent', label: 'Recent: tap Go to log it', events: recent })
+      if (done.length) out.push({ key: 'past', label: 'Ci sei stato', events: done })
+      if (recent.length) out.push({ key: 'recent', label: 'Recenti: tocca «Ci vado» per segnarli', events: recent })
     } else {
       out.push(...savedGroups(filtered, now))
     }
@@ -349,12 +351,16 @@ export function useEventFilters(
 
   const zonesTouched = selectedZones !== null
   const filtering = activeCats.length > 0 || selectedFormats.length > 0 || maxMin !== null || zonesTouched
+  // Shown on the Filtri button: only what the owner changed, not the default categories.
   const filterCount =
-    activeCats.length +
-    selectedSubs.length +
+    (selectedCats !== null && selectedCats.length > 0 ? 1 : 0) +
+    (rawSubs !== null && selectedSubs.length > 0 ? 1 : 0) +
     selectedFormats.length +
     (maxMin !== null ? 1 : 0) +
-    (zonesTouched ? 1 : 0)
+    (zonesTouched ? 1 : 0) +
+    (isPanelView(view) ? 1 : 0) +
+    (dateChip === 'ending' ? 1 : 0) +
+    (showHidden ? 1 : 0)
 
   // --- Toggles ---------------------------------------------------------------------
 
@@ -426,6 +432,8 @@ export function useEventFilters(
   }
 
   function clearAll() {
+    if (isPanelView(view)) setViewState('all')
+    if (dateChip === 'ending') setDatePick(null)
     setSelectedFormats([])
     setSelectedCats([])
     setSelectedSubs([])

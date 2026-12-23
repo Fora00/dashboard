@@ -17,14 +17,14 @@ const ATTEMPTS: { max: number; quality: number }[] = [
 
 /** Downscale + JPEG-encode a picked image. Throws a user-facing message. */
 export async function compressImage(file: Blob): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('Pick an image file.')
-  const img = await loadImage(file, 'This image could not be read.')
+  if (!file.type.startsWith('image/')) throw new Error('Scegli un file immagine.')
+  const img = await loadImage(file, 'Questa immagine non si legge.')
   const w = img.naturalWidth
   const h = img.naturalHeight
-  if (!w || !h) throw new Error('This image could not be read.')
+  if (!w || !h) throw new Error('Questa immagine non si legge.')
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Images are not supported on this device.')
+  if (!ctx) throw new Error('Le immagini non sono supportate su questo dispositivo.')
   for (const { max, quality } of ATTEMPTS) {
     const size = fitWithin(w, h, max)
     canvas.width = size.width
@@ -36,5 +36,5 @@ export async function compressImage(file: Blob): Promise<string> {
     const out = canvas.toDataURL('image/jpeg', quality)
     if (out.startsWith('data:image/jpeg') && out.length <= MAX_IMAGE_LENGTH) return out
   }
-  throw new Error('This image is too large even after shrinking it.')
+  throw new Error('L’immagine è troppo grande anche dopo averla ridotta.')
 }
