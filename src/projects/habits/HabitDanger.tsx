@@ -38,7 +38,10 @@ export function HabitDanger({ habit }: { habit: Habit }) {
         <Button
           variant="ghost"
           onClick={() =>
-            void runSafe(setArchived, archived ? 'Could not restore' : 'Could not archive')(habit, !archived)
+            void runSafe(setArchived, archived ? 'Ripristino non riuscito' : 'Archiviazione non riuscita')(
+              habit,
+              !archived,
+            )
           }
         >
           {archived ? '↩ Ripristina' : '🗄 Archivia'}
@@ -65,7 +68,7 @@ export function HabitDanger({ habit }: { habit: Habit }) {
             className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault()
-              if (armed) void runSafe(deleteHabit, 'Could not delete habit')(habit)
+              if (armed) void runSafe(deleteHabit, 'Eliminazione non riuscita')(habit)
             }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') cancel()

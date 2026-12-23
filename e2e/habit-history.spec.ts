@@ -5,12 +5,12 @@ import { fillLevels } from './habitLevels'
 // change undone the same day; check-offs never show.
 test('Storico: collapsed, one row per save, no check-offs', async ({ page }, info) => {
   await page.goto('#/habits')
-  await page.getByRole('button', { name: /New habit/ }).click()
-  const form = page.getByRole('dialog', { name: 'New habit' })
+  await page.getByRole('button', { name: /Nuova/ }).click()
+  const form = page.getByRole('dialog', { name: 'Nuova abitudine' })
   await form.getByLabel('Nome').fill('Habit A')
   await fillLevels(form)
   await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
-  await form.getByRole('button', { name: 'Create habit' }).click()
+  await form.getByRole('button', { name: 'Crea abitudine' }).click()
   await expect(form).toBeHidden()
   await page.getByRole('button', { name: /^Habit A: / }).click()
 
@@ -23,6 +23,7 @@ test('Storico: collapsed, one row per save, no check-offs', async ({ page }, inf
   const history = page.getByTestId('habit-history')
   const rows = history.getByTestId('habit-history-row')
   const settings = page.getByRole('region', { name: 'Ciclo e impostazioni' })
+  await settings.getByRole('button', { name: /Modifica abitudine/ }).click()
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toBeHidden()
 
@@ -42,7 +43,11 @@ test('Storico: collapsed, one row per save, no check-offs', async ({ page }, inf
 
   // The page of every habit's changes, each row linking to its habit and back.
   await page.goto('#/habits')
-  await page.getByRole('link', { name: '🕘 Storico' }).click()
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^Altro/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'Storico' }).click()
   await expect(page).toHaveURL(/#\/habits\/storico$/)
   const all = page.getByTestId('habits-history-row')
   await expect(all).toHaveCount(3)

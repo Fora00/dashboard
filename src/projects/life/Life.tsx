@@ -16,7 +16,7 @@ import { DayFocusSection } from './week/DayFocusSection'
 import { WeekGlance } from './week/WeekGlance'
 import { BudgetAlertsNote } from '../money/BudgetAlertsNote'
 import { WeekBody } from './week/WeekBody'
-import { LifeMenu } from './LifeMenu'
+import { MoreMenu } from '../../components/MoreMenu'
 
 // Week screen for the Life project (spec: docs/HANDOFF-life.md). Local-first:
 // reads db.lifeWeeks / db.lifeEntries directly via useLiveQuery, works fully
@@ -66,7 +66,7 @@ export function Life() {
         <Link to="/life/timeline">
           <Button variant="ghost">Timeline</Button>
         </Link>
-        <LifeMenu
+        <MoreMenu
           items={[
             { to: '/life/import', label: 'Importa' },
             { to: `/life/edit?week=${week}`, label: 'Modifica settimana' },

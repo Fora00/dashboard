@@ -149,9 +149,9 @@ describe('restored: describe(restWarnings', () => {
     it('stays quiet for the first rest day, warns at the third in a week, in a row, or after a gap', async () => {
       const { restWarnings } = await import('./habitStats')
       expect(restWarnings({ restWeek: 0, restRun: 0, gap: 0 }, false)).toEqual([])
-      expect(restWarnings({ restWeek: 2, restRun: 0, gap: 0 }, false)[0]).toMatch(/number 3 this week/)
-      expect(restWarnings({ restWeek: 1, restRun: 1, gap: 0 }, false).join(' ')).toMatch(/2 rest days in a row/)
-      expect(restWarnings({ restWeek: 0, restRun: 0, gap: 1 }, false).join(' ')).toMatch(/Yesterday had nothing marked/)
+      expect(restWarnings({ restWeek: 2, restRun: 0, gap: 0 }, false)[0]).toMatch(/numero 3 questa settimana/)
+      expect(restWarnings({ restWeek: 1, restRun: 1, gap: 0 }, false).join(' ')).toMatch(/2 giorni di riposo di fila/)
+      expect(restWarnings({ restWeek: 0, restRun: 0, gap: 1 }, false).join(' ')).toMatch(/Ieri non hai segnato niente/)
       expect(restWarnings({ restWeek: 5, restRun: 5, gap: 0 }, true)).toEqual([])
     })
   })

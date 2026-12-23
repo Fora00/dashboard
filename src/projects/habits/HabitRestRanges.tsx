@@ -82,7 +82,7 @@ export function HabitPauses({ habit, today, runs }: { habit: Habit; today: strin
       }))
     )
       return
-    void runSafe(setRestRange, 'Could not save')(habit.id, run.from, run.to, null)
+    void runSafe(setRestRange, 'Salvataggio non riuscito')(habit.id, run.from, run.to, null)
   }
 
   return (
@@ -179,7 +179,7 @@ function RestRangeForm({
       if (run) await setRestRange(habit.id, run.from, run.to, null)
       await setRestRange(habit.id, from, to, reason)
       ok = true
-    }, 'Could not save')()
+    }, 'Salvataggio non riuscito')()
     if (ok) onDone()
   }
 

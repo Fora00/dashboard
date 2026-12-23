@@ -7,7 +7,6 @@ import { Button } from '../../components/Button'
 import { SkeletonList } from '../../components/Skeleton'
 import { deleteHabit, setArchived, setDayCount, setDayLevel, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
-import { usePersistedState } from '../../lib/safeStorage'
 import type { HabitDaysData } from './habitDaysData'
 import { HabitLegend } from './HabitLegend'
 import { HabitRecap } from './HabitRecap'
@@ -24,39 +23,27 @@ import { HabitExpiring } from './HabitExpiring'
 import { HabitCategories } from './HabitCategories'
 import { expiringHabits } from './habitExpiry'
 import { levelsProblem, toForm } from './habitFormDefaults'
+import { HABIT_VIEWS, PAGE_TABS, VIEW_LABEL, type HabitView } from './habitViews'
 import { HABIT_SORTS, useHabitSort } from './habitSort'
-
-const HABIT_VIEWS = ['today', 'week', 'month', 'board', 'expiring', 'categories'] as const
-const VIEW_LABEL: Record<HabitView, string> = {
-  today: 'Today',
-  week: 'Week',
-  month: 'Month',
-  board: 'Board',
-  expiring: 'Scadenze',
-  categories: 'Categorie',
-}
-export type HabitView = (typeof HABIT_VIEWS)[number]
-
-const isView = (v: unknown): v is HabitView => HABIT_VIEWS.includes(v as HabitView)
 
 interface Props {
   /** From useHabitDays(today); undefined while loading. */
   data: HabitDaysData | undefined
   today: string
-  /** safeStorage key remembering the tab, one per place ('habits:view', 'life:habits-view'). */
-  viewKey: string
-  defaultView?: HabitView
+  /** From useHabitView, held by the caller. */
+  view: HabitView
+  onView: (next: HabitView) => void
+  /** The Habits page (UR1): three tabs, the other views from its ⋯ menu, even tiles. Life still has the full layout. */
+  compact?: boolean
   /** Shown instead of the tiles when there is no habit at all. */
   empty?: ReactNode
   /** What the Week / Month recap's “Open” does: go to the habit page (/habits) or open the quick sheet in place (Life). */
   recapOpens?: 'page' | 'sheet'
 }
 
-/** The Habits project's body: today / week / month / board tabs, the tiles,
- *  the legend, old habits and every sheet. Rendered as is on the Habits page
- *  and inside Life, so both look and behave the same. */
-export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty, recapOpens = 'sheet' }: Props) {
-  const [view, setView] = usePersistedState<HabitView>(viewKey, defaultView, (raw) => (isView(raw) ? raw : defaultView))
+/** The Habits project's body: the views, the tiles, the legend, old habits and
+ *  every sheet. Shared by the Habits page (`compact`) and Life. */
+export function HabitsPanel({ data, today, view, onView, compact = false, empty, recapOpens = 'sheet' }: Props) {
   const [sheet, dispatch] = useHabitSheets()
   const location = useLocation()
   const navigate = useNavigate()
@@ -72,16 +59,16 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
       })
       if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
       if (next === 'detail') dispatch({ kind: 'detail', id: habit.id }) // automatic: nothing to tap
-    }, 'Could not save')()
+    }, 'Salvataggio non riuscito')()
 
   async function removeHabit(habit: Habit) {
     const ok = await confirm({
-      title: `Delete “${habit.name}”?`,
-      body: 'Its whole history is deleted too.',
-      confirmLabel: 'Delete',
+      title: `Eliminare “${habit.name}”?`,
+      body: 'Si cancella anche tutta la sua storia.',
+      confirmLabel: 'Elimina',
       danger: true,
     })
-    if (ok) void runSafe(deleteHabit, 'Could not delete habit')(habit)
+    if (ok) void runSafe(deleteHabit, 'Eliminazione non riuscita')(habit)
   }
 
   const [sort, setSort] = useHabitSort()
@@ -95,39 +82,50 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
 
   return (
     <div>
-      <SegmentedTabs
-        label="View"
-        options={HABIT_VIEWS.map((v) => ({
-          id: v,
-          label: (
-            <span>
-              {VIEW_LABEL[v]}
-              {v === 'expiring' && expiringCount > 0 && (
-                <span className="ml-1 rounded-full bg-amber-200 px-1.5 text-xs text-amber-900 dark:bg-amber-800 dark:text-amber-100">
-                  {expiringCount}
-                </span>
-              )}
-            </span>
-          ),
-        }))}
-        value={view}
-        onChange={setView}
-        className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
-      />
+      {compact && !PAGE_TABS.includes(view) ? (
+        // A view from the ⋯ menu: its name and the way back, instead of tabs with none selected.
+        <div className="mb-4 flex items-center gap-2">
+          <Button variant="ghost" onClick={() => onView('today')}>
+            ← Oggi
+          </Button>
+          <h2 className="text-lg font-semibold">{VIEW_LABEL[view]}</h2>
+        </div>
+      ) : (
+        <SegmentedTabs
+          label="Vista"
+          options={(compact ? PAGE_TABS : HABIT_VIEWS).map((v) => ({
+            id: v,
+            label: (
+              <span>
+                {VIEW_LABEL[v]}
+                {v === 'expiring' && expiringCount > 0 && (
+                  <span className="ml-1 rounded-full bg-amber-200 px-1.5 text-xs text-amber-900 dark:bg-amber-800 dark:text-amber-100">
+                    {expiringCount}
+                  </span>
+                )}
+              </span>
+            ),
+          }))}
+          value={view}
+          onChange={onView}
+          className="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+        />
+      )}
 
       {view === 'today' &&
         (() => {
           const missing = active.filter((h) => levelsProblem(toForm(h)) !== null)
           if (missing.length === 0) return null
           return (
-            <div
-              className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-900/20"
+            <details
+              open={!compact}
+              className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-3 text-sm dark:border-amber-800 dark:bg-amber-900/20"
               data-testid="levels-missing"
             >
-              <p className="font-medium text-amber-900 dark:text-amber-200">
+              <summary className="cursor-pointer py-2.5 font-medium text-amber-900 dark:text-amber-200">
                 {missing.length === 1 ? '1 abitudine' : `${missing.length} abitudini`} senza Minimo e Pieno precisi
-              </p>
-              <div className="mt-1 flex flex-wrap gap-x-3">
+              </summary>
+              <div className="flex flex-wrap gap-x-3 pb-2">
                 {missing.map((h) => (
                   <Link
                     key={h.id}
@@ -139,7 +137,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
                   </Link>
                 ))}
               </div>
-            </div>
+            </details>
           )
         })()}
 
@@ -164,10 +162,16 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
           today={today}
           onOpen={openHabit}
           onTapToday={tap}
-          onSetCount={(habit, day, n) => void runSafe(setDayCount, 'Could not save')(habit.id, day, n)}
-          onSetSlips={(habit, day, n) => void runSafe(setSlipCount, 'Could not save')(habit.id, day, n)}
+          onSetCount={(habit, day, n) => void runSafe(setDayCount, 'Salvataggio non riuscito')(habit.id, day, n)}
+          onSetSlips={(habit, day, n) => void runSafe(setSlipCount, 'Salvataggio non riuscito')(habit.id, day, n)}
           onSetDay={(habit, day, state, reason) =>
-            void runSafe(setDayLevel, 'Could not save')(habit.id, day, dayLevelOfState(state), undefined, reason)
+            void runSafe(setDayLevel, 'Salvataggio non riuscito')(
+              habit.id,
+              day,
+              dayLevelOfState(state),
+              undefined,
+              reason,
+            )
           }
         />
       ) : active.length === 0 && archived.length === 0 ? (
@@ -178,22 +182,32 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
             <section>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <SectionTitle>
-                  Today · {data.doneToday}/{active.length} done
+                  Oggi · {data.doneToday}/{active.length} fatte
                 </SectionTitle>
-                <SegmentedTabs
-                  label="Ordina"
-                  kind="choice"
-                  variant="joined"
-                  className="flex w-44"
-                  options={HABIT_SORTS.map((o) => ({ id: o.key, label: <span title={o.hint}>{o.label}</span> }))}
-                  value={sort}
-                  onChange={setSort}
-                />
+                {!compact && (
+                  <SegmentedTabs
+                    label="Ordina"
+                    kind="choice"
+                    variant="joined"
+                    className="flex w-44"
+                    options={HABIT_SORTS.map((o) => ({ id: o.key, label: <span title={o.hint}>{o.label}</span> }))}
+                    value={sort}
+                    onChange={setSort}
+                  />
+                )}
               </div>
-              <HabitTodayTiles data={data} today={today} habits={active} dispatch={dispatch} sort={sort} />
+              <HabitTodayTiles
+                data={data}
+                today={today}
+                habits={active}
+                dispatch={dispatch}
+                sort={compact ? 'alpha' : sort}
+                compact={compact}
+              />
               <p className="mt-2 text-xs text-slate-500">
-                Tap = Pieno. Hold = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
-                {active.length > MAX_OPEN && ` ${active.length} open: past ${MAX_OPEN} none gets finished. Close one?`}
+                Tocca = Pieno. Tieni premuto = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
+                {active.length > MAX_OPEN &&
+                  ` ${active.length} aperte: oltre ${MAX_OPEN} non se ne finisce nessuna. Ne chiudi una?`}
               </p>
               <HabitLegend />
             </section>
@@ -202,7 +216,7 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
           {archived.length > 0 && (
             <details className="rounded-xl border border-dashed border-slate-300 p-3 dark:border-slate-700">
               <summary className="cursor-pointer text-sm font-medium text-slate-500 dark:text-slate-400">
-                Old habits · {archived.length} (history stays on the Board)
+                Abitudini archiviate · {archived.length} (la storia resta sulla Board)
               </summary>
               <ul className="mt-3 space-y-2">
                 {archived.map((habit) => (
@@ -220,12 +234,12 @@ export function HabitsPanel({ data, today, viewKey, defaultView = 'today', empty
                     </Link>
                     <Button
                       variant="ghost"
-                      onClick={() => void runSafe(setArchived, 'Could not restore')(habit, false)}
+                      onClick={() => void runSafe(setArchived, 'Ripristino non riuscito')(habit, false)}
                     >
-                      Restore
+                      Ripristina
                     </Button>
                     <Button variant="danger" onClick={() => removeHabit(habit)}>
-                      Delete
+                      Elimina
                     </Button>
                   </li>
                 ))}

@@ -29,7 +29,7 @@ async function hold(page: Page, target: Locator) {
 }
 
 async function sameFlow(page: Page, root: Locator) {
-  await root.getByRole('tab', { name: 'today' }).click()
+  await root.getByRole('tab', { name: 'Oggi' }).click()
   const tile = root.getByRole('button', { name: new RegExp(`^${NAME}: `) })
   await tile.click()
   await expect(tile).toHaveAttribute('aria-pressed', 'true')
@@ -40,7 +40,7 @@ async function sameFlow(page: Page, root: Locator) {
   await pick.getByRole('button', { name: /Riposo/ }).click()
   await pick.getByRole('button', { name: /Vacanza/ }).click()
   await expect(pick).toBeHidden()
-  await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: rest day`))
+  await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: riposo`))
 
   // ⋯ opens the sheet in place: quick state, the calendar, a link to the page.
   await root.getByRole('button', { name: `Scheda rapida per ${NAME}` }).click()
@@ -52,19 +52,19 @@ async function sameFlow(page: Page, root: Locator) {
   await expect(detail).toBeHidden()
 
   // Week tab: re-picking Rest for today keeps the reason.
-  await root.getByRole('tab', { name: 'week' }).click()
-  await root.getByRole('button', { name: `${NAME}, ${dayKey()}: choose a state` }).click()
+  await root.getByRole('tab', { name: 'Settimana' }).click()
+  await root.getByRole('button', { name: `${NAME}, ${dayKey()}: scegli lo stato` }).click()
   await root
-    .getByRole('group', { name: `State for ${dayKey()}` })
-    .getByRole('button', { name: '😴 Rest' })
+    .getByRole('group', { name: `Stato del ${dayKey()}` })
+    .getByRole('button', { name: '😴 Riposo' })
     .click()
-  const reasons = root.getByRole('group', { name: `Reason for ${dayKey()}` })
+  const reasons = root.getByRole('group', { name: `Motivo del ${dayKey()}` })
   await expect(reasons.getByRole('button', { name: /Vacanza/ })).toHaveAttribute('aria-pressed', 'true')
-  await reasons.getByRole('button', { name: 'Keep the reason' }).click()
+  await reasons.getByRole('button', { name: 'Tieni il motivo' }).click()
   await expect(reasons).toBeHidden()
 
   // Clean up for the second run: clear today from the hold sheet.
-  await root.getByRole('tab', { name: 'today' }).click()
+  await root.getByRole('tab', { name: 'Oggi' }).click()
   await hold(page, tile)
   await page
     .getByRole('dialog', { name: new RegExp(NAME) })
@@ -75,12 +75,12 @@ async function sameFlow(page: Page, root: Locator) {
 
 test('the Habits page and Life → Habits run the same flow in place', async ({ page }) => {
   await page.goto('#/habits')
-  await page.getByRole('button', { name: /New habit/ }).click()
-  const form = page.getByRole('dialog', { name: 'New habit' })
+  await page.getByRole('button', { name: /Nuova/ }).click()
+  const form = page.getByRole('dialog', { name: 'Nuova abitudine' })
   await form.getByLabel('Nome').fill(NAME)
   await fillLevels(form)
   await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
-  await form.getByRole('button', { name: 'Create habit' }).click()
+  await form.getByRole('button', { name: 'Crea abitudine' }).click()
   await expect(form).toBeHidden()
 
   await sameFlow(page, page.locator('main'))
@@ -94,13 +94,27 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
   await expect(page).toHaveURL(/#\/habits\/[^/]+$/)
   await expect(page.getByRole('heading', { level: 1, name: new RegExp(NAME) })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Calendario' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Ciclo e impostazioni' })).toBeVisible()
+  // The settings form is closed until asked.
+  const settings = page.getByRole('button', { name: /Modifica abitudine/ })
+  await expect(settings).toHaveAttribute('aria-expanded', 'false')
+  await settings.click()
+  await expect(page.getByRole('main').getByLabel('Nome')).toHaveValue(NAME)
   // M3: the legend explains the neutral "da verificare" day and the week chips.
   await page.getByText('Legenda: colori e icone').click()
   await expect(page.getByTestId('legend-unverified')).toBeVisible()
   await expect(page.getByTestId('legend-chip')).toHaveCount(4)
   await page.getByRole('link', { name: /← Habits/ }).click()
   await expect(page).toHaveURL(/#\/habits$/)
+
+  // The other views open from the ⋯ menu, with a way back.
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^Altro/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'Board' }).click()
+  await expect(page.getByRole('heading', { name: 'Board' })).toBeVisible()
+  await page.getByRole('button', { name: '← Oggi' }).click()
+  await expect(page.getByRole('tab', { name: 'Oggi' })).toHaveAttribute('aria-selected', 'true')
 
   // An unknown id goes back to /habits.
   await page.goto('#/habits/no-such-habit')
@@ -124,9 +138,9 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
 
   const section = page
     .locator('section')
-    .filter({ has: page.getByRole('tablist', { name: 'View' }) })
+    .filter({ has: page.getByRole('tablist', { name: 'Vista' }) })
     .last()
-  await expect(section.getByRole('tab', { name: 'week' })).toBeVisible()
+  await expect(section.getByRole('tab', { name: 'Settimana' })).toBeVisible()
   await sameFlow(page, section)
   await expect(page).toHaveURL(/#\/life/)
 })

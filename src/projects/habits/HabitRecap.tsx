@@ -49,19 +49,19 @@ interface Props {
   apps?: AppsByWeek | undefined
 }
 
-const WEEKDAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const WEEKDAY = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 
 const PICK: readonly (readonly [HabitDayState | null, string])[] = [
   ['done', '✅ Pieno'],
   ['floor', '🌱 Minimo'],
   ['over', '⚡ Over'],
-  ['skip', `${STATE_ICON.skip} Rest`],
-  ['fail', '✕ Missed'],
-  [null, 'Clear'],
+  ['skip', `${STATE_ICON.skip} Riposo`],
+  ['fail', '✕ Saltato'],
+  [null, 'Cancella'],
 ]
 
 const fmt = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', {
+  new Date(`${day}T12:00:00`).toLocaleDateString('it-IT', {
     day: 'numeric',
     month: 'short',
   })
@@ -103,7 +103,7 @@ export function HabitRecap({
   const label =
     kind === 'week'
       ? `${fmt(period.from)} – ${fmt(period.to)}`
-      : new Date(`${period.from}T12:00:00`).toLocaleDateString('en-GB', {
+      : new Date(`${period.from}T12:00:00`).toLocaleDateString('it-IT', {
           month: 'long',
           year: 'numeric',
         })
@@ -114,13 +114,19 @@ export function HabitRecap({
         {anchor ? (
           <span />
         ) : (
-          <Button variant="ghost" onClick={() => setOffset(offset - 1)} aria-label={`Previous ${kind}`}>
+          <Button
+            variant="ghost"
+            onClick={() => setOffset(offset - 1)}
+            aria-label={kind === 'week' ? 'Settimana precedente' : 'Mese precedente'}
+          >
             ‹
           </Button>
         )}
         <h2 className="text-sm font-medium">
           {label}
-          {offset === 0 && !anchor && <span className="ml-2 text-xs text-slate-500">(now)</span>}
+          {offset === 0 && !anchor && (
+            <span className="ml-2 text-xs text-slate-500">({kind === 'week' ? 'questa' : 'questo'})</span>
+          )}
         </h2>
         {anchor ? (
           <span />
@@ -129,39 +135,39 @@ export function HabitRecap({
             variant="ghost"
             onClick={() => setOffset(offset + 1)}
             disabled={offset >= 0}
-            aria-label={`Next ${kind}`}
+            aria-label={kind === 'week' ? 'Settimana successiva' : 'Mese successivo'}
           >
             ›
           </Button>
         )}
       </div>
 
-      <section aria-label="Overview" className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-        <Stat label="targets reached" value={counted.length ? `${hits}/${counted.length}` : '–'} />
+      <section aria-label="Panoramica" className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+        <Stat label="obiettivi raggiunti" value={counted.length ? `${hits}/${counted.length}` : '–'} />
         <Stat
-          label="days done"
+          label="giorni fatti"
           value={daysCountText(sum((r) => r.done))}
-          sub={sum((r) => r.floor) ? `${sum((r) => r.floor)} floor` : undefined}
+          sub={sum((r) => r.floor) ? `${sum((r) => r.floor)} al minimo` : undefined}
         />
-        <Stat label="rest days" value={String(sum((r) => r.skip))} />
+        <Stat label="giorni di riposo" value={String(sum((r) => r.skip))} />
         {sum((r) => (r.habit.direction === 'avoid' ? 0 : r.extra)) > 0 && (
           <Stat
             label={`${OVERSHOOT_ICON} extra`}
             value={`+${sum((r) => (r.habit.direction === 'avoid' ? 0 : r.extra))}`}
-            sub="beyond the goal"
+            sub="oltre l’obiettivo"
           />
         )}
         {sum((r) => (r.habit.direction === 'avoid' ? r.extra : 0)) > 0 && (
           <Stat
-            label={`${NEG_OVERSHOOT_ICON} past the limit`}
+            label={`${NEG_OVERSHOOT_ICON} oltre il limite`}
             value={String(sum((r) => (r.habit.direction === 'avoid' ? r.extra : 0)))}
-            sub="slips"
+            sub="scivoloni"
           />
         )}
         <Stat
-          label="missed"
+          label="saltati"
           value={String(sum((r) => r.fail))}
-          sub={sum((r) => r.empty) ? `${sum((r) => r.empty)} unmarked` : undefined}
+          sub={sum((r) => r.empty) ? `${sum((r) => r.empty)} non segnati` : undefined}
         />
       </section>
 
@@ -238,10 +244,10 @@ export function HabitRecap({
                       }}
                       aria-label={
                         avoid
-                          ? `${r.habit.name}: kept or slipped today`
+                          ? `${r.habit.name}: tenuta o scivolone oggi`
                           : perDay > 1
-                            ? `${r.habit.name}: ${n} of ${perDay} today, tap for one more`
-                            : `${r.habit.name}: tap for today`
+                            ? `${r.habit.name}: ${n} su ${perDay} oggi, tocca per aggiungerne uno`
+                            : `${r.habit.name}: tocca per oggi`
                       }
                       aria-pressed={done}
                       className={`flex h-10 min-w-10 shrink-0 touch-manipulation items-center justify-center rounded-full border px-2 text-sm select-none ${
@@ -275,9 +281,9 @@ export function HabitRecap({
               >
                 {r.hit === null
                   ? r.measured
-                    ? `${r.measured.manual} slip · da verificare`
-                    : 'not started'
-                  : `${daysCountText(r.done)}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} grace` : ''}${r.atMinimo ? ` 🌱 minimo ${r.minimo ?? ''}` : r.hit ? ' ✓' : ''}`}
+                    ? `${r.measured.manual} scivoloni · da verificare`
+                    : 'non iniziata'
+                  : `${daysCountText(r.done)}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} tolleranza` : ''}${r.atMinimo ? ` 🌱 minimo ${r.minimo ?? ''}` : r.hit ? ' ✓' : ''}`}
                 {r.hit !== null && r.extra > 0 && (
                   <span
                     className={`ml-1 font-medium ${r.habit.direction === 'avoid' ? NEG_OVERSHOOT_TEXT : OVERSHOOT_TEXT}`}
@@ -288,7 +294,7 @@ export function HabitRecap({
                 )}
               </span>
             </div>
-            <div className={`mt-2 flex flex-wrap ${kind === 'week' ? 'justify-between' : 'gap-1'}`} aria-label="Days">
+            <div className={`mt-2 flex flex-wrap ${kind === 'week' ? 'justify-between' : 'gap-1'}`} aria-label="Giorni">
               {r.cells.map((c, i) => {
                 const st = c.state === 'future' || c.state === 'before' || c.state === 'after' ? null : c.state
                 const dayCount = counts?.get(r.habit.id)?.get(c.day) ?? 0
@@ -317,14 +323,14 @@ export function HabitRecap({
                     : !st || st === 'empty'
                       ? ''
                       : STATE_ICON[st]
-                const title = `${c.day}${over ? (r.habit.direction === 'avoid' ? ` · ${daySlips} slips` : ` · ${dayCount}/${goal}`) : ''}${c.note ? ` · ${reasonLabel(c.note)}` : ''}`
+                const title = `${c.day}${over ? (r.habit.direction === 'avoid' ? ` · ${daySlips} scivoloni` : ` · ${dayCount}/${goal}`) : ''}${c.note ? ` · ${reasonLabel(c.note)}` : ''}`
                 return (
                   <span key={c.day} className="flex flex-col items-center gap-0.5">
                     {onSetDay && c.state !== 'future' ? (
                       <button
                         type="button"
                         title={title}
-                        aria-label={`${r.habit.name}, ${c.day}${st === 'missed' ? ' (missed, not marked)' : ''}: choose a state`}
+                        aria-label={`${r.habit.name}, ${c.day}${st === 'missed' ? ' (saltato, non segnato)' : ''}: scegli lo stato`}
                         onClick={() =>
                           setPicked(
                             picked?.id === r.habit.id && picked.day === c.day ? null : { id: r.habit.id, day: c.day },
@@ -351,7 +357,7 @@ export function HabitRecap({
               })}
             </div>
             {onSetDay && picked?.id === r.habit.id && picked.reasonFor === undefined && (
-              <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={`State for ${picked.day}`}>
+              <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={`Stato del ${picked.day}`}>
                 {pickOptions(
                   r.habit,
                   picked.day,
@@ -380,7 +386,7 @@ export function HabitRecap({
                 const { day, reasonFor } = picked
                 const current = notes.get(r.habit.id)?.get(day)
                 return (
-                  <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={`Reason for ${day}`}>
+                  <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={`Motivo del ${day}`}>
                     {(reasonFor === 'skip' ? REST_REASONS : MISS_REASONS).map(([reason, label]) => (
                       <button
                         key={reason}
@@ -404,7 +410,7 @@ export function HabitRecap({
                       onClick={() => setPicked(null)}
                       className="min-h-10 flex-1 rounded-lg border border-slate-300 px-2 text-xs dark:border-slate-700"
                     >
-                      {current ? 'Keep the reason' : 'No reason'}
+                      {current ? 'Tieni il motivo' : 'Nessun motivo'}
                     </button>
                   </div>
                 )
@@ -432,10 +438,10 @@ export function HabitRecap({
             })()}
             <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
               <span>
-                {r.floor ? `${r.floor} floor · ` : ''}
-                {r.skip ? `${r.skip} rest · ` : ''}
-                {r.fail ? `${r.fail} missed · ` : ''}
-                {r.empty ? `${r.empty} unmarked` : ''}
+                {r.floor ? `${r.floor} al minimo · ` : ''}
+                {r.skip ? `${r.skip} di riposo · ` : ''}
+                {r.fail ? `${r.fail} saltati · ` : ''}
+                {r.empty ? `${r.empty} non segnati` : ''}
               </span>
               <button type="button" onClick={() => onOpen(r.habit.id)} className="min-h-8 underline decoration-dotted">
                 Apri
@@ -446,8 +452,10 @@ export function HabitRecap({
       </ul>
 
       {reasons.length > 0 && (
-        <section aria-label="Reasons">
-          <SectionTitle as="h3">What got in the way, this {kind}</SectionTitle>
+        <section aria-label="Motivi">
+          <SectionTitle as="h3">
+            Cosa si è messo in mezzo, {kind === 'week' ? 'questa settimana' : 'questo mese'}
+          </SectionTitle>
           <div className="flex flex-wrap gap-2">
             {reasons.map(([k, n]) => (
               <span key={k} className="rounded-full bg-slate-100 px-3 py-1 text-sm dark:bg-slate-800">
@@ -459,11 +467,14 @@ export function HabitRecap({
       )}
 
       {toReview.length > 0 && (
-        <section aria-label="Spock test" className="rounded-xl border border-amber-300/60 bg-amber-300/5 p-3 text-sm">
-          <h3 className="font-medium">🖖 Spock test</h3>
+        <section
+          aria-label="Test di Spock"
+          className="rounded-xl border border-amber-300/60 bg-amber-300/5 p-3 text-sm"
+        >
+          <h3 className="font-medium">🖖 Test di Spock</h3>
           <p className="mt-1 text-slate-600 dark:text-slate-300">
-            Not a character flaw: a systems problem. For each, one word for how you felt, the facts, and one fix to the
-            setup (anchor, floor, plan).
+            Non un difetto di carattere: un problema di sistema. Per ognuna: una parola per come stavi, i fatti e una
+            correzione all’impostazione (ancora, minimo, piano).
           </p>
           <ul className="mt-2 space-y-1">
             {toReview.map((r) => (
@@ -471,14 +482,15 @@ export function HabitRecap({
                 <span>
                   {r.habit.emoji} {r.habit.name}: {daysCountText(r.done)}/{r.expected}
                   {Object.keys(r.reasons).length > 0 && ` · ${Object.keys(r.reasons).map(reasonLabel).join(', ')}`}
-                  {r.skip >= (kind === 'week' ? 3 : 8) && ` · ${r.skip} rest days: a break, or avoiding something?`}
+                  {r.skip >= (kind === 'week' ? 3 : 8) &&
+                    ` · ${r.skip} giorni di riposo: una pausa, o stai evitando qualcosa?`}
                 </span>
                 <button
                   type="button"
                   onClick={() => onOpen(r.habit.id)}
                   className="min-h-8 shrink-0 underline decoration-dotted"
                 >
-                  Fix the setup
+                  Sistema l’impostazione
                 </button>
               </li>
             ))}
@@ -506,23 +518,23 @@ function pickOptions(
   p: Pick<Props, 'onSetDay' | 'onSetCount' | 'onSetSlips'>,
 ): PickOption[] {
   const set = (state: HabitDayState | null) => () => p.onSetDay?.(habit, day, state)
-  const rest: PickOption = { label: `${STATE_ICON.skip} Rest`, run: set('skip'), reasonFor: 'skip' }
+  const rest: PickOption = { label: `${STATE_ICON.skip} Riposo`, run: set('skip'), reasonFor: 'skip' }
   const perDay = habit.perDay ?? 1
   if (habit.direction === 'avoid') {
     const daily = habit.graceScope === 'day' && (habit.grace ?? 0) > 0
     return [
-      { label: '✓ Kept', run: () => (daily ? p.onSetSlips?.(habit, day, 0) : p.onSetDay?.(habit, day, null)) },
+      { label: '✓ Tenuta', run: () => (daily ? p.onSetSlips?.(habit, day, 0) : p.onSetDay?.(habit, day, null)) },
       ...(daily
         ? [
             {
-              label: slipCount >= slipLimit(habit) ? NEG_OVERSHOOT_ICON : '+1 slip',
+              label: slipCount >= slipLimit(habit) ? NEG_OVERSHOOT_ICON : '+1 scivolone',
               run: () => p.onSetSlips?.(habit, day, slipCount + 1),
             },
           ]
         : slipCount >= 1
           ? [{ label: NEG_OVERSHOOT_ICON, run: () => p.onSetSlips?.(habit, day, slipCount + 1) }]
           : []),
-      { label: '✕ Slipped', run: set('fail'), reasonFor: 'fail' },
+      { label: '✕ Scivolone', run: set('fail'), reasonFor: 'fail' },
       rest,
     ]
   }
@@ -533,8 +545,8 @@ function pickOptions(
       { label: '🌱 Minimo', run: set('floor') },
       { label: '⚡ Over', run: set('over') },
       rest,
-      { label: '✕ Missed', run: set('fail'), reasonFor: 'fail' },
-      { label: 'Clear', run: set(null) },
+      { label: '✕ Saltato', run: set('fail'), reasonFor: 'fail' },
+      { label: 'Cancella', run: set(null) },
     ]
   }
   const extras: PickOption[] =

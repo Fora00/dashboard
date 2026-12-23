@@ -112,7 +112,7 @@ describe('suggest', () => {
       const { states, amounts } = daily(16, 8, 0)
       const r = tune(read, states, amounts).find((x) => x.id === 'raise-pieno')
       expect(r?.action?.patch).toEqual({ pieno: { value: 40, unit: 'min' } })
-      expect(r?.text).toContain('30 min → 40 min')
+      expect(r?.text).toContain('da 30 min a 40 min')
       const below = daily(16, 7, 0)
       expect(tune(read, below.states, below.amounts).map((x) => x.id)).not.toContain('raise-pieno')
       const young = daily(7, 7, 0)

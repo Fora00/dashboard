@@ -29,7 +29,7 @@ interface Input {
   amounts?: ReadonlyMap<string, number> | undefined
 }
 
-const WEEKDAYS = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
+const WEEKDAYS = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
 const MAX = 3
 
 const median = (xs: number[]) => {
@@ -74,15 +74,15 @@ function tuneLevels(
         if (st === 'over' && day >= since && a !== undefined && a > 0) over.push(a)
       }
       const usual = over.length ? median(over) : null
-      const why = `⚡ Over on ${over30} of ${done30} done days`
+      const why = `⚡ Over in ${over30} giorni fatti su ${done30}`
       if (kind === 'taps') {
         const now = habit.perDay ?? 1
         const next = Math.min(MAX_PER_DAY, usual !== null && Math.round(usual) > now ? Math.round(usual) : now + 1)
         if (next <= now) return null
         return {
           id: 'raise-pieno',
-          text: `${why}: raise Pieno ${now} → ${next} taps?`,
-          action: { label: `Pieno: ${next} taps`, patch: { perDay: next } },
+          text: `${why}: alzi il Pieno da ${now} a ${next} tocchi?`,
+          action: { label: `Pieno: ${next} tocchi`, patch: { perDay: next } },
         }
       }
       const pieno = habit.pieno
@@ -92,14 +92,14 @@ function tuneLevels(
       if (!(next > pieno.value)) return null
       return {
         id: 'raise-pieno',
-        text: `${why}: raise Pieno ${formatQty(pieno.value, pieno.unit)} → ${formatQty(next, pieno.unit)}?`,
+        text: `${why}: alzi il Pieno da ${formatQty(pieno.value, pieno.unit)} a ${formatQty(next, pieno.unit)}?`,
         action: { label: `Pieno: ${formatQty(next, pieno.unit)}`, patch: { pieno: { ...pieno, value: next } } },
       }
     }
     if (kind === 'qty' && floor30 * 5 >= done30 * 3) {
       const { minimo, pieno } = habitLevels(habit)
       if (pieno?.value === undefined) return null
-      const why = `🌱 Minimo on ${floor30} of ${done30} done days`
+      const why = `🌱 Minimo in ${floor30} giorni fatti su ${done30}`
       const m = minimo?.value
       const mid =
         m === undefined
@@ -108,10 +108,13 @@ function tuneLevels(
             ? Math.round((m + pieno.value) / 2)
             : nice((m + pieno.value) / 2)
       if (m === undefined || mid === null || minimo?.unit !== pieno.unit || !(mid > m && mid < pieno.value))
-        return { id: 'lower-pieno', text: `${why}: Pieno may be too big. Lower it so a full day is within reach?` }
+        return {
+          id: 'lower-pieno',
+          text: `${why}: il Pieno forse è troppo alto. Lo abbassi, così un giorno pieno è alla portata?`,
+        }
       return {
         id: 'lower-pieno',
-        text: `${why}: lower Pieno ${formatQty(pieno.value, pieno.unit)} → ${formatQty(mid, pieno.unit)}?`,
+        text: `${why}: abbassi il Pieno da ${formatQty(pieno.value, pieno.unit)} a ${formatQty(mid, pieno.unit)}?`,
         action: {
           label: `Pieno: ${formatQty(mid, pieno.unit)}`,
           patch: { pieno: { ...habit.pieno, value: mid, unit: pieno.unit ?? '' } },
@@ -127,8 +130,8 @@ function tuneLevels(
   if (above >= 3 && target < 7)
     return {
       id: 'raise-days',
-      text: `More than ${target} days done in ${above} of the last ${weeks.length} weeks: raise the target to ${target + 1}× a week?`,
-      action: { label: `Raise to ${target + 1}× a week`, patch: { target: target + 1 } },
+      text: `Più di ${target} giorni fatti in ${above} delle ultime ${weeks.length} settimane: alzi l’obiettivo a ${target + 1}× a settimana?`,
+      action: { label: `Alza a ${target + 1}× a settimana`, patch: { target: target + 1 } },
     }
   const held = weeks.filter((w) => w.atMinimo)
   if (held.length >= 3) {
@@ -143,8 +146,8 @@ function tuneLevels(
     }
     return {
       id: 'lower-days',
-      text: `🌱 Held only at the Minimo in ${held.length} of the last ${weeks.length} weeks: lower the target ${target} → ${next}× a week?`,
-      action: { label: `Lower to ${next}× a week`, patch },
+      text: `🌱 Tenuta solo al Minimo in ${held.length} delle ultime ${weeks.length} settimane: abbassi l’obiettivo da ${target} a ${next}× a settimana?`,
+      action: { label: `Abbassa a ${next}× a settimana`, patch },
     }
   }
   return null
@@ -169,19 +172,19 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
     if (left < 0)
       out.push({
         id: 'verdict-late',
-        text: `Cycle ended ${-left} day${left === -1 ? '' : 's'} ago: judge it. Look at the numbers and choose: keep (stay), extend (up) or close.`,
+        text: `Ciclo finito da ${-left} ${left === -1 ? 'giorno' : 'giorni'}: dai il verdetto. Guarda i numeri e scegli: resta, su, giù o chiusa.`,
       })
     else if (left <= 3)
       out.push({
         id: 'verdict-soon',
-        text: `The cycle ends in ${left} day${left === 1 ? '' : 's'}. Decide the verdict on Sunday with the numbers in front of you.`,
+        text: `${left === 0 ? 'Il ciclo finisce oggi' : `Il ciclo finisce tra ${left} ${left === 1 ? 'giorno' : 'giorni'}`}. Decidi il verdetto domenica, con i numeri davanti.`,
       })
   }
   // Only a habit on trial: a forever one is not up for judgement.
   if (habit.kind !== 'forever' && habit.cycleStart && daysBetween(habit.cycleStart, today) >= 56 && !habit.verdict) {
     out.push({
       id: 'judge',
-      text: 'Eight weeks in: the point to judge a habit, not week 3. Keep it, change it, or close it.',
+      text: 'Otto settimane: è adesso che si giudica un’abitudine, non alla terza. Tienila, cambiala o chiudila.',
     })
   }
 
@@ -189,25 +192,25 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
   if (!avoid && stats.gap >= 2) {
     out.push({
       id: 'gap',
-      text: `${stats.gap} days without it. Not a flaw: the setup slipped. Shrink the floor, move the anchor, or pause it.`,
+      text: `${stats.gap} giorni senza. Non è un difetto tuo: ha ceduto l’impostazione. Riduci il minimo, sposta l’ancora o mettila in pausa.`,
     })
   }
 
   // Reasons point at a fix.
   if (topN >= 3) {
     const fix: Record<string, string> = {
-      anchor: 'The anchor keeps failing: move it to something you already do every day, or make the cue visible.',
-      energy: 'Energy keeps getting in the way: move it earlier in the day, or shrink the floor.',
-      plan: 'The plan keeps failing: put it in the calendar with a time, not just in intention.',
+      anchor: 'L’ancora non regge: agganciala a qualcosa che fai già ogni giorno, o rendi visibile il segnale.',
+      energy: 'Manca spesso l’energia: anticipala nella giornata, o riduci il minimo.',
+      plan: 'Il piano non regge: mettila in calendario con un orario, non solo nelle intenzioni.',
       forgot:
-        'You keep forgetting: attach it to an anchor, or put the thing in sight (book on the pillow, shoes by the door).',
-      tired: 'Tired comes up often: move it earlier, or shrink the floor to something that costs nothing.',
-      sick: 'Illness is not a failing: pause the cycle if it is long.',
-      away: 'Travel breaks it often: write a travel version of the floor.',
+        'Te ne dimentichi: agganciala a un’ancora, o metti l’oggetto in vista (libro sul cuscino, scarpe alla porta).',
+      tired: 'La stanchezza torna spesso: anticipala, o riduci il minimo a qualcosa che non costa niente.',
+      sick: 'Stare male non è una mancanza: se dura, metti in pausa il ciclo.',
+      away: 'I viaggi la interrompono spesso: scrivi un minimo da viaggio.',
     }
     out.push({
       id: `reason-${topReason}`,
-      text: `${reasonLabel(topReason)} ×${topN} this month. ${fix[topReason] ?? 'Look at what repeats.'}`,
+      text: `${reasonLabel(topReason)} ×${topN} questo mese. ${fix[topReason] ?? 'Guarda cosa si ripete.'}`,
     })
   }
 
@@ -231,7 +234,7 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
     if (miss[worst]! >= 3 && miss[worst]! >= rest * 2) {
       out.push({
         id: 'weekday',
-        text: `${WEEKDAYS[worst]} are where it breaks (${miss[worst]} misses in 8 weeks). Give that day its own anchor or a lighter floor.`,
+        text: `Si interrompe soprattutto di ${WEEKDAYS[worst]} (${miss[worst]} volte in 8 settimane). Dai a quel giorno un’ancora sua o un minimo più leggero.`,
       })
     }
   }
@@ -241,21 +244,21 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
     if (stats.target > 1) {
       out.push({
         id: 'shrink-target',
-        text: `You reached the weekly target in ${weeks.filter((w) => w.hit).length} of the last ${weeks.length} weeks. If you stopped, it was not small enough: aim lower for a while.`,
-        action: { label: `Lower to ${stats.target - 1}× a week`, patch: { target: stats.target - 1 } },
+        text: `Obiettivo raggiunto in ${weeks.filter((w) => w.hit).length} delle ultime ${weeks.length} settimane. Non era abbastanza piccola: punta più in basso per un po’.`,
+        action: { label: `Abbassa a ${stats.target - 1}× a settimana`, patch: { target: stats.target - 1 } },
       })
     } else {
       out.push({
         id: 'shrink-floor',
-        text: 'It keeps slipping even once a week: shrink the floor until it is ridiculous.',
+        text: 'Salta anche una volta a settimana: riduci il minimo finché è ridicolo.',
       })
     }
   }
   if (full && hitRate === 1 && !habit.verdict && !tune) {
     out.push({
       id: 'go-up',
-      text: 'Four weeks in a row on target. Rule: go up one level, or leave it and add nothing. One lever at a time.',
-      action: { label: 'Mark verdict: up', patch: { verdict: 'up' } },
+      text: 'Obiettivo raggiunto in tutte le ultime settimane. Regola: sali di un livello, o lasciala così senza aggiungere altro. Una leva alla volta.',
+      action: { label: 'Verdetto: su', patch: { verdict: 'up' } },
     })
   }
 
@@ -263,9 +266,9 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
   if ((habit.perDay ?? 1) > 1 && stats.rate30 !== null && stats.rate30 < 0.4 && !tune) {
     out.push({
       id: 'per-day',
-      text: `Reaching ${habit.perDay} taps is rare. Try ${Math.max(1, (habit.perDay ?? 2) - 1)} for a month.`,
+      text: `Arrivi di rado a ${habit.perDay} tocchi. Prova con ${Math.max(1, (habit.perDay ?? 2) - 1)} per un mese.`,
       action: {
-        label: `Lower to ${Math.max(1, (habit.perDay ?? 2) - 1)} taps`,
+        label: `Abbassa a ${Math.max(1, (habit.perDay ?? 2) - 1)}× al giorno`,
         patch: { perDay: Math.max(1, (habit.perDay ?? 2) - 1) },
       },
     })
@@ -276,29 +279,29 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
     out.push({
       id: 'no-anchor',
       text: avoid
-        ? 'Write what you do instead when the urge comes: the replacement makes it easier.'
-        : 'No anchor yet: say after what, and where. Habits with an anchor survive.',
+        ? 'Scrivi cosa fai invece quando arriva la voglia: con un sostituto è più facile.'
+        : 'Manca l’ancora: scrivi dopo cosa, e dove. Le abitudini con un’ancora sopravvivono.',
     })
   }
   if (!habit.floor?.trim()) {
     out.push({
       id: 'no-floor',
       text: avoid
-        ? 'No limit yet: decide the most you allow on a bad day, so a bad day is not a full slip.'
-        : 'No floor yet: on your worst day you will have nothing small enough to do.',
+        ? 'Manca il limite: decidi il massimo che ti concedi in un giorno storto, così non è subito uno scivolone.'
+        : 'Manca il minimo: nel giorno peggiore non avrai niente di abbastanza piccolo da fare.',
     })
   }
   if (!habit.why?.trim())
     out.push({
       id: 'no-why',
-      text: 'No “why” yet: what it serves and what it costs. Without a price it is dropped in the first bad week.',
+      text: 'Manca il perché: a cosa serve e cosa costa. Senza un prezzo si molla alla prima settimana storta.',
     })
 
   // Solo habits are the fragile ones.
   if (habit.social === 'alone' && stats.rate30 !== null && stats.rate30 < 0.5 && !avoid) {
     out.push({
       id: 'add-person',
-      text: 'Alone and slipping. Habits with a person hold: can someone do it with you, or hear about it on Sunday?',
+      text: 'Da solo non regge. Le abitudini con una persona tengono: qualcuno può farla con te, o sentirne parlare la domenica?',
     })
   }
 
@@ -306,23 +309,23 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
   if (stats.restWeek >= 3)
     out.push({
       id: 'rest-many',
-      text: `${stats.restWeek} rest days this week. A break, or avoiding something? If it is avoidance, the floor is enough.`,
+      text: `${stats.restWeek} giorni di riposo questa settimana. Una pausa, o stai evitando qualcosa? Se stai evitando, basta il minimo.`,
     })
 
   // Too many open.
   if (openCount > 3 && !habit.verdict) {
     out.push({
       id: 'too-many',
-      text: `${openCount} habits are open. Past 3, none gets finished: close one, or make this an experiment.`,
+      text: `${openCount} abitudini aperte. Oltre 3 non se ne finisce nessuna: chiudine una, o rendi questa un esperimento.`,
       ...(habit.kind === 'forever'
-        ? { action: { label: 'Make it an experiment', patch: { kind: 'experiment' as const } } }
+        ? { action: { label: 'Rendila un esperimento', patch: { kind: 'experiment' as const } } }
         : {}),
     })
   }
 
   // Good news, so it is not only warnings.
   if (out.length === 0 && stats.rate30 !== null && stats.rate30 >= 0.8) {
-    out.push({ id: 'steady', text: 'Steady. Leave it as it is: no need to add anything.' })
+    out.push({ id: 'steady', text: 'Stabile. Lasciala così: non serve aggiungere altro.' })
   }
   return out.slice(0, MAX)
 }

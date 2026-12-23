@@ -8,10 +8,10 @@ interface Props {
 }
 
 /** A few quiet, rule-based tips with an optional one-tap fix. */
-export function HabitSuggestionList({ suggestions, onApply, title = '💡 Suggestions' }: Props) {
+export function HabitSuggestionList({ suggestions, onApply, title = '💡 Suggerimenti' }: Props) {
   if (suggestions.length === 0) return null
   return (
-    <section aria-label="Suggestions" className="rounded-xl border border-sky-300/50 bg-sky-300/5 p-3 text-sm">
+    <section aria-label="Suggerimenti" className="rounded-xl border border-sky-300/50 bg-sky-300/5 p-3 text-sm">
       <h3 className="font-medium">{title}</h3>
       <ul className="mt-2 space-y-2">
         {suggestions.map((s) => (

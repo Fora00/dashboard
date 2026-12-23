@@ -106,7 +106,7 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
                     type="button"
                     aria-pressed={set && current === state}
                     onClick={() =>
-                      void runSafe(setDayLevel, 'Could not save')(
+                      void runSafe(setDayLevel, 'Salvataggio non riuscito')(
                         habit.id,
                         day,
                         set && current === state ? null : state,
@@ -120,7 +120,7 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
                 {set && (
                   <button
                     type="button"
-                    onClick={() => void runSafe(setDayLevel, 'Could not save')(habit.id, day, null)}
+                    onClick={() => void runSafe(setDayLevel, 'Salvataggio non riuscito')(habit.id, day, null)}
                     className="min-h-11 rounded-lg px-3 text-sm text-slate-600 underline decoration-dotted dark:text-slate-300"
                   >
                     Cancella {label.toLowerCase()}

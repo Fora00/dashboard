@@ -41,7 +41,7 @@ export function HabitOverview(props: Props) {
 
 function PlainNumbers({ habit, states, wins, today }: Props) {
   const s = habitStats(habit, states, today)
-  const unit = s.streakUnit === 'weeks' ? 'w' : 'd'
+  const unit = s.streakUnit === 'weeks' ? ' sett.' : ' gg'
   const split = progressSplit(s)
   return (
     <>

@@ -8,7 +8,8 @@ import { HabitSuggestionList } from './HabitSuggestionList'
 import { suggest } from './habitSuggestions'
 import { HabitPatterns } from './HabitPatternCard'
 import { habitPatterns, type OtherHabit } from './habitPatterns'
-import { toForm } from './habitFormDefaults'
+import { CollapsibleSection } from '../../components/CollapsibleSection'
+import { levelsProblem, toForm } from './habitFormDefaults'
 import { engineLabel } from '../../lib/lifeEngines'
 import { AppLimitsView } from './AppLimitsView'
 import { MoneyLimitsView } from './MoneyLimitsView'
@@ -105,7 +106,7 @@ export function HabitDetail({
           suggestions={suggest({ habit, stats: s, states, notes, today, openCount, amounts })}
           onApply={(sg) => {
             if (sg.action)
-              void runSafe(updateHabit, 'Could not save')(habit, habit.name, habit.emoji, {
+              void runSafe(updateHabit, 'Salvataggio non riuscito')(habit, habit.name, habit.emoji, {
                 ...toForm(habit),
                 // The form only fills these on submit: keep the stored levels unless the patch sets them.
                 minimo: habit.minimo,
@@ -162,30 +163,39 @@ export function HabitDetail({
   )
 }
 
-/** The full edit form; stays on the page after saving. */
+/** The full edit form, closed until asked (open at once when Minimo or Pieno is missing: Habits links here to fix
+ *  it); stays on the page after saving. */
 function HabitSettings({ habit }: { habit: Habit }) {
   const [saved, setSaved] = useState(false)
+  const [open, setOpen] = useState(() => levelsProblem(toForm(habit)) !== null)
   return (
-    <section aria-label="Ciclo e impostazioni" className="space-y-3">
-      <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400">Ciclo e impostazioni</h3>
-      <HabitForm
-        key={habit.id}
-        initial={toForm(habit)}
-        submitLabel="Salva"
-        verdict
-        changeNote
-        onSubmit={async (v) => {
-          await updateHabit(habit, v.name, v.emoji, v, { note: v.changeNote })
-          setSaved(true)
-        }}
-        extra={
-          saved ? (
-            <span role="status" className="self-center text-sm text-emerald-700 dark:text-emerald-300">
-              Salvato ✓
-            </span>
-          ) : undefined
-        }
-      />
+    <section aria-label="Ciclo e impostazioni">
+      <CollapsibleSection
+        title="✏️ Modifica abitudine"
+        summary="ciclo e impostazioni"
+        open={open}
+        onToggle={() => setOpen(!open)}
+        readOnly={false}
+      >
+        <HabitForm
+          key={habit.id}
+          initial={toForm(habit)}
+          submitLabel="Salva"
+          verdict
+          changeNote
+          onSubmit={async (v) => {
+            await updateHabit(habit, v.name, v.emoji, v, { note: v.changeNote })
+            setSaved(true)
+          }}
+          extra={
+            saved ? (
+              <span role="status" className="self-center text-sm text-emerald-700 dark:text-emerald-300">
+                Salvato ✓
+              </span>
+            ) : undefined
+          }
+        />
+      </CollapsibleSection>
     </section>
   )
 }

@@ -257,11 +257,11 @@ export function monthGrid(month: string, today: string): ({ day: string; future:
 export function restWarnings(stats: Pick<HabitStats, 'restWeek' | 'restRun' | 'gap'>, todayIsRest: boolean): string[] {
   if (todayIsRest) return []
   const out: string[] = []
-  if (stats.restWeek + 1 >= 3) out.push(`That would be rest day number ${stats.restWeek + 1} this week.`)
-  if (stats.restRun + 1 >= 2) out.push(`That would be ${stats.restRun + 1} rest days in a row.`)
-  if (stats.gap >= 1 && stats.restRun === 0) out.push('Yesterday had nothing marked: today is the one that counts.')
+  if (stats.restWeek + 1 >= 3) out.push(`Sarebbe il giorno di riposo numero ${stats.restWeek + 1} questa settimana.`)
+  if (stats.restRun + 1 >= 2) out.push(`Sarebbero ${stats.restRun + 1} giorni di riposo di fila.`)
+  if (stats.gap >= 1 && stats.restRun === 0) out.push('Ieri non hai segnato niente: conta oggi.')
   if (out.length > 0)
-    out.push('A break, or avoiding something? If it is a break, take it. If it is avoidance, the floor is enough.')
+    out.push('Una pausa, o stai evitando qualcosa? Se è una pausa, prendila. Se stai evitando, basta il minimo.')
   return out
 }
 

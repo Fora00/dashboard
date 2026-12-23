@@ -3,51 +3,51 @@ import { HabitLegend } from './HabitLegend'
 const RULES: [string, string][] = [
   [
     'Minimo, Pieno, Over',
-    'Every habit has up to three levels, each with its exact value and unit (set in the habit form): Minimo (🌱) is the smallest version that still counts, on your worst day; Pieno (✅) is the normal day, and a plain tap on the tile; Over (⚡) is more than Pieno, with an optional amount in the Pieno unit (hold the tile, 1,5 is fine). All three count as done; Minimo always runs and Over is a bonus. A habit to avoid has no Over. A multi-tap habit can be Over once its day is complete.',
+    'Ogni abitudine ha fino a tre livelli, ognuno con valore e unità precisi (si impostano nel modulo): Minimo (🌱) è la versione più piccola che conta ancora, nel giorno peggiore; Pieno (✅) è il giorno normale, e un tocco semplice sul riquadro; Over (⚡) è più del Pieno, con una quantità facoltativa nella stessa unità (tieni premuto il riquadro, 1,5 va bene). Tutti e tre contano come fatti; il Minimo vale sempre e l’Over è un di più. Un’abitudine da evitare non ha Over. Un’abitudine a più tocchi può andare in Over quando il giorno è completo.',
   ],
   [
-    'Rest days: a check',
-    'Rest is neutral, but a lot of it can be avoidance. Before you mark one, the app warns you at the third rest day in a week, at two in a row, or right after an empty day, and offers the floor instead. The Week and Month recap flags habits with many rest days. Ask: am I avoiding something, or do I need a break?',
+    'Giorni di riposo: un controllo',
+    'Il riposo è neutro, ma tanto riposo può voler dire evitare. Prima di segnarne uno, l’app ti avvisa al terzo della settimana, a due di fila o subito dopo un giorno vuoto, e propone il minimo. I riepiloghi Settimana e Mese segnalano le abitudini con molti riposi. Chiediti: sto evitando qualcosa, o mi serve una pausa?',
   ],
   [
-    'Several taps a day',
-    'A habit set to N taps a day (water, meals) fills as you tap: the dots on the tile show progress and the day is done at N. Fewer taps is progress, not a state. Minimo still counts as done on its own.',
+    'Più tocchi al giorno',
+    'Un’abitudine da N tocchi al giorno (acqua, pasti) si riempie mentre tocchi: il riquadro mostra a che punto sei e il giorno è fatto a N. Meno tocchi sono un progresso, non uno stato. Il Minimo conta comunque come fatto da solo.',
   ],
   [
-    'Lifeboard of forever wins',
-    'The Board tab is SpoonFed’s idea: a graph-paper book where every time you do a habit, however small, one box is coloured and numbered with that habit’s lifetime count. It only goes up: misses, rest days and empty days are never drawn, so nothing is taken away and the book just keeps filling with colour. The bigger the number, the bigger the box, so the book itself grows. Look at it for the mix of colours: which habits you rocked, which you neglected.',
+    'La Board delle vittorie',
+    'La Board è un’idea di SpoonFed: un quaderno a quadretti dove ogni volta che fai un’abitudine, anche in piccolo, si colora una casella numerata con il totale di sempre. Può solo crescere: giorni saltati, riposi e giorni vuoti non si disegnano mai, quindi niente viene tolto. Più grande il numero, più grande la casella. Guarda il misto di colori: quali abitudini hai curato e quali hai trascurato.',
   ],
   [
-    'Grace',
-    'A habit to avoid can have a grace: how many slips a week are tolerated (for example 2 for “don’t extend phone time”). They are the mirror of a weekly target: a ceiling instead of a minimum. Slips inside the grace do not break the streak or fail the week and show in amber; the next one in the same week counts. The grace resets every Monday. Or set it per day: each tap on the tile is one slip, up to N a day still count as a kept day (within grace), the next that day is a real slip.',
+    'Tolleranza',
+    'Un’abitudine da evitare può avere una tolleranza: quanti scivoloni a settimana sono ammessi (per esempio 2 per “non estendere il tempo al telefono”). È lo specchio dell’obiettivo settimanale: un tetto invece di un minimo. Gli scivoloni nella tolleranza non spezzano la serie e non fanno mancare la settimana, e si vedono in ambra; il successivo conta. Si azzera ogni lunedì. Oppure impostala al giorno: ogni tocco è uno scivolone, fino a N al giorno la giornata è tenuta, il successivo è uno scivolone vero.',
   ],
   [
-    'Habits to avoid',
-    'A “don’t” habit is kept every day unless you mark a slip: tap its tile when you slip and say why. Like a normal habit it has a floor, here a limit: the most you allow on a bad day (one coffee, before noon). Within it counts as kept (🌱); past it is a slip. Streak = kept days. Only days you used the app count (any habit logged), so a stopped log never looks like a perfect streak. One slip is a data point; never twice in a row.',
+    'Abitudini da evitare',
+    'Un’abitudine da evitare è tenuta ogni giorno, a meno che tu non segni uno scivolone: tocca il riquadro quando succede e di’ perché. Come le altre ha un minimo, che qui è un limite: il massimo che ti concedi in un giorno storto (un caffè, prima di mezzogiorno). Entro il limite è tenuta (🌱), oltre è uno scivolone. Serie = giorni tenuti. Contano solo i giorni in cui hai usato l’app (almeno un’abitudine segnata), così un registro fermo non sembra una serie perfetta. Uno scivolone è un dato; mai due di fila.',
   ],
   [
-    'Rest day vs missed',
-    'A rest day is on purpose (tired, sick, away, planned): it is neutral, never a miss, and it does not break a streak. Missed means it did not happen. Both can carry a reason, one tap.',
+    'Riposo o saltato',
+    'Un giorno di riposo è voluto (stanchezza, malattia, viaggio, già previsto): è neutro, non è mai una mancanza e non spezza la serie. Saltato vuol dire che non è successo. Tutti e due possono avere un motivo, con un tocco.',
   ],
   [
-    'Two-day rule',
-    'Never miss twice. After one empty or missed day the tile offers the floor, quietly, in amber (no red, no counter). After two or more, it offers “Reset the setup”. Daily habits only.',
+    'Regola dei due giorni',
+    'Mai saltare due volte. Dopo un giorno vuoto o saltato il riquadro lo ricorda, in ambra (niente rosso, niente contatore): basta il minimo. Solo per le abitudini quotidiane.',
   ],
   [
-    'Times per week',
-    'A habit set to N times a week is judged on the week: any days count, the ring fills toward N, and the streak counts weeks that reached it.',
+    'Volte a settimana',
+    'Un’abitudine da N volte a settimana si giudica sulla settimana: contano giorni qualsiasi, l’anello si riempie verso N e la serie conta le settimane riuscite.',
   ],
   [
-    'Streaks',
-    'Days in a row (weeks for N-a-week habits). The headline is days done: a streak of 0 after 141 done days is still 141 days. Look at streaks on Sunday, not every day.',
+    'Serie',
+    'Giorni di fila (settimane per le abitudini da N a settimana). Il numero che conta sono i giorni fatti: una serie di 0 dopo 141 giorni fatti sono sempre 141 giorni. Guarda le serie la domenica, non ogni giorno.',
   ],
   [
-    'Cycle',
-    'Every habit is a cycle: start, end (4 weeks), a verdict (up, stay, down, closed). Few forever habits (2–3), the rest are experiments you can close without guilt. More than 3 open and none gets finished. Judge a habit at 8–10 weeks, not at week 3.',
+    'Ciclo',
+    'Ogni abitudine è un ciclo: inizio, fine (4 settimane), un verdetto (su, resta, giù, chiusa). Poche abitudini per sempre (2–3), le altre sono esperimenti che puoi chiudere senza sensi di colpa. Con più di 3 aperte non se ne finisce nessuna. Giudica un’abitudine a 8–10 settimane, non alla terza.',
   ],
   [
-    'No catch-up, no shame',
-    'After a gap you go back to the floor and pick one act for this week. A gap is data about the setup, not a verdict on you.',
+    'Niente recuperi, niente vergogna',
+    'Dopo un vuoto si torna al minimo e si sceglie un solo gesto per questa settimana. Un vuoto dice qualcosa dell’impostazione, non è un giudizio su di te.',
   ],
 ]
 
@@ -55,30 +55,30 @@ const RULES: [string, string][] = [
 export function HabitRules() {
   return (
     <div className="space-y-5 text-sm">
-      <section aria-label="Spock test" className="rounded-xl border border-amber-300/60 bg-amber-300/5 p-3">
-        <h3 className="font-medium">🖖 The Spock test</h3>
+      <section aria-label="Test di Spock" className="rounded-xl border border-amber-300/60 bg-amber-300/5 p-3">
+        <h3 className="font-medium">🖖 Il test di Spock</h3>
         <p className="mt-1 text-slate-600 dark:text-slate-300">
-          When I miss, I ask what I would tell a friend, or I read it as data:{' '}
-          <em>a systems problem, not a character flaw</em>. Then I redesign the system, not myself.
+          Quando salto, mi chiedo cosa direi a un amico, o lo leggo come un dato:{' '}
+          <em>un problema di sistema, non un difetto di carattere</em>. Poi riprogetto il sistema, non me.
         </p>
-        <p className="mt-2 font-medium">Three lines before I vent, and the fix within ten minutes:</p>
+        <p className="mt-2 font-medium">Tre righe prima di sfogarmi, e la correzione entro dieci minuti:</p>
         <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
-          <li>How do I feel? One word.</li>
-          <li>What happened? Facts only. In the app: the reason you tap on a rest day or a miss.</li>
+          <li>Come sto? Una parola.</li>
+          <li>Cos’è successo? Solo i fatti. Nell’app: il motivo che tocchi su un riposo o un giorno saltato.</li>
           <li>
-            What was the gap in the setup (anchor, energy, plan), and the fix? In the app: “Reset the setup”: move the
-            anchor, shrink the floor, or pause the habit.
+            Cosa mancava nell’impostazione (ancora, energia, piano), e come si corregge? Nell’app, da “Apri dettaglio”:
+            sposta l’ancora, riduci il minimo o archivia l’abitudine.
           </li>
         </ol>
         <p className="mt-2 text-slate-600 dark:text-slate-300">
-          Not every reason to skip is an excuse: sometimes the body needs a rest. Ask: am I avoiding something, or do I
-          need a break? If it is a break, take it and keep the floor. The Week and Month views gather the reasons so you
-          can read the pattern on Sunday.
+          Non ogni motivo per saltare è una scusa: a volte il corpo ha bisogno di riposo. Chiediti: sto evitando
+          qualcosa, o mi serve una pausa? Se è una pausa, prendila e tieni il minimo. Settimana e Mese raccolgono i
+          motivi, così la domenica leggi cosa si ripete.
         </p>
       </section>
 
-      <section aria-label="Rules">
-        <h3 className="mb-2 font-medium">Rules</h3>
+      <section aria-label="Regole">
+        <h3 className="mb-2 font-medium">Regole</h3>
         <dl className="space-y-2.5">
           {RULES.map(([term, text]) => (
             <div key={term}>
@@ -89,16 +89,19 @@ export function HabitRules() {
         </dl>
       </section>
 
-      <section aria-label="Views">
-        <h3 className="mb-2 font-medium">Views</h3>
+      <section aria-label="Viste">
+        <h3 className="mb-2 font-medium">Viste</h3>
         <ul className="space-y-1 text-slate-600 dark:text-slate-300">
           <li>
-            <b>Today</b>: the tiles. Tap = Pieno, hold = Minimo, Over, rest or missed, ⋯ = one habit’s recap.
+            <b>Oggi</b>: i riquadri. Tocca = Pieno, tieni premuto = Minimo, Over, riposo o saltato, ⋯ = scheda rapida.
           </li>
           <li>
-            <b>Week</b> and <b>Month</b>: every habit side by side, counts per state, reasons, and the Spock prompt.
+            <b>Settimana</b> e <b>Mese</b>: tutte le abitudini una accanto all’altra, con conteggi, motivi e test di
+            Spock.
           </li>
-          <li>Each habit’s ⋯ sheet: its own calendar, streaks, cycle and settings.</li>
+          <li>
+            <b>⋯ in alto</b>: Scadenze, Board e Categorie.
+          </li>
         </ul>
       </section>
 

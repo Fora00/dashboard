@@ -135,7 +135,7 @@ export interface EngineGroup {
   total: number
 }
 
-export const NO_ENGINE_LABEL = 'No engine'
+export const NO_ENGINE_LABEL = 'Senza engine'
 
 /** Legend rows grouped by engine, in the engines' order, untagged last; empty
  *  groups are left out. Rows keep their order (most wins first). */

@@ -42,7 +42,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
   const location = useLocation()
   const openPage = (id: string) =>
     navigate(habitPath(id), { state: { from: `${location.pathname}${location.search}` } })
-  const save = runSafe(setDayState, 'Could not save')
+  const save = runSafe(setDayState, 'Salvataggio non riuscito')
   const statesOf = (id: string) => data.states.get(id) ?? noStates
   const slipsToday = (id: string) => data.slips.get(id)?.get(today) ?? 0
 
@@ -52,9 +52,9 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
         {slipHabit && (
           <div className="space-y-3">
             <p className="text-sm text-slate-500">
-              A slip is one data point, not a verdict. Never twice in a row is the goal.
+              Uno scivolone è un dato, non un verdetto. L’obiettivo è mai due di fila.
             </p>
-            {slipHabit.anchor && <p className="text-sm text-slate-500">Instead: {slipHabit.anchor}</p>}
+            {slipHabit.anchor && <p className="text-sm text-slate-500">Invece: {slipHabit.anchor}</p>}
             {(slipHabit.grace ?? 0) > 0 &&
               (() => {
                 const st = habitStats(slipHabit, statesOf(slipHabit.id), today)
@@ -62,8 +62,8 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                 return (
                   <p className="rounded-lg bg-amber-300/15 p-2 text-sm text-amber-800 dark:text-amber-200">
                     {left > 0
-                      ? `Grace left this week: ${left} of ${st.grace}. This slip uses one and does not break the streak.`
-                      : `No grace left this week (${st.grace} used). This slip counts and breaks the streak.`}
+                      ? `Tolleranza rimasta questa settimana: ${left} su ${st.grace}. Questo scivolone ne usa uno e non spezza la serie.`
+                      : `Tolleranza finita questa settimana (${st.grace} usati). Questo scivolone conta e spezza la serie.`}
                   </p>
                 )
               })()}
@@ -75,10 +75,10 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                   close()
                 }}
               >
-                🌱 Within my limit: {slipHabit.floor}
+                🌱 Nel mio limite: {slipHabit.floor}
               </Button>
             )}
-            <p className="text-sm text-slate-500">Or, if I went past it, what was it?</p>
+            <p className="text-sm text-slate-500">O, se l’ho superato, cos’è stato?</p>
             <div className="grid grid-cols-2 gap-2">
               {MISS_REASONS.map(([reason, label]) => (
                 <Button
@@ -101,7 +101,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                 close()
               }}
             >
-              No reason
+              Nessun motivo
             </Button>
           </div>
         )}
@@ -117,7 +117,8 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
         {resetHabit && (
           <div className="space-y-3">
             <p className="text-sm text-slate-500">
-              A gap is data about the setup, not about you. What got in the way? One tap, it only feeds Sunday.
+              Un vuoto dice qualcosa dell’impostazione, non di te. Cosa si è messo in mezzo? Un tocco: serve solo per la
+              domenica.
             </p>
             <div className="grid grid-cols-2 gap-2">
               {MISS_REASONS.map(([reason, label]) => (
@@ -134,20 +135,20 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
               ))}
             </div>
             <p className="text-sm text-slate-500">
-              This is the Spock test: facts, not blame. Now fix the setup within ten minutes:
+              È il test di Spock: fatti, non colpe. Ora sistema l’impostazione entro dieci minuti:
             </p>
             <Button className="w-full" onClick={() => openPage(resetHabit.id)}>
-              Move the anchor or shrink the floor
+              Sposta l’ancora o riduci il minimo
             </Button>
             <Button
               variant="ghost"
               className="w-full"
               onClick={() => {
                 close()
-                void runSafe(setArchived, 'Could not archive')(resetHabit, true)
+                void runSafe(setArchived, 'Archiviazione non riuscita')(resetHabit, true)
               }}
             >
-              🗄 Pause this habit
+              🗄 Archivia questa abitudine
             </Button>
           </div>
         )}
@@ -162,7 +163,11 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                   variant="ghost"
                   className="w-full"
                   onClick={() =>
-                    void runSafe(setSlipCount, 'Could not save')(pickHabit.id, today, slipsToday(pickHabit.id) + 1)
+                    void runSafe(setSlipCount, 'Salvataggio non riuscito')(
+                      pickHabit.id,
+                      today,
+                      slipsToday(pickHabit.id) + 1,
+                    )
                   }
                 >
                   {NEG_OVERSHOOT_ICON} {slipsToday(pickHabit.id)}/{slipLimit(pickHabit)}
@@ -172,7 +177,11 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
               <Button
                 className="w-full"
                 onClick={() => {
-                  void runSafe(setSlipCount, 'Could not save')(pickHabit.id, today, slipsToday(pickHabit.id) - 1)
+                  void runSafe(setSlipCount, 'Salvataggio non riuscito')(
+                    pickHabit.id,
+                    today,
+                    slipsToday(pickHabit.id) - 1,
+                  )
                   close()
                 }}
               >
@@ -216,7 +225,9 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                         variant="ghost"
                         className="flex-1"
                         aria-label={`Un tocco in più (${n}/${pickHabit.perDay ?? 1})`}
-                        onClick={() => void runSafe(addExtraTap, 'Could not save')(pickHabit.id, today, n + 1)}
+                        onClick={() =>
+                          void runSafe(addExtraTap, 'Salvataggio non riuscito')(pickHabit.id, today, n + 1)
+                        }
                       >
                         {label}
                       </Button>

@@ -8,7 +8,7 @@ interface Props {
 }
 
 const monthLabel = (m: string) =>
-  new Date(`${m}-01T12:00:00`).toLocaleDateString('en-GB', {
+  new Date(`${m}-01T12:00:00`).toLocaleDateString('it-IT', {
     month: 'long',
     year: 'numeric',
   })
@@ -23,22 +23,22 @@ export function Lifeboard({ habits, data }: Props) {
   return (
     <div className="space-y-8 pb-[env(safe-area-inset-bottom)]">
       <Board
-        title="📒 Lifeboard of forever wins"
+        title="📒 Vittorie per sempre"
         board={boards.forever}
         names={name}
-        empty="Nothing on the board yet. The first box is waiting."
+        empty="Ancora niente sulla Board. La prima casella ti aspetta."
         rules
       />
       {boards.experiment.habitCount > 0 ? (
         <Board
-          title="🧪 Lifeboard of experiments"
+          title="🧪 Vittorie degli esperimenti"
           board={boards.experiment}
           names={name}
-          empty="No experiment wins yet. The first box is waiting."
+          empty="Ancora nessuna vittoria. La prima casella ti aspetta."
         />
       ) : (
         <p className="text-sm text-slate-500" data-testid="no-experiments">
-          🧪 No experiments yet. Make a habit an experiment and it gets its own board here.
+          🧪 Ancora nessun esperimento. Rendi un’abitudine un esperimento e avrà la sua board qui.
         </p>
       )}
     </div>
@@ -63,7 +63,7 @@ function Board({
 
   return (
     <section aria-label={title.replace(/^\S+\s/, '')} data-testid={`lifeboard-${slug}`} className="space-y-5">
-      <section aria-label="Legend" className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+      <section aria-label="Legenda" className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
         <div className="flex items-baseline justify-between">
           <h2 className="text-sm font-medium">{title}</h2>
           <span className="text-sm font-semibold" data-testid={`lifeboard-${slug}-total`}>
@@ -93,13 +93,13 @@ function Board({
         </div>
         {rules && (
           <ol className="mt-3 list-decimal space-y-0.5 pl-5 text-xs text-slate-500 dark:text-slate-400">
-            <li>Everything counts: even one push-up fills a box.</li>
-            <li>One box each time you do it, with the habit&apos;s lifetime count written in.</li>
+            <li>Conta tutto: anche una sola flessione riempie una casella.</li>
+            <li>Una casella ogni volta che la fai, con il totale di sempre scritto dentro.</li>
             <li>
-              The board only goes up. No black boxes, nothing is taken away: a miss costs nothing, tomorrow just fills
-              another.
+              La Board può solo crescere. Niente caselle nere, niente viene tolto: un giorno saltato non costa nulla,
+              domani se ne riempie un’altra.
             </li>
-            <li>Fill the book with as many colours as you can. The bigger the number, the bigger the box.</li>
+            <li>Riempi il quaderno con più colori che puoi. Più grande il numero, più grande la casella.</li>
           </ol>
         )}
       </section>
@@ -111,7 +111,9 @@ function Board({
           <section key={month} aria-label={monthLabel(month)}>
             <h3 className="mb-1.5 flex items-baseline justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
               {monthLabel(month)}
-              <span className="text-xs">{boxes.length} wins</span>
+              <span className="text-xs">
+                {boxes.length} {boxes.length === 1 ? 'vittoria' : 'vittorie'}
+              </span>
             </h3>
             <ul
               className="grid gap-px rounded-md bg-slate-200 p-px dark:bg-slate-700"

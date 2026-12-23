@@ -2416,6 +2416,9 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Home (2026-12-23, owner's decision after trying a new one): no Home for the owner, the app opens on **Life**; the
       other projects are in the sidebar (Mac) or behind ☰ (phone, iPad portrait), same list with counts. Guests land on
       their projects as icons. Stars and area order moved to Settings; the last page is still reopened at launch.
+      Habits (2026-12-23): short header (+ Nuova, ⋯), tabs Oggi / Settimana / Mese, the other views (Scadenze with its
+      count, Board, Categorie) and pages in ⋯; even tiles with one line, always A–Z, no Urgenza sort (`compact` on `HabitsPanel`: Life keeps the full
+      layout until its turn); the settings form on `/habits/:id` is closed until asked; all in Italian.
 
 ## Ideas / later
 

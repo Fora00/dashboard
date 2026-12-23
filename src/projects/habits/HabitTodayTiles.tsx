@@ -21,11 +21,13 @@ interface Props {
   dispatch: Dispatch<HabitSheetAction>
   /** 'alpha' keeps `habits` as given (alphabetical); 'urgency' puts at-risk first and done today last. */
   sort: HabitSort
+  /** Even tiles: name and one line (HabitTile). */
+  compact?: boolean
 }
 
 /** Today's tiles with the tap / hold behaviour of the Habits page. The sheets (HabitSheets) are rendered by the caller, which
  *  owns the `useHabitSheets` state passed as `dispatch`. */
-export function HabitTodayTiles({ data, today, habits, dispatch, sort }: Props) {
+export function HabitTodayTiles({ data, today, habits, dispatch, sort, compact }: Props) {
   const tap = (habit: Habit) =>
     void runSafe(async () => {
       const next = await tapHabit(habit, {
@@ -36,7 +38,7 @@ export function HabitTodayTiles({ data, today, habits, dispatch, sort }: Props) 
       })
       if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
       if (next === 'detail') dispatch({ kind: 'detail', id: habit.id })
-    }, 'Could not save')()
+    }, 'Salvataggio non riuscito')()
 
   const all = habits.map((habit) => {
     const states = data.states.get(habit.id) ?? new Map()
@@ -72,6 +74,7 @@ export function HabitTodayTiles({ data, today, habits, dispatch, sort }: Props) 
           <HabitTile
             key={habit.id}
             habit={habit}
+            compact={compact}
             stats={stats}
             state={st ?? 'open'}
             today={today}
@@ -91,7 +94,7 @@ export function HabitTodayTiles({ data, today, habits, dispatch, sort }: Props) 
             amount={data.amounts.get(habit.id)?.get(today)}
             onToggle={() => tap(habit)}
             onMore={() => dispatch({ kind: 'pick', id: habit.id, reasonFor: null })}
-            onFloor={() => void runSafe(setDayState, 'Could not save')(habit.id, today, 'floor')}
+            onFloor={() => void runSafe(setDayState, 'Salvataggio non riuscito')(habit.id, today, 'floor')}
             onReset={() => dispatch({ kind: 'reset', id: habit.id })}
             onRest={() => dispatch({ kind: 'pick', id: habit.id, reasonFor: 'skip' })}
             onOpen={() => dispatch({ kind: 'detail', id: habit.id })}

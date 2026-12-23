@@ -48,7 +48,7 @@ export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDo
   const refused = options.filter((o) => o.error)
 
   const save = (level: HabitLevelKey, amt?: number) => {
-    void runSafe(setDayLevel, 'Could not save')(habit.id, day, level, amt)
+    void runSafe(setDayLevel, 'Salvataggio non riuscito')(habit.id, day, level, amt)
     setOverOpen(false)
     setAmount('')
     onDone()

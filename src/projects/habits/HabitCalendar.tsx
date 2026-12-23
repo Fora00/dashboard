@@ -134,7 +134,7 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
                 onClick={() => {
                   if (readOnly) return
                   const current = states.get(c.day)
-                  void runSafe(setDayLevel, 'Could not save')(
+                  void runSafe(setDayLevel, 'Salvataggio non riuscito')(
                     habit.id,
                     c.day,
                     brush === null || (current === brush && storedDays.has(c.day)) ? null : dayLevelOfState(brush),
