@@ -28,7 +28,12 @@ export function Donut({
   const fracs = slices.map((s) => (total > 0 ? s.node.value / total : 0))
   const starts = fracs.map((_, i) => -Math.PI / 2 + fracs.slice(0, i).reduce((a, f) => a + f, 0) * Math.PI * 2)
   return (
-    <svg viewBox="0 0 200 200" className="h-48 w-48 shrink-0" role="img" aria-label={`${title}: ${euro(total)}`}>
+    <svg
+      viewBox="0 0 200 200"
+      className="size-36 shrink-0 sm:size-48"
+      role="img"
+      aria-label={`${title}: ${euro(total)}`}
+    >
       {slices.map((s, i) => {
         const frac = fracs[i]!
         const start = starts[i]!
@@ -54,12 +59,13 @@ export function Donut({
           </path>
         )
       })}
-      <text x="100" y="95" textAnchor="middle" className="fill-slate-500 text-[12px] dark:fill-slate-400">
+      {/* On phones the name is just above the donut already, and too small to read in here. */}
+      <text x="100" y="88" textAnchor="middle" className="fill-slate-500 text-[12px] max-sm:hidden dark:fill-slate-400">
         {title.length > 18 ? `${title.slice(0, 17)}…` : title}
       </text>
       <text
         x="100"
-        y="118"
+        y="108"
         textAnchor="middle"
         className="fill-slate-900 text-[19px] font-semibold dark:fill-slate-100"
       >
@@ -102,8 +108,14 @@ export function SliceList({
             <span className="shrink-0 text-right tabular-nums">
               <span className="block text-sm">{euro(s.node.value)}</span>
               <span className={`block ${MUTED}`}>
-                {pct}%{b !== null && b > 0 ? ` · budget ${euro(b)}` : ''}
-                {s.node.over > 0 && <span className="text-red-600 dark:text-red-400"> +{euro(s.node.over)}</span>}
+                {pct}%
+                {/* A group's overrun is the sum of its categories': beside the group's budget it would not add up. */}
+                {s.node.children.length === 0 && b !== null && b > 0 ? ` · budget ${euro(b)}` : ''}
+                {s.node.over > 0 && (
+                  <span className="text-red-600 dark:text-red-400">
+                    {s.node.children.length === 0 ? ` +${euro(s.node.over)}` : ` · ${euro(s.node.over)} oltre budget`}
+                  </span>
+                )}
               </span>
             </span>
           </>

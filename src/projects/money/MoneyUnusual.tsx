@@ -3,23 +3,23 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
 import { dismissUnusual, restoreUnusual } from '../../lib/moneySync'
 import { dateKey, spendOf } from './findRecurring'
 import { MONTHS_IT, monthLabel } from './moneyPeriod'
 import { euro, euroCents } from './moneyStats'
 import { QUIET_MONTHS, UNUSUAL_FACTOR, findUnusual, type Unusual } from './unusual'
+import { FoldRow } from './MoneyParts'
 import { MUTED } from '../../components/text'
 
-// MO28: "Spese insolite", the month view's card for the shown month: the
+// MO28: "Spese insolite", the month view's row for the shown month: the
 // transactions far above their usual and the categories new or back after
 // months (unusual.ts). "Ok, lo so" dismisses one on every device (synced
 // money_unusual_dismissals); dismissed ones sit in a closed Nascoste fold with
-// Ripristina. Nothing to show → no card. Local-first: Dexie only.
+// Ripristina. Nothing to show → no row. Local-first: Dexie only.
 
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS_IT[Number(date.slice(5, 7)) - 1]}`
 
-export function UnusualCard({ month }: { month: string }) {
+export function UnusualRow({ month }: { month: string }) {
   const tx = useLiveQuery(() => db.moneyTransactions.toArray())
   const totals = useLiveQuery(() => db.moneyTotals.toArray())
   const dismissed = useLiveQuery(() => db.moneyUnusualDismissals.toArray())
@@ -34,8 +34,12 @@ export function UnusualCard({ month }: { month: string }) {
   const hidden = flags.filter((f) => gone.has(f.id))
   if (flags.length === 0) return null
   return (
-    <Card data-testid="money-unusual">
-      <h2 className="text-sm font-semibold">Spese insolite</h2>
+    <FoldRow
+      title="Spese insolite"
+      testId="money-unusual"
+      tone={shown.length > 0 ? 'warn' : undefined}
+      summary={shown.length > 0 ? `${shown.length} da vedere` : 'niente di nuovo'}
+    >
       {shown.length === 0 ? (
         <p className={`mt-1 ${MUTED}`}>Niente di nuovo in {monthLabel(month)}.</p>
       ) : (
@@ -69,7 +73,7 @@ export function UnusualCard({ month }: { month: string }) {
         Oltre {UNUSUAL_FACTOR}× il solito (e almeno 50 € in più) per il beneficiario o la categoria nell'ultimo anno;
         categorie mai viste o ferme da {QUIET_MONTHS} mesi.
       </p>
-    </Card>
+    </FoldRow>
   )
 }
 

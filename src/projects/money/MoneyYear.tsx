@@ -125,7 +125,7 @@ export function MoneyYear(props: Props) {
   const withData = useMemo(() => new Set(months), [months])
 
   return (
-    <div className={`mt-6 space-y-4 ${PALETTE}`} data-testid="money-year">
+    <div className={`space-y-4 ${PALETTE}`} data-testid="money-year">
       <div className="flex items-center gap-2">
         {props.switcher}
         <nav
@@ -146,6 +146,9 @@ export function MoneyYear(props: Props) {
           </NavButton>
         </nav>
       </div>
+
+      <YearTiles t={t} cmp={cmp ?? null} span={span} />
+      <SpanNote span={span} cmp={cmp} now={now} />
 
       <SegmentedTabs
         label="Vista dell'anno"
@@ -184,8 +187,6 @@ export function MoneyYear(props: Props) {
         </>
       )}
 
-      <SpanNote span={span} cmp={cmp} now={now} />
-      <YearTiles t={t} cmp={cmp ?? null} span={span} />
       <YearBudgetCard rows={budgets} span={span} />
     </div>
   )

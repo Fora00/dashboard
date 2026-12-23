@@ -11,6 +11,7 @@ import {
   type AdjustLevel,
   type Totals,
 } from './moneyStats'
+import { FoldRow } from './MoneyParts'
 import { MoneyTxList } from './MoneyTxList'
 
 // Soldi: the Gestione block. Gestione is the owner's reconciliation line
@@ -102,7 +103,7 @@ export function MoneyAdjust(props: {
 }
 
 /**
- * The month view's Gestione card (Mese, MoneyMonth.tsx): the shown month's net
+ * The month view's Gestione row (Mese, MoneyMonth.tsx): the shown month's net
  * and its Gestione transactions, then the year so far (January up to the shown
  * month) with its level, since single months swing and what counts is the net.
  * Hidden when neither the month nor the year so far has any Gestione.
@@ -114,9 +115,13 @@ export function MoneyMonthAdjust(props: { month: string; t: Totals; ytd: Totals 
   const upTo = MONTHS_IT[Number(month.slice(5, 7)) - 1]
   const tolerance = Math.round(outOf(ytd) * ADJUST_OK)
   return (
-    <Card className="border-l-4 border-l-violet-500 text-sm dark:border-l-violet-400" data-testid="money-month-adjust">
-      <div className="font-medium">{ADJUST_CATEGORY} · riallineamenti</div>
-      <div className="mt-2 grid grid-cols-2 gap-3">
+    <FoldRow
+      title={ADJUST_CATEGORY}
+      testId="money-month-adjust"
+      tone={status?.level === 'off' ? 'bad' : status?.level === 'watch' ? 'warn' : undefined}
+      summary={`${signed(ytd.adjust)} nell’anno${status ? ` · ${LEVEL[status.level].text}` : ''}`}
+    >
+      <div className="grid grid-cols-2 gap-3">
         <div>
           <div className="text-xs text-slate-500 dark:text-slate-400">questo mese</div>
           <div
@@ -152,6 +157,6 @@ export function MoneyMonthAdjust(props: { month: string; t: Totals; ytd: Totals 
           <MoneyTxList id={`adjust-${month}`} scope={{ month }} category={ADJUST_CATEGORY} />
         </div>
       )}
-    </Card>
+    </FoldRow>
   )
 }

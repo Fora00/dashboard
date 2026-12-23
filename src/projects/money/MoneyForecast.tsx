@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
-import { Card } from '../../components/Card'
 import { dateKey, findRecurring, spendOf } from './findRecurring'
 import { FORECAST_MONTHS, monthForecast } from './monthForecast'
 import { MONTHS_IT, addMonths } from './moneyPeriod'
 import { euro, totalsOf, type Line } from './moneyStats'
 import { kindIndex } from './yearView'
+import { FoldRow } from './MoneyParts'
 import { MUTED } from '../../components/text'
 
-// MO27: "A fine mese", the month view's card for the month in progress (only
+// MO27: "A fine mese", the month view's row for the month in progress (only
 // that month): spend and kept at the month's end, from monthForecast.ts. Shows
 // the breakdown (spent so far, the recurring still due with their day, the
 // usual rest of the remaining days) and the income it assumes. Needs the
@@ -18,7 +18,7 @@ import { MUTED } from '../../components/text'
 
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS_IT[Number(date.slice(5, 7)) - 1]}`
 
-export function ForecastCard({ lines, month }: { lines: readonly Line[]; month: string }) {
+export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: string }) {
   const tx = useLiveQuery(() => db.moneyTransactions.toArray())
   const totals = useLiveQuery(() => db.moneyTotals.toArray())
   const choices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
@@ -47,21 +47,19 @@ export function ForecastCard({ lines, month }: { lines: readonly Line[]; month: 
   if (tx === undefined) return null
   if (f === null)
     return (
-      <Card data-testid="money-forecast">
-        <h2 className="text-sm font-semibold">A fine mese</h2>
-        <p className={`mt-1 ${MUTED}`}>
+      <FoldRow title="A fine mese" testId="money-forecast" summary="servono le transazioni">
+        <p className={MUTED}>
           Per la previsione servono le transazioni: sul Mac, in ~/life, _sync/greenbooks-sync.sh, poi Importa.
         </p>
-      </Card>
+      </FoldRow>
     )
   return (
-    <Card data-testid="money-forecast">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">A fine mese</h2>
-        <span className={MUTED}>
-          {f.daysLeft} {f.daysLeft === 1 ? 'giorno' : 'giorni'} alla fine
-        </span>
-      </div>
+    <FoldRow
+      title="A fine mese"
+      testId="money-forecast"
+      tone={f.keptEnd < 0 ? 'bad' : undefined}
+      summary={`${euro(f.keptEnd)} da parte`}
+    >
       <div className="mt-1 grid grid-cols-2 gap-2">
         <div>
           <div className={MUTED}>Uscite previste</div>
@@ -121,7 +119,7 @@ export function ForecastCard({ lines, month }: { lines: readonly Line[]; month: 
           </p>
         </dl>
       )}
-    </Card>
+    </FoldRow>
   )
 }
 

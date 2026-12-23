@@ -10,10 +10,10 @@ import type { Group } from './moneyGroups'
 import { addMonths, currentMonth, monthLabel, shortMonth } from './moneyPeriod'
 import { categoryRows, euro, keptOf, outOf, totalsOf, type CategoryRow } from './moneyStats'
 import { MoneyMonthAdjust } from './MoneyAdjust'
-import { ForecastCard } from './MoneyForecast'
-import { UnusualCard } from './MoneyUnusual'
+import { ForecastRow } from './MoneyForecast'
+import { UnusualRow } from './MoneyUnusual'
 import { MUTED } from '../../components/text'
-import { type MonthTab, NavButton, Tile } from './MoneyParts'
+import { FoldRow, type MonthTab, NavButton, Tile } from './MoneyParts'
 import { PALETTE } from './moneyStyle'
 import { SpendTab } from './MoneySpendTab'
 import { IncomeTab } from './MoneyIncomeTab'
@@ -36,6 +36,8 @@ import { NeedWantChart } from './MoneyNeedWantChart'
 // MO28: "Spese insolite" for the shown month (MoneyUnusual.tsx), under Quanto mi resta.
 // MO27: the month in progress shows "A fine mese" (MoneyForecast.tsx) under the tiles.
 // Gestione recap (MoneyAdjust.tsx): the month's net and entries, and the year so far, under Spese insolite.
+// UR1 (2026-12-23, owner: the budget is second-order information): tiles first, then the tabs; Budget, A fine mese,
+// Spese insolite and Gestione are closed rows of one card at the bottom (FoldRow).
 
 interface Props {
   lines: readonly BudgetedLine[]
@@ -80,7 +82,7 @@ export function MoneyMonth(props: Props) {
   const last12 = useMemo(() => Array.from({ length: 12 }, (_, k) => addMonths(month, k - 11)), [month])
 
   return (
-    <div className={`mt-6 space-y-4 ${PALETTE}`} data-testid="money-month">
+    <div className={`space-y-4 ${PALETTE}`} data-testid="money-month">
       <div className="flex items-center gap-2">
         {props.switcher}
         <nav
@@ -101,6 +103,8 @@ export function MoneyMonth(props: Props) {
           </NavButton>
         </nav>
       </div>
+
+      <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
 
       <SegmentedTabs
         label="Vista del mese"
@@ -138,11 +142,12 @@ export function MoneyMonth(props: Props) {
         </>
       )}
 
-      <Tiles t={t} prev={prevT} prevMonth={addMonths(month, -1)} bal={bal} />
-      {month === currentMonth() && <ForecastCard lines={lines} month={month} />}
-      <LeftCard rows={[...rows.spend, ...rows.oneoff]} month={month} onBudget={props.onBudget} />
-      <UnusualCard month={month} />
-      <MoneyMonthAdjust month={month} t={t} ytd={ytdT} />
+      <Card className="divide-y divide-slate-200 !p-0 dark:divide-slate-700" data-testid="money-month-more">
+        <LeftRow rows={[...rows.spend, ...rows.oneoff]} month={month} onBudget={props.onBudget} />
+        {month === currentMonth() && <ForecastRow lines={lines} month={month} />}
+        <UnusualRow key={month} month={month} />
+        <MoneyMonthAdjust month={month} t={t} ytd={ytdT} />
+      </Card>
     </div>
   )
 }
@@ -194,8 +199,8 @@ function Tiles(props: {
   )
 }
 
-/** "Quanto mi resta": the month's budgets (dashboard rules or GreenBooks, as applied) against what went out. */
-function LeftCard({
+/** "Budget" row: the month's budgets (dashboard rules or GreenBooks, as applied) against what went out. */
+function LeftRow({
   rows,
   month,
   onBudget,
@@ -208,10 +213,9 @@ function LeftCard({
   const budgeted = rows.filter((r) => r.budget !== null && r.budget > 0)
   if (budgeted.length === 0)
     return (
-      <Card>
-        <h2 className="text-sm font-semibold">Quanto mi resta</h2>
-        <p className={`mt-1 ${MUTED}`}>Nessun budget per {monthLabel(month)}.</p>
-      </Card>
+      <FoldRow title="Budget" summary="nessuno">
+        <p className={MUTED}>Nessun budget per {monthLabel(month)}.</p>
+      </FoldRow>
     )
   const B = budgeted.reduce((a, r) => a + r.budget!, 0)
   const S = budgeted.reduce((a, r) => a + r.value, 0)
@@ -224,16 +228,15 @@ function LeftCard({
     .filter((r) => r.value <= r.budget! && r.value >= r.budget! * 0.8)
     .sort((a, b) => b.value / b.budget! - a.value / a.budget!)
   return (
-    <Card data-testid="money-left">
-      <h2 className="text-sm font-semibold">{isCur ? 'Quanto mi resta' : 'Budget del mese'}</h2>
-      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
-        <div className={`text-2xl font-semibold tabular-nums ${R < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>
-          {R >= 0 ? `${euro(R)} ${isCur ? 'rimasti' : 'avanzati'}` : `${euro(-R)} oltre`}
-        </div>
-        <div className={MUTED}>
-          speso {euro(S)} di {euro(B)} nelle categorie con budget
-        </div>
-      </div>
+    <FoldRow
+      title="Budget"
+      testId="money-left"
+      tone={R < 0 ? 'bad' : undefined}
+      summary={R >= 0 ? `${euro(R)} ${isCur ? 'rimasti' : 'avanzati'}` : `${euro(-R)} oltre`}
+    >
+      <p className={MUTED}>
+        speso {euro(S)} di {euro(B)} nelle categorie con budget
+      </p>
       <div
         className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
         role="meter"
@@ -249,7 +252,7 @@ function LeftCard({
       </div>
       <p className={`mt-1.5 ${MUTED}`}>
         {isCur
-          ? `${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'} alla fine del mese${R > 0 && daysLeft > 0 ? ` · ${euro(R / daysLeft)} al giorno` : ''}`
+          ? `${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'} alla fine del mese, oggi compreso${R > 0 && daysLeft > 0 ? ` · ${euro(R / daysLeft)} al giorno` : ''}`
           : `${budgeted.length} categorie con budget`}
       </p>
       {(over.length > 0 || near.length > 0) && (
@@ -275,12 +278,15 @@ function LeftCard({
             ),
           )}
           {near.slice(0, 3).map((r) => (
-            <span key={r.category} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-800">
+            <span
+              key={r.category}
+              className="flex min-h-10 items-center rounded-full bg-slate-100 px-3 text-xs dark:bg-slate-800"
+            >
               <CategoryName name={r.category} />: {Math.round((r.value / r.budget!) * 100)}%
             </span>
           ))}
         </div>
       )}
-    </Card>
+    </FoldRow>
   )
 }

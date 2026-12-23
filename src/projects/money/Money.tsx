@@ -10,7 +10,9 @@ import {
   type MoneyTotal,
 } from '../../lib/db'
 import { sync } from '../../lib/moneySync'
+import { buttonClass } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
+import { MoreMenu } from '../../components/MoreMenu'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { MoneyBudgetSheet } from './MoneyBudgetSheet'
@@ -40,9 +42,7 @@ import { MoneyPeriods } from './MoneyPeriods'
 // MO21: a Mese | Anno switch beside the navigation; Anno (MoneyYear.tsx) keeps
 // its mode and year in the URL (#/soldi?vista=anno&anno=2025), so a reload or
 // coming back from a category page keeps them. Mese stays at plain #/soldi.
-
-const PAGE_LINK =
-  'inline-flex min-h-10 items-center text-sm font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
+// UR1 (2026-12-23): Cerca and the other pages are in the header (⋯).
 
 export function Money() {
   const lines = useLiveQuery(() => db.moneyTotals.toArray())
@@ -52,24 +52,21 @@ export function Money() {
   const balances = useLiveQuery(() => db.moneyBalances.toArray())
   return (
     <div>
-      <PageHeader sync={sync} emoji="💶" title="Soldi" subtitle="Entrate, uscite e messo da parte, da GreenBooks." />
-      <div className="mt-3 flex flex-wrap gap-x-5">
-        <Link to="/soldi/patrimonio" className={PAGE_LINK}>
-          Patrimonio: saldi dei conti →
-        </Link>
-        <Link to="/soldi/ricorrenti" className={PAGE_LINK}>
-          Ricorrenti →
-        </Link>
-        <Link to="/soldi/beneficiari" className={PAGE_LINK}>
-          Beneficiari →
-        </Link>
-        <Link to="/soldi/cerca" className={PAGE_LINK}>
-          Cerca →
-        </Link>
-        <Link to="/soldi/transazioni/import" className={PAGE_LINK}>
-          Importa transazioni →
-        </Link>
-      </div>
+      <PageHeader sync={sync} emoji="💶" title="Soldi">
+        <div className="flex items-center gap-2">
+          <Link to="/soldi/cerca" className={buttonClass('ghost')}>
+            Cerca
+          </Link>
+          <MoreMenu
+            items={[
+              { label: 'Patrimonio', to: '/soldi/patrimonio' },
+              { label: 'Ricorrenti', to: '/soldi/ricorrenti' },
+              { label: 'Beneficiari', to: '/soldi/beneficiari' },
+              { label: 'Importa transazioni', to: '/soldi/transazioni/import' },
+            ]}
+          />
+        </div>
+      </PageHeader>
       {lines === undefined ||
       rules === undefined ||
       choices === undefined ||

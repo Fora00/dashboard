@@ -2419,6 +2419,10 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Habits (2026-12-23): short header (+ Nuova, ⋯), tabs Oggi / Settimana / Mese, the other views (Scadenze with its
       count, Board, Categorie) and pages in ⋯; even tiles with one line, always A–Z, no Urgenza sort (`compact` on `HabitsPanel`: Life keeps the full
       layout until its turn); the settings form on `/habits/:id` is closed until asked; all in Italian.
+      Soldi (2026-12-23): Cerca and ⋯ (Patrimonio, Ricorrenti, Beneficiari, Importa transazioni) in the header instead of
+      five links; Mese and Anno start with the three tiles; in Mese the budget is second-order information (owner):
+      Budget, A fine mese, Spese insolite and Gestione are closed rows of one card at the bottom (`FoldRow`); smaller
+      donut on phones; a group says "N € oltre budget" (the sum of its categories' overruns).
 
 ## Ideas / later
 
