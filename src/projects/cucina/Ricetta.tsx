@@ -31,7 +31,7 @@ import { inMenu } from '../../lib/cucinaMenu'
 import { dayKey } from '../../lib/dates'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import { monthRanges } from './foods'
-import { foodsInLine, recipeMacros, recipeMonths } from './recipeFoods'
+import { DIETS, foodsInLine, recipeDiet, recipeMacros, recipeMonths } from './recipeFoods'
 import {
   averageVote,
   courseOf,
@@ -386,7 +386,7 @@ function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => vo
         'Note',
         MAX_RECIPE_NOTE,
         3,
-        'A chi lo cucini, cosa cambiare… Una riga «Estate: pesche» diventa una variante di stagione',
+        'A chi lo cucini, cosa cambiare… Una riga «Estate: pesche» diventa una variante di stagione, «Cucina: giapponese» il tipo di cucina',
       )}
       <div className="flex gap-2">
         <Button type="submit" disabled={!form.name.trim()}>
@@ -422,7 +422,9 @@ export function Ricetta() {
 
   const course = courseOf(recipe.course)
   const months = recipeMonths(recipe)
-  const { text: note, variants } = splitNote(recipe.note)
+  const diet = recipeDiet(recipe)
+  const dietTag = DIETS.find((d) => d.id === diet?.id)
+  const { text: note, variants, cuisine } = splitNote(recipe.note)
   const dishes = dishVariants(recipe, all)
   const taken = menuPlaces(all).find((p) => p.course.id === recipe.course)?.dish ?? null
   const eaten = (meals ?? []).filter((m) => recipesInMeal(m.text, all).some((r) => r.id === recipe.id)).length
@@ -452,6 +454,17 @@ export function Ricetta() {
       ) : (
         <>
           <MenuCard recipe={recipe} taken={taken?.id === recipe.id ? null : taken} />
+          {cuisine && (
+            <p className="mb-1 text-sm" data-testid="recipe-cuisine">
+              🌍 Cucina: {cuisine}
+            </p>
+          )}
+          {diet && dietTag && (
+            <p className="mb-1 text-sm" data-testid="recipe-diet">
+              {dietTag.emoji} {dietTag.label}
+              {diet.check.length > 0 && <span className={MUTED}> · da controllare: {diet.check.join(', ')}</span>}
+            </p>
+          )}
           <p className="mb-3 text-sm" data-testid="recipe-season">
             🌱 Di stagione: {months === null && 'tutto l’anno'}
             {months?.length === 0 && 'gli ingredienti freschi hanno mesi diversi, scegli una variante'}

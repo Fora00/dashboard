@@ -2101,7 +2101,8 @@ through the outbox and sync when back online, like every engine.
       the ingredients, or typed), a vote per time it was made, where it comes from. Meal diary entries that name a dish link
       to it. Life Server page Menu (`~/life/_sync/menu.py`). CODE DONE 2026-12-24 (Dexie v47); migration pushed, types
       regenerated and 38 recipes loaded the same day (from the chats, Things and screenshots, plus new
-      simple ones; no cheese, owner). Season worked out from the ingredients; note lines like "Estate: pesche" are variants. Versions of a dish link by name ("Tiramisù alle pesche" -> "Tiramisù"). Pushed 2026-12-24.
+      simple ones; no cheese, owner). Season worked out from the ingredients; note lines like "Estate: pesche" are variants. Versions of a dish link by name ("Tiramisù alle pesche" -> "Tiramisù"). Diet (vegano, vegetariano,
+      pesce, carnivoro) worked out from the ingredients; cuisine from a note line "Cucina: giapponese"; filters for both. Pushed 2026-12-24.
 - [ ] CU13 Check the numbers [owner + sonnet, S]: nutrition values and the less sure content were
       written from memory (sources lines say "da memoria"/"stima"). Check a sample against the CREA
       tables online and fix; owner reads a few entries and lessons for wording.

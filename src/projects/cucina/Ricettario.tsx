@@ -14,8 +14,8 @@ import { inMenu } from '../../lib/cucinaMenu'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import { CucinaHeader } from './CucinaHeader'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
-import { recipeMonths } from './recipeFoods'
-import { averageVote, COURSES, menuPlaces, type MenuPlace } from './recipes'
+import { DIETS, recipeDiet, recipeMonths, suitsDiet, type DietId } from './recipeFoods'
+import { averageVote, COURSES, menuPlaces, splitNote, type MenuPlace } from './recipes'
 
 // /cucina/ricettario (CU14): "Il Menu", eight places with one dish each, then every recipe by course.
 // The owner's data: signed out it is this device's, a signed-in guest sees none of it.
@@ -58,6 +58,7 @@ function Place({ place }: { place: MenuPlace }) {
 
 function RecipeRow({ recipe, inSeason }: { recipe: CucinaRecipe; inSeason: boolean }) {
   const vote = averageVote(recipe)
+  const diet = DIETS.find((d) => d.id === recipeDiet(recipe)?.id)
   return (
     <li>
       <Link to={`/cucina/ricettario/${recipe.id}`} className={ROW} data-testid="recipe">
@@ -66,6 +67,11 @@ function RecipeRow({ recipe, inSeason }: { recipe: CucinaRecipe; inSeason: boole
           {inSeason && (
             <span title="Di stagione adesso" aria-label="di stagione adesso">
               {' 🌱'}
+            </span>
+          )}
+          {diet && (
+            <span title={diet.label} aria-label={diet.label.toLowerCase()}>
+              {` ${diet.emoji}`}
             </span>
           )}
         </span>
@@ -121,6 +127,15 @@ export function Ricettario() {
   const guest = useGuestViewer()
   const recipes = useLiveQuery(() => db.cucinaRecipes.toArray(), [])
   const [onlySeason, setOnlySeason] = useState(false)
+  const [diet, setDiet] = useState<DietId | null>(null)
+  const [cuisine, setCuisine] = useState('')
+  const cuisines = useMemo(
+    () =>
+      [...new Set((recipes ?? []).flatMap((r) => splitNote(r.note).cuisine ?? []))].sort((a, b) =>
+        a.localeCompare(b, 'it'),
+      ),
+    [recipes],
+  )
   const [month] = useState(() => new Date().getMonth() + 1)
   const seasonal = useMemo(
     () => new Set((recipes ?? []).filter((r) => recipeMonths(r)?.includes(month)).map((r) => r.id)),
@@ -157,6 +172,34 @@ export function Ricettario() {
           </Card>
           <SectionTitle>Ricette</SectionTitle>
           <AddForm />
+          {recipes.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Dieta">
+              {DIETS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={diet === d.id}
+                  onClick={() => setDiet(diet === d.id ? null : d.id)}
+                  className={`${CHIP} ${FOCUS_RING} ${diet === d.id ? CHIP_ON : CHIP_OFF}`}
+                >
+                  {d.emoji} {d.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {(cuisines.length > 1 || cuisine) && (
+            <select
+              aria-label="Tipo di cucina"
+              value={cuisine}
+              onChange={(e) => setCuisine(e.target.value)}
+              className={`mb-2 ${SELECT}`}
+            >
+              <option value="">🌍 Tutte le cucine</option>
+              {[...new Set([...cuisines, ...(cuisine ? [cuisine] : [])])].map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          )}
           {(seasonal.size > 0 || onlySeason) && (
             <button
               type="button"
@@ -169,7 +212,13 @@ export function Ricettario() {
           )}
           {COURSES.map((course) => {
             const mine = recipes
-              .filter((r) => r.course === course.id && (!onlySeason || seasonal.has(r.id)))
+              .filter(
+                (r) =>
+                  r.course === course.id &&
+                  (!onlySeason || seasonal.has(r.id)) &&
+                  (!cuisine || splitNote(r.note).cuisine === cuisine) &&
+                  (!diet || suitsDiet(recipeDiet(r), diet)),
+              )
               .sort((a, b) => Number(inMenu(b)) - Number(inMenu(a)) || a.name.localeCompare(b.name, 'it'))
             if (mine.length === 0) return null
             return (

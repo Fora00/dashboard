@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { CucinaRecipe } from '../../lib/db'
-import { foodsInLine, gramsInLine, recipeMacros, recipeMonths, recipesWithFood } from './recipeFoods'
+import {
+  foodsInLine,
+  gramsInLine,
+  recipeDiet,
+  recipeMacros,
+  recipeMonths,
+  recipesWithFood,
+  suitsDiet,
+} from './recipeFoods'
 import { averageVote, COURSES, lines, menuPlaces, dishVariants, recipesInMeal, splitNote, variantFor } from './recipes'
 
 const recipe = (name: string, over: Partial<CucinaRecipe> = {}): CucinaRecipe => ({
@@ -160,6 +168,8 @@ describe('season', () => {
       ['Inverno', 'arance'],
     ])
     expect(splitNote('In estate: mai').variants).toEqual([])
+    expect(splitNote('Fresca.\ncucina: Giapponese')).toEqual({ text: 'Fresca.', variants: [], cuisine: 'Giapponese' })
+    expect(splitNote('Fresca.').cuisine).toBeNull()
   })
 })
 
@@ -175,5 +185,27 @@ describe('dish variants', () => {
   it('finds the version a seasonal line talks about', () => {
     expect(variantFor('arance', plain, dishVariants(plain, all))).toBe(arancia)
     expect(variantFor('fragole', plain, dishVariants(plain, all))).toBeNull()
+  })
+})
+
+describe('diet', () => {
+  const diet = (ingredients: string) => recipeDiet({ ingredients })
+  it('comes from the ingredients, the strictest wins', () => {
+    expect(diet('200 g di zucca\n1 litro di acqua\nsale')).toEqual({ id: 'vegano', check: [] })
+    expect(diet('200 g di zucca\n2 cucchiaini di miele')?.id).toBe('vegetariano')
+    expect(diet('16 savoiardi')?.id).toBe('vegetariano')
+    expect(diet('160 g di tonno in scatola\n2 uova')?.id).toBe('pesce')
+    expect(diet('60 g di speck\n300 g di salmone')?.id).toBe('carnivoro')
+    expect(diet('')).toBeNull()
+  })
+  it('says what it cannot vouch for', () => {
+    expect(diet('600 g di zucca\n500 ml di brodo\n3 cucchiai di ketchup')).toEqual({
+      id: 'vegano',
+      check: ['500 ml di brodo', '3 cucchiai di ketchup'],
+    })
+  })
+  it('a vegan dish suits a vegetarian, not the other way round', () => {
+    expect(suitsDiet({ id: 'vegano', check: [] }, 'vegetariano')).toBe(true)
+    expect(suitsDiet({ id: 'vegetariano', check: [] }, 'vegano')).toBe(false)
   })
 })

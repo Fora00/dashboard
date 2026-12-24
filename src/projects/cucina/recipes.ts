@@ -63,16 +63,25 @@ export interface Variant {
   text: string
 }
 
-/** A note line like "Estate: pesche" is a seasonal variant; the rest stays the note. */
-export function splitNote(note: string): { text: string; variants: Variant[] } {
+/** A note line like "Estate: pesche" is a seasonal variant and "Cucina: giapponese" the cuisine; the rest stays the note. */
+export function splitNote(note: string): { text: string; variants: Variant[]; cuisine: string | null } {
   const variants: Variant[] = []
+  let cuisine: string | null = null
   const text = note.split('\n').filter((line) => {
+    const kind = line
+      .match(/^\s*cucina\s*:\s*(\S.*)$/i)?.[1]
+      ?.trim()
+      .toLowerCase()
+    if (kind) {
+      cuisine = kind.charAt(0).toUpperCase() + kind.slice(1)
+      return false
+    }
     const m = line.match(/^\s*(primavera|estate|autunno|inverno)\s*:\s*(\S.*)$/i)
     const season = m && SEASONS.find((s) => s.name.toLowerCase() === m[1]!.toLowerCase())
     if (season) variants.push({ season, text: m[2]!.trim() })
     return !season
   })
-  return { text: text.join('\n').trim(), variants }
+  return { text: text.join('\n').trim(), variants, cuisine }
 }
 
 // --- Words -----------------------------------------------------------------

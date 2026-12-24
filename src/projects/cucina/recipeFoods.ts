@@ -138,3 +138,49 @@ export function recipeMonths(r: Pick<CucinaRecipe, 'ingredients'>): number[] | n
   if (!first) return null
   return first.filter((m) => rest.every((s) => s.includes(m)))
 }
+
+// --- Diet ----------------------------------------------------------------------
+
+export type DietId = 'vegano' | 'vegetariano' | 'pesce' | 'carnivoro'
+
+export const DIETS: readonly { id: DietId; label: string; emoji: string }[] = [
+  { id: 'vegano', label: 'Vegano', emoji: '🌿' },
+  { id: 'vegetariano', label: 'Vegetariano', emoji: '🥚' },
+  { id: 'pesce', label: 'Pesce', emoji: '🐟' },
+  { id: 'carnivoro', label: 'Carnivoro', emoji: '🥩' },
+]
+
+const isFish = (f: Food) =>
+  f.category === 'pesce' || (f.allergens ?? []).some((a) => a === 'pesce' || a === 'molluschi' || a === 'crostacei')
+const isAnimal = (f: Food) =>
+  f.category === 'uova-latticini' ||
+  f.category === 'formaggi' ||
+  f.id === 'miele' ||
+  (f.allergens ?? []).some((a) => a === 'latte' || a === 'uova')
+
+export interface Diet {
+  id: DietId
+  /** What the tag cannot vouch for: unknown ingredients, stock (meat or vegetable?), cheese (animal rennet?). */
+  check: string[]
+}
+
+/** The diet of a recipe, from its ingredients. Null without ingredients. */
+export function recipeDiet(r: Pick<CucinaRecipe, 'ingredients'>): Diet | null {
+  const rows = lines(r.ingredients).map((line) => ({ line, foods: foodsInLine(line) }))
+  if (rows.length === 0) return null
+  const foods = rows.flatMap((row) => row.foods)
+  if (foods.some((f) => f.category === 'carne')) return { id: 'carnivoro', check: [] }
+  if (foods.some(isFish)) return { id: 'pesce', check: [] }
+  const check = rows
+    .filter(
+      ({ line, foods: found }) =>
+        (found.length === 0 && !/\bacqua\b/i.test(line)) ||
+        found.some((f) => f.id === 'dado-da-brodo' || f.id === 'pesto' || f.category === 'formaggi'),
+    )
+    .map(({ line }) => line)
+  return { id: foods.some(isAnimal) ? 'vegetariano' : 'vegano', check }
+}
+
+/** A vegan recipe is also good for a vegetarian. */
+export const suitsDiet = (diet: Diet | null, wanted: DietId): boolean =>
+  diet !== null && (diet.id === wanted || (wanted === 'vegetariano' && diet.id === 'vegano'))
