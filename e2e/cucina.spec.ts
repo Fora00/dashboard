@@ -86,3 +86,38 @@ test('Ho questi ingredienti: picked foods find the recipe, say what is missing a
   await page.getByRole('button', { name: 'Togli Uova' }).click()
   await expect(page.getByTestId('with-recipe')).toContainText('manca: Uova')
 })
+
+test('Dispensa: what runs out is on the list, bought it is back, and the recipes count it', async ({ page }) => {
+  await page.goto('#/cucina/ricettario')
+  await page.getByRole('textbox', { name: 'Nuovo piatto' }).fill('Frittata di prova')
+  await page.getByRole('button', { name: 'Aggiungi' }).click()
+  await page.getByRole('button', { name: 'Modifica' }).click()
+  await page.getByLabel('Ingredienti').fill('4 uova\n200 g di spinaci')
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByTestId('ingredient')).toHaveCount(2)
+
+  await page.goto('#/cucina/ricettario')
+  await page.getByRole('link', { name: 'Dispensa' }).click()
+  const search = page.getByRole('searchbox', { name: 'Aggiungi alla dispensa' })
+  await search.fill('uova')
+  await search.press('Enter')
+  await expect(page.getByTestId('pantry-item')).toHaveCount(1)
+  await search.fill('Carta da forno')
+  await page.getByRole('button', { name: 'Aggiungi «Carta da forno»' }).click()
+  await expect(page.getByTestId('pantry-item')).toHaveCount(2)
+
+  await page.getByRole('button', { name: 'Uova: finito' }).click()
+  await page.getByRole('button', { name: 'Carta da forno: sta finendo' }).click()
+  await expect(page.getByTestId('to-buy')).toHaveCount(2)
+  await expect(page.getByTestId('pantry-item')).toHaveCount(1)
+  await page.reload()
+  await page.getByRole('button', { name: 'Preso: Uova' }).click()
+  await expect(page.getByTestId('to-buy')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Uova: dettagli' }).click()
+  await page.getByLabel('Scadenza').fill('2020-01-02')
+  await expect(page.getByTestId('expiring')).toContainText('Uova')
+
+  await page.goto('#/cucina/ingredienti')
+  await expect(page.getByTestId('with-recipe')).toContainText('manca: Spinaci')
+})

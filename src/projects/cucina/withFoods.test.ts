@@ -43,6 +43,23 @@ describe('matchRecipes', () => {
   })
 })
 
+describe('matchRecipes with the pantry', () => {
+  const tortilla = recipe('Tortilla', '4 uova\n3 patate\n2 cucchiai di salsa barbecue')
+  const zucca = recipe('Uova e zucca', '2 uova\n1 zucca')
+  it('never misses what is at home, but ranks on the picked foods', () => {
+    const home = { foods: foods('patate'), others: ['Salsa barbecue'] }
+    expect(matchRecipes(foods('uova'), [zucca, tortilla], home).map((m) => [m.recipe.name, m.missing])).toEqual([
+      ['Tortilla', []],
+      ['Uova e zucca', [foodById('zucca')!.name]],
+    ])
+  })
+  it('with nothing picked starts from the pantry, the fewest missing first', () => {
+    const home = { foods: foods('uova', 'zucca'), others: [] }
+    expect(matchRecipes([], [tortilla, zucca], home).map((m) => m.recipe.name)).toEqual(['Uova e zucca', 'Tortilla'])
+    expect(matchRecipes([], [tortilla])).toEqual([])
+  })
+})
+
 describe('goesWithAll', () => {
   it('works both ways and narrows with every food', () => {
     const spinach = goesWithAll(foods('spinaci'))

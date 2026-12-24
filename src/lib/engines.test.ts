@@ -153,6 +153,7 @@ describe('engine registry', () => {
         'tarotReadings',
         'cucinaFoodNotes',
         'cucinaRecipes',
+        'cucinaPantry',
       ].sort(),
     )
   })

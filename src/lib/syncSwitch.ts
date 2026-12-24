@@ -29,7 +29,7 @@ const OWNER_ONLY_SYNCED = new Set(['cucina', 'events', 'life', 'meal-diary', 'mo
 
 /** Pure: may this user delete `projectId`'s cloud copy? Mirrors the scope of
  *  the delete_my_cloud_copy RPC (latest definition: migration
- *  20261224120000_cucina_recipes.sql):
+ *  20261224210000_cucina_pantry.sql):
  *  Learning = the caller's own rows, for anyone; the owner-only projects =
  *  every row, owner only; shared projects never. */
 export function cloudDeleteAllowed(projectId: string, isOwner: boolean): boolean {

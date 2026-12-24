@@ -2110,7 +2110,11 @@ through the outbox and sync when back online, like every engine.
       (from the Ricettario and from every glossary entry). Pick foods: the owner's recipes that use them, with what is
       missing (water, salt, pepper and oil count as there), dish ideas from the entries, what goes well with all of them.
       Logic in `withFoods.ts`; no table, the picks live in the URL; public, a guest does not see the recipes. DONE 2026-12-24.
-      Next: the pantry (Ideas) can fill the picks by itself.
+- [x] CU16 **Dispensa** (owner, 2026-12-24) [M]: `/cucina/dispensa` (from the Ricettario). Owner choices: only a state
+      (c'è, sta finendo, finito), optional expiry, no quantities; the shopping list "Da comprare" lives on the page
+      ("Preso" puts it back, copy or share the list). Glossary foods or any name; ids from the food or the name, so two
+      devices never make doubles. "Ho questi ingredienti" counts what is there. DONE 2026-12-24 (Dexie v48,
+      `cucinaPantrySync.ts`); migration `20261224210000_cucina_pantry` pushed (this CLI needs `db push --remote`), types regenerated.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
@@ -2637,9 +2641,7 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       who-paid and running balance (mini Splitwise). Reuses the shop-list
       area-sharing + outbox pattern almost exactly. Effort L. *Top pick.*
 - **🍲 Meal planner**: CANCELLED (owner, 2026-12-24). The recipe box is done (CU14).
-- [ ] **🥫 Pantry inventory** [opus for the new synced table] — what's in the
-      house, optional expiry dates, "running low". Fills the picks of CU15 (`/cucina/ingredienti`).
-      The Shop List is gone (KS5, 2026-12-16). Effort M. *Top pick of this batch.*
+- **🥫 Pantry inventory**: now CU16 in Cucina.
 - [ ] **🎲 Games collection** [to define] (noted 2026-12-08; second home/hobby
       project, decided 2026-12-01 in /month). Nothing decided yet: first a
       talk with the owner (one question at a time) on what it tracks (board

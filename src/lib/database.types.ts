@@ -86,6 +86,31 @@ export type Database = {
         }
         Relationships: []
       }
+      cucina_pantry: {
+        Row: {
+          expires: string | null
+          id: string
+          name: string
+          status: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          expires?: string | null
+          id: string
+          name: string
+          status?: string
+          updated_at: number
+        }
+        Update: {
+          expires?: string | null
+          id?: string
+          name?: string
+          status?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       cucina_recipes: {
         Row: {
           carbs_g: number | null

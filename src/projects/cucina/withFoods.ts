@@ -2,7 +2,7 @@ import type { CucinaRecipe } from '../../lib/db'
 import { FOODS, searchFoods, type Food } from './foods'
 import { normalize } from './normalize'
 import { foodsInLine } from './recipeFoods'
-import { lines } from './recipes'
+import { findAll, lines, words } from './recipes'
 
 // "Ho questi ingredienti, cosa ci faccio" (CU15): pure logic over the glossary and the recipes.
 
@@ -29,36 +29,51 @@ export interface RecipeMatch {
   missing: string[]
 }
 
-/** The recipes that use at least one picked food: most used first, then the fewest missing. */
-export function matchRecipes(picked: readonly Food[], recipes: readonly CucinaRecipe[]): RecipeMatch[] {
+/** What is in the pantry (not finished): glossary foods, and the names of the rest. */
+export interface AtHome {
+  foods: readonly Food[]
+  others: readonly string[]
+}
+const NOTHING: AtHome = { foods: [], others: [] }
+
+/**
+ * The recipes that use at least one picked food: most used first, then the fewest missing.
+ * What is in the pantry is never missing. With nothing picked, the recipes that use the
+ * pantry: the fewest missing first.
+ */
+export function matchRecipes(
+  picked: readonly Food[],
+  recipes: readonly CucinaRecipe[],
+  home: AtHome = NOTHING,
+): RecipeMatch[] {
+  const wanted = new Set(picked.length > 0 ? picked : home.foods)
+  const there = new Set([...picked, ...home.foods])
+  const others = home.others.map((name) => ({ run: words(name), value: name }))
+  const has = (f: Food) => there.has(f) || STAPLES.has(f.id)
+  const byMissing = (a: RecipeMatch, b: RecipeMatch) => a.missing.length - b.missing.length
+  const byUsed = (a: RecipeMatch, b: RecipeMatch) => b.used.length - a.used.length
+  const [first, second] = picked.length > 0 ? [byUsed, byMissing] : [byMissing, byUsed]
   return recipes
     .map((recipe) => {
       const used = new Set<Food>()
       const missing = new Set<string>()
       for (const line of lines(recipe.ingredients)) {
         const foods = foodsInLine(line)
-        const have = foods.filter((f) => picked.includes(f))
-        have.forEach((f) => used.add(f))
+        foods.filter((f) => wanted.has(f)).forEach((f) => used.add(f))
+        if (findAll(line, others).length > 0) continue
         if (foods.length === 0) {
           if (!/\bacqua\b/i.test(line)) missing.add(line)
           continue
         }
+        const lacking = foods.filter((f) => !has(f)).map((f) => f.name)
         // "burro o olio": one of them is enough.
-        const either = / o /i.test(line)
-        if (either && foods.some((f) => have.includes(f) || STAPLES.has(f.id))) continue
-        const lacking = foods.filter((f) => !have.includes(f) && !STAPLES.has(f.id)).map((f) => f.name)
-        if (either) missing.add(lacking.join(' o '))
-        else lacking.forEach((name) => missing.add(name))
+        if (!/ o /i.test(line)) lacking.forEach((name) => missing.add(name))
+        else if (lacking.length === foods.length) missing.add(lacking.join(' o '))
       }
       return { recipe, used: [...used], missing: [...missing] }
     })
     .filter((m) => m.used.length > 0)
-    .sort(
-      (a, b) =>
-        b.used.length - a.used.length ||
-        a.missing.length - b.missing.length ||
-        a.recipe.name.localeCompare(b.recipe.name, 'it'),
-    )
+    .sort((a, b) => first(a, b) || second(a, b) || a.recipe.name.localeCompare(b.recipe.name, 'it'))
 }
 
 /** Each food's partners: a pairing written on either of the two entries counts for both. */
