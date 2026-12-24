@@ -24,6 +24,7 @@ import {
   type Nutrition,
 } from './foods'
 import { BAR_PARTS, CHIP, CHIP_OFF } from './glossarioKit'
+import { recipesWithFood } from './recipeFoods'
 import { PRODUCTS } from './seasonal'
 import { lessonById } from './techniques'
 
@@ -244,6 +245,29 @@ function FavouriteButton({ foodId, on }: { foodId: string; on: boolean }) {
   )
 }
 
+/** The owner's recipes that use this food (CU14). */
+function MyRecipes({ foodId }: { foodId: string }) {
+  const recipes = useLiveQuery(async () => recipesWithFood(foodId, await db.cucinaRecipes.toArray()), [foodId])
+  if (!recipes?.length) return null
+  return (
+    <Card className="mt-3" data-testid="food-recipes">
+      <h2 className="mb-1 text-sm font-semibold">Nel mio ricettario</h2>
+      <ul className="flex flex-wrap gap-x-2">
+        {recipes.map((r) => (
+          <li key={r.id}>
+            <Link
+              to={`/cucina/ricettario/${r.id}`}
+              className={`inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
+            >
+              {r.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 const NOTE_SAVE_MS = 800
 
 /** "Le mie note" (CU7): one free note per food, saved on blur and after a short pause while typing. */
@@ -341,6 +365,7 @@ export function GlossarioEntry() {
         ⚖️ Confronta
       </Link>
       {!guest && mine !== undefined && <NoteCard key={food.id} foodId={food.id} initial={mine?.note ?? ''} />}
+      {!guest && <MyRecipes foodId={food.id} />}
       <div className="mt-4">
         <SegmentedTabs
           label="Sezione"

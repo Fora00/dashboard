@@ -20,3 +20,42 @@ test('Cucina: the three sections are one tap apart; a product opens its food pag
   await search.fill('brunoise')
   await expect(page.getByTestId('lesson-card').first()).toBeVisible()
 })
+
+test('Ricettario: a dish enters the Menu once made, its ingredients open the glossary, a new one takes its place', async ({
+  page,
+}) => {
+  await page.goto('#/cucina/ricettario')
+  const add = async (name: string) => {
+    await page.getByRole('textbox', { name: 'Nuovo piatto' }).fill(name)
+    await page.getByRole('combobox', { name: 'Portata' }).selectOption('dolce')
+    await page.getByRole('button', { name: 'Aggiungi' }).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+  }
+  await add('Torta di prova')
+  const enter = page.getByRole('button', { name: 'Metti nel Menu' })
+  await expect(enter).toBeDisabled()
+  await page.getByRole('button', { name: 'Modifica' }).click()
+  await page.getByLabel('Ingredienti').fill('3 uova\n200 g di farina')
+  await page.getByLabel('Da dove viene').fill('Un libro')
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByTestId('recipe-source')).toContainText('Un libro')
+  await expect(page.getByTestId('ingredient')).toHaveCount(2)
+  await expect(page.getByTestId('recipe-macros')).toContainText(/[1-9]\d* kcal/)
+  await page.getByRole('button', { name: 'Fatto, voto 4 su 5' }).click()
+  await expect(page.getByTestId('cook')).toHaveCount(1)
+  await enter.click()
+  await expect(page.getByTestId('recipe-menu')).toContainText('Nel Menu dal')
+
+  await page.getByTestId('ingredient').getByRole('link', { name: /Uova/ }).click()
+  await expect(page.getByTestId('food-recipes')).toContainText('Torta di prova')
+
+  await page.goto('#/cucina/ricettario')
+  await expect(page.getByTestId('menu-dolce')).toContainText('Torta di prova')
+  await add('Budino di prova')
+  await page.getByRole('switch', { name: 'L’ho fatto io' }).click()
+  await enter.click()
+  await page.getByRole('button', { name: 'Sostituisci' }).click()
+  await page.goto('#/cucina/ricettario')
+  await expect(page.getByTestId('menu-dolce')).toContainText('Budino di prova')
+  await expect(page.getByTestId('menu-dolce')).not.toContainText('Torta di prova')
+})

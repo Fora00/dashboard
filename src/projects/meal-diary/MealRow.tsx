@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import type { MealEntry } from '../../lib/db'
+import { Link } from 'react-router-dom'
+import type { CucinaRecipe, MealEntry } from '../../lib/db'
 import { MAX_TEXT_LENGTH, updateMeal } from '../../lib/mealDiarySync'
 import { Button } from '../../components/Button'
 import { INPUT } from '../../components/field'
 import { FOCUS_RING } from '../../components/focus'
+import { courseOf } from '../cucina/recipes'
 import { MoodPicker, WeighedToggle } from './MealParts'
 import { toForm, toNutrition } from './mealFormat'
 import { mealMeta } from './model'
@@ -11,8 +13,17 @@ import { moodFace } from './mood'
 import { MACRO_EMOJI } from './nutrition'
 import { NutritionFields } from './NutritionFields'
 
-/** One entry: the text and its calories (⚖️ only when weighed). A tap opens it: macros, edit, Elimina. */
-export function MealRow({ entry, onDelete }: { entry: MealEntry; onDelete: (e: MealEntry) => void }) {
+/** One entry: the text and its calories (⚖️ only when weighed). A tap opens it: macros, edit, Elimina.
+ *  A dish of the Ricettario named in the text shows its course of the Menu and links to the recipe (CU14). */
+export function MealRow({
+  entry,
+  recipes,
+  onDelete,
+}: {
+  entry: MealEntry
+  recipes: CucinaRecipe[]
+  onDelete: (e: MealEntry) => void
+}) {
   const [open, setOpen] = useState(false)
   const meal = mealMeta(entry.meal)
   return (
@@ -49,6 +60,19 @@ export function MealRow({ entry, onDelete }: { entry: MealEntry; onDelete: (e: M
           )}
         </button>
       )}
+      {!open &&
+        recipes.map((r) => (
+          <Link
+            key={r.id}
+            to={`/cucina/ricettario/${r.id}`}
+            aria-label={`${courseOf(r.course).label}: apri la ricetta ${r.name}`}
+            title={`${courseOf(r.course).label}: ${r.name}`}
+            data-testid="meal-recipe"
+            className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-lg ${FOCUS_RING}`}
+          >
+            {courseOf(r.course).emoji}
+          </Link>
+        ))}
     </li>
   )
 }

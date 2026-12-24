@@ -86,6 +86,76 @@ export type Database = {
         }
         Relationships: []
       }
+      cucina_recipes: {
+        Row: {
+          carbs_g: number | null
+          cooked: boolean
+          cooks: NonNullable<Json>
+          course: string
+          created_at: number
+          difficulty: number | null
+          fat_g: number | null
+          id: string
+          ingredients: string
+          kcal: number | null
+          maybe: boolean
+          menu_from: number | null
+          menu_to: number | null
+          name: string
+          note: string
+          protein_g: number | null
+          servings: number
+          source: string
+          steps: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          carbs_g?: number | null
+          cooked?: boolean
+          cooks?: NonNullable<Json>
+          course: string
+          created_at: number
+          difficulty?: number | null
+          fat_g?: number | null
+          id: string
+          ingredients?: string
+          kcal?: number | null
+          maybe?: boolean
+          menu_from?: number | null
+          menu_to?: number | null
+          name: string
+          note?: string
+          protein_g?: number | null
+          servings?: number
+          source?: string
+          steps?: string
+          updated_at: number
+        }
+        Update: {
+          carbs_g?: number | null
+          cooked?: boolean
+          cooks?: NonNullable<Json>
+          course?: string
+          created_at?: number
+          difficulty?: number | null
+          fat_g?: number | null
+          id?: string
+          ingredients?: string
+          kcal?: number | null
+          maybe?: boolean
+          menu_from?: number | null
+          menu_to?: number | null
+          name?: string
+          note?: string
+          protein_g?: number | null
+          servings?: number
+          source?: string
+          steps?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       custom_events: {
         Row: {
           all_day: boolean

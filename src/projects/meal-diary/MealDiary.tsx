@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { Snackbar } from '../../components/Snackbar'
 import { SkeletonList } from '../../components/Skeleton'
+import { recipesInMeal } from '../cucina/recipes'
 import { MealComposer } from './MealComposer'
 import { mealCounts } from './mealCounts'
 import { MealCounts } from './MealCountsCard'
@@ -28,6 +29,7 @@ export function MealDiary() {
   // Day-granular: local noon of today, so memos keyed on it only change at midnight.
   const now = useMemo(() => new Date(`${today}T12:00:00`), [today])
   const entries = useLiveQuery(() => db.meals.toArray())
+  const recipes = useLiveQuery(() => db.cucinaRecipes.toArray())
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   const groups = useMemo(() => groupByDay(entries ?? []), [entries])
   const toEstimate = useMemo(() => mealCounts(entries ?? [], today).toEstimate, [entries, today])
@@ -90,7 +92,12 @@ export function MealDiary() {
                       <Card className="!p-0">
                         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                           {g.entries.map((entry) => (
-                            <MealRow key={entry.id} entry={entry} onDelete={(e) => void remove(e)} />
+                            <MealRow
+                              key={entry.id}
+                              entry={entry}
+                              recipes={recipesInMeal(entry.text, recipes ?? [])}
+                              onDelete={(e) => void remove(e)}
+                            />
                           ))}
                         </ul>
                       </Card>

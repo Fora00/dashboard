@@ -1424,4 +1424,49 @@ export const FRUTTA: readonly Food[] = [
       substitutes: [{ use: 'arance con qualche goccia di limone', ratio: '1 a 1' }],
     },
   },
+  {
+    id: 'limoni',
+    name: 'Limoni',
+    emoji: '🍋',
+    category: 'frutta',
+    description: 'Agrumi acidi e profumati: si usano succo e scorza. In Italia ci sono tutto l’anno.',
+    varieties: [
+      { name: 'Femminello', use: 'il più comune, succoso' },
+      { name: 'Sfusato di Amalfi', use: 'scorza spessa e profumata: dolci, limoncello' },
+    ],
+    priceBand: 1,
+    nutrition: {
+      kcal: 11,
+      protein: 0.6,
+      carbs: 2.3,
+      fat: 0,
+      fiber: 1.9,
+      portion: '1 cucchiaio di succo, 15 g',
+      source: 'CREA (da memoria)',
+    },
+    spesa: {
+      choose: ['Pesanti e sodi, buccia lucida.', 'Non trattati se usi la scorza.'],
+      check: ['Niente zone molli o muffa vicino al picciolo.'],
+    },
+    cucina: {
+      methods: [
+        { name: 'Succo a crudo: insalate, pesce, legumi', time: 'all’ultimo' },
+        { name: 'Scorza grattugiata, solo la parte gialla' },
+      ],
+      dosePerPerson: '1 cucchiaio di succo',
+      waste: 'Circa 35% (buccia e semi)',
+    },
+    conserva: {
+      places: [
+        { where: 'fuori', how: 'In luogo fresco', lasts: '1 settimana' },
+        { where: 'frigo', how: 'Nel cassetto della verdura', lasts: '3-4 settimane' },
+      ],
+      spoiled: 'Molli, con muffa verde o bianca, odore di fermentato.',
+    },
+    idee: {
+      pairsWith: ['pesce', 'insalata', 'miso', 'ceci', 'pollo', 'zucchine'],
+      dishes: ['Condimento per insalata', 'Pollo al limone', 'Crema al limone'],
+      substitutes: [{ use: 'aceto di mele o di vino bianco', ratio: 'metà dose' }],
+    },
+  },
 ]

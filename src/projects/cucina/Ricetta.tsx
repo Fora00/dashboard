@@ -1,0 +1,522 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { DATE, INPUT, SELECT, TEXTAREA } from '../../components/field'
+import { FOCUS_RING } from '../../components/focus'
+import { BackLink, PageHeader } from '../../components/PageHeader'
+import { Switch } from '../../components/Switch'
+import { MUTED } from '../../components/text'
+import { confirm } from '../../lib/confirm'
+import {
+  addCook,
+  deleteRecipe,
+  MAX_INGREDIENTS,
+  MAX_RECIPE_NAME,
+  MAX_RECIPE_NOTE,
+  MAX_SERVINGS,
+  MAX_SOURCE,
+  MAX_STEPS,
+  putInMenu,
+  removeCook,
+  saveRecipe,
+  setCooked,
+  setMaybe,
+  takeOffMenu,
+  type RecipeForm,
+} from '../../lib/cucinaRecipesSync'
+import { db, type CourseId, type CucinaRecipe } from '../../lib/db'
+import { inMenu } from '../../lib/cucinaMenu'
+import { dayKey } from '../../lib/dates'
+import { useGuestViewer } from '../../lib/useGuestViewer'
+import { monthRanges } from './foods'
+import { foodsInLine, recipeMacros, recipeMonths } from './recipeFoods'
+import {
+  averageVote,
+  courseOf,
+  COURSES,
+  dishVariants,
+  lines,
+  menuPlaces,
+  recipesInMeal,
+  splitNote,
+  variantFor,
+  type Variant,
+} from './recipes'
+
+// One recipe: /cucina/ricettario/:id (CU14). Each ingredient links to its glossary entry.
+
+const LIST = '/cucina/ricettario'
+const day = (ms: number) => new Date(ms).toLocaleDateString('it-IT')
+
+function MenuCard({ recipe, taken }: { recipe: CucinaRecipe; taken: CucinaRecipe | null }) {
+  const course = courseOf(recipe.course)
+  const here = inMenu(recipe)
+
+  async function enter() {
+    if (
+      taken &&
+      !(await confirm({
+        title: `Un solo piatto per ${course.label}`,
+        body: `${recipe.name} prende il posto di ${taken.name}, che resta nel ricettario con le sue date.`,
+        confirmLabel: 'Sostituisci',
+      }))
+    )
+      return
+    await putInMenu(recipe.id)
+  }
+
+  return (
+    <Card className="mb-3 space-y-2" data-testid="recipe-menu">
+      <div className="flex min-h-10 items-center justify-between gap-3 text-sm">
+        <span>L’ho fatto io</span>
+        <Switch checked={recipe.cooked} onChange={(on) => void setCooked(recipe.id, on)} aria-label="L’ho fatto io" />
+      </div>
+      {!here && !taken && (
+        <div className="flex min-h-10 items-center justify-between gap-3 text-sm">
+          <span>Forse nel Menu</span>
+          <Switch checked={recipe.maybe} onChange={(on) => void setMaybe(recipe.id, on)} aria-label="Forse nel Menu" />
+        </div>
+      )}
+      {here ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium">⭐ Nel Menu dal {day(recipe.menuFrom!)}</p>
+          <Button variant="ghost" onClick={() => void takeOffMenu(recipe.id)}>
+            Togli dal Menu
+          </Button>
+        </div>
+      ) : (
+        <>
+          <Button disabled={!recipe.cooked} onClick={() => void enter()}>
+            Metti nel Menu
+          </Button>
+          {!recipe.cooked && <p className={MUTED}>Nel Menu entrano solo i piatti che hai fatto tu.</p>}
+          {recipe.menuFrom !== null && recipe.menuTo !== null && (
+            <p className={MUTED}>
+              È stato nel Menu dal {day(recipe.menuFrom)} al {day(recipe.menuTo)}.
+            </p>
+          )}
+        </>
+      )}
+    </Card>
+  )
+}
+
+const VOTES = [1, 2, 3, 4, 5] as const
+const showDay = (key: string) => key.split('-').reverse().join('/')
+
+/** Every time it was made: a tap on the vote records it. */
+function CooksCard({ recipe }: { recipe: CucinaRecipe }) {
+  const [on, setOn] = useState(() => dayKey(new Date()))
+  const average = averageVote(recipe)
+  return (
+    <Card className="mb-3" data-testid="recipe-cooks">
+      <h2 className="mb-2 text-sm font-semibold">
+        Quando l’ho fatto
+        {average !== null && ` · media ${average.toLocaleString('it-IT')} su 5`}
+      </h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="date"
+          value={on}
+          onChange={(e) => setOn(e.target.value)}
+          aria-label="Giorno"
+          className={`!w-auto ${DATE}`}
+        />
+        <div className="flex" role="group" aria-label="Voto di questa volta">
+          {VOTES.map((v) => (
+            <button
+              key={v}
+              type="button"
+              disabled={!on}
+              aria-label={`Fatto, voto ${v} su 5`}
+              onClick={() => void addCook(recipe.id, on, v)}
+              className={`size-10 rounded-lg text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 ${FOCUS_RING}`}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className={MUTED}>Tocca un voto per segnare che l’hai fatto.</p>
+      <ul className="mt-1">
+        {[...recipe.cooks]
+          .sort((a, b) => b.day.localeCompare(a.day))
+          .map((c) => (
+            <li key={c.id} className="flex items-center justify-between text-sm" data-testid="cook">
+              <span>
+                {showDay(c.day)} · voto {c.vote}
+              </span>
+              <button
+                type="button"
+                aria-label={`Togli ${showDay(c.day)}, voto ${c.vote}`}
+                onClick={() => void removeCook(recipe.id, c.id)}
+                className={`size-10 rounded-lg ${MUTED} ${FOCUS_RING}`}
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+      </ul>
+    </Card>
+  )
+}
+
+function MacrosCard({ recipe }: { recipe: CucinaRecipe }) {
+  const m = recipeMacros(recipe)
+  return (
+    <Card className="mb-3" data-testid="recipe-macros">
+      <h2 className="mb-2 text-sm font-semibold">Macro a porzione</h2>
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <span>
+          <b className="text-lg">{m?.kcal ?? '–'}</b> kcal
+        </span>
+        <span className="self-end">Proteine {m?.proteinG ?? '–'} g</span>
+        <span className="self-end">Carboidrati {m?.carbsG ?? '–'} g</span>
+        <span className="self-end">Grassi {m?.fatG ?? '–'} g</span>
+      </p>
+      <p className={`mt-1 ${MUTED}`}>
+        {m === null
+          ? 'Scrivi gli ingredienti con le quantità e si calcolano da sole.'
+          : m.source === 'mano'
+            ? 'Scritte a mano.'
+            : 'Stima dagli ingredienti.'}
+        {m !== null && m.missing.length > 0 && ` Non contati: ${m.missing.join(' · ')}.`}
+      </p>
+    </Card>
+  )
+}
+
+function FoodLinks({ line }: { line: string }) {
+  return foodsInLine(line).map((f) => (
+    <Link
+      key={f.id}
+      to={`/cucina/glossario/${f.id}`}
+      className={`inline-flex min-h-10 items-center rounded-lg px-1 text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
+    >
+      {f.emoji} {f.name}
+    </Link>
+  ))
+}
+
+function RecipeLink({ recipe }: { recipe: CucinaRecipe }) {
+  return (
+    <Link
+      to={`${LIST}/${recipe.id}`}
+      className={`inline-flex min-h-10 items-center rounded-lg px-1 font-semibold text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
+    >
+      {courseOf(recipe.course).emoji} {recipe.name}
+    </Link>
+  )
+}
+
+function VariantsCard({
+  recipe,
+  variants,
+  dishes,
+  month,
+}: {
+  recipe: CucinaRecipe
+  variants: Variant[]
+  dishes: CucinaRecipe[]
+  month: number
+}) {
+  return (
+    <Card className="mb-3" data-testid="recipe-variants">
+      <h2 className="mb-2 text-sm font-semibold">Varianti di stagione</h2>
+      <ul className="space-y-1 text-sm">
+        {variants.map((v, i) => {
+          const now = (v.season.months as readonly number[]).includes(month)
+          const dish = variantFor(v.text, recipe, dishes)
+          return (
+            <li key={i} className={`flex flex-wrap items-center gap-x-2 ${now ? 'font-semibold' : ''}`}>
+              <span>
+                {v.season.emoji} {v.season.name}
+                {now && ' (adesso)'}: {v.text}
+              </span>
+              {dish ? <RecipeLink recipe={dish} /> : <FoodLinks line={v.text} />}
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+}
+
+function Ingredients({ text }: { text: string }) {
+  return (
+    <ul className="space-y-1 text-sm">
+      {lines(text).map((line, i) => (
+        <li key={i} className="flex flex-wrap items-center gap-x-2" data-testid="ingredient">
+          <span>{line}</span>
+          <FoodLinks line={line} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => void }) {
+  const [form, setForm] = useState<RecipeForm>({
+    name: recipe.name,
+    course: recipe.course,
+    ingredients: recipe.ingredients,
+    steps: recipe.steps,
+    note: recipe.note,
+    source: recipe.source,
+    difficulty: recipe.difficulty,
+    servings: recipe.servings,
+    kcal: recipe.kcal,
+    proteinG: recipe.proteinG,
+    carbsG: recipe.carbsG,
+    fatG: recipe.fatG,
+  })
+  const area = (key: 'ingredients' | 'steps' | 'note', label: string, max: number, rows: number, hint: string) => (
+    <label className="block text-sm font-medium">
+      {label}
+      <textarea
+        value={form[key]}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+        maxLength={max}
+        rows={rows}
+        placeholder={hint}
+        className={`mt-1 font-normal ${TEXTAREA}`}
+      />
+    </label>
+  )
+  const number = (key: 'kcal' | 'proteinG' | 'carbsG' | 'fatG', label: string) => (
+    <label className="block text-sm font-medium">
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        value={form[key] ?? ''}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value === '' ? null : Number(e.target.value) })}
+        placeholder="auto"
+        className={`mt-1 font-normal ${INPUT}`}
+      />
+    </label>
+  )
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void saveRecipe(recipe.id, form).then(onClose)
+      }}
+    >
+      <label className="block text-sm font-medium">
+        Nome
+        <input
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          maxLength={MAX_RECIPE_NAME}
+          className={`mt-1 font-normal ${INPUT}`}
+        />
+      </label>
+      <label className="block text-sm font-medium">
+        Portata
+        <select
+          value={form.course}
+          onChange={(e) => setForm({ ...form, course: e.target.value as CourseId })}
+          className={`mt-1 font-normal ${SELECT}`}
+        >
+          {COURSES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm font-medium">
+          Difficoltà
+          <select
+            value={form.difficulty ?? ''}
+            onChange={(e) => setForm({ ...form, difficulty: e.target.value === '' ? null : Number(e.target.value) })}
+            className={`mt-1 font-normal ${SELECT}`}
+          >
+            <option value="">Non so</option>
+            {VOTES.map((v) => (
+              <option key={v} value={v}>
+                {v} su 5
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          Porzioni
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_SERVINGS}
+            required
+            value={form.servings || ''}
+            onChange={(e) => setForm({ ...form, servings: Number(e.target.value) })}
+            className={`mt-1 font-normal ${INPUT}`}
+          />
+        </label>
+      </div>
+      {area('ingredients', 'Ingredienti', MAX_INGREDIENTS, 8, 'Uno per riga: 250 g di mascarpone')}
+      {area('steps', 'Preparazione', MAX_STEPS, 8, 'Un passo per riga')}
+      <fieldset>
+        <legend className={MUTED}>Macro a porzione: vuote si calcolano dagli ingredienti</legend>
+        <div className="mt-1 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {number('kcal', 'kcal')}
+          {number('proteinG', 'Proteine (g)')}
+          {number('carbsG', 'Carboidrati (g)')}
+          {number('fatG', 'Grassi (g)')}
+        </div>
+      </fieldset>
+      <label className="block text-sm font-medium">
+        Da dove viene
+        <input
+          value={form.source}
+          onChange={(e) => setForm({ ...form, source: e.target.value })}
+          maxLength={MAX_SOURCE}
+          placeholder="Un libro, un sito, famiglia…"
+          className={`mt-1 font-normal ${INPUT}`}
+        />
+      </label>
+      {area(
+        'note',
+        'Note',
+        MAX_RECIPE_NOTE,
+        3,
+        'A chi lo cucini, cosa cambiare… Una riga «Estate: pesche» diventa una variante di stagione',
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={!form.name.trim()}>
+          Salva
+        </Button>
+        <Button type="button" variant="ghost" onClick={onClose}>
+          Annulla
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+export function Ricetta() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const guest = useGuestViewer()
+  const [editing, setEditing] = useState(false)
+  const [month] = useState(() => new Date().getMonth() + 1)
+  const all = useLiveQuery(() => db.cucinaRecipes.toArray(), [])
+  const meals = useLiveQuery(() => db.meals.toArray(), [])
+  if (!all) return null
+  const recipe = guest ? undefined : all.find((r) => r.id === id)
+
+  if (!recipe) {
+    return (
+      <div>
+        <BackLink to={LIST}>Ricettario</BackLink>
+        <p className="text-sm">Ricetta non trovata.</p>
+      </div>
+    )
+  }
+
+  const course = courseOf(recipe.course)
+  const months = recipeMonths(recipe)
+  const { text: note, variants } = splitNote(recipe.note)
+  const dishes = dishVariants(recipe, all)
+  const taken = menuPlaces(all).find((p) => p.course.id === recipe.course)?.dish ?? null
+  const eaten = (meals ?? []).filter((m) => recipesInMeal(m.text, all).some((r) => r.id === recipe.id)).length
+
+  async function remove(r: CucinaRecipe) {
+    if (!(await confirm({ title: `Eliminare ${r.name}?`, confirmLabel: 'Elimina', danger: true }))) return
+    await deleteRecipe(r.id)
+    await navigate(LIST)
+  }
+
+  return (
+    <div>
+      <PageHeader
+        emoji={course.emoji}
+        title={recipe.name}
+        subtitle={[
+          course.label,
+          recipe.difficulty && `difficoltà ${recipe.difficulty} su 5`,
+          `${recipe.servings} ${recipe.servings === 1 ? 'porzione' : 'porzioni'}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        back={{ to: LIST, label: 'Ricettario' }}
+      />
+      {editing ? (
+        <EditForm recipe={recipe} onClose={() => setEditing(false)} />
+      ) : (
+        <>
+          <MenuCard recipe={recipe} taken={taken?.id === recipe.id ? null : taken} />
+          <p className="mb-3 text-sm" data-testid="recipe-season">
+            🌱 Di stagione: {months === null && 'tutto l’anno'}
+            {months?.length === 0 && 'gli ingredienti freschi hanno mesi diversi, scegli una variante'}
+            {months && months.length > 0 && monthRanges(months)}
+            {months?.includes(month) && ', anche adesso'}
+          </p>
+          <Card className="mb-3">
+            <h2 className="mb-2 text-sm font-semibold">Ingredienti</h2>
+            {recipe.ingredients.trim() ? (
+              <Ingredients text={recipe.ingredients} />
+            ) : (
+              <p className={MUTED}>Ancora da scrivere.</p>
+            )}
+          </Card>
+          <Card className="mb-3">
+            <h2 className="mb-2 text-sm font-semibold">Preparazione</h2>
+            {recipe.steps.trim() ? (
+              <ol className="list-decimal space-y-1 pl-5 text-sm">
+                {lines(recipe.steps).map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className={MUTED}>Ancora da scrivere.</p>
+            )}
+          </Card>
+          {dishes.length > 0 && (
+            <Card className="mb-3" data-testid="recipe-dishes">
+              <h2 className="mb-2 text-sm font-semibold">Altre versioni</h2>
+              <ul className="text-sm">
+                {dishes.map((d) => (
+                  <li key={d.id}>
+                    <RecipeLink recipe={d} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {variants.length > 0 && <VariantsCard recipe={recipe} variants={variants} dishes={dishes} month={month} />}
+          <MacrosCard recipe={recipe} />
+          <CooksCard recipe={recipe} />
+          {recipe.source && (
+            <p className="mb-3 text-sm" data-testid="recipe-source">
+              <span className="font-medium">Da dove viene:</span> {recipe.source}
+            </p>
+          )}
+          {note && (
+            <Card className="mb-3">
+              <h2 className="mb-2 text-sm font-semibold">Note</h2>
+              <p className="text-sm whitespace-pre-line">{note}</p>
+            </Card>
+          )}
+          {eaten > 0 && (
+            <p className={`mb-3 ${MUTED}`}>
+              Nel diario pasti: {eaten} {eaten === 1 ? 'volta' : 'volte'}.
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button onClick={() => setEditing(true)}>Modifica</Button>
+            <Button variant="danger" className="ml-auto" onClick={() => void remove(recipe)}>
+              Elimina
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

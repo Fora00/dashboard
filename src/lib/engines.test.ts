@@ -152,6 +152,7 @@ describe('engine registry', () => {
         'eventInterestProfile',
         'tarotReadings',
         'cucinaFoodNotes',
+        'cucinaRecipes',
       ].sort(),
     )
   })

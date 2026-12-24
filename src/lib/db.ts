@@ -698,6 +698,58 @@ export interface CucinaFoodNote {
   updatedAt: number
 }
 
+// Cucina ricettario (CU14, 24/12/2026): the owner's recipes and "Il Menu", eight
+// places (one per course) with at most one dish each. Every recipe has a course;
+// it is in the Menu while menuFrom is set and menuTo is null, so a replaced dish
+// keeps its dates. Ingredients and steps are plain text, one per line: the links
+// to the glossary are worked out when shown (src/projects/cucina/recipes.ts).
+// Owner-only synced table `cucina_recipes` (src/lib/cucinaRecipesSync.ts).
+export type CourseId =
+  | 'antipasto'
+  | 'zuppa'
+  | 'pesce'
+  | 'carne'
+  | 'piatto-principale'
+  | 'insalata'
+  | 'dolce'
+  | 'bevanda'
+
+/** One time the owner made the dish: the day and a vote, 1 to 5. */
+export interface RecipeCook {
+  id: string
+  day: string
+  vote: number
+}
+
+export interface CucinaRecipe {
+  id: string
+  name: string
+  course: CourseId
+  ingredients: string
+  steps: string
+  note: string
+  /** Where the recipe comes from: a book, a site, "famiglia". Names of people stay in ~/life. */
+  source: string
+  /** The owner has made it: only these can enter the Menu. */
+  cooked: boolean
+  /** 1 (easy) to 5 (hard), null = not set. */
+  difficulty: number | null
+  /** How many portions the ingredients make. */
+  servings: number
+  /** Per portion, typed by the owner; null = worked out from the ingredients. */
+  kcal: number | null
+  proteinG: number | null
+  carbsG: number | null
+  fatG: number | null
+  cooks: RecipeCook[]
+  /** A "maybe" for its place in the Menu. */
+  maybe: boolean
+  menuFrom: number | null
+  menuTo: number | null
+  createdAt: number
+  updatedAt: number
+}
+
 export interface LifeEngineWeek {
   id: string
   week: string
@@ -1108,6 +1160,7 @@ export interface OutboxMap {
   site_notes: SiteNote
   tarot_readings: TarotReading
   cucina_food_notes: CucinaFoodNote
+  cucina_recipes: CucinaRecipe
 }
 
 // Remote table names the engine can push to — also the discriminator on an
@@ -1224,6 +1277,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   lifeScreenDays: EntityTable<LifeScreenDay, 'id'>
   lifeAutoDays: EntityTable<LifeAutoDay, 'id'>
   cucinaFoodNotes: EntityTable<CucinaFoodNote, 'id'>
+  cucinaRecipes: EntityTable<CucinaRecipe, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1680,6 +1734,12 @@ db.version(46).stores({
   boardgameIdeas: null,
   places: null,
   climbWishlist: null,
+})
+
+// v47: cucinaRecipes, the owner's recipes and the Menu (CU14, synced owner-only by cucinaRecipesSync.ts).
+// Brand-new and empty.
+db.version(47).stores({
+  cucinaRecipes: 'id, course',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

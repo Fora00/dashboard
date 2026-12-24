@@ -2018,4 +2018,42 @@ export const VERDURA: readonly Food[] = [
       substitutes: [{ use: 'verza o bietole', ratio: '1 a 1' }],
     },
   },
+  {
+    id: 'funghi',
+    name: 'Funghi coltivati',
+    emoji: '🍄',
+    category: 'verdura',
+    description:
+      'Champignon e pleurotus: coltivati, quindi ci sono tutto l’anno. Quelli di bosco si mangiano solo se controllati da un esperto.',
+    varieties: [
+      { name: 'Champignon', use: 'padella, zuppe' },
+      { name: 'Pleurotus', use: 'griglia e padella' },
+    ],
+    priceBand: 2,
+    nutrition: {
+      kcal: 22,
+      protein: 3,
+      carbs: 1,
+      fat: 0.3,
+      fiber: 1.5,
+      portion: 'un piatto, 200 g',
+      source: 'stima (da memoria)',
+    },
+    spesa: { choose: ['Sodi, asciutti, cappello chiuso.'], check: ['Niente macchie scure o superficie viscida.'] },
+    cucina: {
+      methods: [{ name: 'In padella a fuoco vivo, sale alla fine', time: '8-10 min' }],
+      dosePerPerson: '150-200 g',
+      rawToCooked: 'Calano di circa la metà',
+      waste: 'Circa 10% (base del gambo)',
+    },
+    conserva: {
+      places: [{ where: 'frigo', how: 'In un sacchetto di carta, non lavati', lasts: '3-5 giorni' }],
+      spoiled: 'Viscidi, scuri, odore forte.',
+    },
+    idee: {
+      pairsWith: ['aglio', 'prezzemolo', 'riso', 'speck'],
+      dishes: ['Crostini ai funghi', 'Risotto ai funghi', 'Funghi trifolati'],
+      substitutes: [{ use: 'zucchine, più delicate' }],
+    },
+  },
 ]

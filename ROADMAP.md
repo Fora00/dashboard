@@ -370,6 +370,56 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       editable (create/reset/delete only). Follow-ups [sonnet]: e2e of the /sharing Learning card,
       OfflineDownload filtered to visible courses, empty state for a guest with no grants.
 
+- [ ] L25 **Course "Dal lavoro" from the private vault** (owner, 2026-12-23): work notes with questions become
+      lessons + flashcards in Learning, updated by a push of the vault repo, no Mac and no tap. NOT STARTED.
+      Not R6 (authoring the bundled courses in Markdown) nor R7 (vault links of the bundled courses).
+      **Hard rule: this repo and the site are public, the vault is private.** No vault text, title or path in
+      this repo (fixtures and tests use made-up articles), in the bundle, or in CI logs.
+      Decided: one module per article; only articles with a `## Recall` section (opt-in); content stays in
+      English; no quiz in v1; Ripasso owns the schedule. Out of scope: grades from the vault's `/recall` command,
+      the weekly job that looks for new lessons. Decide on both, and on quizzes, after two weeks of use.
+      Contract, one JSON object per article (fix it first, a and b both depend on it):
+      `{ id, title, group, position, lesson, cards: [{id, front, back}], practice: [{id, question, answer}], hash }`.
+      `id` = article slug, `[a-z0-9-]`, <= 60 chars, unique (the export fails on a clash); it is the moduleId of
+      the progress rows, so renaming an article restarts it. Card id = the id `recall.py` already computes (path +
+      question): editing an answer keeps progress, editing a question restarts that card.
+      - [ ] a) **Private channel** [opus, M]: migration with table `learning_vault_modules` (contract columns,
+            `updated_at`), RLS select `is_owner()` only, no client writes. RPC `replace_vault_modules(token,
+            modules)`, security definer, `search_path` set, callable by anon: compares the token with a stored
+            HASH, validates shape and sizes, upserts rows whose `hash` changed, deletes the missing ones, all in
+            one transaction. Refuses an empty set, or one that would delete more than half of the rows, unless
+            `force`. The token can do only this; never put the service role key in the vault's CI. How the owner
+            sets and rotates the token goes in `docs/`. Orchestrator only: `db push --dry-run`, push, `db:types`.
+      - [ ] b) **Export from the vault** [sonnet, M] (in the vault repo, following its CLAUDE.md): script next to
+            `recall.py`, reusing its card parser. Markdown -> only the tags of `engine/html.ts`: `##` -> `h3`,
+            `###` -> `h4`, code -> `pre code` escaped, tables in `div.tblw`, callouts -> `div.say`, task lists ->
+            `ul`. `a` is not allowed: external links become text plus the bare URL; `[[links]]` become their label.
+            Drop frontmatter, the back link and the `## Recall` / `## Practice` sections from the lesson. Practice
+            = `> [!practice]- question` callouts, same shape as `[!qa]`. Group = area from the folder (IA and
+            Claude Code, frontend, backend, tooling, computer science). `--dry-run` prints counts and sizes only.
+            GitHub Action on push to main touching `knowledge/**`: tests, export, RPC call, token in a repo
+            secret; logs counts, never content. Then write the 5 exercises of the vault's "Agentic AI Learning
+            Path" as practice in its 5 articles.
+      - [ ] c) **Course in the app** [opus, L] (after a): Dexie table `vaultModules` (new version), filled by a
+            read-only pull on start / online / foreground, pattern `refreshGrants` + `startLearningAccess` in
+            `src/lib/learningAccess.ts` (no outbox; any failure keeps the cache; fetch ids + hashes first, then
+            only the changed rows). Cleared with the private data and on account switch (`privateData.ts`,
+            `claimLearningRows`); skipped by the backup (`backup.ts`, it is a cache).
+            Course id `dal-lavoro`, group `sviluppo`, listed only when the table has rows; it must not be grantable
+            on /sharing. `courseMetas` is static and `loadCourse` caches for the whole session: make both accept
+            this one runtime course and refresh it after a pull. Users to check: `useCourse`, `engine/access.ts`,
+            HomePage, TodayBlock, OfflineDownload, `useVisibleCourses`, `review/content.tsx`, search, WeekBody.
+            Empty tabs (quiz, sometimes practice) are hidden for a module without them, and progress does not count
+            them. Progress and Ripasso reuse the existing `learning_*` tables unchanged; rows of a removed card
+            stay stored and are not shown or counted.
+      - [ ] d) **Check and docs** [sonnet, S]: ARCHITECTURE (table, who can see it, the channel), COURSES.md
+            (runtime course), OFFLINE.md.
+      Acceptance: a vault push shows up in Learning after the next foreground with nothing to do by hand; lesson,
+      cards, practice and Ripasso work in airplane mode on the iPhone; a guest and a signed-out new device see no
+      trace of the course; editing an article keeps its progress; a wrong token changes nothing; `npm run check`,
+      e2e and `npm run build` green; a search of `dist/` for a real article title finds nothing.
+      Order: contract -> a and b (parallel) -> c -> d.
+
 ### Learning tidy-up (owner, 2026-11-17: "un po' esplosa"; all three asked)
 - [x] T1 Code layout: engine/ ui/ figures/ home/ course/ module/ review/, `Learning.tsx` routes only,
       `docs/COURSES.md` (commit `725021f`).
@@ -2045,6 +2095,13 @@ through the outbox and sync when back online, like every engine.
 - [x] CU8 Compare foods [sonnet, S]: pick 2–3 entries, side by side: nutrition, price band,
       cooking times, storage.
       DONE 2026-12-15: "⚖️ Confronta" mode on the list (2–3 foods), `/cucina/glossario/confronta?ids=…`, sticky first column; "Confronta" on an entry preselects it.
+- [x] CU14 **Ricettario and Il Menu** (owner, 2026-12-24) [M]: `/cucina/ricettario`, eight places (antipasto, zuppa, pesce,
+      carne, piatto principale, insalata, dolce, bevanda), one dish each, only dishes the owner has made; dishes can change
+      and keep their dates. Recipe: ingredients linked to the glossary, steps, difficulty, portions, macros (worked out from
+      the ingredients, or typed), a vote per time it was made, where it comes from. Meal diary entries that name a dish link
+      to it. Life Server page Menu (`~/life/_sync/menu.py`). CODE DONE 2026-12-24 (Dexie v47); migration pushed, types
+      regenerated and 38 recipes loaded the same day (from the chats, Things and screenshots, plus new
+      simple ones; no cheese, owner). Season worked out from the ingredients; note lines like "Estate: pesche" are variants. Versions of a dish link by name ("Tiramisù alle pesche" -> "Tiramisù"). Pushed 2026-12-24.
 - [ ] CU13 Check the numbers [owner + sonnet, S]: nutrition values and the less sure content were
       written from memory (sources lines say "da memoria"/"stima"). Check a sample against the CREA
       tables online and fix; owner reads a few entries and lessons for wording.

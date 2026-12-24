@@ -1,0 +1,140 @@
+import type { CucinaRecipe } from '../../lib/db'
+import { FOODS, parsePortionGrams, seasonOf, type Food } from './foods'
+import { normalize } from './normalize'
+import { byLength, findAll, lines, words } from './recipes'
+
+// --- Ingredients -> glossary -----------------------------------------------
+
+/** How recipes call a food, when it is not the glossary's own name. */
+const ALIASES: Record<string, readonly string[]> = {
+  'olio-extravergine': ['olio', 'olio evo', 'olio di oliva'],
+  'parmigiano-reggiano': ['parmigiano'],
+  'concentrato-di-pomodoro': ['concentrato'],
+  'passata-di-pomodoro': ['passata'],
+  'cacao-amaro': ['cacao'],
+  'cioccolato-fondente': ['cioccolato'],
+  'dado-da-brodo': ['dado', 'brodo'],
+  'lievito-di-birra': ['lievito'],
+  pomodori: ['pomodorini'],
+  pesto: ['pesto'],
+  'crema-di-nocciole': ['nutella'],
+  funghi: ['funghi', 'champignon', 'pleurotus'],
+  lattuga: ['insalata verde'],
+}
+
+const FOOD_PHRASES = FOODS.flatMap((food) =>
+  [food.name.replace(/\(.*?\)/g, ''), food.id.replaceAll('-', ' '), ...(ALIASES[food.id] ?? [])].map((name) => ({
+    run: words(name),
+    value: food,
+  })),
+).sort(byLength)
+
+/** The glossary foods named in one ingredient line ("2 spicchi d'aglio" -> Aglio). */
+export function foodsInLine(line: string): Food[] {
+  return findAll(line, FOOD_PHRASES)
+}
+
+/** The recipes that use a food, A-Z. */
+export function recipesWithFood(foodId: string, recipes: readonly CucinaRecipe[]): CucinaRecipe[] {
+  return recipes
+    .filter((r) => lines(r.ingredients).some((l) => foodsInLine(l).some((f) => f.id === foodId)))
+    .sort((a, b) => a.name.localeCompare(b.name, 'it'))
+}
+
+// --- Macros ------------------------------------------------------------------
+
+const NUMBER = '(\\d+(?:[.,]\\d+)?|mezzo|mezza|un|uno|una)'
+const toNumber = (s: string) => (/^mezz/.test(s) ? 0.5 : /^un/.test(s) ? 1 : Number(s.replace(',', '.')))
+
+/** Edible grams of one piece, where the glossary's portion does not say it. */
+const PIECE: Record<string, number> = { uova: 55, limoni: 40, cipolle: 100, patate: 150, carote: 80, zucchine: 150 }
+
+/** Grams of one ingredient line for a food; ml count as grams. Null when the line has no usable quantity. */
+export function gramsInLine(line: string, food: Food): number | null {
+  const text = normalize(line.replace(/(\d)?\s*½/g, (_, d: string | undefined) => (d ? `${d}.5` : '0.5')))
+  const weight = text.match(new RegExp(`${NUMBER}\\s*(kg|g|gr|grammi|etti|etto|ml|cl|dl|l|litri|litro)\\b`))
+  if (weight) {
+    const unit = weight[2]!
+    const factor = /^(kg|l|litri|litro)$/.test(unit) ? 1000 : /^(ett|dl)/.test(unit) ? 100 : unit === 'cl' ? 10 : 1
+    return toNumber(weight[1]!) * factor
+  }
+  const spoon = text.match(new RegExp(`${NUMBER}\\s*(cucchiain|cucchiai|spicchi|fogli)`))
+  if (spoon) {
+    const each = { cucchiain: 5, cucchiai: 10, spicchi: 5, fogli: 3 }[spoon[2]!]!
+    return (toNumber(spoon[1]!) + (/ e mezz/.test(text) ? 0.5 : 0)) * each
+  }
+  // Pieces ("2 uova"): the weight of one comes from the glossary's portion ("4 biscotti, 32 g").
+  const count = text.match(new RegExp(`^${NUMBER}\\b`))
+  const piece = PIECE[food.id]
+  if (count && piece) return toNumber(count[1]!) * piece
+  const portion = food.nutrition?.portion
+  const portionGrams = parsePortionGrams(portion)
+  const pieces =
+    portion &&
+    normalize(portion).match(
+      new RegExp(`^${NUMBER}\\s+(?!cucchia|pizzic|manciat|piatt|fett|cesp|mazzett|bustin|grattug|fogli|g\\b)`),
+    )
+  if (count && portionGrams !== null && pieces) return (toNumber(count[1]!) * portionGrams) / toNumber(pieces[1]!)
+  return null
+}
+
+export interface RecipeMacros {
+  kcal: number
+  proteinG: number
+  carbsG: number
+  fatG: number
+  /** 'mano' = typed by the owner, 'ingredienti' = worked out here. */
+  source: 'mano' | 'ingredienti'
+  /** Ingredient lines left out of the sum (no quantity, or not in the glossary). */
+  missing: string[]
+}
+
+/** Water, salt and stock change (almost) nothing. */
+const NO_ENERGY = /^(?:[\d.,]+\s*(?:g|ml|cl|dl|l|litr[oi])?\s*(?:di\s+)?)?(?:acqua|sale|brodo)\b/
+
+/** Macros of one portion: the typed ones, else the sum of the ingredients. Null only with nothing to count. */
+export function recipeMacros(r: CucinaRecipe): RecipeMacros | null {
+  const sum = { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+  const missing: string[] = []
+  let counted = 0
+  for (const line of lines(r.ingredients)) {
+    if (NO_ENERGY.test(normalize(line))) continue
+    const food = foodsInLine(line)[0]
+    const grams = food ? gramsInLine(line, food) : null
+    if (!food?.nutrition || grams === null) {
+      missing.push(line)
+      continue
+    }
+    counted++
+    for (const key of ['kcal', 'protein', 'carbs', 'fat'] as const) sum[key] += (food.nutrition[key] * grams) / 100
+  }
+  const typed = r.kcal !== null || r.proteinG !== null || r.carbsG !== null || r.fatG !== null
+  if (!typed && counted === 0) return null
+  const each = (n: number) => Math.round(n / r.servings)
+  return {
+    kcal: r.kcal ?? each(sum.kcal),
+    proteinG: r.proteinG ?? each(sum.protein),
+    carbsG: r.carbsG ?? each(sum.carbs),
+    fatG: r.fatG ?? each(sum.fat),
+    source: typed ? 'mano' : 'ingredienti',
+    missing: typed ? [] : missing,
+  }
+}
+
+// --- Season --------------------------------------------------------------------
+
+/** Kept or preserved: in the kitchen all year, so they never decide a recipe's season. */
+const ALL_YEAR = new Set(['aglio', 'cipolle', 'patate', 'carote', 'sedano', 'olive', 'noci', 'nocciole'])
+
+/** The months when all the fresh produce of a recipe is in season (seasonal.ts, Trentino).
+ *  Null = nothing seasonal in it (good all year); empty = no month suits them all. */
+export function recipeMonths(r: Pick<CucinaRecipe, 'ingredients'>): number[] | null {
+  const seasons = lines(r.ingredients)
+    .flatMap(foodsInLine)
+    .filter((f) => !ALL_YEAR.has(f.id))
+    .map(seasonOf)
+    .filter((m) => m !== null)
+  const [first, ...rest] = seasons
+  if (!first) return null
+  return first.filter((m) => rest.every((s) => s.includes(m)))
+}

@@ -6,9 +6,10 @@ const TABS = [
   ['/cucina', 'Stagione'],
   ['/cucina/glossario', 'Glossario'],
   ['/cucina/tecniche', 'Tecniche'],
+  ['/cucina/ricettario', 'Ricettario'],
 ] as const
 
-/** The project's three sections, side by side on each of them (UR1, 2026-12-23): no going back to change section. */
+/** The project's four sections, side by side on each of them (UR1, 2026-12-23): no going back to change section. */
 export function CucinaHeader() {
   return (
     <>
