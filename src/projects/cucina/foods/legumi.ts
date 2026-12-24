@@ -848,4 +848,40 @@ export const LEGUMI: readonly Food[] = [
       source: 'approssimato (CREA), da memoria',
     },
   },
+  {
+    id: 'ceci-in-barattolo',
+    name: 'Ceci in barattolo',
+    emoji: '🥫',
+    category: 'legumi',
+    description:
+      'Ceci già cotti, in scatola o in vetro: si scolano, si sciacquano e sono pronti. Un barattolo ne dà circa 240 g.',
+    allergens: [],
+    priceBand: 1,
+    spesa: { choose: ['Solo ceci, acqua e sale.', 'Guarda il peso sgocciolato, non quello totale.'] },
+    cucina: {
+      methods: [{ name: 'Scolati e sciacquati: insalate, hummus, sughi' }],
+      dosePerPerson: '120 g sgocciolati, mezzo barattolo',
+    },
+    conserva: {
+      places: [
+        { where: 'dispensa', how: 'Chiusi', lasts: 'fino alla data sul barattolo' },
+        { where: 'frigo', how: 'Aperti, in un contenitore chiuso', lasts: '2-3 giorni' },
+      ],
+      spoiled: 'Barattolo gonfio, odore acido.',
+    },
+    idee: {
+      pairsWith: ['rosmarino', 'aglio', 'tonno', 'limone'],
+      dishes: ['Hummus', 'Pasta e ceci', 'Insalata di ceci e tonno'],
+      substitutes: [{ use: 'ceci secchi, 40 g ogni 100 g già cotti, con ammollo e cottura' }],
+    },
+    nutrition: {
+      kcal: 120,
+      protein: 7,
+      carbs: 16,
+      fat: 2.5,
+      fiber: 6,
+      portion: 'mezzo barattolo, 120 g',
+      source: 'Valori medi (stima, da memoria)',
+    },
+  },
 ]
