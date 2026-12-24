@@ -18,7 +18,7 @@ task needs and keep it out of commits, files and any other tool.
    never candidates.
 
    ```
-   npx supabase db query --linked -o json "select id, day, meal, text, weighed, grams, kcal, protein_g, carbs_g, fat_g, estimated, updated_at from public.meal_entries where day >= current_date - <days> and (estimated or (kcal is null and protein_g is null and carbs_g is null and fat_g is null)) order by day, created_at"
+   npx supabase db query --remote --read-only -o json "select id, day, meal, text, weighed, grams, kcal, protein_g, carbs_g, fat_g, estimated, updated_at from public.meal_entries where day >= current_date - <days> and (estimated or (kcal is null and protein_g is null and carbs_g is null and fat_g is null)) order by day, created_at"
    ```
 
    None and no photos → say so and stop.
@@ -75,9 +75,10 @@ task needs and keep it out of commits, files and any other tool.
    accepts it. Ids and `upd` come from step 1, numbers are plain integers:
 
    ```
-   npx supabase db query --linked -o json "update public.meal_entries m set kcal = v.kcal, protein_g = v.p, carbs_g = v.c, fat_g = v.f, estimated = true, updated_at = greatest((extract(epoch from now()) * 1000)::bigint, m.updated_at + 1) from (values ('<uuid>'::uuid, <updated_at>::bigint, <kcal>, <p>, <c>, <f>), ...) as v(id, upd, kcal, p, c, f) where m.id = v.id and m.updated_at = v.upd and (m.estimated or (m.kcal is null and m.protein_g is null and m.carbs_g is null and m.fat_g is null)) returning m.id"
+   npx supabase db query --remote --yes -o json "update public.meal_entries m set kcal = v.kcal, protein_g = v.p, carbs_g = v.c, fat_g = v.f, estimated = true, updated_at = greatest((extract(epoch from now()) * 1000)::bigint, m.updated_at + 1) from (values ('<uuid>'::uuid, <updated_at>::bigint, <kcal>, <p>, <c>, <f>), ...) as v(id, upd, kcal, p, c, f) where m.id = v.id and m.updated_at = v.upd and (m.estimated or (m.kcal is null and m.protein_g is null and m.carbs_g is null and m.fat_g is null)) returning m.id"
    ```
 
+   `--yes` only answers the CLI's own prompt: use it only after the owner's OK in step 3.
    Compare the returned ids with what you sent: any row not returned changed
    under you; report it instead of retrying blindly.
 

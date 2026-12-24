@@ -109,6 +109,8 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    if the script is unavailable. The dashboard shows it on the Month page
    (Attenzione) and the week page, and echoes it in the export as `## Engines`
    (shares, then `Lens: <key> — <note>`).
+   **Shopping (optional):** offer `/pantry-reconcile 7`; its shopping list (finished,
+   running out) helps plan the week. Only if the owner wants it, never in the plan JSON.
 2. Tags on tasks must already exist in Things, or Things drops them
    silently. If unsure, list them (read-only):
    `osascript -e 'tell application "Things3" to get name of tags'`.

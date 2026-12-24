@@ -27,7 +27,7 @@ and its `updated_at`) and optionally photo paths. Everything else you look up.
 2. Read their history (read-only):
 
    ```
-   npx supabase db query --linked -o json "select day, meal, text, weighed, grams, kcal, protein_g, carbs_g, fat_g, estimated from public.meal_entries where kcal is not null order by day desc, created_at limit 150"
+   npx supabase db query --remote --read-only -o json "select day, meal, text, weighed, grams, kcal, protein_g, carbs_g, fat_g, estimated from public.meal_entries where kcal is not null order by day desc, created_at limit 150"
    ```
 
    Ground truth = rows the owner typed (`estimated = false` with numbers) and

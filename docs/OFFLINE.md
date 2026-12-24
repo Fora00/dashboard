@@ -35,7 +35,7 @@ back online. No personal content here: the Mac side lives in `~/life` (its `_syn
 2. Open the **Mac** app: it pulls those rows. Check Sync health is clean (no duplicates).
 3. Open Things on both devices.
 4. `~/life/_sync/pull.sh` (Readwise, Reader, Notion, Calendar, GreenBooks).
-5. `/meal-reconcile N` for the days missed.
+5. `/meal-reconcile N` for the days missed, then `/pantry-reconcile N`.
 6. The commands oldest first: `/settimana` once per missed week (it reads the exports in
    `~/life/_sync/inbox/offline/` when the clipboard is empty), then `/oggi` (it can backfill past
    days with one link per day; see `.claude/commands/oggi.md`), `/month` if a month closed.

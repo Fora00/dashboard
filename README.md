@@ -93,6 +93,7 @@ Owner workflows live in `.claude/commands/` (run them in Claude Code on the Mac)
 | `/month` | Monthly check per habit and area, go up / stay / go down proposals |
 | `/oggi` | Pick today's focus and show it on the dashboard |
 | `/meal-reconcile` | Estimate calories and macros for meal-diary entries, confirm before writing |
+| `/pantry-reconcile` | Update the Dispensa from the meal diary and from what was bought or finished, confirm before writing |
 | `/add-spot-event`, `/add-recurring-activity` | Add hand-curated events to the crawler's sources |
 | `/events-source-check` | Diagnose one failing or empty events source |
 

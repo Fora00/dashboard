@@ -2115,6 +2115,10 @@ through the outbox and sync when back online, like every engine.
       ("Preso" puts it back, copy or share the list). Glossary foods or any name; ids from the food or the name, so two
       devices never make doubles. "Ho questi ingredienti" counts what is there. DONE 2026-12-24 (Dexie v48,
       `cucinaPantrySync.ts`); migration `20261224210000_cucina_pantry` pushed (this CLI needs `db push --remote`), types regenerated.
+- [x] CU17 **`/pantry-reconcile [days] [text]`** (owner, 2026-12-24) [S]: Claude Code command like `/meal-reconcile`: diary
+      entries logged after an item's last change, plus "comprato / finito" in plain words, become a diff of states; written
+      after the OK, never deletes. Step 0b2 of `/oggi`, offered in `/settimana`. `/meal-reconcile` and the nutritionist now
+      use `--remote --read-only` (the CLI refuses plain queries from an agent). DONE 2026-12-24, first real run to do.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
