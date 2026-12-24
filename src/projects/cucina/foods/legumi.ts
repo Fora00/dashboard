@@ -884,4 +884,131 @@ export const LEGUMI: readonly Food[] = [
       source: 'Valori medi (stima, da memoria)',
     },
   },
+  {
+    id: 'hummus',
+    name: 'Hummus',
+    emoji: '🧆',
+    category: 'legumi',
+    description:
+      'Crema mediorientale di ceci, tahina, limone e aglio. Pronta in vaschetta o fatta in casa in pochi minuti con i ceci in barattolo.',
+    allergens: ['sesamo'],
+    priceBand: 2,
+    spesa: {
+      choose: ['Ceci e tahina tra i primi ingredienti, olio di oliva.'],
+      check: ['Guarda la scadenza: aperto dura pochi giorni.'],
+    },
+    cucina: {
+      methods: [
+        { name: 'A crudo, da spalmare o per intingere le verdure' },
+        { name: 'In casa: ceci, tahina, limone, aglio e acqua fredda nel frullatore', time: '10 min' },
+        { name: 'Allungato con acqua, come condimento di bowl e pasta' },
+      ],
+      dosePerPerson: '50-60 g (2 cucchiai abbondanti)',
+    },
+    conserva: {
+      places: [
+        { where: 'frigo', how: 'Chiuso, con un filo d’olio sopra', lasts: '3-4 giorni da aperto o fatto in casa' },
+        { where: 'freezer', how: 'In vaschetta; poi si rimescola con un po’ d’olio', lasts: '2-3 mesi' },
+      ],
+      spoiled: 'Odore acido, bollicine, muffa.',
+    },
+    idee: {
+      pairsWith: ['carote', 'sedano', 'cetrioli', 'pane', 'paprika', 'pomodori secchi'],
+      dishes: ['Hummus con verdure crude', 'Toast con hummus e verdure', 'Bowl di cereali e hummus'],
+      substitutes: [{ use: 'ceci schiacciati con olio e limone', ratio: '1 a 1' }],
+    },
+    nutrition: {
+      kcal: 240,
+      protein: 7.5,
+      carbs: 14,
+      fat: 17,
+      fiber: 5,
+      portion: '2 cucchiai, 50 g',
+      source: 'Valori medi (stima, da memoria)',
+    },
+  },
+  {
+    id: 'seitan',
+    name: 'Seitan',
+    emoji: '🥩',
+    category: 'legumi',
+    description:
+      'Glutine di frumento cotto in un brodo saporito: non è un legume, ma sta qui con le altre proteine vegetali. Sodo e molto proteico; non adatto ai celiaci.',
+    allergens: ['glutine', 'soia'],
+    priceBand: 2,
+    spesa: {
+      choose: ['Pochi ingredienti: glutine di frumento, acqua, salsa di soia, aromi.'],
+      check: ['Il sale: alcuni ne hanno molto.'],
+    },
+    cucina: {
+      methods: [
+        { name: 'A fette in padella ben calda, con poco olio', time: '3-4 min per lato' },
+        { name: 'A straccetti saltato con le verdure', time: '5-6 min' },
+        { name: 'Tritato, per il ragù', time: '20-30 min nel sugo' },
+      ],
+      dosePerPerson: '100-120 g',
+    },
+    conserva: {
+      places: [
+        { where: 'frigo', how: 'Aperto, in un contenitore chiuso, meglio nel suo liquido', lasts: '3-4 giorni' },
+        { where: 'freezer', how: 'A fette, separate con carta da forno', lasts: '3 mesi' },
+      ],
+      spoiled: 'Superficie viscida, odore acido, muffa.',
+    },
+    idee: {
+      pairsWith: ['salsa di soia', 'funghi', 'peperoni', 'cipolle', 'rosmarino', 'limone'],
+      dishes: ['Seitan alla piastra', 'Scaloppine di seitan al limone', 'Spezzatino di seitan', 'Ragù di seitan'],
+      substitutes: [{ use: 'tempeh o tofu compatto (senza glutine)', ratio: '1 a 1' }],
+    },
+    nutrition: {
+      kcal: 120,
+      protein: 22,
+      carbs: 4,
+      fat: 1.5,
+      fiber: 1,
+      portion: '100 g',
+      source: 'Valori medi (stima, da memoria)',
+    },
+    lessons: ['rosolare', 'saltare'],
+  },
+  {
+    id: 'tagliata-vegana',
+    name: 'Tagliata vegana',
+    emoji: '🌱',
+    category: 'legumi',
+    description:
+      'Fette pronte a base di proteine vegetali (soia, frumento o piselli) che imitano la tagliata di carne. Si scaldano in pochi minuti.',
+    allergens: ['soia', 'glutine'],
+    priceBand: 3,
+    spesa: {
+      choose: ['Proteine vegetali al primo posto, lista di ingredienti corta.'],
+      check: ['Gli allergeni cambiano con la marca: leggi l’etichetta.', 'Il sale, spesso alto.'],
+    },
+    cucina: {
+      methods: [{ name: 'In padella calda con poco olio, senza cuocerla troppo: si asciuga', time: '4-6 min' }],
+      dosePerPerson: '80-100 g',
+    },
+    conserva: {
+      places: [
+        { where: 'frigo', how: 'Nella confezione; aperta, in un contenitore chiuso', lasts: '1-2 giorni da aperta' },
+        { where: 'freezer', how: 'Entro la scadenza, se l’etichetta lo permette', lasts: '2-3 mesi' },
+      ],
+      spoiled: 'Confezione gonfia, odore acido, superficie viscida.',
+    },
+    idee: {
+      pairsWith: ['rucola', 'pomodorini', 'aceto balsamico', 'patate', 'funghi'],
+      dishes: ['Tagliata vegana con rucola e pomodorini', 'Piadina con tagliata vegana', 'Bowl con riso e verdure'],
+      substitutes: [{ use: 'seitan a fette', ratio: '1 a 1' }],
+    },
+    nutrition: {
+      kcal: 180,
+      protein: 20,
+      carbs: 7,
+      fat: 7,
+      fiber: 5,
+      portion: '80 g',
+      source: 'Valori medi (stima, da memoria): cambiano con la marca',
+    },
+    lessons: ['rosolare'],
+  },
 ]

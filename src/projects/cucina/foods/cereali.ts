@@ -1084,4 +1084,47 @@ export const CEREALI: readonly Food[] = [
     },
     lessons: ['pasta-fresca-all-uovo', 'lessare-e-bollire', 'roux-e-besciamella'],
   },
+  {
+    id: 'pan-bauletto',
+    name: 'Pan bauletto',
+    emoji: '🍞',
+    category: 'cereali',
+    description:
+      'Pane morbido in cassetta, già a fette, con un po’ di olio e zucchero: dura molto più del pane fresco. Bianco, integrale o ai cereali.',
+    allergens: ['glutine'],
+    priceBand: 1,
+    spesa: {
+      choose: ['Integrale con farina integrale al primo posto, poco zucchero.'],
+      check: ['Allergeni: può contenere soia, latte o sesamo, leggi l’etichetta.'],
+    },
+    cucina: {
+      methods: [
+        { name: 'Tostato', time: '2-3 min' },
+        { name: 'Toast in padella o sulla piastra', time: '3 min per lato' },
+        { name: 'Ammollato in uovo e latte, per il French toast', time: '3 min per lato' },
+      ],
+      dosePerPerson: '2 fette, 50-60 g',
+    },
+    conserva: {
+      places: [
+        { where: 'dispensa', how: 'Nel suo sacchetto ben chiuso', lasts: '5-7 giorni da aperto' },
+        { where: 'freezer', how: 'A fette: si tostano da congelate', lasts: '2-3 mesi' },
+      ],
+      spoiled: 'Muffa, anche su una fetta sola: butta tutto il pacco.',
+    },
+    idee: {
+      pairsWith: ['prosciutto cotto', 'fontina', 'hummus', 'crema di nocciole', 'burro', 'uova'],
+      dishes: ['Toast', 'French toast', 'Tramezzini', 'Avocado toast'],
+      substitutes: [{ use: 'pane comune a fette', ratio: '1 a 1' }],
+    },
+    nutrition: {
+      kcal: 270,
+      protein: 8,
+      carbs: 48,
+      fat: 4.5,
+      fiber: 3.5,
+      portion: '2 fette, 50 g',
+      source: 'Valori medi (stima, da memoria)',
+    },
+  },
 ]

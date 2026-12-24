@@ -55,6 +55,17 @@ optional `YYYY-MM-DD`. Do not ask for grams or counts.
      `updatedAt`, or not in the pantry at all, is proposed as `ok`. Things that
      are not food (plates, foil) are never mentioned. `planned: true` = scheduled
      for a later day: a purchase already decided, no question about it.
+   - **Altro.** Every food in the pantry has a page in Alimenti: an item whose id
+     starts with `altro-` does not yet, so sort all of them, whatever the diary
+     says. Search `src/projects/cucina/foods/*.ts` by meaning (names, varieties,
+     descriptions) and fix typos:
+     - the same food under another name or brand ("Nutella" → Crema di nocciole,
+       "latte di riso" → Bevanda vegetale) → link it to that id;
+     - no page, or only a wider one while that one is in the pantry too ("Pan
+       bauletto" next to "Pane") → a new page (step 4) and link it to that;
+     - the same food already in the pantry under its real id → ask which state is
+       right; he removes the double in the app ("Togli");
+     - not food → leave it, don't mention it.
    - Expired or expiring within 3 days → ask: used, thrown away, still there?
 
    Show it as one short diff, in Italian, only lines that change or need an
@@ -65,6 +76,8 @@ optional `YYYY-MM-DD`. Do not ask for grams or counts.
    ~ Burro       c'è → finito        (detto da te)
    + Zucchine    c'è                 (pasta e zucchine mer)
    ? Tempeh      2 volte da lunedì: c'è ancora?
+   # Nutella     Altro → 🌰 Crema di nocciole
+   # seitan      Altro → 🥩 Seitan, scheda nuova (Legumi)
    ```
 
    Nothing to change → one line and stop. Otherwise ask the owner to confirm or
@@ -81,9 +94,24 @@ optional `YYYY-MM-DD`. Do not ask for grams or counts.
    npx supabase db query --remote --yes -o json "update public.cucina_pantry p set status = v.status, expires = v.expires, updated_at = greatest((extract(epoch from now()) * 1000)::bigint, p.updated_at + 1) from (values ('<id>', <updated_at>::bigint, '<ok|low|out>', <null or 'YYYY-MM-DD'>::text), ...) as v(id, upd, status, expires) where p.id = v.id and p.updated_at = v.upd returning p.id"
    ```
 
-   New items: id = the glossary food's id when there is one
+   **Altro → Alimenti.** First the new pages: a full entry (type `Food` in
+   `src/projects/cucina/foods.ts`) at the end of the file of its category, modelled
+   on its neighbours: Italian, general knowledge only (the repo is public: nothing
+   about him, his diary or his pantry), kcal that agree with the macros, `source`
+   saying when it is from memory. Names recipes use for it go in `ALIASES` in
+   `recipeFoods.ts`. `npm run check` must pass before the row is linked. Then the
+   link: the row keeps its state and date and takes the food's id and exact name.
+   Run it after the statement above, with the `updated_at` that one left (add
+   `p.updated_at` to its `returning`); a target id already in the pantry makes the
+   whole statement fail, so leave those out.
+
+   ```
+   npx supabase db query --remote --yes -o json "update public.cucina_pantry p set id = v.food, name = v.name, updated_at = greatest((extract(epoch from now()) * 1000)::bigint, p.updated_at + 1) from (values ('<altro-id>', <updated_at>::bigint, '<food id>', '<food name>'), ...) as v(id, upd, food, name) where p.id = v.id and p.updated_at = v.upd returning p.id"
+   ```
+
+   New items: a food without a page gets one first, as above. id = the glossary food's id when there is one
    (`grep -n -B1 "name: '<Name>" src/projects/cucina/foods/*.ts`, use its exact
-   name), otherwise `altro-<slug>` as `otherId()` in `src/lib/cucinaPantrySync.ts`
+   name), otherwise (not a food) `altro-<slug>` as `otherId()` in `src/lib/cucinaPantrySync.ts`
    makes it (lowercase, no accents, anything else → `-`, 64 characters at most).
    Name: 80 characters at most, only letters, digits, spaces and `-`.
 
@@ -99,9 +127,10 @@ optional `YYYY-MM-DD`. Do not ask for grams or counts.
    do not run it: say that `npm run sync` would still apply that line.
 
    `--yes` only answers the CLI's own prompt: use it only after the owner's OK
-   in step 3, only for these two statements. Never delete a row: removing is
+   in step 3, only for these three statements. Never delete a row: removing is
    done in the app ("Togli"). Compare the returned ids with what you sent: a row
-   not returned changed under you; report it, don't retry blindly.
+   not returned changed under you; report it, don't retry blindly. New pages reach
+   his devices only with a commit and a deploy: say so and ask.
 
 5. **Report** in one or two lines: how many changed, added, left alone; then the
    shopping list (finished first, then running out) and what expires soon.

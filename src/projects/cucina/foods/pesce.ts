@@ -1134,4 +1134,55 @@ export const PESCE: readonly Food[] = [
     },
     lessons: ['griglia-e-piastra'],
   },
+  {
+    id: 'sgombro',
+    name: 'Sgombro',
+    emoji: '🐟',
+    category: 'pesce',
+    description:
+      'Pesce azzurro saporito, economico e ricco di omega 3. Fresco si cuoce alla griglia o al forno; in scatola è pronto come il tonno.',
+    varieties: [
+      { name: 'Fresco', use: 'griglia, forno, cartoccio' },
+      { name: 'In scatola (al naturale o sott’olio)', use: 'pasta, insalate, panini, al posto del tonno' },
+      { name: 'Affumicato', use: 'insalate, crostini' },
+    ],
+    allergens: ['pesce'],
+    priceBand: 1,
+    spesa: {
+      choose: ['Fresco: pelle lucida con strisce nette, occhio vivo, corpo rigido.', 'In scatola: filetti interi.'],
+      check: ['Fresco con odore forte o corpo molle: lascialo.'],
+    },
+    cucina: {
+      methods: [
+        { name: 'Filetti in padella o alla griglia, prima dal lato della pelle', time: '3-4 min per lato' },
+        { name: 'Intero al forno', time: '20 min a 190 °C' },
+        { name: 'In scatola: sgocciolato, a crudo o a fine cottura' },
+      ],
+      dosePerPerson: '150 g di filetti freschi, o 1 scatoletta',
+      waste: 'Circa 40% intero (testa, lische, interiora)',
+    },
+    conserva: {
+      places: [
+        { where: 'frigo', how: 'Fresco, eviscerato, in un contenitore chiuso', lasts: '1 giorno' },
+        { where: 'freezer', how: 'A filetti, in sacchetto', lasts: '2-3 mesi' },
+        { where: 'dispensa', how: 'In scatola, chiuso; aperto va in frigo per 1-2 giorni', lasts: 'anni' },
+      ],
+      spoiled: 'Odore forte o pungente, carne molle. Scatola gonfia: butta senza assaggiare.',
+    },
+    idee: {
+      pairsWith: ['limone', 'cipolle', 'patate', 'capperi', 'pomodorini', 'senape'],
+      dishes: ['Pasta con lo sgombro', 'Insalata di patate e sgombro', 'Sgombro alla griglia', 'Sgombro al cartoccio'],
+      substitutes: [{ use: 'sardine, o tonno in scatola', ratio: '1 a 1' }],
+    },
+    nutrition: {
+      kcal: 170,
+      protein: 17,
+      carbs: 0,
+      fat: 11.1,
+      fiber: 0,
+      portion: '150 g di filetti',
+      source: 'CREA (fresco), da memoria',
+    },
+    lessons: ['griglia-e-piastra'],
+  },
 ]

@@ -1469,4 +1469,90 @@ export const FRUTTA: readonly Food[] = [
       substitutes: [{ use: 'aceto di mele o di vino bianco', ratio: 'metà dose' }],
     },
   },
+  {
+    id: 'banane',
+    name: 'Banane',
+    emoji: '🍌',
+    category: 'frutta',
+    description:
+      'Frutto tropicale dolce e saziante, in vendita tutto l’anno. Matura anche dopo la raccolta: più la buccia si macchia, più è dolce.',
+    priceBand: 1,
+    nutrition: {
+      kcal: 69,
+      protein: 1.2,
+      carbs: 15.4,
+      fat: 0.3,
+      fiber: 1.8,
+      portion: '1 banana media, 120 g',
+      source: 'CREA, da memoria',
+    },
+    spesa: {
+      choose: ['Gialle con le punte ancora verdi, se devono durare; gialle e macchiate per i dolci.'],
+      check: ['Evita quelle spaccate, molli o con la buccia grigiastra (hanno preso freddo).'],
+    },
+    cucina: {
+      methods: [
+        { name: 'A crudo, a rondelle nello yogurt o nel porridge' },
+        { name: 'Schiacciata negli impasti di torte e pancake' },
+        { name: 'Congelata a pezzi e frullata: un gelato' },
+      ],
+      dosePerPerson: '1 banana (120 g)',
+      waste: 'Circa 35% (buccia)',
+    },
+    conserva: {
+      places: [
+        { where: 'fuori', how: 'Lontano dall’altra frutta, che fanno maturare in fretta', lasts: '3-6 giorni' },
+        { where: 'frigo', how: 'Solo se già mature: la buccia annerisce, la polpa resta buona', lasts: '2-3 giorni' },
+        { where: 'freezer', how: 'Sbucciate e a pezzi, in un sacchetto', lasts: '2-3 mesi' },
+      ],
+      spoiled: 'Polpa marrone e liquida, muffa sul picciolo, odore di alcol. La buccia nera da sola non basta.',
+    },
+    idee: {
+      pairsWith: ['yogurt', 'avena', 'cioccolato', 'crema di nocciole', 'cannella', 'noci'],
+      dishes: ['Banana bread', 'Pancake alla banana', 'Porridge con banana', 'Frullato di banana'],
+      substitutes: [{ use: 'mele grattugiate o in purea, negli impasti', ratio: '1 a 1 in peso' }],
+    },
+  },
+  {
+    id: 'pomelo',
+    name: 'Pomelo',
+    emoji: '🍈',
+    category: 'frutta',
+    description:
+      'Il più grande degli agrumi, con la buccia molto spessa. La polpa è soda, più dolce e meno amara di quella del pompelmo.',
+    priceBand: 2,
+    nutrition: {
+      kcal: 38,
+      protein: 0.8,
+      carbs: 9.6,
+      fat: 0,
+      fiber: 1,
+      portion: '3-4 spicchi, 150 g',
+      source: 'Valori medi (stima, da memoria)',
+    },
+    spesa: {
+      choose: ['Pesante per la dimensione, buccia soda e profumata.'],
+      check: ['Evita quelli leggeri o con zone molli: dentro sono secchi.'],
+    },
+    cucina: {
+      methods: [
+        { name: 'A spicchi, tolta la pellicina che è amara' },
+        { name: 'A pezzi in insalata, con gamberi o pollo' },
+      ],
+      dosePerPerson: '150-200 g di polpa',
+      waste: 'Circa 45% (buccia e pellicine)',
+    },
+    conserva: {
+      places: [
+        { where: 'fuori', how: 'Intero, in luogo fresco', lasts: '1-2 settimane' },
+        { where: 'frigo', how: 'Gli spicchi puliti, in un contenitore chiuso', lasts: '3-4 giorni' },
+      ],
+      spoiled: 'Zone molli o muffa sulla buccia, odore di fermentato.',
+    },
+    idee: {
+      pairsWith: ['gamberi', 'pollo', 'menta', 'coriandolo', 'peperoncino', 'yogurt'],
+      dishes: ['Insalata thai di pomelo', 'Insalata di pomelo e gamberi', 'Macedonia di agrumi'],
+      substitutes: [{ use: 'pompelmi, più amari e succosi', ratio: '1 a 1 in polpa' }],
+    },
+  },
 ]

@@ -2122,6 +2122,9 @@ through the outbox and sync when back online, like every engine.
 - [x] CU18 **Dispensa ↔ Spesa in Things** (owner, 2026-12-24) [M]: both ways, `npm run sync:spesa` (a step of `sync`) and
       inside `/pantry-reconcile`. Owner choices: both directions, also without Claude when the names are equal, conflicts
       always asked. Mac only (Things cannot be read from the phone). Rules in `scripts/spesaMatch.ts`. DONE 2026-12-24.
+- [x] CU19 **No food left in "Altro"** (owner, 2026-12-24) [S]: `/pantry-reconcile` links every `altro-` food to its page in
+      Alimenti (the row takes the food's id), and writes the page from scratch when there is none. First seven: banane, pomelo,
+      hummus, seitan, tagliata vegana, sgombro, pan bauletto. No new column. DONE 2026-12-24.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).

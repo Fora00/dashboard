@@ -18,6 +18,9 @@ const ALIASES: Record<string, readonly string[]> = {
   pomodori: ['pomodorini'],
   pesto: ['pesto'],
   'crema-di-nocciole': ['nutella'],
+  'bevanda-vegetale': ['latte di riso', 'latte di soia', 'latte di avena', 'latte d avena', 'latte di mandorla'],
+  banane: ['banana'],
+  'pan-bauletto': ['pancarre', 'pane in cassetta'],
   funghi: ['funghi', 'champignon', 'pleurotus'],
   lattuga: ['insalata verde'],
 }
