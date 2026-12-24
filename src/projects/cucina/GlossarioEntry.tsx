@@ -358,12 +358,20 @@ export function GlossarioEntry() {
           </ul>
         </Card>
       )}
-      <Link
-        to={`/cucina/glossario?confronta=${food.id}`}
-        className={`mt-3 inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
-      >
-        ⚖️ Confronta
-      </Link>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          to={`/cucina/ingredienti?con=${food.id}`}
+          className={`inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
+        >
+          🧺 Cosa ci faccio
+        </Link>
+        <Link
+          to={`/cucina/glossario?confronta=${food.id}`}
+          className={`inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
+        >
+          ⚖️ Confronta
+        </Link>
+      </div>
       {!guest && mine !== undefined && <NoteCard key={food.id} foodId={food.id} initial={mine?.note ?? ''} />}
       {!guest && <MyRecipes foodId={food.id} />}
       <div className="mt-4">

@@ -2106,8 +2106,11 @@ through the outbox and sync when back online, like every engine.
 - [ ] CU13 Check the numbers [owner + sonnet, S]: nutrition values and the less sure content were
       written from memory (sources lines say "da memoria"/"stima"). Check a sample against the CREA
       tables online and fix; owner reads a few entries and lessons for wording.
-- Later (Things, Idee / dopo): "ho questi ingredienti, cosa ci faccio": pick 2–3 foods, show
-  what goes with all of them and dish ideas from the entries.
+- [x] CU15 **"Ho questi ingredienti, cosa ci faccio"** (owner, 2026-12-24) [S]: `/cucina/ingredienti?con=uova,spinaci`
+      (from the Ricettario and from every glossary entry). Pick foods: the owner's recipes that use them, with what is
+      missing (water, salt, pepper and oil count as there), dish ideas from the entries, what goes well with all of them.
+      Logic in `withFoods.ts`; no table, the picks live in the URL; public, a guest does not see the recipes. DONE 2026-12-24.
+      Next: the pantry (Ideas) can fill the picks by itself.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
@@ -2633,13 +2636,10 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
 - [ ] **💰 Expenses / shared budget** [opus] — couple-shared ledger with
       who-paid and running balance (mini Splitwise). Reuses the shop-list
       area-sharing + outbox pattern almost exactly. Effort L. *Top pick.*
-- [ ] **🍲 Meal planner + recipe box** [sonnet CRUD, opus for shop-list
-      integration] — (the diary above covers logging only) plan the week, "add ingredients to shop list" button
-      writing into `db.shopItems`. Effort M–L. *Top pick.*
-- [ ] **🥫 Pantry inventory** [opus for the shop-list bridge] — what's in the
-      house, optional expiry dates, one-tap "running low → add to shop list"
-      writing into `db.shopItems`. Third leg of the shop-list + meal-planner
-      triangle. Effort M. *Top pick of this batch.*
+- **🍲 Meal planner**: CANCELLED (owner, 2026-12-24). The recipe box is done (CU14).
+- [ ] **🥫 Pantry inventory** [opus for the new synced table] — what's in the
+      house, optional expiry dates, "running low". Fills the picks of CU15 (`/cucina/ingredienti`).
+      The Shop List is gone (KS5, 2026-12-16). Effort M. *Top pick of this batch.*
 - [ ] **🎲 Games collection** [to define] (noted 2026-12-08; second home/hobby
       project, decided 2026-12-01 in /month). Nothing decided yet: first a
       talk with the owner (one question at a time) on what it tracks (board

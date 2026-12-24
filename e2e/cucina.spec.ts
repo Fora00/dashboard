@@ -59,3 +59,30 @@ test('Ricettario: a dish enters the Menu once made, its ingredients open the glo
   await expect(page.getByTestId('menu-dolce')).toContainText('Budino di prova')
   await expect(page.getByTestId('menu-dolce')).not.toContainText('Torta di prova')
 })
+
+test('Ho questi ingredienti: picked foods find the recipe, say what is missing and stay in the link', async ({
+  page,
+}) => {
+  await page.goto('#/cucina/ricettario')
+  await page.getByRole('textbox', { name: 'Nuovo piatto' }).fill('Frittata di prova')
+  await page.getByRole('button', { name: 'Aggiungi' }).click()
+  await page.getByRole('button', { name: 'Modifica' }).click()
+  await page.getByLabel('Ingredienti').fill('4 uova\n200 g di spinaci\nolio e sale')
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByTestId('ingredient')).toHaveCount(3)
+
+  await page.goto('#/cucina/ricettario')
+  await page.getByRole('link', { name: 'Ho questi ingredienti' }).click()
+  const search = page.getByRole('searchbox', { name: 'Aggiungi un ingrediente' })
+  await search.fill('uova')
+  await search.press('Enter')
+  await expect(page.getByTestId('with-recipe')).toContainText('manca: Spinaci')
+  await search.fill('spinaci')
+  await page.getByRole('group', { name: 'Alimenti trovati' }).getByRole('button', { name: 'Spinaci' }).first().click()
+  await expect(page.getByTestId('with-recipe')).toContainText('hai tutto')
+  await expect(page).toHaveURL(/con=uova(,|%2C)spinaci/)
+  await page.reload()
+  await expect(page.getByTestId('with-recipe')).toContainText('hai tutto')
+  await page.getByRole('button', { name: 'Togli Uova' }).click()
+  await expect(page.getByTestId('with-recipe')).toContainText('manca: Uova')
+})

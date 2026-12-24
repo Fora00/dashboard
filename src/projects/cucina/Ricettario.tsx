@@ -172,6 +172,9 @@ export function Ricettario() {
           </Card>
           <SectionTitle>Ricette</SectionTitle>
           <AddForm />
+          <Link to="/cucina/ingredienti" className={`mb-4 inline-flex items-center ${CHIP} ${FOCUS_RING} ${CHIP_OFF}`}>
+            🧺 Ho questi ingredienti
+          </Link>
           {recipes.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Dieta">
               {DIETS.map((d) => (

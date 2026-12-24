@@ -50,6 +50,7 @@ const Cucina = page(() => import('./projects/cucina/Cucina'), 'Cucina')
 const Glossario = page(() => import('./projects/cucina/Glossario'), 'Glossario')
 const GlossarioEntry = page(() => import('./projects/cucina/GlossarioEntry'), 'GlossarioEntry')
 const GlossarioConfronto = page(() => import('./projects/cucina/GlossarioConfronto'), 'GlossarioConfronto')
+const Ingredienti = page(() => import('./projects/cucina/Ingredienti'), 'Ingredienti')
 const Ricettario = page(() => import('./projects/cucina/Ricettario'), 'Ricettario')
 const Ricetta = page(() => import('./projects/cucina/Ricetta'), 'Ricetta')
 const Tecniche = page(() => import('./projects/cucina/Tecniche'), 'Tecniche')
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="/cucina/glossario" element={<Glossario />} />
           <Route path="/cucina/glossario/confronta" element={<GlossarioConfronto />} />
           <Route path="/cucina/glossario/:id" element={<GlossarioEntry />} />
+          <Route path="/cucina/ingredienti" element={<Ingredienti />} />
           <Route path="/cucina/ricettario" element={<Ricettario />} />
           <Route path="/cucina/ricettario/:id" element={<Ricetta />} />
           <Route path="/cucina/tecniche" element={<Tecniche />} />
