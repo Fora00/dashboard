@@ -22,6 +22,9 @@
 //   things   open Things to-dos tagged 🚨 / 🎯 / 🐌 → today's Oggi lines
 //            (Urgenze / focus / In ritardo; lines already there are skipped
 //            on Importa). Read-only on Things.
+//   spesa    Cucina's pantry ↔ the Things shopping project (pantry-spesa.ts, CU18).
+//            The one step that writes directly, in Things and in the pantry: equal
+//            names only, nothing to import; what is unsure is left to /pantry-reconcile
 //   screen   ~/life/_sync/screentime.py, then sync:screen:link --changed --queue
 //            (measured screen time per day, HB-AUTO)
 //   auto     ~/life/_sync/notion-sessions.py export + chats-reach.py export,
@@ -42,7 +45,7 @@ import { encodeDayFocusLink, parseDayFocusJson } from '../src/projects/life/mode
 import { queuePart } from './importQueue.ts'
 import { oggiLines, parseTagged, THINGS_TAGS } from './syncThings.ts'
 
-const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things', 'screen', 'auto', 'check'] as const
+const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things', 'spesa', 'screen', 'auto', 'check'] as const
 type Step = (typeof STEPS)[number]
 
 const args = process.argv.slice(2)
@@ -171,6 +174,7 @@ const ACTIONS: Record<Step, () => boolean> = {
     run(NODE, [...NODE_FLAGS, 'scripts/life-engines-link.ts', '--queue']),
   sites: () => run(NODE, [...NODE_FLAGS, 'scripts/sites-link.ts', '--queue']),
   things: thingsToOggi,
+  spesa: () => run(NODE, [...NODE_FLAGS, 'scripts/pantry-spesa.ts']),
   screen: () =>
     quiet('Tempo schermo', join(LIFE, '_sync/screentime.py'), []) &&
     run(NODE, [...NODE_FLAGS, 'scripts/life-screen-link.ts', '--changed', '--queue']),

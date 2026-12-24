@@ -13,6 +13,7 @@
     "sync:engines": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only engines",
     "sync:sites": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only sites",
     "sync:things": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only things",
+    "sync:spesa": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only spesa",
     "sync:screen": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only screen",
     "sync:auto": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only auto",
     "sync:check": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only check",

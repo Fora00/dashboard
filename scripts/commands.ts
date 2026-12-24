@@ -27,7 +27,7 @@ export const COMMANDS: Command[] = [
   {
     name: 'sync',
     group: 'Da ricordare',
-    desc: 'tutto (soldi, abitudini, Things → Oggi, siti, engine), poi una pagina di import; -- --no-open: solo coda',
+    desc: 'tutto (soldi, abitudini, Things → Oggi, spesa, siti, engine), poi una pagina di import; -- --no-open: solo coda',
   },
   { name: 'sync:open', group: 'Da ricordare', desc: 'apre la pagina di import con quello che è in coda' },
   {
@@ -45,6 +45,7 @@ export const COMMANDS: Command[] = [
   { name: 'sync:engines', group: 'Ogni tanto', desc: 'storico engine per settimana' },
   { name: 'sync:sites', group: 'Ogni tanto', desc: 'repo con GitHub Pages → Siti' },
   { name: 'sync:things', group: 'Ogni tanto', desc: 'to-do 🚨 / 🎯 / 🐌 di Things → righe di Oggi' },
+  { name: 'sync:spesa', group: 'Ogni tanto', desc: 'Dispensa ↔ progetto Spesa di Things, nei due sensi' },
   { name: 'sync:screen', group: 'Ogni tanto', desc: 'tempo schermo misurato (giorni cambiati)' },
   { name: 'sync:auto', group: 'Ogni tanto', desc: 'sessioni Notion e persone scritte in chat (giorni cambiati)' },
   { name: 'sync:habits', group: 'Da ricordare', desc: 'sync:screen + sync:auto: i dati delle abitudini automatiche' },

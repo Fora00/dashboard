@@ -2118,7 +2118,10 @@ through the outbox and sync when back online, like every engine.
 - [x] CU17 **`/pantry-reconcile [days] [text]`** (owner, 2026-12-24) [S]: Claude Code command like `/meal-reconcile`: diary
       entries logged after an item's last change, plus "comprato / finito" in plain words, become a diff of states; written
       after the OK, never deletes. Step 0b2 of `/oggi`, offered in `/settimana`. `/meal-reconcile` and the nutritionist now
-      use `--remote --read-only` (the CLI refuses plain queries from an agent). DONE 2026-12-24, first real run to do.
+      use `--remote --read-only` (the CLI refuses plain queries from an agent). DONE 2026-12-24.
+- [x] CU18 **Dispensa ↔ Spesa in Things** (owner, 2026-12-24) [M]: both ways, `npm run sync:spesa` (a step of `sync`) and
+      inside `/pantry-reconcile`. Owner choices: both directions, also without Claude when the names are equal, conflicts
+      always asked. Mac only (Things cannot be read from the phone). Rules in `scripts/spesaMatch.ts`. DONE 2026-12-24.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).

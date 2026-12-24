@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import { itemKey, planSpesa, type PantryRow, type SpesaTodo } from './spesaMatch.ts'
+
+const item = (name: string, o: Partial<PantryRow> = {}): PantryRow => ({
+  id: name.toLowerCase(),
+  name,
+  status: 'low',
+  expires: null,
+  updatedAt: 100,
+  ...o,
+})
+const todo = (name: string, o: Partial<SpesaTodo> = {}): SpesaTodo => ({
+  id: `t-${name}`,
+  name,
+  state: 'open',
+  ours: false,
+  planned: false,
+  createdAt: 50,
+  closedAt: null,
+  ...o,
+})
+const kinds = (items: PantryRow[], todos: SpesaTodo[]) => planSpesa(items, todos).map((a) => a.kind)
+
+describe('sync:spesa plan', () => {
+  it('compares names without emoji, accents, case and brackets', () => {
+    expect(itemKey('🥚 Uova (6)')).toBe('uova')
+    expect(itemKey('Caffè')).toBe('caffe')
+  })
+
+  it('adds what is running out or finished, once', () => {
+    expect(kinds([item('Latte')], [])).toEqual(['add'])
+    expect(kinds([item('Latte', { status: 'out' })], [todo('latte')])).toEqual([])
+    expect(kinds([item('Latte', { status: 'ok' })], [])).toEqual([])
+  })
+
+  it('does not add what a wider to-do already covers', () => {
+    expect(kinds([item('sgombro')], [todo('Tonno o sgombro in scatola')])).toEqual([])
+    expect(kinds([item('riso')], [todo('Risotto pronto')])).toEqual(['add'])
+  })
+
+  it('restocks what was ticked after the last change, and only then', () => {
+    const bought = (closedAt: number) => todo('Latte', { state: 'bought', closedAt })
+    expect(kinds([item('Latte')], [bought(200)])).toEqual(['restock'])
+    expect(kinds([item('Latte')], [bought(90)])).toEqual(['add'])
+  })
+
+  it('asks when only a similar to-do was ticked', () => {
+    expect(kinds([item('sgombro')], [todo('Tonno o sgombro', { state: 'bought', closedAt: 200 })])).toEqual(['ask'])
+  })
+
+  it('does not put back what was dropped from the list, until the item changes again', () => {
+    const dropped = todo('Latte', { state: 'dropped', closedAt: 200 })
+    expect(kinds([item('Latte')], [dropped])).toEqual([])
+    expect(kinds([item('Latte', { updatedAt: 300 })], [dropped])).toEqual(['add'])
+  })
+
+  it('closes its own to-do when the item is there again, asks for one made by hand', () => {
+    const ok = item('Uova', { status: 'ok' })
+    expect(kinds([ok], [todo('Uova', { ours: true })])).toEqual(['complete'])
+    expect(kinds([ok], [todo('Uova (6)')])).toEqual(['ask'])
+    expect(kinds([ok], [todo('Uova', { ours: true, createdAt: 150 })])).toEqual(['ask'])
+  })
+
+  it('leaves a purchase planned for a later day alone', () => {
+    const planned = todo('Uova (6)', { planned: true })
+    expect(kinds([item('Uova', { status: 'ok' })], [planned])).toEqual([])
+    expect(kinds([item('Uova')], [planned])).toEqual([])
+  })
+})

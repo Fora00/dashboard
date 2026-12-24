@@ -23,7 +23,7 @@ describe('commands registry (npm run help)', () => {
   })
 
   it('runs each sync:<step> as sync --only <step>', () => {
-    const steps = ['pull', 'soldi', 'engines', 'sites', 'things', 'screen', 'auto', 'check']
+    const steps = ['pull', 'soldi', 'engines', 'sites', 'things', 'spesa', 'screen', 'auto', 'check']
     for (const step of steps) expect(scripts[`sync:${step}`], step).toBe(`${scripts.sync} --only ${step}`)
     expect(scripts['sync:habits']).toBe(`${scripts.sync} --only screen,auto`)
   })
