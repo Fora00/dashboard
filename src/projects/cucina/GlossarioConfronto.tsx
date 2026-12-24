@@ -44,7 +44,7 @@ export function GlossarioConfronto() {
     .map((id) => foodById(id))
     .filter((f) => f !== undefined)
     .slice(0, MAX_COMPARE)
-  const back = { to: '/cucina/glossario', label: 'Glossario' }
+  const back = { to: '/cucina/glossario', label: 'Alimenti' }
 
   if (foods.length < 2) {
     return (
@@ -55,7 +55,7 @@ export function GlossarioConfronto() {
           to="/cucina/glossario"
           className={`mt-2 inline-flex min-h-10 items-center text-sm underline ${FOCUS_RING}`}
         >
-          Torna al glossario
+          Torna agli alimenti
         </Link>
       </div>
     )

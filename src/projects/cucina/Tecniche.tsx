@@ -229,7 +229,7 @@ export function Lezione() {
               <li key={f}>
                 {foodById(f) ? (
                   <Link to={`/cucina/glossario/${f}`} className={LINK}>
-                    {f}
+                    {foodById(f)?.name}
                   </Link>
                 ) : (
                   <span className="inline-flex min-h-10 items-center px-2 text-sm">{f}</span>

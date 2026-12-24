@@ -8,15 +8,15 @@ import { SectionTitle } from '../../components/SectionTitle'
 import { MUTED } from '../../components/text'
 import { db } from '../../lib/db'
 import { useGuestViewer } from '../../lib/useGuestViewer'
-import { CucinaHeader } from './CucinaHeader'
+import { CucinaHeader, DispensaTabs } from './CucinaHeader'
 import { foodById, type Food } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
 import { atHome } from './pantry'
 import { dishIdeas, goesWithAll, matchRecipes, suggestFoods } from './withFoods'
 
-// "Ho questi ingredienti, cosa ci faccio" (CU15): /cucina/ingredienti?con=uova,spinaci.
+// "Cosa ci faccio" (CU15), the other half of the Dispensa: /cucina/ingredienti?con=uova,spinaci.
 // The picked foods live in the URL only; what is in the Dispensa (CU16) is never missing. The glossary part is public; the owner's
-// recipes are hidden from a signed-in guest, as on the Ricettario.
+// recipes are hidden from a signed-in guest, as on Ricette.
 
 const MAX_IDEAS = 12
 
@@ -42,6 +42,9 @@ export function Ingredienti() {
   const partners = useMemo(() => goesWithAll(picked), [picked])
   const ideas = useMemo(() => dishIdeas(picked), [picked])
 
+  // Nothing to type for what is at home: one tap picks it.
+  const fromPantry = home.foods.filter((f) => !picked.includes(f))
+
   function show(foods: readonly Food[]) {
     setAllIdeas(false)
     setParams(foods.length > 0 ? { con: foods.map((f) => f.id).join(',') } : {}, { replace: true })
@@ -54,7 +57,7 @@ export function Ingredienti() {
   return (
     <div>
       <CucinaHeader />
-      <SectionTitle>Ho questi ingredienti</SectionTitle>
+      {!guest && <DispensaTabs />}
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -64,7 +67,7 @@ export function Ingredienti() {
         <input
           type="search"
           aria-label="Aggiungi un ingrediente"
-          placeholder="Cosa hai in casa?"
+          placeholder="Con quali ingredienti?"
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -97,13 +100,24 @@ export function Ingredienti() {
         </div>
       )}
 
+      {!query.trim() && fromPantry.length > 0 && (
+        <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1">
+          <div className="flex w-max gap-2" role="group" aria-label="Dalla dispensa">
+            {fromPantry.map((f) => (
+              <button key={f.id} type="button" onClick={() => add(f)} className={`${CHIP} ${FOCUS_RING} ${CHIP_OFF}`}>
+                {f.emoji} {f.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {picked.length === 0 && (
         <p className={`mt-3 ${MUTED}`}>Scegli due o tre alimenti: vedi cosa puoi farci e cosa ci sta bene.</p>
       )}
       <div className="mt-6 space-y-6">
         {!guest && recipes && (picked.length > 0 || matches.length > 0) && (
           <section data-testid="with-recipes">
-            <SectionTitle>{picked.length > 0 ? 'Dal mio ricettario' : 'Con quello che ho in dispensa'}</SectionTitle>
+            <SectionTitle>{picked.length > 0 ? 'Le mie ricette' : 'Con quello che ho in dispensa'}</SectionTitle>
             {matches.length === 0 ? (
               <p className="text-sm">Nessuna tua ricetta con questi ingredienti.</p>
             ) : (

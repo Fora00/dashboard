@@ -2498,6 +2498,12 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Cucina (2026-12-23): Stagione, Glossario and Tecniche are three tabs on top of each (`CucinaHeader`); products in
       two columns with "ultimo mese" and "Da <mese>: …" instead of the Inizia / finisce view (the zone is on the food's
       page); glossary categories in one scrolling row, the rest in Filtri; lessons in closed sections per group.
+      Cucina again (owner, 2026-12-24, after CU14-CU16: "unire le cose ridondanti"): four sections, **Ricette, Dispensa,
+      Alimenti, Tecniche**. Ricette: search + Filtri (diet, season, cuisine), Il Menu a closed row, "+ Nuova" in the header.
+      Dispensa: "Cosa ho" and "Cosa ci faccio" (the old "Ho questi ingredienti", with the pantry's foods to tap).
+      Alimenti = Glossario + Stagione: "Di stagione" is its first view; Calendario (`/cucina/calendario`) and Confronta in ⋯.
+      Food page: tabs right under the description, varieties in Spesa, own recipes in Idee, notes a closed row. `/cucina`
+      opens on Ricette for the owner (or whoever has recipes there), on Alimenti for the others; the old links still work.
       Meal Diary (2026-12-23): the text field at full width with the meal above and day / by eye / mood in a small row
       below; entries show text and calories, a tap opens macros, edit and Elimina; days before yesterday closed with
       their total; one Andamento card (chart + counts); all in Italian. Still one line and one tap per meal.

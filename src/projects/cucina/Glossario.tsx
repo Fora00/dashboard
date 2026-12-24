@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { FOCUS_RING } from '../../components/focus'
+import { MoreMenu } from '../../components/MoreMenu'
 import { MUTED } from '../../components/text'
 import { favouriteIds, filterFavourites } from '../../lib/cucinaNotesSync'
 import { db } from '../../lib/db'
@@ -20,8 +21,9 @@ import {
 } from './foods'
 import { CucinaHeader } from './CucinaHeader'
 import { CHIP, CHIP_OFF, CHIP_ON, MAX_COMPARE } from './glossarioKit'
+import { DiStagione } from './Stagione'
 
-// Glossario degli alimenti (CU3): list at /cucina/glossario, entry at /cucina/glossario/:id.
+// Alimenti (CU3; season and glossary are one section since UR1): what is in season first, then every food. List at /cucina/glossario, entry at /cucina/glossario/:id.
 // Static typed data (foods.ts), fully offline, public.
 // CU7: the owner's star and one note per food (Dexie cucinaFoodNotes, synced owner-only by
 // cucinaNotesSync.ts). Shown signed out too (local-first: on the owner's devices before signing in,
@@ -37,12 +39,13 @@ function useFavourites(): Set<string> {
 export function Glossario() {
   const [now] = useState(() => new Date().getMonth() + 1)
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<FoodCategory | null>(null)
   const [without, setWithout] = useState<Allergen[]>([])
   // Compare mode (CU8): `?confronta=<id>` opens it with that food already picked. State only, no Dexie.
   const [params] = useSearchParams()
   const pre = params.get('confronta')
   const [compare, setCompare] = useState(() => pre !== null && foodById(pre) !== undefined)
+  // 'stagione' = the month's view; a search, a filter or the comparison always looks at every food.
+  const [category, setCategory] = useState<FoodCategory | 'stagione' | null>(compare ? null : 'stagione')
   const [picked, setPicked] = useState<string[]>(() => (pre && foodById(pre) ? [pre] : []))
   // CU7: favourites (never for a signed-in guest).
   const guest = useGuestViewer()
@@ -50,11 +53,13 @@ export function Glossario() {
   const [onlyFavourites, setOnlyFavourites] = useState(false)
 
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const filterCount = without.length + (onlyFavourites ? 1 : 0) + (compare ? 1 : 0)
+  const filterCount = without.length + (onlyFavourites ? 1 : 0)
+  const season = category === 'stagione' && !query.trim() && filterCount === 0 && !compare
 
   const categories = useMemo(() => CATEGORIES.filter((c) => FOODS.some((f) => f.category === c)), [])
   const found = useMemo(
-    () => searchFoods(query, { category: category ?? undefined, without }),
+    () =>
+      searchFoods(query, { category: category === null || category === 'stagione' ? undefined : category, without }),
     [query, category, without],
   )
   const list = useMemo(
@@ -74,7 +79,20 @@ export function Glossario() {
 
   return (
     <div>
-      <CucinaHeader />
+      <CucinaHeader>
+        <MoreMenu
+          items={[
+            { label: 'Calendario dei mesi', to: '/cucina/calendario' },
+            {
+              label: compare ? 'Chiudi il confronto' : 'Confronta alimenti',
+              onSelect: () => {
+                setCompare(!compare)
+                setPicked([])
+              },
+            },
+          ]}
+        />
+      </CucinaHeader>
       <div className="flex gap-2">
         <input
           type="search"
@@ -97,9 +115,25 @@ export function Glossario() {
         <div className="flex w-max gap-2" role="group" aria-label="Categoria">
           <button
             type="button"
-            aria-pressed={category === null}
+            aria-pressed={season}
+            onClick={() => {
+              setCategory('stagione')
+              setQuery('')
+              setWithout([])
+              setOnlyFavourites(false)
+              setCompare(false)
+            }}
+            className={`${CHIP} ${FOCUS_RING} ${season ? CHIP_ON : CHIP_OFF}`}
+          >
+            🌱 Di stagione
+          </button>
+          <button
+            type="button"
+            aria-pressed={!season && (category === null || category === 'stagione')}
             onClick={() => setCategory(null)}
-            className={`${CHIP} ${FOCUS_RING} ${category === null ? CHIP_ON : CHIP_OFF}`}
+            className={`${CHIP} ${FOCUS_RING} ${
+              !season && (category === null || category === 'stagione') ? CHIP_ON : CHIP_OFF
+            }`}
           >
             Tutti
           </button>
@@ -119,17 +153,6 @@ export function Glossario() {
       {filtersOpen && (
         <div className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/50">
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              aria-pressed={compare}
-              onClick={() => {
-                setCompare(!compare)
-                setPicked([])
-              }}
-              className={`${CHIP} ${FOCUS_RING} ${compare ? CHIP_ON : CHIP_OFF}`}
-            >
-              ⚖️ Confronta
-            </button>
             {!guest && (
               <button
                 type="button"
@@ -160,73 +183,81 @@ export function Glossario() {
         </div>
       )}
 
-      <p className={`${MUTED} mt-4`} data-testid="glossario-count">
-        {list.length} {list.length === 1 ? 'alimento' : 'alimenti'}
-      </p>
-      {list.length === 0 ? (
-        <p className="mt-2 text-sm">
-          {onlyFavourites && !guest && favourites.size === 0
-            ? 'Nessun preferito: apri un alimento e tocca ☆.'
-            : 'Nessun alimento trovato.'}
-        </p>
+      {season ? (
+        <div className="mt-3">
+          <DiStagione />
+        </div>
       ) : (
-        <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
-          {list.map((f) => {
-            const row = (
-              <>
-                {compare && (
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-6 shrink-0 items-center justify-center rounded border text-sm ${
-                      picked.includes(f.id)
-                        ? 'border-emerald-500 bg-emerald-500 text-white'
-                        : 'border-slate-300 dark:border-slate-600'
-                    }`}
-                  >
-                    {picked.includes(f.id) ? '✓' : ''}
-                  </span>
-                )}
-                <span className="text-2xl" aria-hidden="true">
-                  {f.emoji}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{f.name}</span>
-                  <span className={MUTED}>{CATEGORY_LABELS[f.category]}</span>
-                </span>
-                {!guest && favourites.has(f.id) && (
-                  <span title="Preferito" aria-label="preferito" className="text-amber-500">
-                    ★
-                  </span>
-                )}
-                {inSeasonNow(f, now) && (
-                  <span title="Di stagione adesso" aria-label="di stagione adesso">
-                    🌱
-                  </span>
-                )}
-              </>
-            )
-            const cls = `flex min-h-12 w-full items-center gap-3 py-2 text-left ${FOCUS_RING}`
-            return (
-              <li key={f.id}>
-                {compare ? (
-                  <button
-                    type="button"
-                    data-testid="food-row"
-                    aria-pressed={picked.includes(f.id)}
-                    onClick={() => togglePicked(f.id)}
-                    className={cls}
-                  >
-                    {row}
-                  </button>
-                ) : (
-                  <Link to={`/cucina/glossario/${f.id}`} data-testid="food-row" className={cls}>
-                    {row}
-                  </Link>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          <p className={`${MUTED} mt-4`} data-testid="glossario-count">
+            {list.length} {list.length === 1 ? 'alimento' : 'alimenti'}
+          </p>
+          {list.length === 0 ? (
+            <p className="mt-2 text-sm">
+              {onlyFavourites && !guest && favourites.size === 0
+                ? 'Nessun preferito: apri un alimento e tocca ☆.'
+                : 'Nessun alimento trovato.'}
+            </p>
+          ) : (
+            <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
+              {list.map((f) => {
+                const row = (
+                  <>
+                    {compare && (
+                      <span
+                        aria-hidden="true"
+                        className={`flex size-6 shrink-0 items-center justify-center rounded border text-sm ${
+                          picked.includes(f.id)
+                            ? 'border-emerald-500 bg-emerald-500 text-white'
+                            : 'border-slate-300 dark:border-slate-600'
+                        }`}
+                      >
+                        {picked.includes(f.id) ? '✓' : ''}
+                      </span>
+                    )}
+                    <span className="text-2xl" aria-hidden="true">
+                      {f.emoji}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{f.name}</span>
+                      <span className={MUTED}>{CATEGORY_LABELS[f.category]}</span>
+                    </span>
+                    {!guest && favourites.has(f.id) && (
+                      <span title="Preferito" aria-label="preferito" className="text-amber-500">
+                        ★
+                      </span>
+                    )}
+                    {inSeasonNow(f, now) && (
+                      <span title="Di stagione adesso" aria-label="di stagione adesso">
+                        🌱
+                      </span>
+                    )}
+                  </>
+                )
+                const cls = `flex min-h-12 w-full items-center gap-3 py-2 text-left ${FOCUS_RING}`
+                return (
+                  <li key={f.id}>
+                    {compare ? (
+                      <button
+                        type="button"
+                        data-testid="food-row"
+                        aria-pressed={picked.includes(f.id)}
+                        onClick={() => togglePicked(f.id)}
+                        className={cls}
+                      >
+                        {row}
+                      </button>
+                    ) : (
+                      <Link to={`/cucina/glossario/${f.id}`} data-testid="food-row" className={cls}>
+                        {row}
+                      </Link>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </>
       )}
       {compare && (
         <div

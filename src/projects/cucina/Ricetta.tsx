@@ -414,7 +414,7 @@ export function Ricetta() {
   if (!recipe) {
     return (
       <div>
-        <BackLink to={LIST}>Ricettario</BackLink>
+        <BackLink to={LIST}>Ricette</BackLink>
         <p className="text-sm">Ricetta non trovata.</p>
       </div>
     )
@@ -447,7 +447,7 @@ export function Ricetta() {
         ]
           .filter(Boolean)
           .join(' · ')}
-        back={{ to: LIST, label: 'Ricettario' }}
+        back={{ to: LIST, label: 'Ricette' }}
       />
       {editing ? (
         <EditForm recipe={recipe} onClose={() => setEditing(false)} />

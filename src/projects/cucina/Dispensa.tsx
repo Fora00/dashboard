@@ -20,7 +20,7 @@ import { db, type PantryItem, type PantryStatus } from '../../lib/db'
 import { shareOrCopy } from '../../lib/share'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import { useToday } from '../../lib/useToday'
-import { CucinaHeader } from './CucinaHeader'
+import { CucinaHeader, DispensaTabs } from './CucinaHeader'
 import { foodById } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
 import { normalize } from './normalize'
@@ -219,7 +219,7 @@ export function Dispensa() {
         <EmptyState
           emoji="🥫"
           title="La dispensa è personale"
-          hint="Stagione, Glossario e Tecniche sono aperti a tutti."
+          hint="Alimenti, Cosa ci faccio e Tecniche sono aperti a tutti."
         />
       </div>
     )
@@ -229,7 +229,7 @@ export function Dispensa() {
   return (
     <div>
       <CucinaHeader />
-      <SectionTitle>Dispensa</SectionTitle>
+      <DispensaTabs />
       {items && (
         <>
           <AddField items={items} />
@@ -262,11 +262,6 @@ export function Dispensa() {
               </Card>
             </section>
           ))}
-          {items.length > 0 && (
-            <Link to="/cucina/ingredienti" className={`inline-flex items-center ${CHIP} ${FOCUS_RING} ${CHIP_OFF}`}>
-              🧺 Cosa ci faccio
-            </Link>
-          )}
         </>
       )}
     </div>

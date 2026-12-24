@@ -108,7 +108,7 @@ export const projects: ProjectMeta[] = [
     area: 'casa',
     icon: 'carrot',
     color: '#f97316',
-    description: 'Frutta e verdura di stagione in Trentino, mese per mese.',
+    description: 'Ricette, dispensa, alimenti di stagione e tecniche.',
     path: '/cucina',
     status: 'live',
     layout: 'narrow',

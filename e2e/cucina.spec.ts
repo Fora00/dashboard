@@ -1,19 +1,29 @@
 import { expect, test } from '@playwright/test'
 
-test('Cucina: the three sections are one tap apart; a product opens its food page', async ({ page }) => {
+test('Cucina: the sections are one tap apart; Alimenti starts from the season and finds every food', async ({
+  page,
+}) => {
   await page.goto('#/cucina')
-  const nav = page.getByRole('navigation', { name: 'Sezioni di Cucina' })
+  await expect(page).toHaveURL(/#\/cucina\/glossario$/)
   await page.getByTestId('product').getByRole('link').first().click()
   await expect(page).toHaveURL(/#\/cucina\/glossario\/.+/)
 
-  await page.goto('#/cucina')
-  await nav.getByRole('link', { name: 'Glossario' }).click()
-  await page.getByRole('button', { name: 'Filtri' }).click()
-  await page.getByRole('button', { name: /Confronta/ }).click()
-  await expect(page.getByTestId('compare-bar')).toBeVisible()
+  await page.goto('#/cucina/glossario')
+  await page.getByRole('searchbox', { name: 'Cerca un alimento' }).fill('uova')
+  await expect(page.getByTestId('food-row').first()).toBeVisible()
+  await expect(page.getByTestId('product')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Di stagione' }).click()
+  await expect(page.getByTestId('product').first()).toBeVisible()
 
-  await nav.getByRole('link', { name: 'Tecniche' }).click()
-  // By name: the Glossario's own search box is still there until the page changes.
+  await page.getByRole('button', { name: 'Altro' }).click()
+  await page.getByRole('menuitem', { name: 'Confronta alimenti' }).click()
+  await expect(page.getByTestId('compare-bar')).toBeVisible()
+  await page.getByRole('button', { name: 'Altro' }).click()
+  await page.getByRole('menuitem', { name: 'Calendario dei mesi' }).click()
+  await expect(page.getByTestId('cucina-calendar')).toBeVisible()
+
+  await page.goto('#/cucina/glossario')
+  await page.getByRole('navigation', { name: 'Sezioni di Cucina' }).getByRole('link', { name: 'Tecniche' }).click()
   const search = page.getByRole('searchbox', { name: 'Cerca una tecnica o una parola' })
   await expect(search).toBeVisible()
   await expect(page.getByTestId('lesson-card')).toHaveCount(0)
@@ -26,6 +36,7 @@ test('Ricettario: a dish enters the Menu once made, its ingredients open the glo
 }) => {
   await page.goto('#/cucina/ricettario')
   const add = async (name: string) => {
+    await page.getByRole('button', { name: '+ Nuova' }).click()
     await page.getByRole('textbox', { name: 'Nuovo piatto' }).fill(name)
     await page.getByRole('combobox', { name: 'Portata' }).selectOption('dolce')
     await page.getByRole('button', { name: 'Aggiungi' }).click()
@@ -47,15 +58,18 @@ test('Ricettario: a dish enters the Menu once made, its ingredients open the glo
   await expect(page.getByTestId('recipe-menu')).toContainText('Nel Menu dal')
 
   await page.getByTestId('ingredient').getByRole('link', { name: /Uova/ }).click()
+  await page.getByRole('tab', { name: 'Idee' }).click()
   await expect(page.getByTestId('food-recipes')).toContainText('Torta di prova')
 
   await page.goto('#/cucina/ricettario')
+  await page.getByRole('button', { name: /Il Menu/ }).click()
   await expect(page.getByTestId('menu-dolce')).toContainText('Torta di prova')
   await add('Budino di prova')
   await page.getByRole('switch', { name: 'L’ho fatto io' }).click()
   await enter.click()
   await page.getByRole('button', { name: 'Sostituisci' }).click()
   await page.goto('#/cucina/ricettario')
+  await page.getByRole('button', { name: /Il Menu/ }).click()
   await expect(page.getByTestId('menu-dolce')).toContainText('Budino di prova')
   await expect(page.getByTestId('menu-dolce')).not.toContainText('Torta di prova')
 })
@@ -64,6 +78,7 @@ test('Ho questi ingredienti: picked foods find the recipe, say what is missing a
   page,
 }) => {
   await page.goto('#/cucina/ricettario')
+  await page.getByRole('button', { name: '+ Nuova' }).click()
   await page.getByRole('textbox', { name: 'Nuovo piatto' }).fill('Frittata di prova')
   await page.getByRole('button', { name: 'Aggiungi' }).click()
   await page.getByRole('button', { name: 'Modifica' }).click()
@@ -71,8 +86,8 @@ test('Ho questi ingredienti: picked foods find the recipe, say what is missing a
   await page.getByRole('button', { name: 'Salva' }).click()
   await expect(page.getByTestId('ingredient')).toHaveCount(3)
 
-  await page.goto('#/cucina/ricettario')
-  await page.getByRole('link', { name: 'Ho questi ingredienti' }).click()
+  await page.goto('#/cucina/dispensa')
+  await page.getByRole('link', { name: 'Cosa ci faccio' }).click()
   const search = page.getByRole('searchbox', { name: 'Aggiungi un ingrediente' })
   await search.fill('uova')
   await search.press('Enter')
@@ -89,6 +104,7 @@ test('Ho questi ingredienti: picked foods find the recipe, say what is missing a
 
 test('Dispensa: what runs out is on the list, bought it is back, and the recipes count it', async ({ page }) => {
   await page.goto('#/cucina/ricettario')
+  await page.getByRole('button', { name: '+ Nuova' }).click()
   await page.getByRole('textbox', { name: 'Nuovo piatto' }).fill('Frittata di prova')
   await page.getByRole('button', { name: 'Aggiungi' }).click()
   await page.getByRole('button', { name: 'Modifica' }).click()
@@ -118,6 +134,10 @@ test('Dispensa: what runs out is on the list, bought it is back, and the recipes
   await page.getByLabel('Scadenza').fill('2020-01-02')
   await expect(page.getByTestId('expiring')).toContainText('Uova')
 
-  await page.goto('#/cucina/ingredienti')
+  await page.getByRole('link', { name: 'Cosa ci faccio' }).click()
   await expect(page.getByTestId('with-recipe')).toContainText('manca: Spinaci')
+  await page.getByRole('group', { name: 'Dalla dispensa' }).getByRole('button', { name: 'Uova' }).click()
+  await expect(page.getByTestId('with-ideas')).toBeVisible()
+  await page.goto('#/cucina')
+  await expect(page).toHaveURL(/#\/cucina\/ricettario$/)
 })

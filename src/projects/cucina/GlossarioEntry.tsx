@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
+import { Fold, FOLD_CARD } from '../../components/Fold'
 import { FOCUS_RING } from '../../components/focus'
+import { MoreMenu } from '../../components/MoreMenu'
 import { BackLink, PageHeader } from '../../components/PageHeader'
 import { TEXTAREA } from '../../components/field'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
@@ -72,6 +74,17 @@ function SpesaTab({ food, now }: { food: Food; now: number }) {
           <Bullets items={food.spesa.check} />
         </Block>
       )}
+      {food.varieties && food.varieties.length > 0 && (
+        <Block title="Varietà">
+          <ul className="space-y-1 text-sm">
+            {food.varieties.map((v) => (
+              <li key={v.name}>
+                <span className="font-medium">{v.name}</span> <span className={MUTED}>· {v.use}</span>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
       <Block title="Prezzo">
         <p className="text-sm">
           <span className="font-semibold" aria-label={`fascia ${food.priceBand} di 3`}>
@@ -91,8 +104,11 @@ function SpesaTab({ food, now }: { food: Food; now: number }) {
           {product?.trentino && (
             <p className="mt-1 text-sm">🏔️ Del Trentino{product.note ? `: ${product.note}` : ''}</p>
           )}
-          <Link to="/cucina" className={`mt-2 inline-flex min-h-10 items-center text-sm underline ${FOCUS_RING}`}>
-            Vedi la stagionalità in Cucina
+          <Link
+            to="/cucina/calendario"
+            className={`mt-2 inline-flex min-h-10 items-center text-sm underline ${FOCUS_RING}`}
+          >
+            Calendario dei mesi
           </Link>
         </Block>
       )}
@@ -200,15 +216,22 @@ function ConservaTab({ food }: { food: Food }) {
   )
 }
 
-function IdeeTab({ food }: { food: Food }) {
+function IdeeTab({ food, guest }: { food: Food; guest: boolean }) {
   const i = food.idee
   return (
     <div className="space-y-3">
-      <Block title="Sta bene con">
-        <p className="text-sm">{i.pairsWith.join(', ')}</p>
-      </Block>
+      {!guest && <MyRecipes foodId={food.id} />}
       <Block title="Piatti">
         <Bullets items={i.dishes} />
+        <Link
+          to={`/cucina/ingredienti?con=${food.id}`}
+          className={`mt-3 inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
+        >
+          🧺 Con altri ingredienti
+        </Link>
+      </Block>
+      <Block title="Sta bene con">
+        <p className="text-sm">{i.pairsWith.join(', ')}</p>
       </Block>
       {i.substitutes && (
         <Block title="Non ce l’hai? Usa">
@@ -250,8 +273,8 @@ function MyRecipes({ foodId }: { foodId: string }) {
   const recipes = useLiveQuery(async () => recipesWithFood(foodId, await db.cucinaRecipes.toArray()), [foodId])
   if (!recipes?.length) return null
   return (
-    <Card className="mt-3" data-testid="food-recipes">
-      <h2 className="mb-1 text-sm font-semibold">Nel mio ricettario</h2>
+    <Card data-testid="food-recipes">
+      <h3 className="mb-1 text-sm font-semibold">Le mie ricette</h3>
       <ul className="flex flex-wrap gap-x-2">
         {recipes.map((r) => (
           <li key={r.id}>
@@ -270,8 +293,10 @@ function MyRecipes({ foodId }: { foodId: string }) {
 
 const NOTE_SAVE_MS = 800
 
+const shortNote = (note: string) => (note.length > 24 ? `${note.slice(0, 24).trimEnd()}…` : note)
+
 /** "Le mie note" (CU7): one free note per food, saved on blur and after a short pause while typing. */
-function NoteCard({ foodId, initial }: { foodId: string; initial: string }) {
+function NoteField({ foodId, initial }: { foodId: string; initial: string }) {
   const pending = useRef<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -288,25 +313,21 @@ function NoteCard({ foodId, initial }: { foodId: string; initial: string }) {
   useEffect(() => flush, [foodId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Card className="mt-3">
-      <label className="block">
-        <span className="mb-2 block text-sm font-semibold">Le mie note</span>
-        <textarea
-          data-testid="food-note"
-          defaultValue={initial}
-          maxLength={MAX_NOTE_LENGTH}
-          rows={3}
-          placeholder="Dove lo compro, come mi piace, cosa evitare…"
-          onChange={(e) => {
-            pending.current = e.target.value
-            if (timer.current) clearTimeout(timer.current)
-            timer.current = setTimeout(flush, NOTE_SAVE_MS)
-          }}
-          onBlur={flush}
-          className={`w-full ${TEXTAREA}`}
-        />
-      </label>
-    </Card>
+    <textarea
+      aria-label="Le mie note"
+      data-testid="food-note"
+      defaultValue={initial}
+      maxLength={MAX_NOTE_LENGTH}
+      rows={3}
+      placeholder="Dove lo compro, come mi piace, cosa evitare…"
+      onChange={(e) => {
+        pending.current = e.target.value
+        if (timer.current) clearTimeout(timer.current)
+        timer.current = setTimeout(flush, NOTE_SAVE_MS)
+      }}
+      onBlur={flush}
+      className={`w-full ${TEXTAREA}`}
+    />
   )
 }
 
@@ -322,7 +343,7 @@ export function GlossarioEntry() {
   if (!food) {
     return (
       <div>
-        <BackLink to="/cucina/glossario">Glossario</BackLink>
+        <BackLink to="/cucina/glossario">Alimenti</BackLink>
         <p className="text-sm">Alimento non trovato.</p>
       </div>
     )
@@ -334,9 +355,12 @@ export function GlossarioEntry() {
         emoji={food.emoji}
         title={food.name}
         subtitle={CATEGORY_LABELS[food.category]}
-        back={{ to: '/cucina/glossario', label: 'Glossario' }}
+        back={{ to: '/cucina/glossario', label: 'Alimenti' }}
       >
-        {!guest && <FavouriteButton foodId={food.id} on={Boolean(mine?.favourite)} />}
+        <div className="flex items-center gap-1">
+          {!guest && <FavouriteButton foodId={food.id} on={Boolean(mine?.favourite)} />}
+          <MoreMenu items={[{ label: 'Confronta con altri', to: `/cucina/glossario?confronta=${food.id}` }]} />
+        </div>
       </PageHeader>
       <p className="text-sm" data-testid="food-description">
         {food.description}
@@ -346,34 +370,6 @@ export function GlossarioEntry() {
           <span className="font-medium">Allergeni:</span> {food.allergens.map((a) => ALLERGEN_LABELS[a]).join(', ')}
         </p>
       )}
-      {food.varieties && food.varieties.length > 0 && (
-        <Card className="mt-3">
-          <h2 className="mb-2 text-sm font-semibold">Varietà</h2>
-          <ul className="space-y-1 text-sm">
-            {food.varieties.map((v) => (
-              <li key={v.name}>
-                <span className="font-medium">{v.name}</span> <span className={MUTED}>· {v.use}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          to={`/cucina/ingredienti?con=${food.id}`}
-          className={`inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
-        >
-          🧺 Cosa ci faccio
-        </Link>
-        <Link
-          to={`/cucina/glossario?confronta=${food.id}`}
-          className={`inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
-        >
-          ⚖️ Confronta
-        </Link>
-      </div>
-      {!guest && mine !== undefined && <NoteCard key={food.id} foodId={food.id} initial={mine?.note ?? ''} />}
-      {!guest && <MyRecipes foodId={food.id} />}
       <div className="mt-4">
         <SegmentedTabs
           label="Sezione"
@@ -391,8 +387,15 @@ export function GlossarioEntry() {
         {tab === 'spesa' && <SpesaTab food={food} now={now} />}
         {tab === 'cucina' && <CucinaTab food={food} />}
         {tab === 'conserva' && <ConservaTab food={food} />}
-        {tab === 'idee' && <IdeeTab food={food} />}
+        {tab === 'idee' && <IdeeTab food={food} guest={guest} />}
       </div>
+      {!guest && mine !== undefined && (
+        <div className={`mt-4 ${FOLD_CARD}`}>
+          <Fold key={food.id} title="Le mie note" summary={mine?.note ? shortNote(mine.note) : 'nessuna'}>
+            <NoteField foodId={food.id} initial={mine?.note ?? ''} />
+          </Fold>
+        </div>
+      )}
     </div>
   )
 }
