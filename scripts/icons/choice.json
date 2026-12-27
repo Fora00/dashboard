@@ -59,6 +59,11 @@
       "color": "#f97316",
       "area": "casa"
     },
+    "esercizi": {
+      "icon": "person-standing",
+      "color": "#e11d48",
+      "area": "sport"
+    },
     "meal-diary": {
       "icon": "apple",
       "color": "#ef4444",

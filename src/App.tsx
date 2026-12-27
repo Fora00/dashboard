@@ -57,6 +57,8 @@ const Ricettario = page(() => import('./projects/cucina/Ricettario'), 'Ricettari
 const Ricetta = page(() => import('./projects/cucina/Ricetta'), 'Ricetta')
 const Tecniche = page(() => import('./projects/cucina/Tecniche'), 'Tecniche')
 const Lezione = page(() => import('./projects/cucina/Tecniche'), 'Lezione')
+const Esercizi = page(() => import('./projects/esercizi/Esercizi'), 'Esercizi')
+const Esercizio = page(() => import('./projects/esercizi/Esercizio'), 'Esercizio')
 const Zine = page(() => import('./projects/zine/Zine'), 'Zine')
 const LocalTransfer = page(() => import('./projects/local-transfer/LocalTransfer'), 'LocalTransfer')
 const Settings = page(() => import('./projects/settings/Settings'), 'Settings')
@@ -84,6 +86,8 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="/strumenti" element={<Strumenti />} />
           <Route path="/local-transfer" element={<LocalTransfer />} />
+          <Route path="/esercizi" element={<Esercizi />} />
+          <Route path="/esercizi/:id" element={<Esercizio />} />
           <Route path="/cucina" element={<Cucina />} />
           <Route path="/cucina/glossario" element={<Glossario />} />
           <Route path="/cucina/glossario/confronta" element={<GlossarioConfronto />} />

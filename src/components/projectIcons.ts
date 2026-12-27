@@ -127,6 +127,12 @@ export const projectIcons: Record<string, readonly IconElement[]> = {
       },
     ],
   ],
+  'person-standing': [
+    ['path', { d: 'M12 8v6' }],
+    ['path', { d: 'm16 21-.59-1.27A32.6 32.6 0 0 0 12 14a32.6 32.6 0 0 0-3.41 5.73L8 21' }],
+    ['path', { d: 'M5 6s3.5 2 7 2 7-2 7-2' }],
+    ['circle', { cx: '12', cy: '4', r: '1', fill: 'currentColor' }],
+  ],
   'mountain-snow': [
     ['path', { d: 'm8 3 4 8 5-5 5 15H2L8 3z' }],
     ['path', { d: 'M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19' }],

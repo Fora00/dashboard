@@ -2155,6 +2155,31 @@ in the header. Same rules: static, public, offline.
       resting meat, smoke points of oils, acids and emulsions; linked from the lessons that use them.
       DONE 2026-12-15: 6 lessons; lessons ↔ foods linked both ways, a test checks every link resolves.
 
+## Esercizi 🤸 (owner, 2026-12-27)
+
+An exercise library: drawings, steps, muscles hit. Owner choices (2026-12-27):
+
+- **Read-only for now**: search and filters, no workout plans, no diary, no weights. No Dexie table, no sync.
+- **Equipment: bodyweight and elastic bands only.** The owner has nothing else: no pull-up bar, hangboard, dumbbells. An
+  exercise that needs more does not go in; a wall, a chair, the floor or a door as band anchor are fine, and are named.
+- **Three groups**: forza, mobilità e stretching, arrampicata (antagonists, shoulders, core, finger extensors with the band).
+- **Drawings: simple figures in code** (SVG, one style, 2-3 positions per exercise), light and dark, offline.
+- **Muscles: a coloured body outline**, front and back: full colour = primary, light = secondary; tapping a muscle lists its
+  exercises. Names as text too, never colour alone.
+
+Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `foods/*.ts`, `Glossario.tsx`, `GlossarioEntry.tsx`,
+`figures.tsx`, tests on the data). Area `sport`, route `/esercizi`. Texts in Italian.
+
+- [ ] ES1 **The base, with 6 sample exercises** [opus] [M]: project entry and routes, types, the figure (joints per position →
+      SVG), the body outline, list with filters (group, muscle, equipment) and search, exercise page (positions, steps,
+      muscles, common mistakes, easier / harder variant, when to stop). Two exercises per group. Done when the owner likes the
+      style of the drawings: only then the content below. BUILT 2026-12-27 (`src/projects/esercizi/`), waiting for the owner's
+      look. A new exercise is one entry in `exercises.ts`: give hands, feet, hip, shoulder; `skeleton.ts` places elbows and knees.
+- [ ] ES2 **Forza** [sonnet] [M]: about 20, bodyweight and bands (push, pull with the band, legs, core).
+- [ ] ES3 **Mobilità e stretching** [sonnet] [M]: about 20 (back, hips, shoulders, ankles, wrists; warm-up / cool-down).
+- [ ] ES4 **Arrampicata** [sonnet] [M]: about 12, bodyweight and bands. Exercises shared with ES2-ES3 get the tag, no copy.
+- Later, only if asked: own workout plans, then a diary.
+
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
 
 Owner's answers (2026-12-02): do all three pages, one task at a time; questions
