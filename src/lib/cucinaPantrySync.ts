@@ -91,5 +91,10 @@ export async function removeFromPantry(id: string): Promise<void> {
   await engine.remove('cucina_pantry', id)
 }
 
+/** Undo of "Togli" or "Finito": the row as it was, with a fresh updatedAt so it wins last-writer-wins. */
+export async function restorePantryItem(item: PantryItem): Promise<void> {
+  await engine.upsert('cucina_pantry', { ...item, updatedAt: Date.now() })
+}
+
 /** The sync engine instance (listed in engines.ts). */
 export const sync = engine

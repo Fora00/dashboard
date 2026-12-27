@@ -59,6 +59,18 @@ function covers(todo: SpesaTodo, item: PantryRow): boolean {
     .every((w) => words.has(w))
 }
 
+/** How a thing is packed says nothing about what it is. */
+const PACK = / in (scatola|barattolo|vasetto|vetro|bottiglia|lattina|busta)$/
+
+/** One of the things the to-do lists IS the item: "Tonno o sgombro in scatola" names "sgombro",
+ *  "Pane grattugiato" does not name "pane". */
+function names(todo: SpesaTodo, item: PantryRow): boolean {
+  const key = itemKey(item.name)
+  return [todo.name, ...cleanTitle(todo.name).split(/[,/+]|\s(?:e|ed|o|oppure)\s/i)]
+    .map(itemKey)
+    .some((part) => part === key || part.replace(PACK, '') === key)
+}
+
 export function planSpesa(items: readonly PantryRow[], todos: readonly SpesaTodo[]): SpesaAction[] {
   const plan: SpesaAction[] = []
   for (const item of items) {
@@ -77,14 +89,19 @@ export function planSpesa(items: readonly PantryRow[], todos: readonly SpesaTodo
       continue
     }
 
-    // Low or out. Already on the list, also inside a wider to-do: nothing to do.
-    if (near.some((t) => t.state === 'open')) continue
+    // Low or out. Already on the list, also as one of several things: nothing to do.
+    if (near.some((t) => t.state === 'open' && names(t, item))) continue
     // Closed after the item's last change: the newest closing says what happened.
     const closed = near
       .filter((t) => (t.closedAt ?? 0) > item.updatedAt)
+      // Dropping "Latte di riso" says nothing about "Latte".
+      .filter((t) => t.state === 'bought' || names(t, item))
       .sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0))
     const last = closed.find((t) => same.includes(t)) ?? closed[0]
-    if (!last) plan.push({ kind: 'add', item })
+    // Only something with a similar name is on the list: the same thing or not?
+    const similar = near.find((t) => t.state === 'open')
+    if (!last && similar) plan.push({ kind: 'ask', item, todo: similar })
+    else if (!last) plan.push({ kind: 'add', item })
     else if (last.state === 'bought') plan.push({ kind: same.includes(last) ? 'restock' : 'ask', item, todo: last })
     // Dropped: the owner does not want it on the list, until the item changes again.
   }

@@ -7,6 +7,7 @@ import {
   markBought,
   otherId,
   removeFromPantry,
+  restorePantryItem,
   setPantryExpiry,
   setPantryStatus,
 } from './cucinaPantrySync'
@@ -46,6 +47,17 @@ describe('pantry', () => {
     expect(await get('uova')).toMatchObject({ status: 'ok' })
     await addToPantry('  ')
     expect(await db.cucinaPantry.count()).toBe(1)
+  })
+  it('undo brings back a removed or finished item with its date', async () => {
+    await addToPantry('Uova', 'uova')
+    await setPantryExpiry('uova', '2026-12-28')
+    const before = (await get('uova'))!
+    await setPantryStatus('uova', 'out')
+    await restorePantryItem(before)
+    expect(await get('uova')).toMatchObject({ status: 'ok', expires: '2026-12-28' })
+    await removeFromPantry('uova')
+    await restorePantryItem(before)
+    expect(await get('uova')).toMatchObject({ name: 'Uova', status: 'ok', expires: '2026-12-28' })
   })
   it('a low item keeps its date until a new one is bought', async () => {
     await addToPantry('Latte', 'latte')

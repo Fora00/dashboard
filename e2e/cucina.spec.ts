@@ -136,6 +136,13 @@ test('Dispensa: what runs out is on the list, bought it is back, and the recipes
   await page.getByRole('button', { name: 'Uova: dettagli' }).click()
   await page.getByLabel('Scadenza').fill('2020-01-02')
   await expect(page.getByTestId('expiring')).toContainText('Uova')
+  await page.getByRole('button', { name: 'Togli' }).click()
+  await expect(page.getByRole('button', { name: 'Uova: dettagli' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Annulla' }).click()
+  await page.getByRole('button', { name: 'Uova: finito' }).click()
+  await expect(page.getByTestId('expiring')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Annulla' }).click()
+  await expect(page.getByTestId('expiring')).toContainText('Uova')
 
   await page.getByRole('link', { name: 'Cosa ci faccio' }).click()
   await expect(page.getByTestId('with-recipe')).toContainText('manca: Spinaci')

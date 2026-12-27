@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { MealKind } from '../../lib/db'
 import { addMeal, MAX_TEXT_LENGTH } from '../../lib/mealDiarySync'
 import { Button } from '../../components/Button'
@@ -6,6 +6,21 @@ import { INPUT } from '../../components/field'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { MoodPicker, WeighedToggle } from './MealParts'
 import { MEALS, dayLabel, defaultMeal } from './model'
+
+/** The likely meal for this hour, worked out again when the app comes back to the front. */
+function useLikelyMeal(): MealKind {
+  const [meal, setMeal] = useState(() => defaultMeal(new Date().getHours()))
+  useEffect(() => {
+    const refresh = () => setMeal(defaultMeal(new Date().getHours()))
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
+  return meal
+}
 
 /**
  * Writing a meal: one line and Aggiungi (the meal is already the likely one for the hour). Day, by eye / weighed and
@@ -16,7 +31,10 @@ export function MealComposer({ today, now }: { today: string; now: Date }) {
   const [picked, setPicked] = useState<string | null>(null)
   const day = picked ?? today
   const [pickDay, setPickDay] = useState(false)
-  const [meal, setMeal] = useState<MealKind>(() => defaultMeal(new Date().getHours()))
+  const likely = useLikelyMeal()
+  // A tapped meal stays for the day it was tapped on; otherwise it follows the hour.
+  const [tapped, setTapped] = useState<{ meal: MealKind; on: string } | null>(null)
+  const meal = tapped?.on === today ? tapped.meal : likely
   const [text, setText] = useState('')
   // Sticky across entries: you tend to weigh (or not) a whole cooking session.
   const [weighed, setWeighed] = useState(false)
@@ -39,7 +57,7 @@ export function MealComposer({ today, now }: { today: string; now: Date }) {
         className="flex gap-1 rounded-xl bg-slate-100 p-1 *:px-1 sm:max-w-md dark:bg-slate-800"
         options={MEALS.map((m) => ({ id: m.id, label: m.label }))}
         value={meal}
-        onChange={setMeal}
+        onChange={(m) => setTapped({ meal: m, on: today })}
       />
       <div className="flex gap-2">
         <input

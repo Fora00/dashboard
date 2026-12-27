@@ -6,6 +6,7 @@ import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { INPUT } from '../../components/field'
 import { FOCUS_RING } from '../../components/focus'
+import { Snackbar } from '../../components/Snackbar'
 import { SectionTitle } from '../../components/SectionTitle'
 import { MUTED } from '../../components/text'
 import {
@@ -13,6 +14,7 @@ import {
   markBought,
   MAX_PANTRY_NAME,
   removeFromPantry,
+  restorePantryItem,
   setPantryExpiry,
   setPantryStatus,
 } from '../../lib/cucinaPantrySync'
@@ -20,6 +22,7 @@ import { db, type PantryItem, type PantryStatus } from '../../lib/db'
 import { shareOrCopy } from '../../lib/share'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import { useToday } from '../../lib/useToday'
+import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { CucinaHeader, DispensaTabs } from './CucinaHeader'
 import { foodById } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
@@ -157,7 +160,17 @@ function ToBuy({ items }: { items: readonly PantryItem[] }) {
   )
 }
 
-function Row({ item, today }: { item: PantryItem; today: string }) {
+function Row({
+  item,
+  today,
+  onFinish,
+  onRemove,
+}: {
+  item: PantryItem
+  today: string
+  onFinish: () => void
+  onRemove: () => void
+}) {
   const [open, setOpen] = useState(false)
   const name = pantryName(item)
   return (
@@ -177,7 +190,7 @@ function Row({ item, today }: { item: PantryItem; today: string }) {
               type="button"
               aria-pressed={item.status === s.id}
               aria-label={`${name}: ${s.label}`}
-              onClick={() => void setPantryStatus(item.id, s.id)}
+              onClick={() => (s.id === 'out' ? onFinish() : void setPantryStatus(item.id, s.id))}
               className={`min-h-10 rounded-lg border px-2 text-xs font-medium ${FOCUS_RING} ${item.status === s.id ? CHIP_ON : CHIP_OFF}`}
             >
               {s.mark}
@@ -205,7 +218,7 @@ function Row({ item, today }: { item: PantryItem; today: string }) {
               className={`${INPUT} !w-auto`}
             />
           </label>
-          <Button variant="danger" onClick={() => void removeFromPantry(item.id)}>
+          <Button variant="danger" onClick={onRemove}>
             Togli
           </Button>
         </div>
@@ -218,6 +231,16 @@ export function Dispensa() {
   const guest = useGuestViewer()
   const today = useToday()
   const items = useLiveQuery(() => db.cucinaPantry.toArray(), [])
+  const { pending, trigger, confirmUndo } = useUndoSnackbar()
+
+  async function finish(item: PantryItem) {
+    await setPantryStatus(item.id, 'out')
+    trigger(`${pantryName(item)}: finito`, () => restorePantryItem(item))
+  }
+  async function remove(item: PantryItem) {
+    await removeFromPantry(item.id)
+    trigger(`${pantryName(item)}: tolto dalla dispensa`, () => restorePantryItem(item))
+  }
 
   if (guest) {
     return (
@@ -263,7 +286,13 @@ export function Dispensa() {
               <Card className="!p-0">
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                   {g.items.map((p) => (
-                    <Row key={p.id} item={p} today={today} />
+                    <Row
+                      key={p.id}
+                      item={p}
+                      today={today}
+                      onFinish={() => void finish(p)}
+                      onRemove={() => void remove(p)}
+                    />
                   ))}
                 </ul>
               </Card>
@@ -271,6 +300,7 @@ export function Dispensa() {
           ))}
         </>
       )}
+      {pending && <Snackbar label={pending.label} onUndo={confirmUndo} />}
     </div>
   )
 }

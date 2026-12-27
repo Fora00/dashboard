@@ -38,6 +38,17 @@ describe('sync:spesa plan', () => {
     expect(kinds([item('riso')], [todo('Risotto pronto')])).toEqual(['add'])
   })
 
+  it('asks when the open to-do is only similar, and does not read it as the same thing', () => {
+    const pane = item('Pane')
+    expect(kinds([pane], [todo('Pane grattugiato')])).toEqual(['ask'])
+    expect(kinds([pane], [todo('Pane grattugiato'), todo('Pane')])).toEqual([])
+    expect(kinds([pane], [todo('Latte, pane e uova')])).toEqual([])
+    expect(kinds([item('Sale e pepe')], [todo('Sale e pepe')])).toEqual([])
+    const dropped = (name: string) => todo(name, { state: 'dropped', closedAt: 200 })
+    expect(kinds([item('Latte')], [dropped('Latte di riso')])).toEqual(['add'])
+    expect(kinds([item('Latte')], [dropped('Latte e uova')])).toEqual([])
+  })
+
   it('restocks what was ticked after the last change, and only then', () => {
     const bought = (closedAt: number) => todo('Latte', { state: 'bought', closedAt })
     expect(kinds([item('Latte')], [bought(200)])).toEqual(['restock'])

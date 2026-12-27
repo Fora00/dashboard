@@ -49,7 +49,9 @@ optional `YYYY-MM-DD`. Do not ask for grams or counts.
    - **Things (Spesa).** `plan` entries `restock`, `add` and `complete` go in the
      diff as they are. `ask` → a question: the food is "c'è" but a to-do he wrote
      is open: bought (complete the to-do) or more wanted (set the item to `low`,
-     so the two agree and it is not asked again)? Then match `todos` by meaning,
+     so the two agree and it is not asked again)? Or the food is low/out and only
+     a similar to-do is there ("Pane" / "Pane grattugiato"): the same thing, or
+     add its own to-do? Then match `todos` by meaning,
      where the script cannot ("Hummus e carote" ticked → hummus and carrots are
      there; "Tonno o sgombro" ticked → ask which): a food ticked after the item's
      `updatedAt`, or not in the pantry at all, is proposed as `ok`. Things that
