@@ -130,6 +130,9 @@ test('Dispensa: what runs out is on the list, bought it is back, and the recipes
   await page.getByRole('button', { name: 'Preso: Uova' }).click()
   await expect(page.getByTestId('to-buy')).toHaveCount(1)
 
+  await page.getByTestId('pantry-item').getByRole('link', { name: 'Uova' }).click()
+  await expect(page).toHaveURL(/cucina\/glossario\/uova$/)
+  await page.goBack()
   await page.getByRole('button', { name: 'Uova: dettagli' }).click()
   await page.getByLabel('Scadenza').fill('2020-01-02')
   await expect(page.getByTestId('expiring')).toContainText('Uova')

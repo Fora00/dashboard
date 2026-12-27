@@ -93,6 +93,20 @@ function AddField({ items }: { items: readonly PantryItem[] }) {
   )
 }
 
+/** The name of a thing in the pantry: a link to its page in Alimenti, plain text when it has none (`altro-`). */
+function FoodName({ item, className = '' }: { item: PantryItem; className?: string }) {
+  const name = pantryName(item)
+  if (!foodById(item.id)) return <span className={`font-medium ${className}`}>{name}</span>
+  return (
+    <Link
+      to={`/cucina/glossario/${item.id}`}
+      className={`inline-flex min-h-10 items-center rounded font-medium underline decoration-slate-300 underline-offset-4 dark:decoration-slate-600 ${FOCUS_RING} ${className}`}
+    >
+      {name}
+    </Link>
+  )
+}
+
 function ToBuy({ items }: { items: readonly PantryItem[] }) {
   const [message, setMessage] = useState('')
   const list = toBuy(items)
@@ -116,7 +130,7 @@ function ToBuy({ items }: { items: readonly PantryItem[] }) {
                 {pantryEmoji(p)}
               </span>
               <span className="min-w-0 flex-1 break-words">
-                <span className="font-medium">{pantryName(p)}</span>
+                <FoodName item={p} />
                 {p.status === 'low' && <span className={MUTED}> · sta finendo</span>}
               </span>
               <button
@@ -149,21 +163,13 @@ function Row({ item, today }: { item: PantryItem; today: string }) {
   return (
     <li data-testid="pantry-item" className="px-4 py-1 text-sm">
       <div className="flex min-h-12 items-center gap-2">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={`${name}: dettagli`}
-          onClick={() => setOpen(!open)}
-          className={`flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded text-left ${FOCUS_RING}`}
-        >
-          <span aria-hidden="true" className="text-xl">
-            {pantryEmoji(item)}
-          </span>
-          <span className="min-w-0 break-words">
-            <span className="block font-medium">{name}</span>
-            {item.expires && <span className={MUTED}>{expiryText(item.expires, today)}</span>}
-          </span>
-        </button>
+        <span aria-hidden="true" className="text-xl">
+          {pantryEmoji(item)}
+        </span>
+        <span className="min-w-0 flex-1 break-words">
+          <FoodName item={item} />
+          {item.expires && <span className={`block ${MUTED}`}>{expiryText(item.expires, today)}</span>}
+        </span>
         <span className="flex shrink-0 gap-1" role="group" aria-label={`Stato di ${name}`}>
           {STATUSES.map((s) => (
             <button
@@ -178,6 +184,15 @@ function Row({ item, today }: { item: PantryItem; today: string }) {
             </button>
           ))}
         </span>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={`${name}: dettagli`}
+          onClick={() => setOpen(!open)}
+          className={`-mr-3 flex size-10 shrink-0 items-center justify-center rounded-lg ${MUTED} ${FOCUS_RING}`}
+        >
+          {open ? '▴' : '▾'}
+        </button>
       </div>
       {open && (
         <div className="flex flex-wrap items-end gap-2 pb-2">
@@ -190,14 +205,6 @@ function Row({ item, today }: { item: PantryItem; today: string }) {
               className={`${INPUT} !w-auto`}
             />
           </label>
-          {foodById(item.id) && (
-            <Link
-              to={`/cucina/glossario/${item.id}`}
-              className={`inline-flex items-center ${CHIP} ${FOCUS_RING} ${CHIP_OFF}`}
-            >
-              Scheda
-            </Link>
-          )}
           <Button variant="danger" onClick={() => void removeFromPantry(item.id)}>
             Togli
           </Button>
@@ -243,7 +250,7 @@ export function Dispensa() {
               <ul className="space-y-1 text-sm">
                 {soon.map((p) => (
                   <li key={p.id}>
-                    {pantryEmoji(p)} <span className="font-medium">{pantryName(p)}</span>{' '}
+                    {pantryEmoji(p)} <FoodName item={p} />{' '}
                     <span className={MUTED}>{expiryText(p.expires!, today)}</span>
                   </li>
                 ))}

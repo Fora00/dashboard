@@ -47,7 +47,7 @@ test('signed out: the landing page shows the projects as icons', async ({ page }
   const main = page.locator('#main-content')
   await expect(main.getByRole('heading', { name: 'Progetti', level: 1 })).toBeVisible()
   await main.getByRole('link', { name: 'Cucina' }).click()
-  await expect(page).toHaveURL(/#\/cucina$/)
+  await expect(page).toHaveURL(/#\/cucina\/glossario$/) // no recipes here: Cucina opens on Alimenti
 })
 
 test('owner: the app opens on Life, the menu changes project, a star moves it on top', async ({ page, isMobile }) => {
@@ -73,5 +73,5 @@ test('owner: the app opens on Life, the menu changes project, a star moves it on
   await expect(nav.getByText('Preferiti')).toBeVisible()
   await expect(nav.getByRole('link').first()).toHaveAccessibleName('Cucina')
   await nav.getByRole('link', { name: 'Cucina' }).click()
-  await expect(page).toHaveURL(/#\/cucina$/)
+  await expect(page).toHaveURL(/#\/cucina\/ricettario$/)
 })
