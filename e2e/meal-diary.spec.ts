@@ -16,6 +16,13 @@ test('one line adds a meal; opening it edits, deletes and undoes', async ({ page
   await expect(row).toContainText('700')
 
   await row.click()
+  const form = page.locator('form', { has: page.getByLabel('Giorno della voce') })
+  await form.getByText('Colazione', { exact: true }).click()
+  await form.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByRole('listitem').filter({ has: row }).getByTitle('Colazione')).toBeVisible()
+  await expect(row).toContainText('700')
+
+  await row.click()
   await page.getByRole('button', { name: 'Elimina' }).click()
   await expect(row).toHaveCount(0)
   await page.getByRole('button', { name: 'Annulla' }).click()

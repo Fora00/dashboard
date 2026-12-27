@@ -1,5 +1,6 @@
 import { db, type MealEntry, type MealKind } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
+import { normalize } from './fuzzy'
 import { NO_NUTRITION, sanitizeNutrition, type Nutrition } from '../projects/meal-diary/nutrition'
 
 // Local-first sync for the Meal Diary (owner-only), built on the generic
@@ -111,8 +112,15 @@ export async function addMeal(
   return true
 }
 
+/** Same words, whatever the case, accents and spaces: not a different meal. */
+const sameText = (a: string, b: string) => normalize(a).replace(/\s+/g, ' ') === normalize(b).replace(/\s+/g, ' ')
+
+/**
+ * Change only the given fields, on the row as it is stored now: `/meal-reconcile` or another device may have written
+ * since the caller read it. A new text drops an estimate made for the old one, unless a value is typed with it.
+ */
 export async function updateMeal(
-  entry: MealEntry,
+  entry: Pick<MealEntry, 'id'>,
   changes: {
     text?: string
     meal?: MealKind
@@ -122,17 +130,26 @@ export async function updateMeal(
     nutrition?: Partial<Nutrition>
   },
 ): Promise<void> {
-  const text = changes.text === undefined ? entry.text : changes.text.trim().slice(0, MAX_TEXT_LENGTH)
-  if (!text) return
-  await engine.upsert('meal_entries', {
-    ...entry,
-    ...(changes.nutrition ? sanitizeNutrition(changes.nutrition) : {}),
-    text,
-    weighed: changes.weighed ?? entry.weighed === true,
-    mood: changes.mood === undefined ? sanitizeMood(entry.mood) : sanitizeMood(changes.mood),
-    meal: changes.meal ?? entry.meal,
-    day: changes.day ?? entry.day,
-    updatedAt: Date.now(),
+  if (Object.values(changes).every((v) => v === undefined)) return
+  await db.transaction('rw', db.meals, db.outbox, async () => {
+    const current = await db.meals.get(entry.id)
+    if (!current) return
+    const text = changes.text === undefined ? current.text : changes.text.trim().slice(0, MAX_TEXT_LENGTH)
+    if (!text) return
+    const { grams, ...values } = changes.nutrition ?? {}
+    const typedValues = Object.values(values).some((v) => v !== undefined)
+    const stale = current.estimated && !typedValues && !sameText(text, current.text)
+    const base = stale ? { ...current, ...NO_NUTRITION } : current
+    await engine.upsert('meal_entries', {
+      ...current,
+      ...sanitizeNutrition({ ...base, ...values, ...(grams === undefined ? {} : { grams }) }),
+      text,
+      weighed: changes.weighed ?? current.weighed === true,
+      mood: sanitizeMood(changes.mood === undefined ? current.mood : changes.mood),
+      meal: changes.meal ?? current.meal,
+      day: changes.day ?? current.day,
+      updatedAt: Date.now(),
+    })
   })
 }
 

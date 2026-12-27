@@ -128,6 +128,15 @@ describe('macros', () => {
     ['1 limone', 40],
     ['mascarpone 250 g', 250],
     ['olio q.b.', null],
+    ['1/2 kg di farina', 500],
+    ['1 1/2 kg di patate', 1500],
+    ['1½ kg di patate', 1500],
+    ['¼ l di latte', 250],
+    ['1/2 cipolla', 50],
+    ['1.500 g di patate', 1500],
+    ['1.500 kg di patate', 1500],
+    ['2 scatolette di tonno da 80 g', 160],
+    ['1 confezione di mascarpone da 250 g', 250],
   ])('%s', (line, want) => expect(grams(line)).toBe(want))
 
   it('sums the ingredients per portion and says what it could not count', () => {

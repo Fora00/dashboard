@@ -5,10 +5,12 @@ import { MAX_TEXT_LENGTH, updateMeal } from '../../lib/mealDiarySync'
 import { Button } from '../../components/Button'
 import { INPUT } from '../../components/field'
 import { FOCUS_RING } from '../../components/focus'
+import { SegmentedTabs } from '../../components/SegmentedTabs'
+import { useToday } from '../../lib/useToday'
 import { courseOf } from '../cucina/recipes'
 import { MoodPicker, WeighedToggle } from './MealParts'
-import { toForm, toNutrition } from './mealFormat'
-import { mealMeta } from './model'
+import { toMealForm, touchedFields, type MealForm } from './mealFormat'
+import { MEALS, mealMeta } from './model'
 import { moodFace } from './mood'
 import { MACRO_EMOJI } from './nutrition'
 import { NutritionFields } from './NutritionFields'
@@ -78,12 +80,13 @@ export function MealRow({
 }
 
 function EditForm({ entry, onClose, onDelete }: { entry: MealEntry; onClose: () => void; onDelete: () => void }) {
-  const [text, setText] = useState(entry.text)
-  const [weighed, setWeighed] = useState(entry.weighed === true)
-  const [mood, setMood] = useState<number | null>(entry.mood ?? null)
-  const [nutrition, setNutrition] = useState(() => toForm(entry))
+  // As it was when opened: `entry` is live and may change under the form.
+  const [before] = useState(() => toMealForm(entry))
+  const [form, setForm] = useState(before)
+  const set = (patch: Partial<MealForm>) => setForm((f) => ({ ...f, ...patch }))
+  const today = useToday()
   async function save() {
-    await updateMeal(entry, { text, weighed, mood, nutrition: toNutrition(nutrition) })
+    await updateMeal(entry, touchedFields(before, form))
     onClose()
   }
   return (
@@ -95,19 +98,35 @@ function EditForm({ entry, onClose, onDelete }: { entry: MealEntry; onClose: () 
       }}
     >
       <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
+        value={form.text}
+        onChange={(e) => set({ text: e.target.value })}
         aria-label={`Modifica ${entry.text}`}
         maxLength={MAX_TEXT_LENGTH}
         className={INPUT}
       />
-      <NutritionFields value={nutrition} onChange={setNutrition} />
+      <SegmentedTabs
+        label="Pasto della voce"
+        kind="choice"
+        className="flex gap-1 rounded-xl bg-slate-100 p-1 *:px-1 sm:max-w-md dark:bg-slate-800"
+        options={MEALS.map((m) => ({ id: m.id, label: m.label }))}
+        value={form.meal}
+        onChange={(meal) => set({ meal })}
+      />
+      <input
+        type="date"
+        aria-label="Giorno della voce"
+        value={form.day}
+        max={before.day > today ? before.day : today}
+        onChange={(e) => e.target.value && set({ day: e.target.value })}
+        className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800"
+      />
+      <NutritionFields value={form.nutrition} onChange={(nutrition) => set({ nutrition })} />
       <div className="flex flex-wrap gap-2">
-        <WeighedToggle weighed={weighed} onChange={setWeighed} />
-        <MoodPicker mood={mood} onChange={setMood} />
+        <WeighedToggle weighed={form.weighed} onChange={(weighed) => set({ weighed })} />
+        <MoodPicker mood={form.mood} onChange={(mood) => set({ mood })} />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={!text.trim()}>
+        <Button type="submit" disabled={!form.text.trim()}>
           Salva
         </Button>
         <Button type="button" variant="ghost" onClick={onClose}>

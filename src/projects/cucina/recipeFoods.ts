@@ -52,14 +52,27 @@ const toNumber = (s: string) => (/^mezz/.test(s) ? 0.5 : /^un/.test(s) ? 1 : Num
 /** Edible grams of one piece, where the glossary's portion does not say it. */
 const PIECE: Record<string, number> = { uova: 55, limoni: 40, cipolle: 100, patate: 150, carote: 80, zucchine: 150 }
 
+const GLYPHS: Record<string, string> = { '½': ' 1/2', '¼': ' 1/4', '¾': ' 3/4' }
+
+/** Plain numbers: "1 1/2" and "1½" -> 1.5, "1.500 g" -> 1500 g (but "1.500 kg" is a kilo and a half). */
+const plainNumbers = (line: string) =>
+  line
+    .replace(/[½¼¾]/g, (c) => GLYPHS[c]!)
+    .replace(/(?:(\d+)\s+)?(\d+)\s*\/\s*([1-9]\d*)/g, (_, whole: string | undefined, n: string, d: string) =>
+      String(Number(whole ?? 0) + Number(n) / Number(d)),
+    )
+    .replace(/\b([1-9]\d{0,2})\.(\d{3})(?=\s*(?:g|gr|grammi|ml)\b)/gi, '$1$2')
+
 /** Grams of one ingredient line for a food; ml count as grams. Null when the line has no usable quantity. */
 export function gramsInLine(line: string, food: Food): number | null {
-  const text = normalize(line.replace(/(\d)?\s*½/g, (_, d: string | undefined) => (d ? `${d}.5` : '0.5')))
+  const text = normalize(plainNumbers(line))
   const weight = text.match(new RegExp(`${NUMBER}\\s*(kg|g|gr|grammi|etti|etto|ml|cl|dl|l|litri|litro)\\b`))
   if (weight) {
     const unit = weight[2]!
     const factor = /^(kg|l|litri|litro)$/.test(unit) ? 1000 : /^(ett|dl)/.test(unit) ? 100 : unit === 'cl' ? 10 : 1
-    return toNumber(weight[1]!) * factor
+    // "2 scatolette da 80 g": the weight is of each one.
+    const packs = text.slice(0, weight.index).match(new RegExp(`^${NUMBER}\\s+[^\\d]+\\sda\\s*$`))
+    return toNumber(weight[1]!) * factor * (packs ? toNumber(packs[1]!) : 1)
   }
   const spoon = text.match(new RegExp(`${NUMBER}\\s*(cucchiain|cucchiai|spicchi|fogli)`))
   if (spoon) {
@@ -93,7 +106,7 @@ export interface RecipeMacros {
 }
 
 /** Water, salt and stock change (almost) nothing. */
-const NO_ENERGY = /^(?:[\d.,]+\s*(?:g|ml|cl|dl|l|litr[oi])?\s*(?:di\s+)?)?(?:acqua|sale|brodo)\b/
+const NO_ENERGY = /^(?:[\d.,/½¼¾ ]+\s*(?:g|ml|cl|dl|l|litr[oi])?\s*(?:di\s+)?)?(?:acqua|sale|brodo)\b/
 
 /** Macros of one portion: the typed ones, else the sum of the ingredients. Null only with nothing to count. */
 export function recipeMacros(r: CucinaRecipe): RecipeMacros | null {
