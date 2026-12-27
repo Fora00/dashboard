@@ -170,17 +170,21 @@ export function buildExportMarkdown(
     out.push('')
   }
 
-  const food = summarizeMealsWeek(meals, plan.week)
+  const food = summarizeMealsWeek(meals, plan.week, today)
   if (food.days.length) {
     const approx = food.approximate ? '≈ ' : ''
     out.push('## Food', '')
     if (food.average) {
       const a = food.average
       out.push(
-        `- Average over ${food.loggedDays} logged day${food.loggedDays === 1 ? '' : 's'}: ${approx}${a.kcal} kcal · P ${a.proteinG} · C ${a.carbsG} · F ${a.fatG}`,
+        `- Average over ${food.fullDays} full day${food.fullDays === 1 ? '' : 's'}: ${approx}${a.kcal} kcal · P ${a.proteinG} · C ${a.carbsG} · F ${a.fatG}`,
       )
     } else {
-      out.push('- Entries logged, no calories or macros entered')
+      out.push(
+        food.days.some((d) => d.totals.counted > 0)
+          ? '- No average: no finished day has calories on every entry'
+          : '- Entries logged, no calories or macros entered',
+      )
     }
     for (const d of food.days) {
       const t = d.totals

@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifePlan } from '../../../lib/db'
+import { useToday } from '../../../lib/useToday'
 import { pastTrackers, summarizeLearningWeek, summarizeMealsWeek, summarizeWeek } from '../model'
 import { useBudgetAlerts } from '../../money/useBudgetAlerts'
 import { courseMetas, loadedCourse } from '../../learning/courses/registry'
@@ -145,7 +146,8 @@ export function WeekBody({
     () => (learningStates && courses.length > 0 ? summarizeLearningWeek(courses, learningStates, week) : null),
     [learningStates, courses, week],
   )
-  const food = useMemo(() => summarizeMealsWeek(meals ?? [], week), [meals, week])
+  const today = useToday()
+  const food = useMemo(() => summarizeMealsWeek(meals ?? [], week, today), [meals, week, today])
   const budget = useBudgetAlerts()
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   const { sections, sundayOpen, toggleSection, toggleSunday } = useSections(week, readOnly, {

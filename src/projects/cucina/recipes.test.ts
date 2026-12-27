@@ -83,6 +83,8 @@ describe('foodsInLine', () => {
     ['100 g di farina di segale', ['farina-di-segale']],
     ['4 pesche', ['pesche']],
     ['1 pesca', ['pesche']],
+    ['300 g di pesce', []],
+    ['pesci misti', []],
     ['2 trance di pesce spada', ['pesce-spada']],
     ['1 patata', ['patate']],
     ['800 ml di acqua calda', []],

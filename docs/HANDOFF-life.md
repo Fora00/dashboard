@@ -85,7 +85,7 @@ projects on `/sharing`.
 ## Food (Meal Diary) in the week
 
 Added 2026-10-05. The Life week screen shows a read-only **Food** section
-(average per logged day and per-day totals) from the `meals` table of the
+(average per full day and per-day totals) from the `meals` table of the
 Meal Diary, live, also in History. (Since 2026-12-23 only on past
 weeks; the live week has one row for today's meals in Life → Oggi,
 `week/MealsTodayRow.tsx`.) "Export week" appends a `## Food` Markdown

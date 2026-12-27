@@ -88,12 +88,14 @@ export function splitNote(note: string): { text: string; variants: Variant[]; cu
 
 /** Rough Italian stem, so singular and plural meet: uovo/uova, limone/limoni, pesca/pesche, finocchio/finocchi. */
 const stem = (w: string) =>
-  w.length < 4
-    ? w
-    : w
-        .replace(/[aeio]$/, '')
-        .replace(/i$/, '')
-        .replace(/h$/, '')
+  w === 'pesce' || w === 'pesci' // fish: cut like the others it would meet pesca/pesche
+    ? 'pesce'
+    : w.length < 4
+      ? w
+      : w
+          .replace(/[aeio]$/, '')
+          .replace(/i$/, '')
+          .replace(/h$/, '')
 
 export function words(text: string): string[] {
   return normalize(text)

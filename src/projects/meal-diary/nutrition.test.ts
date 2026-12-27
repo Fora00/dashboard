@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   NUTRITION_MAX,
-  averageOfLogged,
+  averageOfFullDays,
   dayTotals,
   lastDays,
   macroSplit,
@@ -36,7 +36,16 @@ describe('dayTotals', () => {
       { ...base, kcal: 200, carbsG: 30, estimated: true },
       { ...base },
     ])
-    expect(t).toEqual({ kcal: 500, proteinG: 10, carbsG: 30, fatG: 0, counted: 2, uncounted: 1, approximate: true })
+    expect(t).toEqual({
+      kcal: 500,
+      proteinG: 10,
+      carbsG: 30,
+      fatG: 0,
+      counted: 2,
+      uncounted: 1,
+      noKcal: 1,
+      approximate: true,
+    })
   })
   it('is all zero for no entries', () => {
     expect(dayTotals([])).toMatchObject({ kcal: 0, counted: 0, uncounted: 0, approximate: false })
@@ -70,10 +79,17 @@ describe('charts helpers', () => {
     expect(pts[6]!.counted).toBe(0)
   })
 
-  it('averageOfLogged ignores unlogged days', () => {
-    const pts = lastDays([e('2026-10-05', 600), e('2026-10-06', 400)], new Date(2026, 9, 6), 7, key)
-    expect(averageOfLogged(pts)).toMatchObject({ kcal: 500, days: 2 })
-    expect(averageOfLogged(lastDays([], new Date(2026, 9, 6), 7, key))).toBeNull()
+  it('averageOfFullDays leaves out empty days, today and days with an entry still without calories', () => {
+    const blank = { ...e('2026-10-04', 0), kcal: null, proteinG: null, carbsG: null, fatG: null }
+    const onlyProtein = { ...e('2026-10-03', 0, 40), kcal: null }
+    const pts = lastDays(
+      [e('2026-10-05', 600), e('2026-10-02', 400), e('2026-10-04', 100), blank, onlyProtein, e('2026-10-06', 50)],
+      new Date(2026, 9, 6),
+      7,
+      key,
+    )
+    expect(averageOfFullDays(pts, '2026-10-06')).toMatchObject({ kcal: 500, days: 2 })
+    expect(averageOfFullDays(lastDays([], new Date(2026, 9, 6), 7, key), '2026-10-06')).toBeNull()
   })
 
   it('macroSplit is by calories', () => {

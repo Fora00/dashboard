@@ -15,7 +15,7 @@ export function FoodSection({ week, food }: { week: string; food: MealsWeek }) {
     <CollapsibleSection title="🍽️ Cibo" open onToggle={() => {}} readOnly>
       {a && (
         <p className="mb-2 text-sm text-slate-600 dark:text-slate-300">
-          Media dei giorni registrati: {approx}
+          Media dei giorni completi ({food.fullDays}): {approx}
           <span className="font-medium text-slate-800 dark:text-slate-100">{a.kcal} kcal</span> · P {a.proteinG} · C{' '}
           {a.carbsG} · F {a.fatG}
         </p>

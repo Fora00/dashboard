@@ -67,6 +67,8 @@ export interface DayTotals {
   counted: number
   /** Entries with no nutrition at all (not in the totals). */
   uncounted: number
+  /** Entries with no calories yet: with even one, the day's total is not what was eaten. */
+  noKcal: number
   /** Some counted value was an estimate. */
   approximate: boolean
 }
@@ -74,8 +76,18 @@ export interface DayTotals {
 export function dayTotals(
   entries: readonly Pick<MealEntry, 'kcal' | 'proteinG' | 'carbsG' | 'fatG' | 'estimated'>[],
 ): DayTotals {
-  const t: DayTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, counted: 0, uncounted: 0, approximate: false }
+  const t: DayTotals = {
+    kcal: 0,
+    proteinG: 0,
+    carbsG: 0,
+    fatG: 0,
+    counted: 0,
+    uncounted: 0,
+    noKcal: 0,
+    approximate: false,
+  }
   for (const e of entries) {
+    if (e.kcal === null) t.noKcal++
     if (e.kcal === null && e.proteinG === null && e.carbsG === null && e.fatG === null) {
       t.uncounted++
       continue
@@ -118,11 +130,15 @@ export function lastDays(
   return out
 }
 
-/** Average over the days that have at least one counted entry (logged days only); null when none. */
-export function averageOfLogged(
+/** A day that can go in an average: over (not today, still being written) and with calories on every entry. */
+export const isFullDay = (p: DayPoint, today: string): boolean => p.day < today && p.counted > 0 && p.noKcal === 0
+
+/** Average over the full days (see isFullDay); null when none. Life uses this one too. */
+export function averageOfFullDays(
   points: readonly DayPoint[],
+  today: string,
 ): { kcal: number; proteinG: number; carbsG: number; fatG: number; days: number } | null {
-  const logged = points.filter((p) => p.counted > 0)
+  const logged = points.filter((p) => isFullDay(p, today))
   if (logged.length === 0) return null
   const avg = (f: (p: DayPoint) => number) => Math.round(logged.reduce((s, p) => s + f(p), 0) / logged.length)
   return {

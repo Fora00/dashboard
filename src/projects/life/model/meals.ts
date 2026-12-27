@@ -1,5 +1,5 @@
 import type { MealEntry } from '../../../lib/db'
-import { dayTotals, type DayTotals } from '../../meal-diary/nutrition.ts'
+import { averageOfFullDays, dayTotals, isFullDay, type DayTotals } from '../../meal-diary/nutrition.ts'
 import { weekDays } from './dates.ts'
 
 // What the week's meal-diary entries add up to, for the Life week screen and
@@ -15,9 +15,9 @@ export interface MealsDay {
 export interface MealsWeek {
   /** Days that have at least one entry, Monday first. */
   days: MealsDay[]
-  /** Days with at least one entry that carries nutrition: the denominator of the averages. */
-  loggedDays: number
-  /** Average per logged day, rounded; null when no day has nutrition. */
+  /** Days that are over and have calories on every entry: the denominator of the averages. */
+  fullDays: number
+  /** Average per full day, rounded; null when there is none. */
   average: { kcal: number; proteinG: number; carbsG: number; fatG: number } | null
   /** Some counted value is an estimate. */
   approximate: boolean
@@ -30,7 +30,7 @@ function mealRank(meal: string): number {
   return MEAL_ORDER[meal] ?? 99
 }
 
-export function summarizeMealsWeek(meals: readonly MealEntry[], week: string): MealsWeek {
+export function summarizeMealsWeek(meals: readonly MealEntry[], week: string, today: string): MealsWeek {
   const days: MealsDay[] = []
   for (const day of weekDays(week)) {
     const entries = meals
@@ -38,21 +38,12 @@ export function summarizeMealsWeek(meals: readonly MealEntry[], week: string): M
       .sort((a, b) => mealRank(a.meal) - mealRank(b.meal) || a.createdAt - b.createdAt)
     if (entries.length) days.push({ day, entries, totals: dayTotals(entries) })
   }
-  const counted = days.filter((d) => d.totals.counted > 0)
-  const n = counted.length
-  const avg = (pick: (t: DayTotals) => number) => Math.round(counted.reduce((s, d) => s + pick(d.totals), 0) / n)
+  const points = days.map((d) => ({ day: d.day, ...d.totals }))
+  const avg = averageOfFullDays(points, today)
   return {
     days,
-    loggedDays: n,
-    average:
-      n === 0
-        ? null
-        : {
-            kcal: avg((t) => t.kcal),
-            proteinG: avg((t) => t.proteinG),
-            carbsG: avg((t) => t.carbsG),
-            fatG: avg((t) => t.fatG),
-          },
-    approximate: counted.some((d) => d.totals.approximate),
+    fullDays: avg?.days ?? 0,
+    average: avg && { kcal: avg.kcal, proteinG: avg.proteinG, carbsG: avg.carbsG, fatG: avg.fatG },
+    approximate: points.some((p) => isFullDay(p, today) && p.approximate),
   }
 }

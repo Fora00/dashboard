@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { MealEntry } from '../../lib/db'
 import { dayKey } from '../../lib/dates'
 import { dayLabel } from './model'
-import { MACRO_EMOJI, averageOfLogged, lastDays, macroSplit } from './nutrition'
+import { MACRO_EMOJI, averageOfFullDays, lastDays, macroSplit } from './nutrition'
 
 const RANGES = [7, 14, 30] as const
 const W = 320
@@ -15,14 +15,14 @@ export function NutritionTrends({ entries, now }: { entries: MealEntry[]; now: D
   const [active, setActive] = useState<string | null>(null)
   const label = (day: string) => dayLabel(day, now)
   const points = useMemo(() => lastDays(entries, now, range, dayKey), [entries, now, range])
-  const avg = averageOfLogged(points)
-  if (!avg) return null
+  const avg = averageOfFullDays(points, dayKey(now))
+  if (!points.some((p) => p.counted > 0)) return null
 
-  const max = Math.max(...points.map((p) => p.kcal), avg.kcal, 1)
+  const max = Math.max(...points.map((p) => p.kcal), avg?.kcal ?? 0, 1)
   const slot = W / points.length
   const bar = Math.max(2, slot * 0.7)
   const y = (kcal: number) => (kcal / max) * (H - 16)
-  const split = macroSplit(avg)
+  const split = avg && macroSplit(avg)
   const showTotals = points.length <= 14
   const detail = (p: (typeof points)[number]) =>
     p.counted === 0
@@ -48,29 +48,37 @@ export function NutritionTrends({ entries, now }: { entries: MealEntry[]; now: D
       </div>
       <p
         className="text-xs text-slate-500 dark:text-slate-400"
-        title={`Media dei ${avg.days} giorni con valori; i giorni vuoti non contano`}
+        title="Contano i giorni finiti in cui ogni voce ha le calorie: oggi e i giorni con voci vuote restano fuori"
       >
-        {MACRO_EMOJI.kcal} media {avg.kcal} kcal · {MACRO_EMOJI.proteinG} {avg.proteinG} g · {MACRO_EMOJI.carbsG}{' '}
-        {avg.carbsG} g · {MACRO_EMOJI.fatG} {avg.fatG} g
+        {avg ? (
+          <>
+            {MACRO_EMOJI.kcal} media {avg.kcal} kcal · {MACRO_EMOJI.proteinG} {avg.proteinG} g · {MACRO_EMOJI.carbsG}{' '}
+            {avg.carbsG} g · {MACRO_EMOJI.fatG} {avg.fatG} g · su {avg.days} {avg.days === 1 ? 'giorno' : 'giorni'}
+          </>
+        ) : (
+          'Ancora nessun giorno completo per la media'
+        )}
       </p>
 
       <svg
         viewBox={`0 0 ${W} ${H + 14}`}
         className="w-full"
         role="img"
-        aria-label={`Calorie al giorno negli ultimi ${range} giorni, media ${avg.kcal} kcal`}
+        aria-label={`Calorie al giorno negli ultimi ${range} giorni${avg ? `, media ${avg.kcal} kcal` : ''}`}
       >
-        <line
-          x1="0"
-          x2={W}
-          y1={H - y(avg.kcal)}
-          y2={H - y(avg.kcal)}
-          className="stroke-slate-400"
-          strokeDasharray="3 3"
-          strokeWidth="1"
-        >
-          <title>{`Media ${avg.kcal} kcal`}</title>
-        </line>
+        {avg && (
+          <line
+            x1="0"
+            x2={W}
+            y1={H - y(avg.kcal)}
+            y2={H - y(avg.kcal)}
+            className="stroke-slate-400"
+            strokeDasharray="3 3"
+            strokeWidth="1"
+          >
+            <title>{`Media ${avg.kcal} kcal`}</title>
+          </line>
+        )}
         {points.map((p, i) => {
           const x = i * slot + (slot - bar) / 2
           const macroKcal = p.proteinG * 4 + p.carbsG * 4 + p.fatG * 9
@@ -120,21 +128,23 @@ export function NutritionTrends({ entries, now }: { entries: MealEntry[]; now: D
         {activePoint ? detail(activePoint) : 'Tocca un giorno per i suoi numeri'}
       </p>
 
-      <div title="Calorie da proteine / carboidrati / grassi nel giorno medio">
-        <div
-          className="flex h-2.5 overflow-hidden rounded-full"
-          role="img"
-          aria-label={`In media: proteine ${split.protein}%, carboidrati ${split.carbs}%, grassi ${split.fat}%`}
-        >
-          <div className="bg-rose-500" style={{ width: `${split.protein}%` }} />
-          <div className="bg-amber-400" style={{ width: `${split.carbs}%` }} />
-          <div className="bg-sky-500" style={{ width: `${split.fat}%` }} />
+      {split && (
+        <div title="Calorie da proteine / carboidrati / grassi nel giorno medio">
+          <div
+            className="flex h-2.5 overflow-hidden rounded-full"
+            role="img"
+            aria-label={`In media: proteine ${split.protein}%, carboidrati ${split.carbs}%, grassi ${split.fat}%`}
+          >
+            <div className="bg-rose-500" style={{ width: `${split.protein}%` }} />
+            <div className="bg-amber-400" style={{ width: `${split.carbs}%` }} />
+            <div className="bg-sky-500" style={{ width: `${split.fat}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {MACRO_EMOJI.proteinG} Proteine {split.protein}% · {MACRO_EMOJI.carbsG} Carbo {split.carbs}% ·{' '}
+            {MACRO_EMOJI.fatG} Grassi {split.fat}%
+          </p>
         </div>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          {MACRO_EMOJI.proteinG} Proteine {split.protein}% · {MACRO_EMOJI.carbsG} Carbo {split.carbs}% ·{' '}
-          {MACRO_EMOJI.fatG} Grassi {split.fat}%
-        </p>
-      </div>
+      )}
     </div>
   )
 }

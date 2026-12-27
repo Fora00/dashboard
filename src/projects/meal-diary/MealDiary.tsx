@@ -18,7 +18,7 @@ import { MealCounts } from './MealCountsCard'
 import { DayTotalsLine } from './MealParts'
 import { MealRow } from './MealRow'
 import { dayLabel, groupByDay } from './model'
-import { averageOfLogged, lastDays } from './nutrition'
+import { averageOfFullDays, lastDays } from './nutrition'
 import { NutritionTrends } from './NutritionTrends'
 
 // Meal Diary: one line of text per entry; calories and macros come later from /meal-reconcile. UR1 (2026-12-23):
@@ -123,7 +123,7 @@ export function MealDiary() {
 /** Andamento: chart and counts in one card, closed on the phone and open where there is room beside the list. */
 function Trends({ entries, now }: { entries: MealEntry[]; now: Date }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
-  const avg = useMemo(() => averageOfLogged(lastDays(entries, now, 7, dayKey)), [entries, now])
+  const avg = useMemo(() => averageOfFullDays(lastDays(entries, now, 7, dayKey), dayKey(now)), [entries, now])
   return (
     <CollapsibleSection
       title="Andamento"

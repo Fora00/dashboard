@@ -31,7 +31,7 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    (`~/life/_sync/dashboard/YYYY/`, same name). Several missed weeks: one
    `/settimana` pass per week, oldest first; only the newest gets a new plan.
    The export also carries the week's **food** when the Meal Diary has entries
-   for it: a `## Food` section (average per logged day, per-day totals, what was
+   for it: a `## Food` section (average over the full days: finished, calories on every entry, per-day totals, what was
    eaten) and a `meals` array in the JSON. Values marked `≈` are estimates. If
    many entries have no values, suggest running `/meal-reconcile` first and
    exporting again. Bring food into `~/life` the way `~/life`'s own

@@ -50,12 +50,18 @@ describe('summarizeMealsWeek', () => {
         m('2026-10-12', 'lunch', 'Next week', 9999),
       ],
       WEEK,
+      '2026-10-12',
     )
     expect(w.days.map((d) => d.day)).toEqual(['2026-10-06', '2026-10-07', '2026-10-08'])
     expect(w.days[0]?.entries.map((e) => e.text)).toEqual(['Food A', 'Food B'])
-    expect(w.loggedDays).toBe(2)
+    expect(w.fullDays).toBe(2)
     expect(w.average).toEqual({ kcal: 900, proteinG: 15, carbsG: 30, fatG: 8 })
     expect(w.approximate).toBe(true)
+  })
+
+  it('leaves today out of the average', () => {
+    const meals = [m('2026-10-06', 'lunch', 'Food A', 900), m('2026-10-07', 'breakfast', 'Food B', 100)]
+    expect(summarizeMealsWeek(meals, WEEK, '2026-10-07')).toMatchObject({ fullDays: 1, average: { kcal: 900 } })
   })
 
   it('sorts an unknown meal value after the known ones instead of NaN', () => {
@@ -66,13 +72,19 @@ describe('summarizeMealsWeek', () => {
         m('2026-10-06', 'breakfast', 'Food G', 100),
       ],
       WEEK,
+      '2026-10-12',
     )
     expect(w.days[0]?.entries.map((e) => e.text)).toEqual(['Food G', 'Food E', 'Food F'])
   })
 
   it('is empty with no entries, and has no average when nothing has values', () => {
-    expect(summarizeMealsWeek([], WEEK)).toEqual({ days: [], loggedDays: 0, average: null, approximate: false })
-    expect(summarizeMealsWeek([m('2026-10-06', 'lunch', 'Food A', null)], WEEK).average).toBeNull()
+    expect(summarizeMealsWeek([], WEEK, '2026-10-12')).toEqual({
+      days: [],
+      fullDays: 0,
+      average: null,
+      approximate: false,
+    })
+    expect(summarizeMealsWeek([m('2026-10-06', 'lunch', 'Food A', null)], WEEK, '2026-10-12').average).toBeNull()
   })
 })
 
@@ -82,7 +94,7 @@ describe('export with meals', () => {
       m('2026-10-06', 'lunch', 'Food A', 500, { estimated: true }),
     ])
     expect(md).toContain('## Food')
-    expect(md).toContain('- Average over 1 logged day: ≈ 500 kcal · P 10 · C 20 · F 5')
+    expect(md).toContain('- Average over 1 full day: ≈ 500 kcal · P 10 · C 20 · F 5')
     expect(md).toContain('- Tue 2026-10-06: ≈ 500 kcal · P 10 · C 20 · F 5')
     expect(md).toContain('  - lunch: Food A — ≈ 500 kcal')
     expect(
