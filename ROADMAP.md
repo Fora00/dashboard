@@ -183,7 +183,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
         Italian + selected languages) + part-of-speech chips + "Pronuncia" screen
         (`/learning/vocabolario/pronuncia`, the courses' PRON_SHORT + PRON_FULL). No level filter.
       - V2/V3 replaced by the atomic queue below (one theme per task).
-- [ ] L22 **Languages: atomic queue** (owner, 2026-11-15; REPLACES the big rounds of L19 a-f, L20 next steps,
+- [ ] L22 (PAUSED 2026-12-27, see RV18) **Languages: atomic queue** (owner, 2026-11-15; REPLACES the big rounds of L19 a-f, L20 next steps,
       L21 V2/V3, which burned too many tokens). Things (owner, 2026-12-18): ONE to-do per language under the Learning
       heading (Arabo A1, Tedesco, Francese, Spagnolo, Russo, Vocabolario e parole), its pieces (AR3…, DE1…,
       VO1…) as the CHECKLIST; tick the item when a piece is done, complete the to-do when its checklist is.
@@ -305,7 +305,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
         it on the official sites;
       Known content gaps: es -mente adverbs beyond nomi, dequeísmo, idioms; fr proverbs, ordinals in their own
       module; de see a).
-- [ ] L24 **Arabic A1** [sonnet builder per module, orchestrator reviews] (owner, 2026-12-18; decided the
+- [ ] L24 (PAUSED 2026-12-27, see RV18) **Arabic A1** [sonnet builder per module, orchestrator reviews] (owner, 2026-12-18; decided the
       same day): new course `arabo`, Modern Standard Arabic (MSA, not a dialect), CEFR A1, group `lingue`,
       built one module per task under the L22 rules (one module, interactive, check + build + respell test
       green, inline review >= 9/10 accuracy and phonetics, one line in `council/ar-atomic.md`).
@@ -370,7 +370,7 @@ parser (`html.ts` + `HtmlText.tsx`), never `dangerouslySetInnerHTML`.
       editable (create/reset/delete only). Follow-ups [sonnet]: e2e of the /sharing Learning card,
       OfflineDownload filtered to visible courses, empty state for a guest with no grants.
 
-- [ ] L25 **Course "Dal lavoro" from the private vault** (owner, 2026-12-23): work notes with questions become
+- [ ] L25 (AFTER two weeks of Ripasso, see RV18) **Course "Dal lavoro" from the private vault** (owner, 2026-12-23): work notes with questions become
       lessons + flashcards in Learning, updated by a push of the vault repo, no Mac and no tap. NOT STARTED.
       Not R6 (authoring the bundled courses in Markdown) nor R7 (vault links of the bundled courses).
       **Hard rule: this repo and the site are public, the vault is private.** No vault text, title or path in
@@ -2125,6 +2125,10 @@ through the outbox and sync when back online, like every engine.
 - [x] CU19 **No food left in "Altro"** (owner, 2026-12-24) [S]: `/pantry-reconcile` links every `altro-` food to its page in
       Alimenti (the row takes the food's id), and writes the page from scratch when there is none. First seven: banane, pomelo,
       hummus, seitan, tagliata vegana, sgombro, pan bauletto. No new column. DONE 2026-12-24.
+- [x] CU20 **From the Dispensa straight to the food** (owner, 2026-12-24) [S]: today its page in Alimenti opens only from
+      "Scheda", inside the opened row. Wanted: a direct, visible link on the row (`Row` in `Dispensa.tsx`), with expiry and
+      "Togli" still reachable; also in "Da comprare" and "Da usare presto". Things without a page (`altro-`) get no link.
+      DONE 2026-12-27: the name is the link, expiry and "Togli" open from the arrow.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
@@ -2162,6 +2166,7 @@ An exercise library: drawings, steps, muscles hit. Owner choices (2026-12-27):
 - **Read-only for now**: search and filters, no workout plans, no diary, no weights. No Dexie table, no sync.
 - **Equipment: bodyweight and elastic bands only.** The owner has nothing else: no pull-up bar, hangboard, dumbbells. An
   exercise that needs more does not go in; a wall, a chair, the floor or a door as band anchor are fine, and are named.
+  Bands: Decathlon's basic loop bands (owner, 2026-12-27; long or short loop: the owner will check, ask before drawing the band exercises).
 - **Three groups**: forza, mobilità e stretching, arrampicata (antagonists, shoulders, core, finger extensors with the band).
 - **Drawings: simple figures in code** (SVG, one style, 2-3 positions per exercise), light and dark, offline.
 - **Muscles: a coloured body outline**, front and back: full colour = primary, light = secondary; tapping a muscle lists its
@@ -2170,14 +2175,22 @@ An exercise library: drawings, steps, muscles hit. Owner choices (2026-12-27):
 Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `foods/*.ts`, `Glossario.tsx`, `GlossarioEntry.tsx`,
 `figures.tsx`, tests on the data). Area `sport`, route `/esercizi`. Texts in Italian.
 
-- [ ] ES1 **The base, with 6 sample exercises** [opus] [M]: project entry and routes, types, the figure (joints per position →
+- [x] ES1 **The base, with 6 sample exercises** [opus] [M]: project entry and routes, types, the figure (joints per position →
       SVG), the body outline, list with filters (group, muscle, equipment) and search, exercise page (positions, steps,
       muscles, common mistakes, easier / harder variant, when to stop). Two exercises per group. Done when the owner likes the
       style of the drawings: only then the content below. BUILT 2026-12-27 (`src/projects/esercizi/`), waiting for the owner's
       look. A new exercise is one entry in `exercises.ts`: give hands, feet, hip, shoulder; `skeleton.ts` places elbows and knees.
-- [ ] ES2 **Forza** [sonnet] [M]: about 20, bodyweight and bands (push, pull with the band, legs, core).
-- [ ] ES3 **Mobilità e stretching** [sonnet] [M]: about 20 (back, hips, shoulders, ankles, wrists; warm-up / cool-down).
-- [ ] ES4 **Arrampicata** [sonnet] [M]: about 12, bodyweight and bands. Exercises shared with ES2-ES3 get the tag, no copy.
+      DONE 2026-12-27: the owner likes the drawings, same style for ES2-ES4. The 35 exercises to add are the checklist of the
+      Things to-do "🤸 Esercizi: i fondamentali da aggiungere" (what the owner deletes there is not wanted).
+- [x] ES2 **Forza** [M]: DONE 2026-12-28, 20 in all with the two samples. Beyond the owner's list: pull from above and side walk
+      with the band, chaturanga (an isometric hold).
+- [x] ES3 **Mobilità e stretching** [M]: DONE 2026-12-28, 14 in all. New muscle on the outline: adductors.
+- [x] ES4 **Arrampicata** [M]: DONE 2026-12-28, 10 in all; shared exercises carry both tags.
+      Data now in `src/projects/esercizi/exercises/{forza,mobilita,arrampicata}.ts`. The band drawings assume a LONG loop (about
+      1 m), except the side walk (short loop): the owner still has to check which one it is.
+- [ ] ES5 **Ideas** (owner, 2026-12-28: "put them in Things", not started; no AI, offline): ready-made sequences (fixed lists of
+      exercises already there, e.g. warm-up before climbing), a timer on the exercise page, favourites (these need saved data,
+      so they go beyond "read-only": decide first).
 - Later, only if asked: own workout plans, then a diary.
 
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
@@ -2558,6 +2571,161 @@ Tarocchi, Meal diary, Sharing, Settings, Home, `cloudSync.ts`.
       Anno in pixel and Insieme in ⋯; Mese: habits day by day and screen time closed. Editing a week by hand no longer
       drops its engines. e2e `life-tabs.spec.ts`. Every page is done: the owner tries them, then UR1 closes.
 
+## Revisione a più voci (owner, 2026-12-27)
+
+Why: the owner wants the six-expert debate of the `site-review` skill (Experts mode) for the dashboard and for each of its
+projects, plus one more pair with opposite opinions on the future of each. **Planning only: read-only agents, no code.**
+
+Owner's choices (2026-12-27):
+- **Six experts**, three opposite pairs: S1 security / S2 pragmatic simplicity; U1 daily use on the phone / U2 accessibility,
+  performance, offline (instead of SEO); A1 minimalist / A2 platform and reuse.
+- **Future pair**: F1 expand + dreamer / F2 remove + real use. For each project both also say if there is room for
+  **sharing**, and how it works **without AI**: the app must be able to collect data and show it with no AI at all; analysis
+  can be done another way. New ideas that need AI to be used are rejected.
+- **Sized to the project**: all eight on the base and the six big ones; U1, A1 and the future pair on the small ones.
+
+How: two rounds per project (opinion, then each challenges its counterpart), the lead checks every finding in the code, the
+owner decides, and only then what is left goes to Things. Brief and reports in `reviews.local/` (ignored by git: the repo is
+public and a report may describe an open hole). One project at a time; stop after the pilot to look at result and real cost.
+
+- [x] RV1 **The rounds** [orchestrator + read-only agents] **DONE 2026-12-27** (about 9.8M agent tokens in all):
+  1. **DONE 2026-12-27** Base (pilot): sync, auth and permissions, Home, Settings, Sharing, Import, navigation, scripts; future of the dashboard as a whole
+  2. **DONE 2026-12-27** Habits (1.33M tokens)
+  3. **DONE 2026-12-27** Life (1.38M tokens)
+  4. **DONE 2026-12-27** Soldi (1.22M tokens)
+  5. **DONE 2026-12-27** Cucina + Meal Diary (1.14M tokens)
+  6. **DONE 2026-12-27** Events (1.23M tokens)
+  7. **DONE 2026-12-27** Learning, engine and course structure (1.18M tokens)
+  8. **DONE 2026-12-27** Zine (0.54M tokens, four agents)
+  9. **DONE 2026-12-27** Links, Siti, Tarocchi, Strumenti, Local Transfer (0.50M tokens, four agents)
+  10. **DONE 2026-12-27** Synthesis: what comes back in several projects, one order of priority, the map of what still needs AI
+
+  Esercizi: after ES1-ES4, only if wanted.
+
+  Pilot cost: about 1.26M tokens for eight agents (their own counters, lead session excluded).
+
+From the pilot, approved by the owner 2026-12-27 (points in each Things checklist, evidence in `reviews.local/1-base/`):
+
+- [ ] RV2 **Data and offline: lose nothing** [opus] [M]: pull, retry and sign-out rules in `cloudSync.ts` / `sync.ts`, a backup
+      restore procedure tried once, honest state of the offline courses.
+- [ ] RV3 **iPhone annoyances in the shared base** [sonnet] [M]: header and safe area (owner checks on the phone first),
+      Riprova / Scarta reachable from the warning, visible outcomes, snackbar under the update toast, contrast, leftover English.
+- [ ] RV4 **Cleanup of the base** [sonnet] [M]: one Supabase query helper for the scripts, `WORKFLOW.md`, this file lighter, dead Life
+      writers and old docs, `ListPage` out (owner, 2026-12-27: replaces the KS5 choice), generator owner-only by default.
+- [ ] RV5 **Usable without AI** [opus for the meal rules, sonnet for the rest] [M]: written rule in `docs/NEW_PROJECT.md`. Meal Diary
+      (owner, 2026-12-27, replaces "numbers from AI only"): copy an identical past entry, marked "≈"; similar entries and one
+      portion of a named recipe only as suggestions to tap (see round 5); else blank; `/meal-reconcile` optional. `/oggi` only picks the focus. Oggi: today's saved events
+      and expiring food, one line each, only when there are any.
+- [ ] RV6 **Habits owner-only** [opus] [S-M] (owner, 2026-12-27): check first that no guest uses it; migration.
+- [ ] RV7 **Check of the published sites** [orchestrator] [S]: analysis, then the owner decides.
+
+From round 2, Habits (owner, 2026-12-27):
+
+- [ ] RV8 **Habits: right numbers** [opus] [M-L]: one `judgeWeek` for tile, recap, calendar and exports; missing data is "da
+      verificare", never a miss; 📵 counts extensions; the month is the sum of its weeks (by Monday). **New rules from the day they
+      ship only: past weeks keep today's verdicts** (owner). Order: RV9's removals first; "one habit's vacation proves another"
+      (S1-6) only after missing data is neutral, or it makes streaks worse.
+- [ ] RV9 **Habits: daily use and cleanup** [sonnet, opus for the provisional tick] [M]: dead full layout, Board and money habits out
+      (owner; none active in the 2026-12-20 backup); Categorie and the plan / history imports stay (owner). Calendar tap shows
+      first. 🧗 🏃 can be ticked by hand until Notion's data arrives, which wins (owner: changes HB-AUTO).
+- RV6 note: the 2026-12-20 backup has no Habits guest; check again right before the migration.
+
+From round 3, Life (owner, 2026-12-27):
+
+- [ ] RV10 **Life: right data, nothing lost** [opus] [M-L]: a quick week never replaces an imported plan (first of all); the import
+      queue keeps every `/oggi` day; engine shares from the week's own history row; measured screen time shown, not copied into
+      answers; one Oggi percentage (the 3 focus lines); exports never silently partial; "dati al …" on Mac-fed numbers.
+- [ ] RV11 **Life: open and close week and month on the phone** [opus] [L]: next week from Saturday, copied from the latest plan
+      with unfinished focus to carry; **guided month close** (owner: verdict per habit, engine scores, note; then a year view by
+      months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (its own
+      to-do). Chores go (owner; closes the question in RV4). **Stay** (owner): tasks to Things, check-ins, iceberg. Mini habit
+      on trial until the end of January 2027.
+
+From round 4, Soldi (owner, 2026-12-27):
+
+- [ ] RV12 **Soldi: right numbers** [opus] [M]: one shared "up to this month" cut for every page (owner: scheduled future months are
+      hidden), `dataEnd` in `findRecurring.ts` and the budget sheet's default month included; "dati al …", and the forecast and
+      per-day figures count from that date; forecast on the median, none in the last days; pace alerts only for categories usually
+      paid twice a month or more; a last month deleted in GreenBooks goes here too (`monthLink.ts` `chunk`); `sync.ts` shows the
+      Transazioni line and the error texts; a skipped import is offered again (same fix as RV10). Year projection: label only, the
+      "closed months only" method was no better on real data. **Before 2027-01-01 the owner checks the 2027 budgets in GreenBooks**
+      (none in the 2026-12-27 backup). **February 2027: one source of budgets or two** (owner; dashboard budgets have 0 rows).
+- [ ] RV13 **Soldi: daily use** [sonnet] [M]: "restano N €" for every budgeted category, search by amount and date, back keeps the
+      month and place, one import page (the three old routes redirect), plain texts instead of Mac commands, the line that joins
+      Messo da parte, loans and Patrimonio, readable Need/Want chart. **Nothing is removed** (owner): savings goal, "Nel tempo" and
+      "Tabella" stay. No new views before MO33. No sharing; no Soldi step needs AI to collect or show.
+
+From round 5, Cucina + Meal Diary (owner, 2026-12-27):
+
+- [ ] RV14 **Cucina and Meal Diary: right data** [opus] [M]: editing a meal writes only the touched fields and clears an old estimate
+      when the text changes; meal and day editable; fractions in `gramsInLine` (these three **before RV5**: DONE 2026-12-27). `stem` reads "pesce" as
+      "pesche". Averages leave out today and days with blank entries, in Life too (this and `stem`: DONE 2026-12-27). `spesaMatch.ts`: "Pane" is not "Pane grattugiato",
+      near-equal names ask (these two DONE 2026-12-27), a tick is not lost. One Cucina sync engine instead of three (carry over the three `seedKey` flags).
+      Open (owner: "later"): does a to-do cancelled in Things leave "Da comprare" too? Until then it stays.
+- [ ] RV15 **Cucina and Meal Diary: daily use** [sonnet] [M-L]: pantry states and "Da comprare" from the search, list rows that open,
+      undo; a recipe laid out for cooking (ingredients and steps first, larger, screen on); back keeps search and filters; Oggi / Ieri;
+      missing ingredients to "Da comprare"; share a recipe as text; portions − / + last (owner: yes). **No pantry question after a
+      meal** (owner). Food pages, recipes and pantry stay as they are; no new sharing.
+- RV5 changed (owner, 2026-12-27): an identical past entry is copied by itself; similar past entries and "≈ 1 porzione di X" are
+      **suggestions to tap**, never automatic (replayed on 136 entries, the automatic rule filled 17, the recipe ones often too low).
+
+From round 6, Events (owner, 2026-12-27; counts from the local file of 2026-11-27, check them again on the live one):
+
+- [ ] RV16 **Events: right data** [opus] [M]: "Ci vado" reaches the week export and Oggi (`life/model/events.ts`, `WeekBody.tsx`: first
+      of all); a mark whose id is gone matches a future event by title and city; pruning on live dates; folded series keep their real
+      `dates`; cancelled and vanished events are told; midnight is all-day; week counts on whole groups; a truncated download is
+      "offline"; crawler: source drop warning, stop after repeated timeouts. Far theatre sources: **not repaired, switched off when
+      they break** (owner). The `social-girl` tag becomes "Conoscere gente", id included (owner). The health job stays a warning.
+- [ ] RV17 **Events: daily use** [sonnet; opus for the weekly events and the merged button] [M-L]: what has not started comes first
+      today; marks are never filtered out; settled interests never fold, `ring` and `city` are not learned, a plain hide teaches
+      nothing; **👍 and ★ become one button** that saves and teaches (owner); **weekly own events from "＋"** (owner; migration on
+      `custom_events`); search ignores zone and category; a short "Settimana" view; the file is fetched only when changed. Sharing:
+      the public page and sending text are enough. Using Events needs no AI.
+
+From round 7, Learning (owner, 2026-12-27; sync works, but the cloud holds 4 quiz answers, 3 positions, 0 cards, 0 reviews):
+
+- [ ] RV18 **Learning: a review that works** [opus] [M]: "Da ripassare" writes a review row due tomorrow (today it writes nothing: first of
+      all); due items of courses not downloaded are said, not hidden; answers saved on the tap; graded items before new ones;
+      resets ask first; Vocabolario starts with one language; Life's week reads the same learner state (ticks, reviews and
+      vocabulary included); a "5 minuti" button that starts from the last course opened; `claimLearningRows` at sign-in even with
+      sync off (L25 needs it).
+- [ ] RV19 **Learning: daily use and cleanup** [sonnet; opus for "Letta ✓"] [M]: the tab in the URL, resume at the last heading, **"Letta ✓"**
+      (owner: yes; it does not change the percentages), tables that scroll, shuffled answers in the two courses without `q()`, empty
+      vault boxes out, council drafts and `extract-bil.mjs` out.
+- **Content queue paused** (owner, 2026-12-27): L19-L22 and L24 go on only for the one course the owner is studying, to be named (not
+      known yet, so none for now); mistakes met while studying are always fixed. **L25 after two weeks of real Ripasso use**, that is
+      after RV18. No new courses, no new sharing code.
+
+From round 8, Zine (owner, 2026-12-27):
+
+- [ ] RV20 **Zine: the work is not lost** [opus for saving, sonnet for the rest] [M]: `flushSave` only when there are edits, after
+      `stopWriting()`, never before a successful load; `store.set` resolves on `oncomplete`, a failed save is shown; `.json` through
+      the share sheet, a question before "Apri .json" replaces; one line: only on this device, not in the backup. A photo added to a
+      photo zine is full page and in colour; a zine-wide "foto intere" switch, **full page stays the default** (owner). **One zine
+      in the app, no shelf** (owner). Then the paper test, and no new features.
+
+From round 9, the small projects (owner, 2026-12-27):
+
+- [ ] RV21 **Links, Siti, Tarocchi, Local Transfer: small fixes** [sonnet; opus for the Links migration and the transfer queue] [M]:
+      the Siti notes placeholder no longer suggests passwords; a failed upload does not block the queue, the cloud list refreshes on
+      return, the page says where files go (cloud copies stay until deleted); Tarocchi "per un'altra persona, non salvare" (owner);
+      `updateLink` and the others patch the stored row. **Links is hidden** by the owner in Settings and gets nothing new (the "Reading
+      / watch list → Links" idea is dropped). Strumenti stays. Invite nobody to Links or Local Transfer: a member sees everything.
+
+Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
+
+- [ ] RV22 **Order of the fixes** [orchestrator]:
+      **A nothing is lost**: RV10 (first three), RV2, RV20 (first four), RV14 (first three), RV7 check. **B wrong or broken**: RV12, RV16,
+      RV18, RV9's removals then RV8, the rest of RV10 and RV14. **C daily on the phone**: RV3, RV15, RV13, RV17, RV19, RV5, RV11.
+      **D order in the house**: RV4, RV6, RV21, the rest of RV9 and RV20. Constraints: RV9 removals before RV8; RV14 (first three) before
+      RV5; RV8 before the month close of RV11; RV18 before L25; one migration at a time.
+- Rules that come back in several projects, to follow in every fix: each project exports **one tested reader** and Life only calls it;
+  **missing data is never zero** and Mac-fed numbers say "dati al …"; "sent" is recorded only once imported; a write touches **only the
+  changed fields of the stored row**, and nothing when nothing changed; list state and tab live in the URL; undo, or a question when the
+  cloud copy goes too; a state is never told by colour alone.
+
+Not to build for now (both sides of the future pair agreed): new projects, new event sources, new sharing code.
+
 ## Ideas / later
 
 - [x] **UP1 Habits: a weekly habit with daily uses at the Minimo** **DONE 2026-12-22** (owner's Upgrade
@@ -2672,7 +2840,7 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
 
 **Folded into existing projects:**
 
-- [ ] **📚 Reading / watch list → Links** [sonnet, S]: a "pick at random" button and entries
+- [x] DROPPED 2026-12-27 (RV21: Links is hidden) **📚 Reading / watch list → Links** [sonnet, S]: a "pick at random" button and entries
       without a URL (a `kind` tag), instead of a new project.
 - [ ] **🧳 Packing lists → shop-list areas** [sonnet, S]: "duplicate area" and "uncheck all".
 

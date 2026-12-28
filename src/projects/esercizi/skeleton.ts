@@ -12,6 +12,8 @@ export const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1])
 export function jointOf(from: Pt, limb: Limb, [a, b]: readonly [number, number]): Pt {
   if (limb.joint) return limb.joint
   const d = Math.max(dist(from, limb.end), 0.001)
+  // Almost at full reach = meant to be straight: without this the last few units show as a bent knee.
+  if (d > (a + b) * 0.9) return [(from[0] + limb.end[0]) / 2, (from[1] + limb.end[1]) / 2]
   const ux = (limb.end[0] - from[0]) / d
   const uy = (limb.end[1] - from[1]) / d
   const along = (a * a - b * b + d * d) / (2 * d)

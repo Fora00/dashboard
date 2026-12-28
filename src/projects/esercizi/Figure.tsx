@@ -25,7 +25,22 @@ function Body({ pose }: { pose: Pose }) {
   const root = (at: Pt, i: number, half: number): Pt => (front ? [at[0] + (i === 0 ? -half : half), at[1]] : at)
   const arm = (l: Limb, i: number) => {
     const from = root(shoulder, i, 13)
-    return <polyline points={pts([from, jointOf(from, l, ARM), l.end])} strokeWidth="6" />
+    const h = pose.hands?.[i]
+    const t = ((h ?? 0) * Math.PI) / 180
+    return (
+      <>
+        <polyline points={pts([from, jointOf(from, l, ARM), l.end])} strokeWidth="6" />
+        {h !== undefined && (
+          <line
+            x1={l.end[0]}
+            y1={l.end[1]}
+            x2={l.end[0] + 9 * Math.cos(t)}
+            y2={l.end[1] + 9 * Math.sin(t)}
+            strokeWidth="5"
+          />
+        )}
+      </>
+    )
   }
   const leg = (l: Limb, i: number) => {
     const from = root(hip, i, 7)
@@ -135,7 +150,14 @@ export function Figure({ position, name }: { position: Position; name: string })
         <Hand {...pose} />
       ) : (
         <>
-          <line x1="12" y1={FLOOR + 3} x2="188" y2={FLOOR + 3} strokeWidth="1.5" opacity="0.35" />
+          {!pose.above && <line x1="12" y1={FLOOR + 3} x2="188" y2={FLOOR + 3} strokeWidth="1.5" opacity="0.35" />}
+          {pose.seat && (
+            <path
+              d={`M${pose.seat[0] - 14} ${FLOOR + 3} V${pose.seat[1]} H${pose.seat[0] + 14} V${FLOOR + 3}`}
+              strokeWidth="3"
+              opacity="0.35"
+            />
+          )}
           {pose.wall !== undefined && (
             <line x1={pose.wall} y1="8" x2={pose.wall} y2={FLOOR + 3} strokeWidth="3" opacity="0.35" />
           )}

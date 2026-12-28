@@ -26,12 +26,18 @@ export interface Pose {
   legs: readonly Limb[]
   /** Direction of the toes, in degrees (0 = right, 90 = down); one per leg, default 0. */
   toes?: readonly number[]
+  /** Direction of the hands, in degrees, one per arm: only where the wrist matters. */
+  hands?: readonly number[]
   /** Elastic bands, each a line through these points. */
   bands?: readonly (readonly Pt[])[]
   /** Movement arrows, from → to. */
   arrows?: readonly (readonly [from: Pt, to: Pt])[]
   /** A door or wall the band is fixed to: x of its edge. */
   wall?: number
+  /** A chair or low bench: the middle of its top. */
+  seat?: Pt
+  /** Seen from above (lying down): no floor line. */
+  above?: boolean
 }
 
 /** A hand seen from the back, for finger work: 0 = fingertips together, 1 = wide open. */
@@ -75,6 +81,7 @@ export const MUSCLES = [
   'flessori-anca',
   'glutei',
   'quadricipiti',
+  'adduttori',
   'femorali',
   'polpacci',
 ] as const
@@ -95,6 +102,7 @@ export const MUSCLE_LABELS: Record<Muscle, string> = {
   'flessori-anca': 'Flessori dell’anca',
   glutei: 'Glutei',
   quadricipiti: 'Quadricipiti',
+  adduttori: 'Adduttori',
   femorali: 'Femorali',
   polpacci: 'Polpacci',
 }

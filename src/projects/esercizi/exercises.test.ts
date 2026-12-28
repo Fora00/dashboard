@@ -55,6 +55,9 @@ describe('drawings keep human proportions', () => {
 })
 
 describe('jointOf', () => {
+  it('draws a limb almost at full reach straight', () => {
+    expect(jointOf([0, 0], { end: [0, 36], bend: 'right' }, ARM)).toEqual([0, 18])
+  })
   it('keeps both bones at their length and bends to the asked side', () => {
     const right = jointOf([0, 0], { end: [0, 30], bend: 'right' }, ARM)
     const left = jointOf([0, 0], { end: [0, 30], bend: 'left' }, ARM)
