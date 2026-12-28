@@ -1808,4 +1808,1419 @@ export const FORZA: readonly Exercise[] = [
     harder: 'Più lontano, o 10 secondi a braccia tese.',
     stop: 'Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena.',
   },
+  {
+    id: 'dip-sedia',
+    name: 'Dip su una sedia',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'corpo',
+    summary: 'Spinta verso il basso per i tricipiti, con una sedia contro il muro.',
+    primary: ['tricipiti'],
+    secondary: ['petto', 'spalle'],
+    positions: [
+      {
+        label: 'Mani sul bordo, bacino davanti',
+        pose: {
+          view: 'side',
+          head: [74, 40],
+          shoulder: [72, 55],
+          hip: [84, 89],
+          arms: [{ end: [66, 91], bend: 'left' }],
+          legs: [{ end: [130, 124], bend: 'right' }],
+          toes: [-60],
+          seat: [60, 97],
+        },
+      },
+      {
+        label: 'Gomiti piegati all’indietro',
+        pose: {
+          view: 'side',
+          head: [74, 60],
+          shoulder: [72, 75],
+          hip: [82, 110],
+          arms: [{ end: [66, 91], bend: 'left' }],
+          legs: [{ end: [130, 124], bend: 'right' }],
+          toes: [-60],
+          seat: [60, 97],
+          arrows: [
+            [
+              [106, 62],
+              [106, 82],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Sedia contro il muro, mani sul bordo accanto al bacino.',
+      'Porta il bacino appena davanti alla sedia, talloni a terra.',
+      'Piega i gomiti all’indietro e scendi, con la schiena vicina alla sedia.',
+      'Fermati prima che le spalle scendano sotto i gomiti, poi spingi.',
+    ],
+    mistakes: [
+      'Scendere troppo: carica il davanti della spalla.',
+      'Allontanare il bacino dalla sedia.',
+      'Spalle verso le orecchie.',
+    ],
+    dose: '3 serie da 6-12.',
+    easier: 'Ginocchia piegate, piedi vicini.',
+    harder: 'Discesa in 5 secondi.',
+    stop: 'Fermati se senti dolore davanti alla spalla, o se la sedia si muove.',
+  },
+  {
+    id: 'slanci-indietro',
+    name: 'Slanci indietro a quattro zampe',
+    groups: ['forza'],
+    equipment: 'corpo',
+    summary: 'Il gluteo lavora da solo, senza caricare la schiena.',
+    primary: ['glutei'],
+    secondary: ['femorali', 'lombari'],
+    positions: [
+      {
+        label: 'A quattro zampe',
+        pose: {
+          view: 'side',
+          head: [145, 84],
+          shoulder: [130, 88],
+          hip: [94, 93],
+          arms: [{ end: [130, 125], bend: 'left' }],
+          legs: [{ end: [64, 125], bend: 'right' }],
+          toes: [180],
+        },
+      },
+      {
+        label: 'Tallone verso il soffitto',
+        pose: {
+          view: 'side',
+          head: [145, 84],
+          shoulder: [130, 88],
+          hip: [94, 93],
+          arms: [{ end: [130, 125], bend: 'left' }],
+          legs: [
+            { end: [63, 62], bend: 'left', joint: [65, 90] },
+            { end: [64, 125], bend: 'right' },
+          ],
+          toes: [200, 180],
+          arrows: [
+            [
+              [40, 96],
+              [40, 76],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'A quattro zampe, addome attivo.',
+      'Con il ginocchio piegato, alza una gamba e spingi il tallone verso il soffitto.',
+      'Fermati quando la coscia è in linea con la schiena.',
+      'Resta un secondo, scendi piano; poi cambia gamba.',
+    ],
+    mistakes: ['Inarcare la schiena per salire di più.', 'Bacino che ruota.', 'Fare slancio.'],
+    dose: '3 serie da 12-15 per lato.',
+    easier: 'Movimento più piccolo.',
+    harder: '3 secondi fermo in alto.',
+    stop: 'Fermati se senti dolore alla schiena.',
+  },
+  {
+    id: 'crunch-inverso',
+    name: 'Crunch inverso',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'corpo',
+    summary: 'La parte bassa dell’addome, senza tirare il collo.',
+    primary: ['addome'],
+    secondary: ['flessori-anca', 'obliqui'],
+    positions: [
+      {
+        label: 'Ginocchia sopra le anche',
+        pose: {
+          view: 'side',
+          head: [41, 118],
+          shoulder: [56, 119],
+          hip: [92, 120],
+          arms: [{ end: [90, 125], bend: 'left' }],
+          legs: [{ end: [120, 92], bend: 'right', joint: [92, 90] }],
+          toes: [-70],
+        },
+      },
+      {
+        label: 'Ginocchia verso il petto, bacino su',
+        pose: {
+          view: 'side',
+          head: [41, 118],
+          shoulder: [56, 119],
+          hip: [91, 112],
+          arms: [{ end: [90, 125], bend: 'left' }],
+          legs: [{ end: [98, 76], bend: 'right', joint: [73, 90] }],
+          toes: [-90],
+          arrows: [
+            [
+              [128, 84],
+              [110, 70],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Sulla schiena, braccia a terra, anche e ginocchia a 90°.',
+      'Espira e porta le ginocchia verso il petto.',
+      'Arrotola il bacino staccandolo di pochi centimetri da terra.',
+      'Torna in 3 secondi, senza inarcare la schiena.',
+    ],
+    mistakes: ['Dare slancio con le gambe.', 'Spingere forte con le braccia.', 'Schiena che si inarca al ritorno.'],
+    dose: '3 serie da 8-12.',
+    easier: 'Porta solo le ginocchia al petto, senza alzare il bacino.',
+    harder: 'Ritorno in 5 secondi.',
+    stop: 'Fermati se senti dolore alla schiena o al collo.',
+  },
+  {
+    id: 'good-morning-elastico',
+    name: 'Good morning con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Inchino con la schiena dritta: femorali, glutei e schiena.',
+    primary: ['femorali', 'glutei'],
+    secondary: ['lombari'],
+    positions: [
+      {
+        label: 'In piedi, elastico sulle spalle',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [106, 27], bend: 'left', joint: [112, 43] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [95, 29],
+              [104, 127],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Busto in avanti',
+        pose: {
+          view: 'side',
+          head: [128, 54],
+          shoulder: [114, 60],
+          hip: [80, 72],
+          arms: [{ end: [122, 51], bend: 'left', joint: [125, 70] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [111, 53],
+              [104, 127],
+            ],
+          ],
+          arrows: [
+            [
+              [66, 72],
+              [46, 72],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Piedi dentro l’anello lungo; l’altro capo sulla parte alta della schiena, non sul collo.',
+      'Tieni l’elastico con le mani, ginocchia morbide.',
+      'Porta il bacino indietro e inclina il busto, schiena dritta.',
+      'Stringi i glutei e torna su.',
+    ],
+    mistakes: ['Elastico sul collo.', 'Arrotondare la schiena.', 'Piegare troppo le ginocchia.'],
+    dose: '3 serie da 10-12.',
+    easier: 'Senza elastico, mani sui fianchi.',
+    harder: 'Discesa in 4 secondi.',
+    stop: 'Fermati se senti dolore alla schiena o al collo. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'squat-elastico',
+    name: 'Squat con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Lo squat, più duro proprio quando ti rialzi.',
+    primary: ['quadricipiti', 'glutei'],
+    secondary: ['femorali', 'addome'],
+    positions: [
+      {
+        label: 'Elastico dai piedi alle spalle',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [107, 36], bend: 'left', joint: [109, 50] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [107, 36],
+              [104, 127],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Scendi, busto alto',
+        pose: {
+          view: 'side',
+          head: [98, 53],
+          shoulder: [90, 66],
+          hip: [72, 97],
+          arms: [{ end: [98, 69], bend: 'left', joint: [102, 82] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [98, 69],
+              [104, 127],
+            ],
+          ],
+          arrows: [
+            [
+              [50, 74],
+              [50, 94],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Piedi dentro l’anello lungo, larghi come le spalle; l’altro capo alle spalle, tenuto dalle mani.',
+      'Gomiti sotto le mani.',
+      'Scendi con il bacino indietro, talloni a terra.',
+      'Spingi il pavimento e risali.',
+    ],
+    mistakes: ['Talloni che si alzano.', 'Ginocchia verso l’interno.', 'Busto che crolla.'],
+    dose: '3 serie da 8-12.',
+    easier: 'Squat senza elastico.',
+    harder: '2 secondi fermo in basso.',
+    stop: 'Fermati se senti dolore al ginocchio o alla schiena. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'affondo-elastico',
+    name: 'Affondo sul posto con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Una gamba alla volta, con l’elastico sotto il piede davanti.',
+    primary: ['quadricipiti', 'glutei'],
+    secondary: ['femorali', 'addome'],
+    positions: [
+      {
+        label: 'Un piede avanti, elastico alle spalle',
+        pose: {
+          view: 'side',
+          head: [94, 25],
+          shoulder: [93, 40],
+          hip: [92, 76],
+          arms: [{ end: [101, 45], bend: 'left', joint: [103, 58] }],
+          legs: [
+            { end: [122, 126], bend: 'right' },
+            { end: [56, 118], bend: 'right' },
+          ],
+          toes: [0, 60],
+          bands: [
+            [
+              [101, 45],
+              [124, 127],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Ginocchio dietro verso terra',
+        pose: {
+          view: 'side',
+          head: [98, 41],
+          shoulder: [97, 56],
+          hip: [96, 92],
+          arms: [{ end: [105, 61], bend: 'left', joint: [107, 74] }],
+          legs: [
+            { end: [122, 126], bend: 'right' },
+            { end: [56, 118], bend: 'right' },
+          ],
+          toes: [0, 60],
+          bands: [
+            [
+              [105, 61],
+              [124, 127],
+            ],
+          ],
+          arrows: [
+            [
+              [148, 70],
+              [148, 90],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Un capo sotto il piede davanti, l’altro alle spalle tra le mani.',
+      'L’altro piede un passo lungo dietro, sull’avampiede.',
+      'Scendi dritto finché il ginocchio dietro sfiora terra.',
+      'Spingi con il tallone davanti; finisci la serie e cambia gamba.',
+    ],
+    mistakes: ['Passo troppo corto.', 'Piedi sulla stessa linea.', 'Busto che cade in avanti.'],
+    dose: '3 serie da 8-10 per gamba.',
+    easier: 'Senza elastico, una mano al muro.',
+    harder: '2 secondi fermo in basso.',
+    stop: 'Fermati se senti dolore al ginocchio. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'abduzione-elastico',
+    name: 'Alzata laterale della gamba con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Il lato dell’anca, che tiene fermo il bacino quando cammini.',
+    primary: ['glutei'],
+    secondary: ['obliqui'],
+    positions: [
+      {
+        label: 'Elastico alle caviglie, una mano al muro',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [52, 44], bend: 'left' },
+            { end: [122, 67], bend: 'right' },
+          ],
+          legs: [
+            { end: [90, 126], bend: 'left' },
+            { end: [110, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 47,
+          bands: [
+            [
+              [88, 117],
+              [112, 117],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Gamba verso l’esterno',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [52, 44], bend: 'left' },
+            { end: [122, 67], bend: 'right' },
+          ],
+          legs: [
+            { end: [90, 126], bend: 'left' },
+            { end: [145, 112], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 47,
+          bands: [
+            [
+              [90, 117],
+              [138, 104],
+            ],
+          ],
+          arrows: [
+            [
+              [152, 100],
+              [168, 90],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Elastico attorno alle caviglie; se l’anello è lungo, fai più giri.',
+      'Una mano al muro, peso su una gamba.',
+      'Alza l’altra di lato, punta in avanti.',
+      'Scendi in 3 secondi; poi cambia gamba.',
+    ],
+    mistakes: ['Inclinare il busto.', 'Punta verso l’alto.', 'Fare slancio.'],
+    dose: '3 serie da 12-15 per gamba.',
+    easier: 'Elastico sopra le ginocchia.',
+    harder: '3 secondi fermo in alto.',
+    stop: 'Fermati se senti dolore al lato dell’anca o al ginocchio.',
+  },
+  {
+    id: 'leg-curl-elastico',
+    name: 'Leg curl in piedi con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Piega il ginocchio contro l’elastico: dietro la coscia.',
+    primary: ['femorali'],
+    secondary: ['polpacci'],
+    positions: [
+      {
+        label: 'Elastico dal piede fermo alla caviglia',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [
+            { end: [104, 68], bend: 'left' },
+            { end: [134, 44], bend: 'left' },
+          ],
+          legs: [
+            { end: [94, 125], bend: 'right' },
+            { end: [100, 126], bend: 'right' },
+          ],
+          wall: 139,
+          bands: [
+            [
+              [90, 118],
+              [106, 127],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Tallone verso il gluteo',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [
+            { end: [104, 68], bend: 'left' },
+            { end: [134, 44], bend: 'left' },
+          ],
+          legs: [
+            { end: [70, 94], bend: 'right', joint: [97, 98] },
+            { end: [100, 126], bend: 'right' },
+          ],
+          toes: [130, 0],
+          wall: 139,
+          bands: [
+            [
+              [73, 93],
+              [106, 127],
+            ],
+          ],
+          arrows: [
+            [
+              [52, 104],
+              [52, 84],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Un capo sotto un piede, l’altro dietro l’altra caviglia; accorcia l’anello se è lento.',
+      'Una mano al muro, ginocchia vicine.',
+      'Piega il ginocchio e porta il tallone verso il gluteo.',
+      'Scendi in 3 secondi; poi cambia gamba.',
+    ],
+    mistakes: ['Portare avanti la coscia.', 'Inarcare la schiena.', 'Lasciar tornare l’elastico di colpo.'],
+    dose: '3 serie da 10-15 per gamba.',
+    easier: 'Senza elastico.',
+    harder: '2 secondi fermo in alto.',
+    stop: 'Fermati se senti dolore dietro il ginocchio. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'calcio-indietro-elastico',
+    name: 'Calcio indietro con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'A quattro zampe, spingi il piede lontano contro l’elastico.',
+    primary: ['glutei'],
+    secondary: ['femorali', 'addome', 'lombari'],
+    positions: [
+      {
+        label: 'Elastico dalle mani al piede',
+        pose: {
+          view: 'side',
+          head: [145, 84],
+          shoulder: [130, 88],
+          hip: [94, 93],
+          arms: [{ end: [130, 125], bend: 'left' }],
+          legs: [{ end: [64, 125], bend: 'right' }],
+          toes: [180],
+          bands: [
+            [
+              [130, 125],
+              [60, 122],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Gamba tesa indietro',
+        pose: {
+          view: 'side',
+          head: [145, 84],
+          shoulder: [130, 88],
+          hip: [94, 93],
+          arms: [{ end: [130, 125], bend: 'left' }],
+          legs: [
+            { end: [36, 92], bend: 'left' },
+            { end: [64, 125], bend: 'right' },
+          ],
+          toes: [100, 180],
+          bands: [
+            [
+              [130, 125],
+              [36, 93],
+            ],
+          ],
+          arrows: [
+            [
+              [60, 74],
+              [40, 74],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'A quattro zampe: un capo fermo sotto le mani, l’altro attorno alla pianta di un piede.',
+      'Addome attivo.',
+      'Spingi il tallone indietro fino a stendere la gamba.',
+      'Torna piano; finisci la serie e cambia gamba.',
+    ],
+    mistakes: ['Inarcare la schiena.', 'Alzare la gamba oltre il busto.', 'Bacino che ruota.'],
+    dose: '3 serie da 10-12 per gamba.',
+    easier: 'Slanci senza elastico.',
+    harder: '3 secondi fermo con la gamba tesa.',
+    stop: 'Fermati se senti dolore alla schiena. L’elastico non deve scivolare dal piede: può colpire.',
+  },
+  {
+    id: 'spinta-petto-elastico',
+    name: 'Spinte in avanti con elastico',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'elastico',
+    summary: 'I piegamenti in piedi: l’elastico passa dietro la schiena.',
+    primary: ['petto'],
+    secondary: ['tricipiti', 'spalle', 'addome'],
+    positions: [
+      {
+        label: 'Mani al petto, elastico dietro',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [110, 42], bend: 'left', joint: [92, 49] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [110, 42],
+              [93, 40],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Braccia tese in avanti',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [136, 36], bend: 'left' }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [136, 36],
+              [93, 40],
+            ],
+          ],
+          arrows: [
+            [
+              [120, 56],
+              [140, 56],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Passa l’elastico dietro la schiena, sotto le ascelle, un capo per mano.',
+      'Mani all’altezza del petto, un piede un po’ avanti.',
+      'Spingi in avanti fino a stendere le braccia.',
+      'Torna in 3 secondi.',
+    ],
+    mistakes: ['Spalle verso le orecchie.', 'Inarcare la schiena.', 'Gomiti aperti a T.'],
+    dose: '3 serie da 10-15.',
+    easier: 'Un braccio alla volta.',
+    harder: '2 secondi a braccia tese.',
+    stop: 'Fermati se senti dolore davanti alla spalla.',
+  },
+  {
+    id: 'piegamenti-elastico',
+    name: 'Piegamenti con elastico',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'elastico',
+    summary: 'Il piegamento diventa più duro in alto, dove di solito è facile.',
+    primary: ['petto', 'tricipiti'],
+    secondary: ['spalle', 'addome'],
+    positions: [
+      {
+        label: 'Elastico dietro la schiena, sotto le mani',
+        pose: {
+          view: 'side',
+          head: [151, 80],
+          shoulder: [138, 88],
+          hip: [103.9, 99.3],
+          arms: [{ end: [138, 126], bend: 'left' }],
+          legs: [{ end: [47, 118], bend: 'right' }],
+          toes: [70],
+          bands: [
+            [
+              [141, 127],
+              [143, 92],
+              [132, 81],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Petto vicino al pavimento',
+        pose: {
+          view: 'side',
+          head: [157, 108],
+          shoulder: [142.8, 112],
+          hip: [106.9, 114.2],
+          arms: [{ end: [138, 126], bend: 'left' }],
+          legs: [{ end: [47, 118], bend: 'right' }],
+          toes: [70],
+          bands: [
+            [
+              [141, 127],
+              [146, 112],
+              [136, 104],
+            ],
+          ],
+          arrows: [
+            [
+              [172, 84],
+              [172, 104],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Passa l’elastico dietro la schiena e ferma i capi sotto le mani.',
+      'Corpo in linea, glutei e addome attivi.',
+      'Scendi in 2-3 secondi.',
+      'Spingi fino a distendere le braccia.',
+    ],
+    mistakes: ['Bacino che cade.', 'Elastico che sale verso il collo.', 'Mezza discesa.'],
+    dose: '3 serie da 5-10.',
+    easier: 'Ginocchia a terra, o senza elastico.',
+    harder: 'Discesa in 5 secondi.',
+    stop: 'Fermati se senti dolore alla spalla o al polso.',
+  },
+  {
+    id: 'alzate-frontali-elastico',
+    name: 'Alzate frontali con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Il davanti della spalla, a braccia tese.',
+    primary: ['spalle'],
+    secondary: ['trapezio', 'addome'],
+    positions: [
+      {
+        label: 'Mani alle cosce',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [106, 68], bend: 'left' }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [106, 68],
+              [104, 127],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Braccia all’altezza delle spalle',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [136, 36], bend: 'left' }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [136, 36],
+              [104, 127],
+            ],
+          ],
+          arrows: [
+            [
+              [152, 62],
+              [152, 42],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Piedi sull’elastico, l’altro capo nelle mani.',
+      'Gomiti appena morbidi, spalle basse.',
+      'Alza le braccia davanti fino all’altezza delle spalle.',
+      'Scendi in 3 secondi.',
+    ],
+    mistakes: ['Buttare indietro il busto.', 'Salire oltre le spalle.', 'Fare slancio.'],
+    dose: '3 serie da 8-12, elastico leggero.',
+    easier: 'Un braccio alla volta.',
+    harder: '2 secondi fermo in alto.',
+    stop: 'Fermati se senti dolore davanti alla spalla. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'tricipiti-testa-elastico',
+    name: 'Tricipiti sopra la testa con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Stende i gomiti verso l’alto, senza porta.',
+    primary: ['tricipiti'],
+    secondary: ['spalle', 'addome'],
+    positions: [
+      {
+        label: 'Mani dietro la testa',
+        pose: {
+          view: 'side',
+          head: [93, 45],
+          shoulder: [91, 60],
+          hip: [90, 96],
+          arms: [{ end: [78, 48], bend: 'left', joint: [95, 41] }],
+          legs: [{ end: [60, 125], bend: 'right' }],
+          toes: [180],
+          bands: [
+            [
+              [78, 48],
+              [70, 127],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Braccia tese in alto',
+        pose: {
+          view: 'side',
+          head: [93, 45],
+          shoulder: [91, 60],
+          hip: [90, 96],
+          arms: [{ end: [86, 23], bend: 'left' }],
+          legs: [{ end: [60, 125], bend: 'right' }],
+          toes: [180],
+          bands: [
+            [
+              [86, 23],
+              [78, 60],
+              [70, 127],
+            ],
+          ],
+          arrows: [
+            [
+              [122, 56],
+              [122, 36],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'In ginocchio su qualcosa di morbido, un capo fermo sotto le tibie.',
+      'Prendi l’altro capo dietro la testa, gomiti in alto e vicini.',
+      'Stendi le braccia verso il soffitto.',
+      'Scendi in 3 secondi, gomiti fermi.',
+    ],
+    mistakes: ['Gomiti che si aprono.', 'Inarcare la schiena.', 'Testa in avanti.'],
+    dose: '3 serie da 10-12.',
+    easier: 'Un braccio alla volta, aiutato dall’altro.',
+    harder: '2 secondi a braccia tese.',
+    stop: 'Fermati se senti dolore al gomito o alla spalla. L’elastico non deve sfuggire da sotto le gambe.',
+  },
+  {
+    id: 'kickback-elastico',
+    name: 'Tricipiti indietro con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Il kickback: busto inclinato, si muove solo l’avambraccio.',
+    primary: ['tricipiti'],
+    secondary: ['spalle', 'lombari'],
+    positions: [
+      {
+        label: 'Gomito alto, avambraccio giù',
+        pose: {
+          view: 'side',
+          head: [128, 54],
+          shoulder: [114, 60],
+          hip: [80, 72],
+          arms: [{ end: [99, 79], bend: 'left', joint: [96, 60] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [99, 79],
+              [104, 127],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Braccio teso indietro',
+        pose: {
+          view: 'side',
+          head: [128, 54],
+          shoulder: [114, 60],
+          hip: [80, 72],
+          arms: [{ end: [77, 58], bend: 'left', joint: [96, 60] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          bands: [
+            [
+              [77, 58],
+              [104, 127],
+            ],
+          ],
+          arrows: [
+            [
+              [74, 40],
+              [58, 46],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Un capo sotto un piede, l’altro in mano; busto inclinato, schiena dritta.',
+      'Gomito alto, vicino al fianco.',
+      'Stendi il braccio indietro.',
+      'Torna in 3 secondi; poi cambia braccio.',
+    ],
+    mistakes: ['Gomito che scende.', 'Dondolare la spalla.', 'Arrotondare la schiena.'],
+    dose: '3 serie da 10-15 per braccio.',
+    easier: 'Senza elastico, piano.',
+    harder: '2 secondi a braccio teso.',
+    stop: 'Fermati se senti dolore al gomito o alla schiena. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'tirata-mento-elastico',
+    name: 'Tirata verso il petto con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Gomiti di lato e in alto: spalle e trapezio.',
+    primary: ['spalle', 'trapezio'],
+    secondary: ['bicipiti'],
+    positions: [
+      {
+        label: 'Mani davanti alle cosce',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [94, 66], bend: 'left' },
+            { end: [106, 66], bend: 'right' },
+          ],
+          legs: [
+            { end: [90, 126], bend: 'left' },
+            { end: [110, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          bands: [
+            [
+              [94, 66],
+              [90, 128],
+              [110, 128],
+              [106, 66],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Gomiti di lato, mani al petto',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [91, 46], bend: 'left', joint: [71, 39] },
+            { end: [109, 46], bend: 'right', joint: [129, 39] },
+          ],
+          legs: [
+            { end: [90, 126], bend: 'left' },
+            { end: [110, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          bands: [
+            [
+              [91, 46],
+              [90, 128],
+              [110, 128],
+              [109, 46],
+            ],
+          ],
+          arrows: [
+            [
+              [150, 64],
+              [150, 44],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Piedi sull’elastico, l’altro capo nelle mani.',
+      'Tira verso l’alto, guidando con i gomiti.',
+      'Fermati con le mani al petto e i gomiti sotto le spalle.',
+      'Scendi in 3 secondi.',
+    ],
+    mistakes: ['Gomiti più alti delle spalle.', 'Mani molto vicine.', 'Dondolare.'],
+    dose: '3 serie da 10-12, elastico leggero.',
+    easier: 'Fermati più in basso.',
+    harder: '2 secondi fermo in alto.',
+    stop: 'Se pizzica nella spalla, lascialo e fai le alzate laterali. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'fianchi-elastico',
+    name: 'Inclinazioni laterali con elastico',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'I lati dell’addome riportano su il busto.',
+    primary: ['obliqui'],
+    secondary: ['lombari'],
+    positions: [
+      {
+        label: 'Inclinato verso l’elastico',
+        pose: {
+          view: 'front',
+          head: [115, 26],
+          shoulder: [109, 38],
+          hip: [100, 72],
+          arms: [
+            { end: [89, 72], bend: 'left' },
+            { end: [128, 74], bend: 'right' },
+          ],
+          legs: [
+            { end: [90, 126], bend: 'left' },
+            { end: [110, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          bands: [
+            [
+              [128, 74],
+              [113, 128],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Torna dritto',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [80, 68], bend: 'left' },
+            { end: [122, 67], bend: 'right' },
+          ],
+          legs: [
+            { end: [90, 126], bend: 'left' },
+            { end: [110, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          bands: [
+            [
+              [122, 67],
+              [113, 128],
+            ],
+          ],
+          arrows: [
+            [
+              [136, 24],
+              [120, 18],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Un capo sotto un piede, l’altro nella mano dello stesso lato.',
+      'Lascia che il busto si inclini verso l’elastico.',
+      'Torna dritto usando il fianco opposto.',
+      'Finisci la serie e cambia lato.',
+    ],
+    mistakes: ['Tirare con il braccio.', 'Ruotare o andare in avanti.', 'Spostare il bacino.'],
+    dose: '3 serie da 10-15 per lato.',
+    easier: 'Movimento più piccolo.',
+    harder: 'Discesa in 4 secondi.',
+    stop: 'Fermati se senti dolore alla schiena. Controlla che l’elastico sia ben fermo sotto i piedi. ',
+  },
+  {
+    id: 'crunch-ginocchio-elastico',
+    name: 'Crunch in ginocchio con elastico',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'elastico',
+    summary: 'Addome contro l’elastico fissato in alto.',
+    primary: ['addome'],
+    secondary: ['obliqui'],
+    positions: [
+      {
+        label: 'In ginocchio, mani alla testa',
+        pose: {
+          view: 'side',
+          head: [93, 45],
+          shoulder: [91, 60],
+          hip: [90, 96],
+          arms: [{ end: [104, 45], bend: 'left', joint: [107, 63] }],
+          legs: [{ end: [60, 125], bend: 'right' }],
+          toes: [180],
+          wall: 152,
+          bands: [
+            [
+              [104, 45],
+              [151, 12],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Arrotola il busto',
+        pose: {
+          view: 'side',
+          head: [127, 92],
+          shoulder: [114, 80],
+          hip: [84, 99],
+          arms: [{ end: [131, 82], bend: 'right', joint: [130, 66] }],
+          legs: [{ end: [58, 125], bend: 'right' }],
+          toes: [180],
+          spine: -5,
+          wall: 152,
+          bands: [
+            [
+              [131, 82],
+              [151, 12],
+            ],
+          ],
+          arrows: [
+            [
+              [96, 54],
+              [110, 60],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Fissa l’elastico in una porta chiusa, con un nodo dall’altra parte, sopra la porta.',
+      'In ginocchio di fronte, mani ai lati della testa con l’elastico.',
+      'Espira e arrotola il busto, costole verso il bacino.',
+      'Torna su in 3 secondi.',
+    ],
+    mistakes: ['Tirare con le braccia.', 'Sedersi indietro invece di arrotolare.', 'Tirare il collo.'],
+    dose: '3 serie da 10-15.',
+    easier: 'Più vicino alla porta.',
+    harder: '2 secondi fermo in basso.',
+    stop: 'Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena o al collo.',
+  },
+  {
+    id: 'taglialegna-alto',
+    name: 'Taglialegna dall’alto con elastico',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'elastico',
+    summary: 'In diagonale, dall’alto verso il fianco opposto: il busto gira con forza.',
+    primary: ['obliqui'],
+    secondary: ['addome', 'spalle', 'dorsali'],
+    positions: [
+      {
+        label: 'Mani in alto, verso la porta',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [74, 20], bend: 'left' },
+            { end: [80, 24], bend: 'right', joint: [98, 20] },
+          ],
+          legs: [
+            { end: [86, 126], bend: 'left' },
+            { end: [114, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 30,
+          bands: [
+            [
+              [31, 12],
+              [76, 22],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Mani al fianco opposto',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [118, 54], bend: 'left' },
+            { end: [122, 58], bend: 'right' },
+          ],
+          legs: [
+            { end: [86, 126], bend: 'left' },
+            { end: [114, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 30,
+          bands: [
+            [
+              [31, 12],
+              [118, 56],
+            ],
+          ],
+          arrows: [
+            [
+              [136, 40],
+              [148, 56],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Fissa l’elastico in una porta chiusa, con un nodo dall’altra parte, sopra la porta.',
+      'Di fianco alla porta, mani in alto sull’elastico.',
+      'Tira in diagonale verso il fianco opposto, girando busto e bacino insieme.',
+      'Torna in 3 secondi; poi cambia lato.',
+    ],
+    mistakes: [
+      'Tirare solo con le braccia.',
+      'Piedi e ginocchia bloccati: lascia girare quello dietro.',
+      'Tornare di colpo.',
+    ],
+    dose: '3 serie da 8-12 per lato.',
+    easier: 'Più vicino alla porta.',
+    harder: 'Più lontano dalla porta.',
+    stop: 'Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena.',
+  },
+  {
+    id: 'taglialegna-basso',
+    name: 'Taglialegna dal basso con elastico',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'elastico',
+    summary: 'Lo stesso al contrario: dal basso verso l’alto.',
+    primary: ['obliqui'],
+    secondary: ['addome', 'spalle', 'glutei'],
+    positions: [
+      {
+        label: 'Mani in basso, verso la porta',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [72, 65], bend: 'left' },
+            { end: [80, 64], bend: 'right' },
+          ],
+          legs: [
+            { end: [86, 126], bend: 'left' },
+            { end: [114, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 30,
+          bands: [
+            [
+              [31, 120],
+              [74, 66],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Mani in alto, dall’altra parte',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [118, 17], bend: 'left' },
+            { end: [124, 15], bend: 'right', joint: [131, 29] },
+          ],
+          legs: [
+            { end: [86, 126], bend: 'left' },
+            { end: [114, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 30,
+          bands: [
+            [
+              [31, 120],
+              [120, 17],
+            ],
+          ],
+          arrows: [
+            [
+              [142, 48],
+              [152, 32],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Fissa l’elastico in una porta chiusa, con un nodo dall’altra parte, in basso, vicino a terra.',
+      'Di fianco alla porta, ginocchia morbide, mani in basso.',
+      'Porta le mani in alto dal lato opposto, spingendo con le gambe.',
+      'Torna in 3 secondi; poi cambia lato.',
+    ],
+    mistakes: ['Inarcare la schiena in alto.', 'Tirare solo con le braccia.', 'Gambe rigide.'],
+    dose: '3 serie da 8-12 per lato.',
+    easier: 'Fermati all’altezza del petto.',
+    harder: 'Più lontano dalla porta.',
+    stop: 'Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena o alla spalla.',
+  },
+  {
+    id: 'squat-rematore-elastico',
+    name: 'Squat con tirata',
+    groups: ['forza', 'arrampicata'],
+    equipment: 'elastico',
+    summary: 'Gambe e schiena insieme: scendi, risali e tira.',
+    primary: ['quadricipiti', 'dorsali'],
+    secondary: ['glutei', 'trapezio', 'bicipiti'],
+    positions: [
+      {
+        label: 'In basso, braccia tese',
+        pose: {
+          view: 'side',
+          head: [98, 53],
+          shoulder: [90, 66],
+          hip: [72, 97],
+          arms: [{ end: [127, 64], bend: 'left' }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          wall: 164,
+          bands: [
+            [
+              [127, 64],
+              [163, 60],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'In piedi, gomiti indietro',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [107, 53], bend: 'left', joint: [89, 48] }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+          wall: 164,
+          bands: [
+            [
+              [107, 53],
+              [163, 60],
+            ],
+          ],
+          arrows: [
+            [
+              [138, 40],
+              [120, 40],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Fissa l’elastico in una porta chiusa, con un nodo dall’altra parte, all’altezza della pancia.',
+      'Di fronte alla porta, braccia tese, scendi in squat.',
+      'Risali e, arrivato in piedi, tira i gomiti indietro.',
+      'Stendi le braccia e scendi di nuovo.',
+    ],
+    mistakes: ['Farsi tirare in avanti.', 'Talloni che si alzano.', 'Tirare prima di essere in piedi.'],
+    dose: '3 serie da 8-12.',
+    easier: 'Prima tutti gli squat, poi tutte le tirate.',
+    harder: '2 secondi con i gomiti indietro.',
+    stop: 'Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore al ginocchio o alla schiena.',
+  },
+  {
+    id: 'bicicletta-elastico',
+    name: 'Bicicletta con elastico ai piedi',
+    groups: ['forza'],
+    equipment: 'elastico',
+    summary: 'Una gamba si stende, l’altra tira: addome e anche.',
+    primary: ['addome', 'flessori-anca'],
+    secondary: ['obliqui', 'quadricipiti'],
+    positions: [
+      {
+        label: 'Ginocchia sopra le anche',
+        pose: {
+          view: 'side',
+          head: [41, 118],
+          shoulder: [56, 119],
+          hip: [92, 120],
+          arms: [{ end: [90, 125], bend: 'left' }],
+          legs: [
+            { end: [120, 90], bend: 'right', joint: [92, 90] },
+            { end: [124, 96], bend: 'right', joint: [96, 93] },
+          ],
+          toes: [-70, -70],
+          bands: [
+            [
+              [122, 82],
+              [128, 92],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Stendi una gamba, tieni l’altra',
+        pose: {
+          view: 'side',
+          head: [41, 118],
+          shoulder: [56, 119],
+          hip: [92, 120],
+          arms: [{ end: [90, 125], bend: 'left' }],
+          legs: [
+            { end: [108, 86], bend: 'right', joint: [80, 93] },
+            { end: [149, 106], bend: 'right' },
+          ],
+          toes: [-70, -50],
+          bands: [
+            [
+              [111, 79],
+              [153, 101],
+            ],
+          ],
+          arrows: [
+            [
+              [150, 84],
+              [168, 88],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Elastico attorno ai piedi: un anello corto va bene, uno lungo fa più giri.',
+      'Sulla schiena, anche e ginocchia a 90°, schiena schiacciata a terra.',
+      'Stendi una gamba mentre l’altra resta verso il petto.',
+      'Cambia lentamente.',
+    ],
+    mistakes: ['Schiena che si stacca da terra.', 'Andare veloce.', 'Trattenere il respiro.'],
+    dose: '3 serie da 8-12 per lato.',
+    easier: 'Senza elastico.',
+    harder: '2 secondi con la gamba tesa.',
+    stop: 'Fermati se senti dolore alla schiena. L’elastico non deve scivolare dai piedi.',
+  },
 ]

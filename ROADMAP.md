@@ -2194,6 +2194,18 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
 - [x] ES6 **Second set** (owner, 2026-12-28) [M]: DONE 2026-12-28, all 24 (10 forza, 8 mobilità, 6 arrampicata): 68 exercises in all.
       New muscle on the outline: tibialis. Figures seen from above lie on a mat. The band drawings assume the long loop here too:
       check them when the owner has measured the bands (its own to-do in Things).
+- [x] ES7 **Third set, groups balanced** (owner, 2026-12-28) [M]: DONE 2026-12-28, 29 more (3 forza, 11 mobilità, 15 arrampicata):
+      97 in all, by main group 33 / 33 / 31. Owner's standing rule: **everything can be done at home without equipment**, at most a
+      chair, wall, sofa or books, and bands whose size is not known yet. The 4 new band exercises say what to do with a long and
+      with a short loop; the 18 before them assume one size.
+- [x] ES10 **Band exercises from a printed leaflet** (owner's photo, 2026-12-28; made for long loops,
+      **not the owner's bands**: theirs are Decathlon's, size still unknown) [M]: DONE 2026-12-28, 18 more, all
+      forza (51 / 33 / 31, 115 in all). Only the movements were taken, read from small pictures: drawings and texts are ours. Left
+      out: those already there and those that need a bar or parallel bars (assisted pull-ups and dips, most of "Advanced").
+- [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
+      (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
+- [ ] ES9 **Validation** (owner, 2026-12-28) [M]: every exercise checked against reliable sources (technique, muscles, doses, when to
+      stop) and tried at home. Until then the texts come from general knowledge and only the drawings' proportions are tested.
 - Later, only if asked: own workout plans, then a diary.
 
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
