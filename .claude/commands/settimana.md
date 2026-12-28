@@ -7,6 +7,13 @@ Life project. Canonical copy of this command: it lives in the dashboard repo
 so the formats below change together with `src/projects/life/model.ts`.
 `~/life/.claude/commands/settimana.md` only points here.
 
+**Close first, then ask (28/12/2026, his ask).** This command closes the past week (step 1), then **stops**. Nothing about the new week (step 2) is proposed, drafted or written before that. When the closing is saved, say so in one line and ask only: "Apriamo la settimana nuova?" Wait for the answer: a yes to the review is not a yes to the plan. If he says no or later, end there, with nothing opened. Run again when the closing is already saved, it skips straight to this question.
+
+**Opening the plan later: `/settimana new` (28/12/2026, his ask).**
+- **At the end of the closing, just before the question,** add one to-do to Things: `~/life/_sync/things-add.sh "▶️ /settimana new: settimana W01 (04/01)" anytime "Chiusura fatta. In Claude Code (cartella life): /settimana new 2027-W01" "" "" revisioni` (the real period in place of the example; skip it if an open one with the same title exists). It stays there if he says no, later, or doesn't answer.
+- **`/settimana new [period]`** skips the closing and goes straight to step 2: the command itself is the yes, so don't ask the question again. The period is the one to **open** (`2027-W01`); without it, the one after the last closed. First check that the closing before it is saved: if not, say so and offer to close first. If that plan already exists, show it and ask before changing it. Read the saved Review and data, never redo them.
+- **When the new plan is saved** (right after the question or with `new`), tick the to-do: `~/life/_sync/things-edit.sh "<exact title>" done`.
+
 **Privacy:** this file is in a public repo. Never write personal content
 here, in the repo, or in any file outside `~/life`. `~/life` never leaves
 the Mac: no git remotes, no uploads, no cloud sessions. Read `~/life` only
@@ -74,7 +81,9 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    (its CLAUDE.md or equivalent). This command doesn't define which files
    change or how. Show the owner a short summary of what you changed.
 
-## 2. Prepare the new week (~/life → dashboard)
+4. **Stop and ask** whether to open the new week (see the top).
+
+## 2. Prepare the new week (~/life → dashboard), only after his yes
 
 1. With the owner, decide the coming week from `~/life`. Write the plan as
    JSON per the schema in the dashboard's `docs/HANDOFF-life.md` (section

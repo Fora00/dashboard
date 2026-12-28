@@ -2,7 +2,14 @@
 description: Monthly check: what the month's data says per habit and area, a go up / stay / go down proposal for each, and the monthly review notes in ~/life
 ---
 
-The monthly review (on the 1st of the month, by the 3rd if the day is full; the November one is 01/12/2026) decides, with the numbers in front of the owner, which habit goes **up, stays or goes down**. This command gathers the numbers, reads them, proposes, and only after the owner's yes writes the notes. It is read-only until step 5. Personal data only goes into `~/life`, never into this repo. Tone: calm, no streak-as-weapon, a miss is a data point and a return after a miss is a good thing (`~/life/_sync/archive/handoffs-2026-10/handoff-dashboard-recap.md`).
+The monthly review (on the 1st of the month, by the 3rd if the day is full; the November one is 01/12/2026) decides, with the numbers in front of the owner, which habit goes **up, stays or goes down**. This command gathers the numbers, reads them, proposes, and only after the owner's yes writes the notes. It is read-only until the close at the end of step 3. Personal data only goes into `~/life`, never into this repo. Tone: calm, no streak-as-weapon, a miss is a data point and a return after a miss is a good thing (`~/life/_sync/archive/handoffs-2026-10/handoff-dashboard-recap.md`).
+
+**Close first, then ask (28/12/2026, his ask).** This command closes the month, then **stops**. Nothing about the new month's plan is proposed, drafted or written before that. When the closing is saved, say so in one line and ask only: "Apriamo il piano del mese nuovo?" Wait for the answer: a yes to the review is not a yes to the plan. If he says no or later, end there, with nothing opened. Run again when the closing is already saved, it skips straight to this question.
+
+**Opening the plan later: `/month new` (28/12/2026, his ask).**
+- **At the end of the closing, just before the question,** add one to-do to Things: `~/life/_sync/things-add.sh "▶️ /month new: piano di gennaio 2027" anytime "Chiusura fatta. In Claude Code (cartella life): /month new 2027-01" "" "" revisioni` (the real period in place of the example; skip it if an open one with the same title exists). It stays there if he says no, later, or doesn't answer.
+- **`/month new [period]`** skips the closing and goes straight to step 4: the command itself is the yes, so don't ask the question again. The period is the one to **open** (`2027-01`); without it, the one after the last closed. First check that the closing before it is saved: if not, say so and offer to close first. If that plan already exists, show it and ask before changing it. Read the saved Review and data, never redo them.
+- **When the new plan is saved** (right after the question or with `new`), tick the to-do: `~/life/_sync/things-edit.sh "<exact title>" done`.
 
 Month = the one just ended if today is in its first 7 days, otherwise the current one (partial: say "up to <date>" everywhere). A month name or `YYYY-MM` argument overrides.
 
@@ -19,19 +26,20 @@ Month = the one just ended if today is in its first 7 days, otherwise the curren
    - **Plan and playbook:** the current quarter plan `~/life/plans/YYYY/YYYY-Qn.md` and the year plan `YYYY-Y.md` (the month links to them), the open trials and "Monthly review log" in `knowledge/playbook-pratica.md`, the criteria written beforehand.
 2. **Read it (the insight):** answer, in this order, in short lines with the number next to each claim:
    1. **Did I keep the promises?** per engine (Health, Emotions, Mind, Relationships, Career, Money, Environment), one experiment at least each: the promise, the number, vs last month.
-   2. **Per habit:** done of days, the 4 weeks as bars, returns, the criterion written beforehand ("5 of 7 for 4 weeks": met x of 4), the Spock reason if one exists, then a **proposal**: up / stay / down / close, with one sentence why and **one lever** (one change at a time). Going down is allowed when the numbers say so.
+   2. **Per habit:** done of days, the 4 weeks as bars, returns, the criterion written beforehand ("5 of 7 for 4 weeks": met x of 4), the Spock reason if one exists, the numbers only. The **proposal** (up / stay / down / close, one sentence why, **one lever**, one change at a time; going down is allowed when the numbers say so) waits for step 4, after the question.
    3. **Patterns:** weekdays, what the best weeks had in common (a climb? a walk? a person?), what changed vs last month. Hints only below 6-8 weeks of data, say so.
    4. **What didn't get measured:** missing sources, habits with no log, anything he said he'd do with no row anywhere.
 3. **Dashboard:** tell him the month review (Life → Timeline → Rivedi il mese) shows the same numbers from the app's own data, to read side by side. Never invent numbers the app doesn't have.
    The export's `## Insieme` (OF8: pairings from the app's last 90 days, both counts, ≥ 8 days each side, never causes) can open a question, never a verdict.
    The export's `## Notes for /month` (OF7) lists what he jotted for this review: bring each one up where it fits; he ticks them in the app.
-4. **Decide, one habit at a time:** start from the export's `## Draft proposals` section (OF6: the app's draft per habit from the weekly targets, `(indizio)` = under 2 complete weeks): say where you agree or not and why, then for each habit ask go up / stay / go down / close and wait. Don't bundle the questions; skip the habits he has no doubt about ("stay" by default, said once).
+   **Close:** after his yes to the reading, write the **Review** at the bottom of `~/life/plans/YYYY/YYYY-MM.md` (verdict per engine, numbers as totals, how many experiments he actually followed, what he felt) and the entry in "Monthly review log" of `knowledge/playbook-pratica.md` (held, what left, closed trials). **Then stop and ask** (see the top).
+4. **Only after his yes to opening the new month. Decide, one habit at a time:** start from the export's `## Draft proposals` section (OF6: the app's draft per habit from the weekly targets, `(indizio)` = under 2 complete weeks): say where you agree or not and why, then for each habit ask go up / stay / go down / close and wait. Don't bundle the questions; skip the habits he has no doubt about ("stay" by default, said once).
 5. **Apply after his yes** (the stop-rule in `~/life/CLAUDE.md` still holds: no new councils or automations; the playbook theory changes only here, one in and one out):
-   - `~/life/plans/YYYY/YYYY-MM.md`: the **Review** at the bottom (verdict per engine, numbers as totals, keep / change / drop, how many experiments he actually followed, what he felt). Then create next month's `YYYY-MM.md` from the template in `~/life/plans/README.md` (lead engine, at least 1 experiment per engine with criterion, dates).
-   - `knowledge/playbook-pratica.md`: the entry in "Monthly review log" (held, what changed, what left) and the closed trials.
+   - `~/life/plans/YYYY/YYYY-MM.md`: add keep / change / drop to the Review already saved. Then create next month's `YYYY-MM.md` from the template in `~/life/plans/README.md` (lead engine, at least 1 experiment per engine with criterion, dates).
+   - `knowledge/playbook-pratica.md`: add what changes to the entry already saved.
    - Habits page: every experiment of the new month is one habit; list which to add / change / remove (he makes the changes in the app).
    - Things: one to-do per lever, in the right list (the review itself is a recurring to-do he keeps in Things).
    - `_sync/CHANGELOG.md`: one line; remind him to run `_sync/build-upload.sh` if upload files changed.
-6. End with: the month, per habit one word (up / stay / down / close), and the first lever he starts tomorrow.
+6. End with: the month, per habit one word (up / stay / down / close), and the first lever he starts tomorrow. If he didn't open the plan: just that the month is closed, and the `_sync/CHANGELOG.md` line.
 
-Rules: read-only until step 5; counts and totals, never meal text, chat text or transactions in files; one decision at a time; propose, never decide for him; habits live only on the Habits page (plan trackers are retired); no commits unless he asks.
+Rules: read-only until the close at the end of step 3; counts and totals, never meal text, chat text or transactions in files; one decision at a time; propose, never decide for him; habits live only on the Habits page (plan trackers are retired); no commits unless he asks.
