@@ -150,6 +150,10 @@ export function Figure({ position, name }: { position: Position; name: string })
         <Hand {...pose} />
       ) : (
         <>
+          {/* Lying down, seen from above: a mat, or the figure would look upright. */}
+          {pose.above && (
+            <rect x="22" y="4" width="156" height="133" rx="8" fill="currentColor" stroke="none" opacity="0.1" />
+          )}
           {!pose.above && <line x1="12" y1={FLOOR + 3} x2="188" y2={FLOOR + 3} strokeWidth="1.5" opacity="0.35" />}
           {pose.seat && (
             <path

@@ -36,7 +36,7 @@ export interface Pose {
   wall?: number
   /** A chair or low bench: the middle of its top. */
   seat?: Pt
-  /** Seen from above (lying down): no floor line. */
+  /** Seen from above (lying down): a mat instead of the floor line. */
   above?: boolean
 }
 
@@ -84,6 +84,7 @@ export const MUSCLES = [
   'adduttori',
   'femorali',
   'polpacci',
+  'tibiali',
 ] as const
 export type Muscle = (typeof MUSCLES)[number]
 export const MUSCLE_LABELS: Record<Muscle, string> = {
@@ -105,6 +106,7 @@ export const MUSCLE_LABELS: Record<Muscle, string> = {
   adduttori: 'Adduttori',
   femorali: 'Femorali',
   polpacci: 'Polpacci',
+  tibiali: 'Tibiali (davanti alla gamba)',
 }
 
 export interface Exercise {

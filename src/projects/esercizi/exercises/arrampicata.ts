@@ -643,4 +643,379 @@ export const ARRAMPICATA: readonly Exercise[] = [
     harder: 'Muovi il bacino avanti e indietro, lentamente.',
     stop: 'Fermati se senti dolore al ginocchio o pizzicare all’inguine.',
   },
+  {
+    id: 'plank-tocco-spalle',
+    name: 'Plank con tocco delle spalle',
+    groups: ['arrampicata', 'forza'],
+    equipment: 'corpo',
+    summary: 'Stacca una mano senza ruotare: come tenersi in parete con un braccio solo.',
+    primary: ['addome', 'obliqui'],
+    secondary: ['spalle', 'glutei'],
+    positions: [
+      {
+        label: 'Plank a braccia tese, piedi larghi',
+        pose: {
+          view: 'side',
+          head: [151, 80],
+          shoulder: [138, 88],
+          hip: [103.9, 99.3],
+          arms: [{ end: [138, 126], bend: 'left' }],
+          legs: [{ end: [47, 118], bend: 'right' }],
+          toes: [70],
+        },
+      },
+      {
+        label: 'Una mano alla spalla opposta',
+        pose: {
+          view: 'side',
+          head: [151, 80],
+          shoulder: [138, 88],
+          hip: [103.9, 99.3],
+          arms: [
+            { end: [148, 93], bend: 'left', joint: [142, 107] },
+            { end: [138, 126], bend: 'left' },
+          ],
+          legs: [{ end: [47, 118], bend: 'right' }],
+          toes: [70],
+          arrows: [
+            [
+              [164, 120],
+              [164, 102],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Posizione dei piegamenti, piedi più larghi delle anche.',
+      'Stringi glutei e addome.',
+      'Stacca una mano e tocca la spalla opposta, senza muovere il bacino.',
+      'Appoggiala piano e cambia lato.',
+    ],
+    mistakes: ['Bacino che dondola: allarga i piedi.', 'Andare veloce.', 'Bacino troppo alto.'],
+    dose: '3 serie da 6-10 per lato.',
+    easier: 'Ginocchia a terra, o mani su una sedia contro il muro.',
+    harder: 'Piedi vicini, 2 secondi per tocco.',
+    stop: 'Fermati se senti dolore al polso o alla spalla.',
+  },
+  {
+    id: 'l-sit',
+    name: 'L-sit con i talloni a terra',
+    groups: ['arrampicata', 'forza'],
+    equipment: 'corpo',
+    summary:
+      'Isometria: spingi in basso e alza il bacino, con i talloni appoggiati. Serve per alzare i piedi in parete.',
+    primary: ['addome', 'flessori-anca'],
+    secondary: ['tricipiti', 'dorsali', 'quadricipiti'],
+    positions: [
+      {
+        label: 'Seduto, mani su libri ai lati',
+        pose: {
+          view: 'side',
+          head: [82, 67],
+          shoulder: [80, 82],
+          hip: [78, 118],
+          arms: [{ end: [86, 112], bend: 'left' }],
+          legs: [{ end: [137, 122], bend: 'right' }],
+          toes: [-60],
+          seat: [86, 116],
+        },
+      },
+      {
+        label: 'Spingi: bacino su, talloni a terra',
+        pose: {
+          view: 'side',
+          head: [85, 59],
+          shoulder: [83, 74],
+          hip: [79, 109],
+          arms: [{ end: [86, 111], bend: 'left' }],
+          legs: [{ end: [137, 123], bend: 'right' }],
+          toes: [-60],
+          seat: [86, 116],
+          arrows: [
+            [
+              [56, 104],
+              [56, 84],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Seduto a gambe tese, mani ai lati del bacino su due pile di libri uguali e stabili.',
+      'Braccia tese, spingi in basso: le spalle si allontanano dalle orecchie.',
+      'Stacca il bacino da terra, talloni appoggiati.',
+      'Tieni e respira corto, poi scendi piano.',
+    ],
+    mistakes: ['Spalle che salgono verso le orecchie.', 'Gomiti piegati.', 'Ginocchia molli.'],
+    dose: '4-5 tenute da 5-15 secondi.',
+    easier: 'Ginocchia piegate, piedi a terra.',
+    harder: 'Stacca un tallone alla volta.',
+    stop: 'I libri non devono scivolare. Fermati se senti dolore al polso; se arriva un crampo davanti alla coscia, riposa.',
+  },
+  {
+    id: 'equilibrio-una-gamba',
+    name: 'Equilibrio su una gamba',
+    groups: ['arrampicata', 'mobilita'],
+    equipment: 'corpo',
+    summary: 'Caviglia e anca stabili: fidarsi di un piede solo.',
+    primary: ['polpacci', 'glutei'],
+    secondary: ['tibiali', 'addome'],
+    positions: [
+      {
+        label: 'In piedi, peso su un piede',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [104, 68], bend: 'left' }],
+          legs: [{ end: [98, 126], bend: 'right' }],
+        },
+      },
+      {
+        label: 'Ginocchio su, resta fermo',
+        pose: {
+          view: 'side',
+          head: [100, 17],
+          shoulder: [99, 32],
+          hip: [98, 68],
+          arms: [{ end: [104, 68], bend: 'left' }],
+          legs: [
+            { end: [123, 106], bend: 'right', joint: [127, 76] },
+            { end: [98, 126], bend: 'right' },
+          ],
+          arrows: [
+            [
+              [150, 98],
+              [150, 78],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'A piedi nudi, vicino a un muro.',
+      'Peso su un piede: tallone, alluce e mignolo a terra.',
+      'Alza l’altro ginocchio fino all’altezza dell’anca.',
+      'Guarda un punto fermo e respira, poi cambia gamba.',
+    ],
+    mistakes: ['Ginocchio d’appoggio bloccato.', 'Bacino che cade di lato.', 'Dita del piede contratte.'],
+    dose: '30-45 secondi per lato, 2-3 volte.',
+    easier: 'Un dito al muro.',
+    harder: 'Chiudi gli occhi, o stai su un cuscino.',
+    stop: 'Fermati se la caviglia cede o fa male.',
+  },
+  {
+    id: 'tirata-scapolare-elastico',
+    name: 'Tirata a braccia tese con elastico',
+    groups: ['arrampicata', 'forza'],
+    equipment: 'elastico',
+    summary: 'Scapole e dorsali lavorano senza i bicipiti: la base di ogni trazione.',
+    primary: ['dorsali'],
+    secondary: ['trapezio', 'tricipiti', 'addome'],
+    positions: [
+      {
+        label: 'Braccia tese in alto',
+        pose: {
+          view: 'side',
+          head: [96, 17],
+          shoulder: [95, 32],
+          hip: [92, 68],
+          arms: [{ end: [130, 21], bend: 'right' }],
+          legs: [{ end: [96, 126], bend: 'right' }],
+          wall: 162,
+          bands: [
+            [
+              [130, 21],
+              [161, 11],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Mani giù fino alle cosce',
+        pose: {
+          view: 'side',
+          head: [96, 17],
+          shoulder: [95, 32],
+          hip: [92, 68],
+          arms: [{ end: [107, 67], bend: 'right' }],
+          legs: [{ end: [96, 126], bend: 'right' }],
+          wall: 162,
+          bands: [
+            [
+              [107, 67],
+              [161, 11],
+            ],
+          ],
+          arrows: [
+            [
+              [142, 50],
+              [132, 70],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Fissa l’elastico sopra una porta chiusa, con un nodo dall’altra parte.',
+      'Un passo indietro, braccia tese verso l’alto, busto appena inclinato.',
+      'Abbassa prima le scapole, poi porta le mani verso le cosce a braccia tese.',
+      'Resta un secondo e risali in 3 secondi.',
+    ],
+    mistakes: ['Piegare i gomiti.', 'Spalle che salgono.', 'Usare il peso del busto.'],
+    dose: '3 serie da 10-12.',
+    easier: 'Solo il primo pezzo: scapole giù e poi su.',
+    harder: 'Più lontano dalla porta, o 3 secondi fermo in basso.',
+    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla spalla.',
+  },
+  {
+    id: 'rotazione-interna-elastico',
+    name: 'Rotazione interna con elastico',
+    groups: ['arrampicata', 'forza'],
+    equipment: 'elastico',
+    summary: 'Completa la rotazione esterna: la spalla resta centrata.',
+    primary: ['cuffia'],
+    secondary: ['petto', 'dorsali'],
+    positions: [
+      {
+        label: 'Gomito al fianco, mano verso la porta',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [78, 67], bend: 'left' },
+            { end: [135, 50], bend: 'right', joint: [117, 51] },
+          ],
+          legs: [
+            { end: [88, 126], bend: 'left' },
+            { end: [112, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 170,
+          bands: [
+            [
+              [135, 50],
+              [169, 50],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Mano verso la pancia',
+        pose: {
+          view: 'front',
+          head: [100, 16],
+          shoulder: [100, 32],
+          hip: [100, 68],
+          arms: [
+            { end: [78, 67], bend: 'left' },
+            { end: [100, 54], bend: 'right', joint: [117, 51] },
+          ],
+          legs: [
+            { end: [88, 126], bend: 'left' },
+            { end: [112, 126], bend: 'right' },
+          ],
+          toes: [160, 20],
+          wall: 170,
+          bands: [
+            [
+              [100, 54],
+              [169, 50],
+            ],
+          ],
+          arrows: [
+            [
+              [148, 66],
+              [130, 66],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Fissa l’elastico in una porta chiusa, all’altezza del gomito, con un nodo dall’altra parte.',
+      'Di fianco alla porta, gomito piegato a 90° e fermo contro il fianco.',
+      'Porta la mano verso la pancia, senza staccare il gomito.',
+      'Torna in 3 secondi; finisci la serie e cambia braccio.',
+    ],
+    mistakes: ['Staccare il gomito dal fianco.', 'Girare il busto.', 'Elastico troppo duro.'],
+    dose: '2-3 serie da 12-15 per braccio, elastico leggero.',
+    easier: 'Più vicino alla porta.',
+    harder: 'Fermati 3 secondi con la mano alla pancia.',
+    stop: 'Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla spalla.',
+  },
+  {
+    id: 'pronazione-elastico',
+    name: 'Pronazione e supinazione con elastico',
+    groups: ['arrampicata'],
+    equipment: 'elastico',
+    summary: 'Gira l’avambraccio contro l’elastico: aiuta gomiti e polsi a reggere le prese.',
+    primary: ['avambracci'],
+    secondary: ['estensori-dita', 'bicipiti'],
+    positions: [
+      {
+        label: 'Palmo in su, elastico attorno alla mano',
+        pose: {
+          view: 'side',
+          head: [103, 48],
+          shoulder: [96, 62],
+          hip: [80, 94],
+          arms: [{ end: [118, 87], bend: 'left', joint: [99, 82] }],
+          hands: [-10],
+          legs: [{ end: [110, 125], bend: 'right', joint: [110, 95] }],
+          seat: [78, 103],
+          bands: [
+            [
+              [126, 85],
+              [117, 128],
+            ],
+          ],
+        },
+      },
+      {
+        label: 'Gira: palmo in giù',
+        pose: {
+          view: 'side',
+          head: [103, 48],
+          shoulder: [96, 62],
+          hip: [80, 94],
+          arms: [{ end: [118, 87], bend: 'left', joint: [99, 82] }],
+          hands: [15],
+          legs: [{ end: [110, 125], bend: 'right', joint: [110, 95] }],
+          seat: [78, 103],
+          bands: [
+            [
+              [126, 89],
+              [117, 128],
+            ],
+          ],
+          arrows: [
+            [
+              [136, 72],
+              [148, 80],
+            ],
+            [
+              [148, 92],
+              [136, 100],
+            ],
+          ],
+        },
+      },
+    ],
+    steps: [
+      'Seduto, avambraccio sulla coscia, mano oltre il ginocchio.',
+      'Un capo dell’elastico sotto il piede; l’altro fa un giro attorno alla mano.',
+      'Gira lentamente il palmo da su a giù, contro l’elastico, e torna.',
+      'Finita la serie, avvolgi l’elastico al contrario e lavora da giù a su.',
+    ],
+    mistakes: ['Muovere il gomito o la spalla.', 'Piegare il polso.', 'Elastico troppo duro.'],
+    dose: '2-3 serie da 12-15 per verso e per mano.',
+    easier: 'Senza elastico, tenendo un mestolo per il manico.',
+    harder: 'Ritorno in 5 secondi.',
+    stop: 'Fermati se il dolore al gomito aumenta durante l’esercizio o il giorno dopo.',
+  },
 ]

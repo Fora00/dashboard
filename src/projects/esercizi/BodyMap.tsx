@@ -19,6 +19,7 @@ const SHAPES: Record<Side, Partial<Record<Muscle, string>>> = {
     obliqui: 'M40 61 L34 58 C35 68 36 78 35 88 L42 94 C40 83 39 72 40 61 Z',
     'flessori-anca': 'M35 92 L47 101 L46 110 C41 107 36 102 34 97 Z',
     quadricipiti: 'M34 101 C37 106 40 109 42 111 C44 124 45 138 44 148 L36 147 C35 133 32 117 34 101 Z',
+    tibiali: 'M36 154 L44.5 154 C45.5 165 45 176 43 187 L39.5 187 C37 176 35.5 165 36 154 Z',
     adduttori: 'M43.5 111 L49 115 C48.5 125 47.5 134 46 142 C46 130 45 120 43.5 111 Z',
   },
   back: {

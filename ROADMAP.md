@@ -2191,6 +2191,9 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
 - [ ] ES5 **Ideas** (owner, 2026-12-28: "put them in Things", not started; no AI, offline): ready-made sequences (fixed lists of
       exercises already there, e.g. warm-up before climbing), a timer on the exercise page, favourites (these need saved data,
       so they go beyond "read-only": decide first).
+- [x] ES6 **Second set** (owner, 2026-12-28) [M]: DONE 2026-12-28, all 24 (10 forza, 8 mobilità, 6 arrampicata): 68 exercises in all.
+      New muscle on the outline: tibialis. Figures seen from above lie on a mat. The band drawings assume the long loop here too:
+      check them when the owner has measured the bands (its own to-do in Things).
 - Later, only if asked: own workout plans, then a diary.
 
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
