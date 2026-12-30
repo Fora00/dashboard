@@ -180,7 +180,7 @@ export function bindEvents() {
   on(window, 'drop', (e) => {
     if (!hasFiles(e)) return
     e.preventDefault()
-    if (!dom.root.contains(e.target as Node)) return
+    if (dom.root.inert || !dom.root.contains(e.target as Node)) return
     const pageD = (e.target as HTMLElement).closest<HTMLElement>('.z-spread .page')
     const pi = pageD ? +(pageD.dataset.pi ?? 0) : ed.selPage
     const files = [...(e.dataTransfer?.files ?? [])]
@@ -199,7 +199,13 @@ export function bindEvents() {
       .catch(() => alert("Questo sito non lascia copiare l'immagine: salvala sul computer e trascina il file."))
   })
   on(window, 'paste', (e) => {
-    if (ed.editing || focusElsewhere() || /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')) return
+    if (
+      dom.root.inert ||
+      ed.editing ||
+      focusElsewhere() ||
+      /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '')
+    )
+      return
     const files = [...(e.clipboardData?.items ?? [])].filter((i) => i.kind === 'file').map((i) => i.getAsFile())
     if (files.length) {
       e.preventDefault()
@@ -209,6 +215,7 @@ export function bindEvents() {
 
   on(window, 'keydown', (e) => {
     if (
+      dom.root.inert ||
       ed.editing ||
       focusElsewhere() ||
       /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '') ||

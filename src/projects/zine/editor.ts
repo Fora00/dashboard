@@ -4,8 +4,9 @@ import { bindEvents } from './events'
 import { bindGestures } from './gestures'
 import { bindSheets } from './sheets'
 import { ed, on, dom, openEditor } from './state'
-import { flushSave, afterLoad } from './history'
-import { followCaret, bindWriting } from './writing'
+import { flushSave, showDoc } from './history'
+import type { SaveWarning } from './saving'
+import { followCaret, bindWriting, stopWriting } from './writing'
 import { isTouchDevice } from './util'
 import { type ZineDoc, loadDoc } from './doc'
 
@@ -14,6 +15,17 @@ import { type ZineDoc, loadDoc } from './doc'
    global listener, the print root and the @page style. Plain DOM on purpose (not React): the editor re-renders
    by hand and drags mutate the nodes directly. Data stays in its own per-device IndexedDB 'zine-sporca'.
    Shared state: state.ts (one editor at a time). */
+
+const WARNINGS: Record<NonNullable<SaveWarning>, string> = {
+  load: 'Non riesco ad aprire la zine salvata: le modifiche che fai ora non vengono salvate. Chiudi e riapri la pagina per riprovare.',
+  save: 'Non salvata: salva il .json per non perdere le modifiche.',
+}
+
+const readSaved = (raw: unknown): ZineDoc => {
+  const z = raw as Partial<ZineDoc>
+  if (!Array.isArray(z.pages)) throw new Error('saved zine without pages')
+  return loadDoc(z)
+}
 
 export function mountZine(root: HTMLElement): () => void {
   openEditor(root)
@@ -42,9 +54,18 @@ export function mountZine(root: HTMLElement): () => void {
   ro.observe(dom.stage)
   window.visualViewport?.addEventListener('resize', relayout, { signal: ed.ac.signal })
   window.visualViewport?.addEventListener('scroll', relayout, { signal: ed.ac.signal })
-  // Flush the debounced save when the tab is hidden or closed (iOS kills background PWAs).
-  on(window, 'pagehide', flushSave)
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushSave(), {
+  me.saver.onWarning = (w) => {
+    nodes.warn.hidden = !w
+    nodes.warn.querySelector('.z-warn-msg')!.textContent = w ? WARNINGS[w] : ''
+  }
+  // Save at once when the tab is hidden or closed (iOS kills background PWAs). Text being typed is in the doc
+  // only when writing ends, so that comes first; without edits nothing is written.
+  const saveNow = () => {
+    stopWriting()
+    flushSave()
+  }
+  on(window, 'pagehide', saveNow)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && saveNow(), {
     signal: ed.ac.signal,
   })
 
@@ -56,20 +77,15 @@ export function mountZine(root: HTMLElement): () => void {
   applyMode()
   layoutRoot()
   render()
+  // No edits until the saved zine is in (a moment): they would be made on the blank one.
+  root.inert = true
   const boot = async () => {
-    try {
-      await me.store.open()
-      if (me.disposed) return me.store.close()
-      const saved = await me.store.get<Partial<ZineDoc>>('zine')
-      if (me.disposed) return
-      // Only take the saved zine if the user has not started editing in the meantime.
-      if (saved && !me.past.length) {
-        me.zine = loadDoc(saved)
-        afterLoad()
-      }
-    } catch (e) {
-      console.warn('IndexedDB non disponibile', e)
-    }
+    const saved = await me.saver.open(readSaved)
+    if (me.disposed) return me.saver.close()
+    root.inert = false
+    if (!saved) return
+    me.zine = saved
+    showDoc()
   }
   void boot()
   void Promise.all(FONT_FACES.map((f) => document.fonts.load(f).catch(() => []))).then(() => {
@@ -78,7 +94,7 @@ export function mountZine(root: HTMLElement): () => void {
 
   return () => {
     me.disposed = true
-    if (me.saveTimer) flushSave()
+    saveNow()
     if (me.liveTimer) clearTimeout(me.liveTimer)
     clearTimeout(me.navTimer)
     clearTimeout(me.followTimer)
@@ -89,11 +105,12 @@ export function mountZine(root: HTMLElement): () => void {
     if (nodes.printDlg.open) nodes.printDlg.close()
     if (nodes.progDlg.open) nodes.progDlg.close()
     if (nodes.newDlg.open) nodes.newDlg.close()
-    me.store.close()
+    me.saver.close()
     nodes.printRoot.remove()
     nodes.pdfRoot.remove()
     nodes.pageStyle.remove()
     document.documentElement.classList.remove('zine-mounted')
     root.innerHTML = ''
+    root.inert = false
   }
 }

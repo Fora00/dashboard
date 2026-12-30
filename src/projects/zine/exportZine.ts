@@ -1,6 +1,6 @@
 import { FALLBACK_DPI } from './pdfRetry'
 import { FONT_FACES } from './looks'
-import { flushSave } from './history'
+import { flushSave, markEdited } from './history'
 import { h, isTouchDevice } from './util'
 import { isMini, ed, N, dom, q, compact } from './state'
 import { layoutEffects } from './effects'
@@ -137,6 +137,8 @@ export function readPrintForm(): PrintOptions {
   }
 }
 
+const defaultDpi = () => (isTouchDevice() ? TOUCH_PDF_DPI : PDF_DPI)
+
 export function openPrint() {
   if (ed.pdfBusy || dom.printDlg.open) return
   const f = dom.printForm.elements
@@ -147,7 +149,7 @@ export function openPrint() {
   ;(f.namedItem('marks') as HTMLInputElement).checked = p.marks
   ;(f.namedItem('paper') as HTMLInputElement).checked = p.paper
   const touch = isTouchDevice()
-  ;(f.namedItem('dpi') as HTMLSelectElement).value = String(p.dpi ?? (touch ? TOUCH_PDF_DPI : PDF_DPI))
+  ;(f.namedItem('dpi') as HTMLSelectElement).value = String(p.dpi ?? defaultDpi())
   // iPhone/iPad (T16): no window.print() (unreliable in a home-screen app, AirPrint may scale); one path
   // through the PDF. The how-to is folded on a phone sheet, open on desktop.
   q('.z-print-ok').hidden = touch
@@ -165,7 +167,11 @@ export async function onPrintClose() {
   const me = ed
   const action = dom.printDlg.returnValue
   if (action !== 'ok' && action !== 'pdf') return
-  ed.zine.print = readPrintForm()
+  // Printing alone is not an edit: only changed options are saved.
+  const old: PrintOptions = { ...ed.zine.print, dpi: ed.zine.print.dpi ?? defaultDpi() }
+  const opt = readPrintForm()
+  if ((Object.keys(opt) as (keyof PrintOptions)[]).some((k) => opt[k] !== old[k])) markEdited()
+  ed.zine.print = opt
   flushSave()
   if (action === 'pdf') return makePdf(ed.zine.print)
   buildSheets(ed.zine.print, dom.printRoot)

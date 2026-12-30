@@ -2,7 +2,7 @@ import type { ImageEl } from './doc'
 import { colorHex, ed, pk, PW, PH, nextZ, pageAt, compact } from './state'
 import { importImage, UnreadableFile } from './imageFiles'
 import { loadImg, ctx2d, clamp, mulberry32, hex2rgb, uid, r1 } from './util'
-import { pushHistory, save, cloneDoc } from './history'
+import { pushHistory, save, markEdited, cloneDoc } from './history'
 import { render, ensureSelVisible } from './view'
 
 // Photos on the page: photocopy effects, and adding files.
@@ -155,6 +155,7 @@ export async function addImageFiles(files: Iterable<File | null>, pi = ed.selPag
     if (me.disposed) return
     pageAt(pi).els.push(el)
     ed.sel = el.id
+    markEdited()
   }
   if (unreadable.length)
     alert(

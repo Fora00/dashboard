@@ -3,6 +3,7 @@ import type { Targets } from './snap'
 import { COLORS } from './looks'
 import { IMAGE_ACCEPT } from './imageFiles'
 import { KV } from './store'
+import { Saver } from './saving'
 import { h } from './util'
 import { kindOf, pageSizeOf } from './kind'
 import { type El, type ZineDoc, type TextEl, blankZine } from './doc'
@@ -140,7 +141,7 @@ export function pageLabel(pi: number) {
 export interface EditorState {
   ac: AbortController
   disposed: boolean
-  store: KV
+  saver: Saver
   zine: ZineDoc
   cur: number
   sel: string | null
@@ -223,6 +224,8 @@ export interface EditorState {
 
 export interface EditorDom {
   root: HTMLElement
+  /** The bar under the header: the zine is not being saved. */
+  warn: HTMLElement
   stage: HTMLElement
   spreadWrap: HTMLElement
   spreadEl: HTMLElement
@@ -270,7 +273,7 @@ export let dom: EditorDom
 const newState = (): EditorState => ({
   ac: new AbortController(),
   disposed: false,
-  store: new KV(),
+  saver: new Saver(new KV()),
   zine: blankZine(),
   cur: 0,
   sel: null,
@@ -359,6 +362,10 @@ export function openEditor(root: HTMLElement): void {
       <input type="file" class="z-file-photos" accept="${IMAGE_ACCEPT}" multiple hidden>
       <input type="file" class="z-file-json" accept="application/json,.json" hidden>
     </header>
+    <div class="z-warn ${ui.warnBar}" role="alert" hidden>
+      <span class="z-warn-msg"></span>
+      <button data-act="export" class="${ui.btn} shrink-0">Salva .json</button>
+    </div>
     <aside class="z-nav" aria-label="Pagine"><div class="z-sheet-head z-nav-head"></div><div class="z-nav-body"></div></aside>
     <main class="z-stage">
       <div class="z-spreadwrap"><div class="z-spread spread"></div></div>
@@ -453,6 +460,7 @@ export function openEditor(root: HTMLElement): void {
   const progDlg = q<HTMLDialogElement>('.z-progress')
   dom = {
     root,
+    warn: q('.z-warn'),
     stage: q('.z-stage'),
     spreadWrap: q('.z-spreadwrap'),
     spreadEl: q('.z-spread'),

@@ -34,8 +34,8 @@
   --ui-accent: var(--accent);
   display: grid;
   grid-template-columns: 200px 1fr 290px;
-  grid-template-rows: auto 1fr;
-  grid-template-areas: 'bar bar bar' 'nav stage panel';
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: 'bar bar bar' 'warn warn warn' 'nav stage panel';
   margin: -1.5rem -1rem -4rem;
   height: max(440px, calc(100dvh - var(--zine-top, 0px) - env(safe-area-inset-bottom)));
   /* clip, not hidden: a hidden overflow still scrolls from script (focus or scrollIntoView of a control in a
@@ -57,6 +57,18 @@
   flex-wrap: wrap;
   padding: 6px 12px;
   @apply border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900;
+}
+/* Not saved: a row of its own (empty when hidden), so it never covers the page. */
+.zine-app .z-warn {
+  grid-area: warn;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+}
+.zine-app .z-warn[hidden] {
+  display: none;
 }
 .zine-app .z-back {
   text-decoration: none;
@@ -1185,8 +1197,8 @@
   height: auto;
   margin: 0;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'bar' 'stage' 'tools';
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'bar' 'warn' 'stage' 'tools';
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
 }

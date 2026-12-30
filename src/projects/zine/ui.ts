@@ -60,4 +60,7 @@ export const ui = {
   /** Fold-out "how to" (details > summary), a 44 px row. */
   disclosure: `flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 ${FOCUS_RING_INSET}`,
   warn: 'text-xs text-amber-700 dark:text-amber-400',
+  /** Bar under the header that stays until the problem is over (the zine is not being saved). */
+  warnBar:
+    'border-b border-amber-300 bg-amber-100 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200',
 } as const

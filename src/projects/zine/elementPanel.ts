@@ -1,6 +1,6 @@
 import type { TextEl, El, ZineDoc } from './doc'
 import { COLOR_KEYS, FONTS, IMG_MODES } from './looks'
-import { change, liveChange, pushHistory, save, cloneDoc } from './history'
+import { change, liveChange, pushHistory, save, markEdited, cloneDoc } from './history'
 import { deformOf, SCALE_MIN, SCALE_MAX, setScale, SKEW_MAX, setSkew, hasDeform, clearDeform } from './deform'
 import { ed, type PanelTab, nextZ, pageAt, compact } from './state'
 import { effectsOf, CURVE_MAX, setCurve, setVertical, setSmudge, hasEffects, clearEffects } from './effects'
@@ -332,6 +332,7 @@ export function elementPanel(el: El, pi: number): Sec[] {
     const reprocess = async (fn: () => void) => {
       pushHistory()
       fn()
+      markEdited()
       await processImage(el)
       save()
       render()
@@ -342,6 +343,7 @@ export function elementPanel(el: El, pi: number): Sec[] {
     // row survives); the full render comes on `change`, with one undo step for the whole drag.
     const setContrast = async (v: number, full: boolean) => {
       el.contrast = v
+      markEdited()
       await processImage(el)
       save()
       if (full) render()
