@@ -38,15 +38,17 @@ function sql(query: string, mode: '--read-only' | '--yes'): Record<string, unkno
 }
 
 function readPantry(): PantryRow[] {
-  return sql('select id, name, status, expires, updated_at from public.cucina_pantry order by id', '--read-only').map(
-    (r) => ({
-      id: String(r.id),
-      name: String(r.name),
-      status: r.status as PantryRow['status'],
-      expires: r.expires as string | null,
-      updatedAt: Number(r.updated_at),
-    }),
-  )
+  return sql(
+    'select id, name, status, expires, updated_at, state_at from public.cucina_pantry order by id',
+    '--read-only',
+  ).map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    status: r.status as PantryRow['status'],
+    expires: r.expires as string | null,
+    updatedAt: Number(r.updated_at),
+    stateAt: Number(r.state_at),
+  }))
 }
 
 function projectId(): string {

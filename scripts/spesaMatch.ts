@@ -1,7 +1,7 @@
 // Pure part of `npm run sync:spesa` (scripts/pantry-spesa.ts): compares the
 // Cucina pantry with the Things shopping project and says what to do on each
 // side. No state is kept: what happened last is read from the two dates (the
-// item's updatedAt, the to-do's creation and closing). It acts only on equal
+// item's stateAt, the to-do's creation and closing). It acts only on equal
 // names; anything less certain is asked or left alone. Tested in spesaMatch.test.ts.
 import { normalize } from '../src/lib/fuzzy.ts'
 import { cleanTitle } from './syncThings.ts'
@@ -11,8 +11,10 @@ export interface PantryRow {
   name: string
   status: 'ok' | 'low' | 'out'
   expires: string | null
-  /** Epoch ms. */
+  /** Epoch ms of the last write of any kind. */
   updatedAt: number
+  /** Epoch ms of the last change of `status`: a new expiry does not move it. */
+  stateAt: number
 }
 
 export interface SpesaTodo {
@@ -82,7 +84,7 @@ export function planSpesa(items: readonly PantryRow[], todos: readonly SpesaTodo
 
     if (item.status === 'ok') {
       for (const todo of open) {
-        if (todo.ours && item.updatedAt > todo.createdAt) plan.push({ kind: 'complete', item, todo })
+        if (todo.ours && item.stateAt > todo.createdAt) plan.push({ kind: 'complete', item, todo })
         // Eggs at home and "Uova" planned for Sunday agree: no question before that day.
         else if (!todo.planned) plan.push({ kind: 'ask', item, todo })
       }
@@ -91,9 +93,9 @@ export function planSpesa(items: readonly PantryRow[], todos: readonly SpesaTodo
 
     // Low or out. Already on the list, also as one of several things: nothing to do.
     if (near.some((t) => t.state === 'open' && names(t, item))) continue
-    // Closed after the item's last change: the newest closing says what happened.
+    // Closed after the item's state last changed: the newest closing says what happened.
     const closed = near
-      .filter((t) => (t.closedAt ?? 0) > item.updatedAt)
+      .filter((t) => (t.closedAt ?? 0) > item.stateAt)
       // Dropping "Latte di riso" says nothing about "Latte".
       .filter((t) => t.state === 'bought' || names(t, item))
       .sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0))

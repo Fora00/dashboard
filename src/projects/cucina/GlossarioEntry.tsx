@@ -26,6 +26,7 @@ import {
   type Nutrition,
 } from './foods'
 import { BAR_PARTS, CHIP, CHIP_OFF } from './glossarioKit'
+import { manualCategory } from './manual'
 import { recipesWithFood } from './recipeFoods'
 import { PRODUCTS } from './seasonal'
 import { lessonById } from './techniques'
@@ -291,6 +292,29 @@ function MyRecipes({ foodId }: { foodId: string }) {
   )
 }
 
+/** The owner's cards of the Manuale about this food (CU21), under every tab. */
+function MyCards({ foodId }: { foodId: string }) {
+  const cards = useLiveQuery(() => db.cucinaManual.where('foodId').equals(foodId).sortBy('title'), [foodId])
+  if (!cards?.length) return null
+  return (
+    <Card className="mt-4" data-testid="food-manual">
+      <h3 className="mb-1 text-sm font-semibold">Nel mio Manuale</h3>
+      <ul className="flex flex-wrap gap-x-2">
+        {cards.map((c) => (
+          <li key={c.id}>
+            <Link
+              to={`/cucina/manuale/${c.id}`}
+              className={`inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
+            >
+              {manualCategory(c.category).emoji} {c.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 const NOTE_SAVE_MS = 800
 
 const shortNote = (note: string) => (note.length > 24 ? `${note.slice(0, 24).trimEnd()}…` : note)
@@ -389,6 +413,7 @@ export function GlossarioEntry() {
         {tab === 'conserva' && <ConservaTab food={food} />}
         {tab === 'idee' && <IdeeTab food={food} guest={guest} />}
       </div>
+      {!guest && <MyCards foodId={food.id} />}
       {!guest && mine !== undefined && (
         <div className={`mt-4 ${FOLD_CARD}`}>
           <Fold key={food.id} title="Le mie note" summary={mine?.note ? shortNote(mine.note) : 'nessuna'}>

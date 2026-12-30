@@ -3,7 +3,6 @@ import { db, resetDb } from '../test/fakeDb'
 import { drain } from '../test/drain'
 import type { CucinaFoodNote } from './db'
 import {
-  cucinaFoodNotesTable,
   favouriteIds,
   filterFavourites,
   MAX_FOOD_ID_LENGTH,
@@ -11,6 +10,7 @@ import {
   saveFoodNote,
   toggleFavourite,
 } from './cucinaNotesSync'
+import { cucinaFoodNotesTable } from './cucinaSync'
 
 // Cucina favourites and notes (CU7): local-first (Dexie + outbox, no session needed).
 

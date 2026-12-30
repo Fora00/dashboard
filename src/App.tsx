@@ -56,6 +56,8 @@ const Ingredienti = page(() => import('./projects/cucina/Ingredienti'), 'Ingredi
 const Ricettario = page(() => import('./projects/cucina/Ricettario'), 'Ricettario')
 const Ricetta = page(() => import('./projects/cucina/Ricetta'), 'Ricetta')
 const Tecniche = page(() => import('./projects/cucina/Tecniche'), 'Tecniche')
+const Manuale = page(() => import('./projects/cucina/Manuale'), 'Manuale')
+const SchedaManuale = page(() => import('./projects/cucina/SchedaManuale'), 'SchedaManuale')
 const Lezione = page(() => import('./projects/cucina/Tecniche'), 'Lezione')
 const Esercizi = page(() => import('./projects/esercizi/Esercizi'), 'Esercizi')
 const Esercizio = page(() => import('./projects/esercizi/Esercizio'), 'Esercizio')
@@ -97,6 +99,8 @@ export default function App() {
           <Route path="/cucina/ingredienti" element={<Ingredienti />} />
           <Route path="/cucina/ricettario" element={<Ricettario />} />
           <Route path="/cucina/ricettario/:id" element={<Ricetta />} />
+          <Route path="/cucina/manuale" element={<Manuale />} />
+          <Route path="/cucina/manuale/:id" element={<SchedaManuale />} />
           <Route path="/cucina/tecniche" element={<Tecniche />} />
           <Route path="/cucina/tecniche/:id" element={<Lezione />} />
           <Route path="/zine" element={<Zine />} />

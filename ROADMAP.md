@@ -2129,6 +2129,11 @@ through the outbox and sync when back online, like every engine.
       "Scheda", inside the opened row. Wanted: a direct, visible link on the row (`Row` in `Dispensa.tsx`), with expiry and
       "Togli" still reachable; also in "Da comprare" and "Da usare presto". Things without a page (`altro-`) get no link.
       DONE 2026-12-27: the name is the link, expiry and "Togli" open from the arrow.
+- [x] CU21 **Manuale** (owner, 2026-12-30) [M]: `/cucina/manuale` + `/:id`, the fifth section: the owner's how-to cards (cleaning,
+      storing, organising, other), written, changed and deleted in the app, also offline; search and category in the URL; an
+      optional food, linked both ways with its page in Alimenti; hidden from guests. DONE 2026-12-30 (Dexie v49, `cucinaManualSync.ts`);
+      migration `20261230220000_cucina_manual` pushed, first four cards (finocchi, sedano) loaded. Later, optional: cards prepared
+      by Claude through /importa.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
@@ -2750,10 +2755,13 @@ From round 4, Soldi (owner, 2026-12-27):
 
 From round 5, Cucina + Meal Diary (owner, 2026-12-27):
 
-- [ ] RV14 **Cucina and Meal Diary: right data** [opus] [M]: editing a meal writes only the touched fields and clears an old estimate
+- [x] RV14 **Cucina and Meal Diary: right data** [opus] [M]: editing a meal writes only the touched fields and clears an old estimate
       when the text changes; meal and day editable; fractions in `gramsInLine` (these three **before RV5**: DONE 2026-12-27). `stem` reads "pesce" as
       "pesche". Averages leave out today and days with blank entries, in Life too (this and `stem`: DONE 2026-12-27). `spesaMatch.ts`: "Pane" is not "Pane grattugiato",
       near-equal names ask (these two DONE 2026-12-27), a tick is not lost. One Cucina sync engine instead of three (carry over the three `seedKey` flags).
+      **DONE 2026-12-30**: `cucinaSync.ts` is the one engine (old flags carried over by `engineFlags.ts`), its ☁️ is on every Cucina
+      section; `cucina_pantry.state_at` keeps a tick in Things when only the expiry changed after it. Not covered: a food renamed
+      by `/pantry-reconcile` while its to-do is open can still be added twice.
       Open (owner: "later"): does a to-do cancelled in Things leave "Da comprare" too? Until then it stays.
 - [ ] RV15 **Cucina and Meal Diary: daily use** [sonnet] [M-L]: pantry states and "Da comprare" from the search, list rows that open,
       undo; a recipe laid out for cooking (ingredients and steps first, larger, screen on); back keeps search and filters; Oggi / Ieri;

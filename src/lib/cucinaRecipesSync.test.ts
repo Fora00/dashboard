@@ -6,7 +6,6 @@ import type { CourseId } from './db'
 import {
   addCook,
   addRecipe,
-  cucinaRecipesTable,
   MAX_RECIPE_NAME,
   MAX_VERSIONS,
   putInMenu,
@@ -16,6 +15,7 @@ import {
   setCooked,
   takeOffMenu,
 } from './cucinaRecipesSync'
+import { cucinaRecipesTable } from './cucinaSync'
 
 beforeEach(resetDb)
 afterEach(() => drain(async () => String(await db.outbox.count())))

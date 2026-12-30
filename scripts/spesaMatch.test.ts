@@ -7,6 +7,7 @@ const item = (name: string, o: Partial<PantryRow> = {}): PantryRow => ({
   status: 'low',
   expires: null,
   updatedAt: 100,
+  stateAt: 100,
   ...o,
 })
 const todo = (name: string, o: Partial<SpesaTodo> = {}): SpesaTodo => ({
@@ -55,6 +56,11 @@ describe('sync:spesa plan', () => {
     expect(kinds([item('Latte')], [bought(90)])).toEqual(['add'])
   })
 
+  it('a new expiry after the tick does not lose it', () => {
+    const milk = item('Latte', { updatedAt: 300, stateAt: 100 })
+    expect(kinds([milk], [todo('Latte', { state: 'bought', closedAt: 200 })])).toEqual(['restock'])
+  })
+
   it('asks when only a similar to-do was ticked', () => {
     expect(kinds([item('sgombro')], [todo('Tonno o sgombro', { state: 'bought', closedAt: 200 })])).toEqual(['ask'])
   })
@@ -62,7 +68,7 @@ describe('sync:spesa plan', () => {
   it('does not put back what was dropped from the list, until the item changes again', () => {
     const dropped = todo('Latte', { state: 'dropped', closedAt: 200 })
     expect(kinds([item('Latte')], [dropped])).toEqual([])
-    expect(kinds([item('Latte', { updatedAt: 300 })], [dropped])).toEqual(['add'])
+    expect(kinds([item('Latte', { stateAt: 300 })], [dropped])).toEqual(['add'])
   })
 
   it('closes its own to-do when the item is there again, asks for one made by hand', () => {

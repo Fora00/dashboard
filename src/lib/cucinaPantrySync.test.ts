@@ -3,7 +3,6 @@ import { db, resetDb } from '../test/fakeDb'
 import { drain } from '../test/drain'
 import {
   addToPantry,
-  cucinaPantryTable,
   markBought,
   otherId,
   removeFromPantry,
@@ -11,6 +10,7 @@ import {
   setPantryExpiry,
   setPantryStatus,
 } from './cucinaPantrySync'
+import { cucinaPantryTable } from './cucinaSync'
 
 beforeEach(resetDb)
 afterEach(() => drain(async () => String(await db.outbox.count())))

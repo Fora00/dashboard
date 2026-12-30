@@ -1,10 +1,10 @@
-import { createCloudSync, type TableSync } from './cloudSync'
+import { sync as engine } from './cucinaSync'
 import { isDateKey } from './dates'
 import { db, type PantryItem, type PantryStatus } from './db'
 import { normalize } from './fuzzy'
 
-// Local-first sync for the Cucina pantry (CU16), on the generic engine in
-// cloudSync.ts. OWNER ONLY, like the recipes (cucinaRecipesSync.ts): signed out
+// The Cucina pantry (CU16), written through Cucina's one engine
+// (cucinaSync.ts). OWNER ONLY, like the recipes (cucinaRecipesSync.ts): signed out
 // it works on this device, a signed-in guest never sees the page's content.
 //
 // The id is the glossary food's id, or "altro-<name>" for anything else: the
@@ -13,32 +13,6 @@ import { normalize } from './fuzzy'
 // Caps: MUST match supabase/migrations/20261224210000_cucina_pantry.sql.
 export const MAX_PANTRY_NAME = 80
 const MAX_PANTRY_ID = 64
-
-interface PantryRow {
-  id: string
-  name: string
-  status: PantryStatus
-  expires: string | null
-  updated_at: number
-}
-
-export const cucinaPantryTable: TableSync<PantryItem, PantryRow> = {
-  remote: 'cucina_pantry',
-  table: () => db.cucinaPantry,
-  columns: 'id, name, status, expires, updated_at',
-  realtime: true,
-  updatedAt: (p) => p.updatedAt,
-  toRow: (p) => ({ id: p.id, name: p.name, status: p.status, expires: p.expires, updated_at: p.updatedAt }),
-  fromRow: (r) => ({
-    id: r.id,
-    name: r.name,
-    status: r.status,
-    expires: r.expires,
-    updatedAt: Number(r.updated_at),
-  }),
-}
-
-const engine = createCloudSync({ projectId: 'cucina', tables: [cucinaPantryTable] })
 
 /** The id of something that is not in the glossary; null when the name has no letters or digits. */
 export function otherId(name: string): string | null {
@@ -95,6 +69,3 @@ export async function removeFromPantry(id: string): Promise<void> {
 export async function restorePantryItem(item: PantryItem): Promise<void> {
   await engine.upsert('cucina_pantry', { ...item, updatedAt: Date.now() })
 }
-
-/** The sync engine instance (listed in engines.ts). */
-export const sync = engine

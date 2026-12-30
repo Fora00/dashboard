@@ -1,9 +1,9 @@
-import { db, type CourseId, type CucinaRecipe, type RecipeCook, type RecipeVersion } from './db'
 import { inMenu } from './cucinaMenu'
-import { createCloudSync, type TableSync } from './cloudSync'
+import { sync as engine } from './cucinaSync'
+import { db, type CourseId, type CucinaRecipe, type RecipeCook, type RecipeVersion } from './db'
 
-// Local-first sync for the Cucina recipes and "Il Menu" (CU14), on the generic
-// engine in cloudSync.ts. OWNER ONLY, like the glossary notes
+// The Cucina recipes and "Il Menu" (CU14), written through Cucina's one engine
+// (cucinaSync.ts). OWNER ONLY, like the glossary notes
 // (cucinaNotesSync.ts): signed out it works on this device, a signed-in guest
 // never sees the page's content.
 //
@@ -22,89 +22,6 @@ export const MAX_SERVINGS = 50
 const MAX_COOKS = 400
 export const MAX_VERSIONS = 20
 export const MAX_WHY = 200
-
-interface CucinaRecipeRow {
-  id: string
-  name: string
-  course: CourseId
-  ingredients: string
-  steps: string
-  note: string
-  source: string
-  cooked: boolean
-  maybe: boolean
-  difficulty: number | null
-  servings: number
-  kcal: number | null
-  protein_g: number | null
-  carbs_g: number | null
-  fat_g: number | null
-  cooks: RecipeCook[]
-  versions: RecipeVersion[]
-  menu_from: number | null
-  menu_to: number | null
-  created_at: number
-  updated_at: number
-}
-
-const ms = (v: number | null) => (v === null ? null : Number(v))
-
-export const cucinaRecipesTable: TableSync<CucinaRecipe, CucinaRecipeRow> = {
-  remote: 'cucina_recipes',
-  table: () => db.cucinaRecipes,
-  columns:
-    'id, name, course, ingredients, steps, note, source, cooked, maybe, difficulty, servings, kcal, protein_g, carbs_g, fat_g, cooks, versions, menu_from, menu_to, created_at, updated_at',
-  realtime: true,
-  updatedAt: (r) => r.updatedAt,
-  toRow: (r) => ({
-    id: r.id,
-    name: r.name,
-    course: r.course,
-    ingredients: r.ingredients,
-    steps: r.steps,
-    note: r.note,
-    source: r.source,
-    cooked: r.cooked,
-    maybe: r.maybe,
-    difficulty: r.difficulty,
-    servings: r.servings,
-    kcal: r.kcal,
-    protein_g: r.proteinG,
-    carbs_g: r.carbsG,
-    fat_g: r.fatG,
-    cooks: r.cooks,
-    versions: r.versions ?? [],
-    menu_from: r.menuFrom,
-    menu_to: r.menuTo,
-    created_at: r.createdAt,
-    updated_at: r.updatedAt,
-  }),
-  fromRow: (r) => ({
-    id: r.id,
-    name: r.name,
-    course: r.course,
-    ingredients: r.ingredients,
-    steps: r.steps,
-    note: r.note,
-    source: r.source,
-    cooked: r.cooked,
-    maybe: r.maybe,
-    difficulty: r.difficulty,
-    servings: r.servings,
-    kcal: r.kcal,
-    proteinG: r.protein_g,
-    carbsG: r.carbs_g,
-    fatG: r.fat_g,
-    cooks: r.cooks ?? [],
-    versions: r.versions ?? [],
-    menuFrom: ms(r.menu_from),
-    menuTo: ms(r.menu_to),
-    createdAt: Number(r.created_at),
-    updatedAt: Number(r.updated_at),
-  }),
-}
-
-const engine = createCloudSync({ projectId: 'cucina', tables: [cucinaRecipesTable] })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
 
@@ -259,6 +176,3 @@ export async function takeOffMenu(id: string): Promise<void> {
 export async function deleteRecipe(id: string): Promise<void> {
   await engine.remove('cucina_recipes', id)
 }
-
-/** The sync engine instance (listed in engines.ts). */
-export const sync = engine

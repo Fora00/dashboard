@@ -767,6 +767,21 @@ export interface PantryItem {
   updatedAt: number
 }
 
+// Cucina manuale (CU21, 30/12/2026): the owner's how-to cards (cleaning, storing…), plain text.
+// Owner-only synced table `cucina_manual` (src/lib/cucinaManualSync.ts).
+export type ManualCategory = 'pulizia' | 'conservazione' | 'organizzazione' | 'altro'
+
+export interface CucinaManualCard {
+  id: string
+  title: string
+  category: ManualCategory
+  body: string
+  /** A glossary food id (src/projects/cucina/foods.ts), null = about no food in particular. */
+  foodId: string | null
+  createdAt: number
+  updatedAt: number
+}
+
 export interface LifeEngineWeek {
   id: string
   week: string
@@ -1162,6 +1177,7 @@ export interface OutboxMap {
   cucina_food_notes: CucinaFoodNote
   cucina_recipes: CucinaRecipe
   cucina_pantry: PantryItem
+  cucina_manual: CucinaManualCard
 }
 
 // Remote table names the engine can push to — also the discriminator on an
@@ -1280,6 +1296,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   cucinaFoodNotes: EntityTable<CucinaFoodNote, 'id'>
   cucinaRecipes: EntityTable<CucinaRecipe, 'id'>
   cucinaPantry: EntityTable<PantryItem, 'id'>
+  cucinaManual: EntityTable<CucinaManualCard, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1748,6 +1765,12 @@ db.version(47).stores({
 // Brand-new and empty.
 db.version(48).stores({
   cucinaPantry: 'id',
+})
+
+// v49: cucinaManual, the owner's how-to cards (CU21, synced owner-only by cucinaManualSync.ts).
+// Brand-new and empty.
+db.version(49).stores({
+  cucinaManual: 'id, foodId',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

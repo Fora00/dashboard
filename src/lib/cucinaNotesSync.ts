@@ -1,8 +1,8 @@
+import { sync as engine } from './cucinaSync'
 import { db, type CucinaFoodNote } from './db'
-import { createCloudSync, type TableSync } from './cloudSync'
 
-// Local-first sync for the Cucina glossary's favourites and notes (CU7), built
-// on the generic engine in cloudSync.ts:
+// The Cucina glossary's favourites and notes (CU7), written through Cucina's
+// one engine (cucinaSync.ts):
 //   cucina_food_notes  one row per glossary food (id = the food id of
 //                      src/projects/cucina/foods.ts): the star and one free note.
 // OWNER ONLY (20261215120000_cucina_food_notes.sql, is_owner() on every
@@ -17,38 +17,6 @@ import { createCloudSync, type TableSync } from './cloudSync'
 // and the textarea's maxLength.
 export const MAX_NOTE_LENGTH = 2000
 export const MAX_FOOD_ID_LENGTH = 64
-
-interface CucinaFoodNoteRow {
-  id: string
-  favourite: boolean
-  note: string
-  updated_at: number
-}
-
-export const cucinaFoodNotesTable: TableSync<CucinaFoodNote, CucinaFoodNoteRow> = {
-  remote: 'cucina_food_notes',
-  table: () => db.cucinaFoodNotes,
-  columns: 'id, favourite, note, updated_at',
-  realtime: true,
-  updatedAt: (n) => n.updatedAt,
-  toRow: (n) => ({
-    id: n.id,
-    favourite: Boolean(n.favourite),
-    note: n.note ?? '',
-    updated_at: n.updatedAt,
-  }),
-  fromRow: (r) => ({
-    id: r.id,
-    favourite: Boolean(r.favourite),
-    note: r.note ?? '',
-    updatedAt: Number(r.updated_at),
-  }),
-}
-
-const engine = createCloudSync({
-  projectId: 'cucina',
-  tables: [cucinaFoodNotesTable],
-})
 
 // --- Pure helpers ---------------------------------------------------------
 
@@ -96,8 +64,3 @@ export async function saveFoodNote(foodId: string, note: string): Promise<void> 
   const next = note.slice(0, MAX_NOTE_LENGTH)
   await patchNote(foodId, (c) => (next !== c.note ? { note: next } : null))
 }
-
-// --- Sync engine ------------------------------------------------------------
-
-/** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */
-export const sync = engine

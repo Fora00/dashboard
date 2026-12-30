@@ -86,11 +86,43 @@ export type Database = {
         }
         Relationships: []
       }
+      cucina_manual: {
+        Row: {
+          body: string
+          category: string
+          created_at: number
+          food_id: string | null
+          id: string
+          title: string
+          updated_at: number
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          category: string
+          created_at: number
+          food_id?: string | null
+          id: string
+          title: string
+          updated_at: number
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: number
+          food_id?: string | null
+          id?: string
+          title?: string
+          updated_at?: number
+        }
+        Relationships: []
+      }
       cucina_pantry: {
         Row: {
           expires: string | null
           id: string
           name: string
+          state_at: number
           status: string
           updated_at: number
         }
@@ -99,6 +131,7 @@ export type Database = {
           expires?: string | null
           id: string
           name: string
+          state_at: number
           status?: string
           updated_at: number
         }
@@ -106,6 +139,7 @@ export type Database = {
           expires?: string | null
           id?: string
           name?: string
+          state_at?: number
           status?: string
           updated_at?: number
         }

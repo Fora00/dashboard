@@ -157,6 +157,7 @@ describe('engine registry', () => {
         'cucinaFoodNotes',
         'cucinaRecipes',
         'cucinaPantry',
+        'cucinaManual',
       ].sort(),
     )
   })

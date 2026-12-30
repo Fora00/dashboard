@@ -1,8 +1,6 @@
 import type { CloudSync } from './cloudSync'
 import { sync as customEvents } from './customEventsSync'
-import { sync as cucinaNotes } from './cucinaNotesSync'
-import { sync as cucinaPantry } from './cucinaPantrySync'
-import { sync as cucinaRecipes } from './cucinaRecipesSync'
+import { sync as cucina } from './cucinaSync'
 import { sync as eventInterest } from './eventInterestSync'
 import { sync as eventInterestProfile } from './eventInterestProfileSync'
 import { sync as eventMarks } from './eventMarksSync'
@@ -64,9 +62,7 @@ export const engines: readonly SyncEngine[] = [
   { label: 'Events', path: '/events', sync: eventMarks, privateScope: 'owner' },
   { label: 'Event interests', path: '/events', sync: eventInterest, privateScope: 'owner' },
   { label: 'Interest profile', path: '/events/interests', sync: eventInterestProfile, privateScope: 'owner' },
-  { label: 'Note di Cucina', path: '/cucina/glossario', sync: cucinaNotes, privateScope: 'owner' },
-  { label: 'Ricettario', path: '/cucina/ricettario', sync: cucinaRecipes, privateScope: 'owner' },
-  { label: 'Dispensa', path: '/cucina/dispensa', sync: cucinaPantry, privateScope: 'owner' },
+  { label: 'Cucina', path: '/cucina', sync: cucina, privateScope: 'owner' },
   { label: 'Home layout', path: '/settings', sync: projectPrefs },
 ]
 
