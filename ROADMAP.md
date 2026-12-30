@@ -2237,7 +2237,17 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
 - [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
 - [ ] ES9 **Validation** (owner, 2026-12-28) [M]: every exercise checked against reliable sources (technique, muscles, doses, when to
-      stop) and tried at home. Until then the texts come from general knowledge and only the drawings' proportions are tested.
+      stop) and tried at home. The texts came from general knowledge.
+      SOURCES DONE 2026-12-31: `sources.ts` (`ITALIAN` + `ENGLISH` = what each exercise was compared with, shown under "Fonti"; a
+      test wants at least one for each of the 122). Italian first when it describes the same movement (owner): Tuscan health
+      service, AUSL Valle d'Aosta, Swiss sport office, Physitrack (translated); English after, marked. Hospitals and sport bodies
+      first; for a few climbing moves only fitness sites or physios' libraries exist (L-sit, orso, tirata con i gomiti, face pull),
+      and some sources show a variant (the label says so). "Vale sempre" on every page: warm-up, how often, stretching dose, bands,
+      pregnancy. Fixed: which way the door must open (10 exercises), same cautions for the same risk (osteoporosis, hip
+      replacement, glaucoma, holding the breath), claims without support (posture, "protects the elbow").
+      Kettlebell start weights are ABOVE ACE's (4-7 kg women, 7-11 kg men): kept (ES14), said on the page; owner to decide.
+      LEFT: muscles and doses of the last 45 (only the steps were compared), climbing-specific sources; bands long / short once measured, and whether a knot weakens them; trying them at home; a human expert.
+      mobilesport.ch blocks an address that asks too often: one request at a time.
 - Own workout plans and the diary: ES16.
 
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)

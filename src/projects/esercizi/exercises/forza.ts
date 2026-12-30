@@ -729,7 +729,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 10-15.',
     easier: 'Più vicino alla porta.',
     harder: 'Più lontano dalla porta, o 3 secondi fermo in basso.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore al gomito.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore al gomito.',
   },
   {
     id: 'tirata-alto-elastico',
@@ -796,7 +796,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 10-15, chiudendo quando ne faresti ancora 1 o 2. Con 15 facili, elastico più duro o un braccio alla volta.',
     easier: 'Più vicino alla porta, o elastico più leggero.',
     harder: 'Un braccio alla volta, o 3 secondi fermo in basso.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla spalla.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla spalla.',
   },
   {
     id: 'camminata-laterale-elastico',
@@ -1151,7 +1151,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3-5 tenute da 5-15 secondi, con 1 minuto di pausa.',
     easier: 'Ginocchia a terra e scendi solo a metà, o la stessa tenuta con le mani su un tavolo pesante.',
     harder: 'Tieni 20-30 secondi, poi risali a braccia tese.',
-    stop: 'Fermati se senti dolore davanti alla spalla o al polso.',
+    stop: 'Fermati se senti dolore davanti alla spalla o al polso. Respira sempre: trattenere il fiato alza la pressione.',
   },
   {
     id: 'squat-muro',
@@ -1207,7 +1207,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 tenute da 20-45 secondi.',
     easier: 'Scendi solo a metà.',
     harder: 'Solleva un piede di pochi centimetri, alternando.',
-    stop: 'Fermati se senti dolore al ginocchio. Usa scarpe o piedi nudi: con i calzini si scivola.',
+    stop: 'Fermati se senti dolore al ginocchio. Usa scarpe o piedi nudi: con i calzini si scivola. Respira sempre: trattenere il fiato alza la pressione.',
   },
   {
     id: 'squat-laterale',
@@ -1761,7 +1761,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 8-10 per lato.',
     easier: 'Più vicino alla porta.',
     harder: 'Più lontano, o 10 secondi a braccia tese.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla schiena.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena.',
   },
   {
     id: 'dip-sedia',
@@ -1881,7 +1881,7 @@ export const FORZA: readonly Exercise[] = [
     name: 'Crunch inverso',
     groups: ['forza', 'arrampicata'],
     equipment: 'corpo',
-    summary: 'La parte bassa dell’addome, senza tirare il collo.',
+    summary: 'Addome, arrotolando il bacino invece delle spalle: il collo resta a riposo.',
     primary: ['addome'],
     secondary: ['flessori-anca', 'obliqui'],
     positions: [
@@ -1926,7 +1926,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 8-12.',
     easier: 'Porta solo le ginocchia al petto, senza alzare il bacino.',
     harder: 'Ritorno in 5 secondi.',
-    stop: 'Fermati se senti dolore alla schiena o al collo.',
+    stop: 'Fermati se senti dolore alla schiena o al collo. Con l’osteoporosi evita di arrotolare la schiena: scegli il plank o il bird dog.',
   },
   {
     id: 'squat-elastico',
@@ -2627,7 +2627,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 10-15.',
     easier: 'Più vicino alla porta.',
     harder: '2 secondi fermo in basso.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla schiena o al collo.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena o al collo. Con l’osteoporosi evita di arrotolare la schiena: scegli il plank o il bird dog.',
   },
   {
     id: 'taglialegna-alto',
@@ -2710,7 +2710,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 8-12 per lato.',
     easier: 'Più vicino alla porta.',
     harder: 'Più lontano dalla porta.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla schiena.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena.',
   },
   {
     id: 'taglialegna-basso',
@@ -2789,7 +2789,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 8-12 per lato.',
     easier: 'Fermati all’altezza del petto.',
     harder: 'Più lontano dalla porta.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla schiena o alla spalla.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla schiena o alla spalla.',
   },
   {
     id: 'squat-rematore-elastico',
@@ -2854,7 +2854,7 @@ export const FORZA: readonly Exercise[] = [
     dose: '3 serie da 8-12.',
     easier: 'Prima tutti gli squat, poi tutte le tirate.',
     harder: '2 secondi con i gomiti indietro.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore al ginocchio o alla schiena.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore al ginocchio o alla schiena.',
   },
   {
     id: 'bicicletta-elastico',

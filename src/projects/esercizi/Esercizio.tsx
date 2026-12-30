@@ -8,6 +8,7 @@ import { exerciseById } from './exercises'
 import { Figure } from './Figure'
 import { bandText, equipmentText, useGear, weightText } from './gear'
 import { CHIP, CHIP_OFF, CHIP_ON } from './chips'
+import { adviceFor, sourcesOf, type Source } from './sources'
 import { toggleVote, useVotes } from './votes'
 import { GROUP_LABELS, MUSCLE_LABELS, type Muscle } from './types'
 
@@ -41,6 +42,20 @@ function MuscleLinks({ label, muscles, dot }: { label: string; muscles: readonly
   )
 }
 
+function SourceLink({ source }: { source: Source }) {
+  return (
+    <a
+      href={source.url}
+      target="_blank"
+      rel="noreferrer"
+      className={`inline-flex min-h-10 items-center rounded text-sm underline ${FOCUS_RING}`}
+    >
+      {source.label}
+      {source.english && ' (in inglese)'}
+    </a>
+  )
+}
+
 /** One exercise: drawings, steps, muscles, mistakes, variants. */
 export function Esercizio() {
   const { id = '' } = useParams()
@@ -56,6 +71,7 @@ export function Esercizio() {
       </div>
     )
   }
+  const sources = sourcesOf(e.id)
   return (
     <div>
       <PageHeader emoji="🤸" title={e.name} subtitle={e.summary} />
@@ -118,6 +134,25 @@ export function Esercizio() {
       </Section>
       <Section title="Quando fermarsi">
         <p>{e.stop}</p>
+      </Section>
+      <Section title="Vale sempre">
+        <ul className="list-disc space-y-1 pl-5">
+          {adviceFor(e).map((a) => (
+            <li key={a.text}>
+              {a.text} <SourceLink source={a.source} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Fonti">
+        <p className={MUTED}>Testo confrontato con queste pagine (serve internet):</p>
+        <ul className="mt-1">
+          {sources.map((s) => (
+            <li key={s.url}>
+              <SourceLink source={s} />
+            </li>
+          ))}
+        </ul>
       </Section>
       <Section title="Com’è per te?">
         <div className="flex flex-wrap gap-2">

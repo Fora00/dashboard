@@ -94,7 +94,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     equipment: 'elastico',
     band: 'leggero',
     shortLoop: true,
-    summary: 'Il contrario dello stringere la presa: bilancia dita e avambracci.',
+    summary: 'Il contrario dello stringere la presa: rinforza i muscoli che aprono le dita.',
     primary: ['estensori-dita'],
     secondary: [],
     positions: [
@@ -201,7 +201,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     groups: ['arrampicata', 'forza'],
     equipment: 'elastico',
     band: 'leggero',
-    summary: 'Il face pull: parte dietro delle spalle e scapole, per tenere le spalle sane.',
+    summary: 'Il face pull: parte dietro delle spalle e scapole, i muscoli che la parete allena meno.',
     primary: ['spalle', 'trapezio'],
     secondary: ['cuffia', 'bicipiti'],
     positions: [
@@ -264,7 +264,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     dose: '3 serie da 12-15.',
     easier: 'Più vicino alla porta.',
     harder: 'Resta 3 secondi in fondo.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te: l’elastico punta al viso. Fermati se senti dolore alla spalla.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero: l’elastico punta al viso, tieni gli occhi fuori dalla sua linea. Fermati se senti dolore alla spalla.',
   },
   {
     id: 'ytw',
@@ -351,7 +351,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     name: 'Piegamenti scapolari',
     groups: ['arrampicata', 'forza'],
     equipment: 'corpo',
-    summary: 'Braccia sempre tese: si muovono solo le scapole. Spalle più stabili in parete.',
+    summary: 'Braccia sempre tese: si muovono solo le scapole. Lavora il dentato anteriore, sul fianco del torace.',
     primary: ['spalle'],
     secondary: ['petto', 'trapezio', 'addome'],
     positions: [
@@ -455,7 +455,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     dose: '3-4 volte da 15-30 secondi.',
     easier: 'Ginocchia piegate e braccia avanti, come nel primo disegno.',
     harder: 'Dondola avanti e indietro senza cambiare forma.',
-    stop: 'Fermati quando la schiena si stacca, o se fa male.',
+    stop: 'Fermati quando la schiena si stacca, o se fa male. Con l’osteoporosi evita di arrotolare la schiena: scegli il plank o il bird dog. Respira sempre: trattenere il fiato alza la pressione.',
   },
   {
     id: 'estensione-polsi-elastico',
@@ -463,7 +463,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     groups: ['arrampicata'],
     equipment: 'elastico',
     band: 'leggero',
-    summary: 'Rinforza il dorso dell’avambraccio: bilancia la presa e protegge il gomito.',
+    summary: 'Rinforza il dorso dell’avambraccio, che lavora con i flessori quando stringi.',
     primary: ['estensori-dita'],
     secondary: [],
     positions: [
@@ -516,7 +516,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
       'Seduto, avambraccio sulla coscia, palmo in giù, mano oltre il ginocchio.',
       'Un capo dell’elastico sotto il piede, l’altro in mano.',
       'Alza il dorso della mano verso di te.',
-      'Scendi in 3-4 secondi: è la parte più utile.',
+      'Scendi in 3-4 secondi, senza lasciarti tirare.',
     ],
     mistakes: ['Staccare l’avambraccio dalla coscia.', 'Elastico troppo duro.', 'Scendere di colpo.'],
     dose: '3 serie da 12-15 per mano.',
@@ -648,7 +648,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     dose: '45-60 secondi, 2 volte.',
     easier: 'Un cuscino sotto la pancia, ginocchia meno larghe.',
     harder: 'Muovi il bacino avanti e indietro, lentamente.',
-    stop: 'Fermati se senti dolore al ginocchio o pizzicare all’inguine.',
+    stop: 'Fermati se senti dolore al ginocchio o pizzicare all’inguine. Con una protesi all’anca chiedi prima al medico.',
   },
   {
     id: 'plank-tocco-spalle',
@@ -758,7 +758,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     dose: '4-5 tenute da 5-15 secondi.',
     easier: 'Ginocchia piegate, piedi a terra.',
     harder: 'Stacca un tallone alla volta.',
-    stop: 'I libri non devono scivolare. Fermati se senti dolore al polso; se arriva un crampo davanti alla coscia, riposa.',
+    stop: 'I libri non devono scivolare. Fermati se senti dolore al polso; se arriva un crampo davanti alla coscia, riposa. Respira sempre: trattenere il fiato alza la pressione.',
   },
   {
     id: 'equilibrio-una-gamba',
@@ -876,7 +876,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     dose: '3 serie da 10-12.',
     easier: 'Solo il primo pezzo: scapole giù e poi su.',
     harder: 'Più lontano dalla porta, o 3 secondi fermo in basso.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla spalla.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla spalla.',
   },
   {
     id: 'rotazione-interna-elastico',
@@ -884,7 +884,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     groups: ['arrampicata', 'forza'],
     equipment: 'elastico',
     band: 'leggero',
-    summary: 'Completa la rotazione esterna: la spalla resta centrata.',
+    summary: 'L’altra metà della rotazione esterna: davanti della cuffia.',
     primary: ['cuffia'],
     secondary: ['petto', 'dorsali'],
     positions: [
@@ -955,7 +955,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     dose: '2-3 serie da 12-15 per braccio, elastico leggero.',
     easier: 'Più vicino alla porta.',
     harder: 'Fermati 3 secondi con la mano alla pancia.',
-    stop: 'Prova l’ancoraggio con uno strappo leggero, su una porta che si chiude verso di te. Fermati se senti dolore alla spalla.',
+    stop: 'Usa una porta robusta che si apre dall’altra parte, non verso di te, chiusa a chiave. Prova l’ancoraggio con uno strappo leggero. Fermati se senti dolore alla spalla.',
   },
   {
     id: 'pronazione-elastico',
@@ -1163,7 +1163,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     name: 'Scivolate degli avambracci al muro',
     groups: ['arrampicata', 'mobilita'],
     equipment: 'corpo',
-    summary: 'Insegna alle scapole a salire bene quando alzi le braccia.',
+    summary: 'Scapole che salgono con le braccia: lavora il dentato anteriore, sul fianco del torace.',
     primary: ['spalle'],
     secondary: ['trapezio', 'cuffia'],
     positions: [
@@ -1370,7 +1370,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     dose: '3-4 tenute da 15-30 secondi.',
     easier: 'Alza le ginocchia per 5 secondi alla volta.',
     harder: 'Stacca una mano o un piede alla volta.',
-    stop: 'Fermati se senti dolore al polso: prova con i pugni chiusi.',
+    stop: 'Fermati se senti dolore al polso: prova con i pugni chiusi. Respira sempre: trattenere il fiato alza la pressione.',
   },
   {
     id: 'squat-una-gamba',
@@ -1653,7 +1653,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
     ],
     steps: [
       'Seduto a gambe tese, mani a terra accanto alle cosce.',
-      'Inclina un po’ il busto in avanti.',
+      'Stai alto con il busto, senza incurvare la schiena.',
       'Alza le gambe tese di pochi centimetri.',
       'Resta un secondo e scendi piano.',
     ],

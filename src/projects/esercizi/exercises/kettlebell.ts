@@ -647,7 +647,7 @@ export const KETTLEBELL: readonly Exercise[] = [
     name: 'Spinta da sdraiato con kettlebell',
     groups: ['forza', 'arrampicata'],
     equipment: 'kettlebell',
-    summary: 'Spingere con la schiena a terra: il pavimento ferma il gomito e protegge la spalla.',
+    summary: 'Spingere con la schiena a terra: il pavimento ferma il gomito e la spalla non scende troppo.',
     primary: ['petto', 'tricipiti'],
     secondary: ['spalle'],
     positions: [
