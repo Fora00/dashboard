@@ -10,6 +10,7 @@
     "sync:close": "node --disable-warning=ExperimentalWarning scripts/things-close.ts",
     "sync:pull": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only pull",
     "sync:soldi": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only soldi",
+    "sync:tricount": "python3 ~/life/_sync/tricount-sync.py",
     "sync:engines": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only engines",
     "sync:sites": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only sites",
     "sync:things": "node --disable-warning=ExperimentalWarning scripts/sync.ts --only things",

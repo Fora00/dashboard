@@ -2856,12 +2856,21 @@ Not to build for now (both sides of the future pair agreed): new projects, new e
       its own `habit_versions` row (the same-day merge of HB-AUTO B2 hid a change undone the same day); the day is
       judged by its last row. No migration. e2e `habit-history.spec.ts`. Then (owner, same day) `/habits/storico`
       (`HabitsHistory.tsx`, `habitsLog`): every habit's changes by day, one row per save, each linking to its habit.
-- [ ] **UP2 Things + Notion view from the work PC, synced from the personal Mac** [opus, analysis first]
-      (owner's Upgrade list, 2026-12-21). The work PC has no Things or personal apps: a dashboard page to see and
-      manage Things (and Notion) there, then one command on the personal Mac applies the changes quickly.
-      Analysis before code: what to show (which lists), how edits travel (outbox in Supabase, owner-only →
-      `sync:*` command on the Mac writing via the Things URL scheme, like `sync:close`), Notion scope, conflicts.
-      Decide with the owner. Never sends `~/life` content to the cloud.
+- [ ] **UP2 Workmac: capture and sort tasks at work, into Things in the evening** [opus] (owner's Upgrade list,
+      2026-12-21; decided with the owner 2026-12-30). The work computer has no Things. Notion is out of scope (it
+      opens in the browser).
+      Decided: a new owner-only project (`docs/NEW_PROJECT.md`), tied to ONE Things project "💻 Workmac": only what
+      sits in it leaves the Mac, nothing else from Things. On the page: add quickly, tick, edit title and date, and
+      sort: destination list, date, tags. Both personal and work tasks.
+      Proposed, to confirm at the start: a "work / personal" mark with a filter; work titles stay generic (no client
+      names or company data, the rows go through Supabase); destinations and tags are a short list of labels sent
+      from the Mac (aliases of `~/life/_sync/things-lists.tsv`), never the content of those lists.
+      Steps: (1) page + table + sync engine: add, sort, tick, works offline; (2) `sync:workmac` on the Mac: preview,
+      yes, then writes to Things (`things-add.sh` / `things-edit.sh`; a sorted task lands in its list and leaves the
+      page), run again safely with the Things id kept on the row; (3) Things → page: what is in the project now,
+      through the import queue. Changed on both sides → ask, never decide alone. Never closes a repeating template
+      (see `sync:close`). Never sends `~/life` content to the cloud.
+      Check first: the dashboard opens and the OTP sign-in works from the work computer.
 
 - [x] **⌨️ CMD1 Commands review: a clearer, more granular set** **DONE 2026-12-14** [opus
       analysis, then sonnet] (owner, 2026-12-14: "guardare meglio i comandi e
@@ -2956,9 +2965,42 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
 
 **Real projects (own data model):**
 
-- [ ] **💰 Expenses / shared budget** [opus] — couple-shared ledger with
-      who-paid and running balance (mini Splitwise). Reuses the shop-list
-      area-sharing + outbox pattern almost exactly. Effort L. *Top pick.*
+- [ ] **💰 Trip expenses: Tricount → GreenBooks** [opus, two checks first] (was "Expenses / shared budget", a mini
+      Splitwise; owner, 2026-12-30: he already uses Tricount and keeps it, the problem is typing the same expense
+      in several places). No new project in the dashboard. Goal: a trip's expenses are typed only in Tricount, then
+      one command brings them all into GreenBooks; Soldi gets them from there as today.
+      Known: Tricount removed its CSV export (only unofficial clients read a group by its key); GreenBooks for Mac
+      has a CSV import that skips duplicates. Never write into the GreenBooks database (iCloud sync).
+      Check before building: (1) a real group can be read (who paid, amounts, shares, dates, currency);
+      → OK 2026-12-30, a finished trip read in full, shares add up, foreign currency already converted; the server
+      refuses old app versions, so the declared version will need an update now and then;
+      (2) a small CSV imports well (categories, transfers, duplicates) and how many clicks it takes.
+      Proposed, to confirm: a GreenBooks account "Tricount": what the owner paid = transfer card → Tricount; his
+      share = expense from Tricount in the trip's category; the balance is what is owed. Script in `~/life/_sync`
+      (private), run again safely: only new or changed expenses.
+      Two kinds of group (owner, 2026-12-30), one config line each (key, who the owner is in it, kind): a trip = one
+      GreenBooks category; an open account = Tricount categories mapped once to GreenBooks ones, unmapped → ask.
+      The config stays in `~/life/_sync` (whoever has a key can read the group), never in this repo.
+      Built 2026-12-30: `npm run sync:tricount` (`~/life/_sync/tricount-sync.py`): a tag in each note, only the
+      difference with GreenBooks at each run (new, changed, deleted). Still open: check (2), then the card side of
+      the advances.
+      Later, separate: a quick expense field in Soldi → GreenBooks through the same import.
+- [ ] **🧠 Heads: a five-minute daily round** [opus for step 1, then sonnet] (Things "App tipo Smartheads"; decided with the owner
+      2026-12-30; name to choose). Inspired by smartheads.app (Deepstash, Dilemmo, Paladin, Empirio; not Protocol:
+      Habits covers it). ONE new project with four "heads", not four apps, separate from Learning; not the
+      single-file `localStorage` app of the original note.
+      Decided: heads Ideas, Dilemmas, History, Business; all content in English, written for this app. The owner's
+      Readwise highlights are NOT used (they never leave the Mac).
+      Proposed, to confirm at the start: a round = 4 cards + 1 dilemma, then it is over (no endless feed). Card =
+      headline (max 10 words), 2-3 short paragraphs, "Try this today", source; keep or skip, kept ones come back
+      (reuse the scheduling of `learning/engine/review.ts`). Dilemma = scene, 3-4 choices, then trade-offs,
+      second-order effects and the mental model for every choice, no "right" answer; choices are saved, so it can be
+      taken again months later and compared. History = short stories in time order.
+      Content: static in the bundle, lazy per head, works offline, original texts (never copied from those apps),
+      every fact and quote with a real, checked source. State (seen, kept, choices) in Dexie + sync, owner-only.
+      Steps: (1) project, card and dilemma formats with tests, daily round, 5 cards per head as a sample and the
+      owner's opinion on them BEFORE writing more; (2) Ideas, 30; (3) Dilemmas, 15; (4) Business, 30;
+      (5) History, 30; one head per task. After a month of use decide whether to write more.
 - **🍲 Meal planner**: CANCELLED (owner, 2026-12-24). The recipe box is done (CU14).
 - **🥫 Pantry inventory**: now CU16 in Cucina.
 - [ ] **🎲 Games collection** [to define] (noted 2026-12-08; second home/hobby

@@ -46,6 +46,11 @@ export const COMMANDS: Command[] = [
     group: 'Da ricordare',
     desc: 'GreenBooks → Soldi, Patrimonio, Transazioni (solo se cambiati)',
   },
+  {
+    name: 'sync:tricount',
+    group: 'Ogni tanto',
+    desc: 'gruppi Tricount → CSV da importare in GreenBooks (solo le differenze; -- --dry-run: solo guarda)',
+  },
   { name: 'sync:engines', group: 'Ogni tanto', desc: 'storico engine per settimana' },
   { name: 'sync:sites', group: 'Ogni tanto', desc: 'repo con GitHub Pages → Siti' },
   { name: 'sync:things', group: 'Ogni tanto', desc: 'to-do 🚨 / 🎯 / 🐌 di Things → righe di Oggi' },
