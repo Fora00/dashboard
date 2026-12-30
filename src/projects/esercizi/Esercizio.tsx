@@ -103,6 +103,7 @@ export function Esercizio() {
       <Section title="Quando fermarsi">
         <p>{e.stop}</p>
       </Section>
+      <p className={`${MUTED} mt-6`}>Indicazioni generali: non sostituiscono un istruttore o un fisioterapista.</p>
     </div>
   )
 }

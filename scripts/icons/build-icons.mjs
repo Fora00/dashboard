@@ -69,5 +69,13 @@ for (const [id, p] of Object.entries(choice.projects)) {
     .resize(180, 180)
     .png()
     .toFile(join(out, 'projects', `${id}.png`))
+  // Solo apps (src/lib/soloProject.ts): the sizes Android asks for; the maskable one without the corner dot.
+  if (p.solo) {
+    mkdirSync(join(out, 'solo'), { recursive: true })
+    const plain = tile.replace(/<circle cx="148".*?\/>/, '')
+    await png(tile, 192, `solo/${id}-192.png`)
+    await png(tile, 512, `solo/${id}-512.png`)
+    await png(plain, 512, `solo/${id}-maskable-512.png`)
+  }
 }
 console.log('done')

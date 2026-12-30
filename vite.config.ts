@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
 import { projects } from './src/lib/projects'
+import { SOLO_IDS, soloManifest, soloPath } from './src/lib/soloProject'
 import { projectManifest, projectManifestHref, type AppManifestBase } from './src/lib/projectManifest'
 
 function gitCommit(): string {
@@ -111,6 +112,39 @@ function projectManifests(): Plugin {
   }
 }
 
+/**
+ * Solo apps (SH2, src/lib/soloProject.ts): emits app/only/<id>/app.webmanifest and links it from that page in
+ * place of the dashboard's manifest, which VitePWA adds to every html file (so this plugin comes after it).
+ */
+function soloApps(): Plugin {
+  return {
+    name: 'solo-apps',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle() {
+      for (const id of SOLO_IDS) {
+        const p = projects.find((x) => x.id === id)
+        if (!p) throw new Error(`solo app without a project: ${id}`)
+        this.emitFile({
+          type: 'asset',
+          fileName: `${soloPath(id)}app.webmanifest`,
+          source: JSON.stringify(soloManifest({ ...p, id }, BASE, APP_MANIFEST_BASE)),
+        })
+      }
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const id = SOLO_IDS.find((x) => ctx.path === `/${soloPath(x)}index.html`)
+        if (!id) return html
+        const main = `href="${BASE}manifest.webmanifest"`
+        if (!html.includes(main)) throw new Error('solo app: no manifest link to replace')
+        return html.replace(main, `href="${BASE}${soloPath(id)}app.webmanifest"`)
+      },
+    },
+  }
+}
+
 // Served from https://<user>.github.io/dashboard/ — keep `base` in sync with the repo name.
 export default defineConfig({
   base: BASE,
@@ -120,6 +154,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: ['index.html', ...SOLO_IDS.map((id) => `${soloPath(id)}index.html`)],
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/@supabase')) return 'vendor-supabase'
@@ -182,7 +217,14 @@ export default defineConfig({
       },
       workbox: {
         // tarocchi/*.webp: the 22 card images (~1 MB), so a reading works offline from the first install.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}', 'tarocchi/*.webp', 'manifests/*.webmanifest'],
+        globPatterns: [
+          '**/*.{js,css,html,svg,png,ico,woff2}',
+          'tarocchi/*.webp',
+          'manifests/*.webmanifest',
+          'app/only/*/*.webmanifest',
+        ],
+        // A solo app address never falls back to the dashboard's page (its own page is precached).
+        navigateFallbackDenylist: [/\/app\/only\//],
         globIgnores: ['**/assets/zine-heic-*.js'],
         // Course content is cached on demand, not on install (see learningContentPrecache).
         manifestTransforms: [learningContent.manifestTransform],
@@ -212,5 +254,6 @@ export default defineConfig({
         ],
       },
     }),
+    soloApps(),
   ],
 })

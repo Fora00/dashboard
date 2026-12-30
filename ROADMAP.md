@@ -2202,6 +2202,14 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       **not the owner's bands**: theirs are Decathlon's, size still unknown) [M]: DONE 2026-12-28, 18 more, all
       forza (51 / 33 / 31, 115 in all). Only the movements were taken, read from small pictures: drawings and texts are ours. Left
       out: those already there and those that need a bar or parallel bars (assisted pull-ups and dips, most of "Advanced").
+- [ ] ES11 **Ready to be shared** (owner, 2026-12-28) [S-M]: a line on every exercise ("general advice, not a substitute for an
+      instructor or physiotherapist"), first of all; band exercises labelled long loop / short loop / both, with a filter; whether
+      a visitor from the Esercizi link sees only Esercizi waits for SH1.
+      Warning line on every exercise and the Esercizi-only address (SH2): BUILT 2026-12-30. Left: the band labels and filter.
+- [ ] ES12 **Kettlebell exercises** (owner, 2026-12-30) [M]: a third equipment value next to `corpo` and `elastico`, with its
+      filter; the kettlebell drawn in the figure (one hand, two hands). This widens the "bodyweight and elastic bands only" rule
+      above: without equipment stays the default. Ask first: does the owner have one, and what weight. The owner prunes the list of
+      exercises in Things; ballistic ones (swing, clean, snatch) need extra care in "when to stop" and in ES9.
 - [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
 - [ ] ES9 **Validation** (owner, 2026-12-28) [M]: every exercise checked against reliable sources (technique, muscles, doses, when to
@@ -2738,6 +2746,30 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
   **missing data is never zero** and Mac-fed numbers say "dati al …"; "sent" is recorded only once imported; a write touches **only the
   changed fields of the stored row**, and nothing when nothing changed; list state and tab live in the URL; undo, or a question when the
   cloud copy goes too; a state is never told by colour alone.
+
+- [ ] SH1 **Analysis: sharing projects and / or the dashboard with people** (owner, 2026-12-28) [orchestrator, no code] [M]: who, what
+      and why first; then the ways (plain link to a public project, invited guest, a copy of one's own, a project on its own page),
+      what a visitor sees today, privacy, cost, upkeep. Ends with a recommendation and the owner's choice. Start from what exists
+      (public projects, `project_members`, `learning_course_grants`) and from the review's "no new sharing code for now": the
+      analysis may confirm it or change it.
+      **Owner's answers (2026-12-30)**: with friends, anyone who has the link, and people who want a dashboard of their own; ideally
+      every project, but a project shared alone **must be installable as a PWA and show only itself**; visitors look, or keep data of
+      their own (not: write together with the owner).
+      **Found**: IC4 already emits a manifest, name and icon per project, but its scope is the whole app and the menu stays; the
+      address is a `#` route, so chats cannot show the project's own preview. Signed out, projects save on the device already, but
+      `ownerOnly` ones (Life, Soldi, Meal Diary...) are hidden from everyone else. Only `learning_*` and `project_prefs` have rows per user in the cloud.
+      **Proposal, waiting for the owner's choice**: (1) solo app: a real page per project, `/dashboard/app/<id>/`, with its own
+      manifest, scope, icon and preview, no menu / palette / links to other projects; Esercizi first, with the ES11 warning; then
+      Zine, Cucina (foods and techniques), Events. (2) projects with data: solo app, visitor's data only on their device, with a
+      backup file; before each one, check that nothing of the owner's is in the public bundle. (3) a dashboard of one's own: the
+      same, choosing the projects; cloud sync for others only if someone asks (either rows per user in the owner's Supabase, who then
+      keeps other people's data, or their own copy with their own Supabase). RV6 still holds: nobody sees the owner's Habits.
+      Owner (2026-12-30): yes to (1), at `/dashboard/app/only/<id>/`, locked on the project, and it must know about updates. (2) and (3) open.
+- [ ] SH2 **Solo apps** (owner, 2026-12-30) [opus] [M]: BUILT 2026-12-30 for Esercizi, waiting for the owner's test on the phone
+      (install, icon, offline, "C'è una versione nuova"). One entry in `SOLO_IDS` (`src/lib/soloProject.ts`) + `app/only/<id>/index.html`
+      + routes in `src/solo/routes.tsx` + icons (`"solo": true` in `scripts/icons/choice.json`). No menu, sign-in or sync; any other
+      route goes back to the project. Next: Zine, Cucina (foods and techniques only), Events. Known cost: the offline copy
+      downloads the whole dashboard's files (~4.7 MB), not only the project's.
 
 Not to build for now (both sides of the future pair agreed): new projects, new event sources, new sharing code.
 

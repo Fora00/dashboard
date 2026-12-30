@@ -4,6 +4,10 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 
 const UPDATED_FLAG = 'dashboard.sw-updated'
 
+// The browser looks for a new version only when a page loads. An installed app resumed from the background does
+// not load anything, so it also asks when it comes back on screen, at most once per hour.
+const CHECK_EVERY_MS = 60 * 60 * 1000
+
 // Safari private mode / "block all cookies" makes localStorage access THROW
 // rather than silently no-op. This component is mounted in Layout on every
 // route, so an unguarded call here would white-screen the whole app.
@@ -30,20 +34,37 @@ function consumeUpdatedFlag(): boolean {
 // throw away a half-typed form); `needRefresh` shows a dismissible toast and
 // only a tap on "Update" sends skipWaiting. Once the new worker takes control,
 // registerSW calls `onNeedReload` — we leave a localStorage breadcrumb and
-// reload; on the next mount (post-reload) a small passive "App updated" toast
+// reload; on the next mount (post-reload) a small passive "App aggiornata" toast
 // shows once and clears the flag.
 export function UpdateToast() {
   const [visible, setVisible] = useState(false)
+  const [registration, setRegistration] = useState<ServiceWorkerRegistration>()
 
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
+    onRegisteredSW(_url, r) {
+      setRegistration(r)
+    },
     onNeedReload() {
       markUpdated()
       window.location.reload()
     },
   })
+
+  useEffect(() => {
+    if (!registration) return
+    let last = Date.now()
+    const check = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - last < CHECK_EVERY_MS) return
+      last = Date.now()
+      // A failed check (network gone meanwhile) is retried at the next return.
+      registration.update().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [registration])
 
   useEffect(() => {
     if (!consumeUpdatedFlag()) return
@@ -92,7 +113,7 @@ export function UpdateToast() {
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
     >
       <div className="rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700">
-        App updated ✓
+        App aggiornata ✓
       </div>
     </div>
   )

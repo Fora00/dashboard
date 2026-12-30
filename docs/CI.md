@@ -71,5 +71,5 @@ The `crawl_health` output of `_site.yml` comes from `jobs.build`. A failing
 
 `registerType: 'prompt'` (vite.config.ts). A new service worker waits;
 `UpdateToast` shows "New version available / Tap to update" (dismissible).
-Only the tap sends skipWaiting; the page then reloads and shows "App updated"
+Only the tap sends skipWaiting; the page then reloads and shows "App aggiornata"
 once. events.json is not precached (`globPatterns` has no json).

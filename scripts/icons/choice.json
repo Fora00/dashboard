@@ -62,7 +62,8 @@
     "esercizi": {
       "icon": "person-standing",
       "color": "#e11d48",
-      "area": "sport"
+      "area": "sport",
+      "solo": true
     },
     "meal-diary": {
       "icon": "apple",
