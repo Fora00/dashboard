@@ -107,24 +107,33 @@ export function normalizeTag(raw: string): string | null {
   return tag
 }
 
+/**
+ * Edit the link as stored right now, not the caller's copy: two quick edits (a
+ * note saved on blur by the same tap that marks it read) must not undo each
+ * other. `edit` returns the changed fields, or null to write nothing; a link
+ * deleted meanwhile stays deleted.
+ */
+async function patchLink(id: string, edit: (current: LinkItem) => Partial<LinkItem> | null): Promise<void> {
+  await db.transaction('rw', db.links, db.outbox, async () => {
+    const current = await db.links.get(id)
+    const patch = current && edit(current)
+    if (!patch) return
+    await engine.upsert('links', { ...current, ...patch, updatedAt: Date.now() })
+  })
+}
+
 /** Add a tag to a link. No-ops if invalid, already present, or the link is full. */
 export async function addTag(link: LinkItem, raw: string): Promise<void> {
   const tag = normalizeTag(raw)
   if (!tag) return
-  const tags = link.tags ?? []
-  if (tags.includes(tag) || tags.length >= MAX_TAGS) return
-  await engine.upsert('links', { ...link, tags: [...tags, tag], updatedAt: Date.now() })
+  await patchLink(link.id, ({ tags }) =>
+    tags.includes(tag) || tags.length >= MAX_TAGS ? null : { tags: [...tags, tag] },
+  )
 }
 
 /** Remove a tag from a link. No-ops if the link doesn't carry it. */
 export async function removeTag(link: LinkItem, tag: string): Promise<void> {
-  const tags = link.tags ?? []
-  if (!tags.includes(tag)) return
-  await engine.upsert('links', {
-    ...link,
-    tags: tags.filter((t) => t !== tag),
-    updatedAt: Date.now(),
-  })
+  await patchLink(link.id, ({ tags }) => (tags.includes(tag) ? { tags: tags.filter((t) => t !== tag) } : null))
 }
 
 /**
@@ -156,11 +165,14 @@ export async function renameTag(rawFrom: string, rawTo: string): Promise<number>
 }
 
 export async function toggleRead(link: LinkItem): Promise<void> {
-  await engine.upsert('links', { ...link, read: link.read === 0 ? 1 : 0, updatedAt: Date.now() })
+  await patchLink(link.id, (current) => ({ read: current.read === 0 ? 1 : 0 }))
 }
 
 export async function updateLink(link: LinkItem, patch: { title?: string; notes?: string }): Promise<void> {
-  await engine.upsert('links', { ...link, ...patch, updatedAt: Date.now() })
+  await patchLink(link.id, (current) => {
+    const { title = current.title, notes = current.notes } = patch
+    return title === current.title && notes === current.notes ? null : { title, notes }
+  })
 }
 
 export async function deleteLink(id: string): Promise<void> {

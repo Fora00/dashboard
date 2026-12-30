@@ -64,15 +64,15 @@ const engine = createCloudSync({
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------
 
-/** Save a reading just drawn. Returns it (the page shows it right away). */
-export async function addReading(
+/** A reading just drawn, not saved: on its own it stays on the page (drawn for someone else). */
+export function newReading(
   spread: TarotSpreadId,
   rawQuestion: string,
   draw: { cards: number[]; reversed: boolean[] },
-): Promise<TarotReading> {
+): TarotReading {
   const now = Date.now()
   const n = Math.min(draw.cards.length, MAX_READING_CARDS)
-  const reading: TarotReading = {
+  return {
     id: crypto.randomUUID(),
     spread,
     question: rawQuestion.trim().replace(/\s+/g, ' ').slice(0, MAX_QUESTION_LENGTH),
@@ -82,7 +82,17 @@ export async function addReading(
     createdAt: now,
     updatedAt: now,
   }
+}
+
+/** Save a reading to the diary. */
+export async function saveReading(reading: TarotReading): Promise<void> {
   await engine.upsert('tarot_readings', reading)
+}
+
+/** Save a reading just drawn. Returns it (the page shows it right away). */
+export async function addReading(...args: Parameters<typeof newReading>): Promise<TarotReading> {
+  const reading = newReading(...args)
+  await saveReading(reading)
   return reading
 }
 

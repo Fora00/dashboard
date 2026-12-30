@@ -41,6 +41,8 @@ export function LocalTransfer() {
   const toggleOpen = (id: string) => setOpenId((current) => (current === id ? null : id))
   const [dragActive, setDragActive] = useState(false)
   const [remote, setRemote] = useState<RemoteFile[] | null>(null)
+  // Files marked as uploaded that the last cloud list no longer has (deleted from another device).
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   const cloud = useSyncExternalStore(transferStatus.subscribe, transferStatus.getStatus, transferStatus.getStatus)
@@ -52,14 +54,34 @@ export function LocalTransfer() {
   // Cloud files not present on this device.
   const cloudOnly = remote?.filter((r) => !localIds.has(r.id)) ?? []
 
+  const inCloud = (f: TransferFile) => f.synced === 1 && !gone.has(f.id)
+  const cloudState = (f: TransferFile) => {
+    if (inCloud(f)) return ' · ☁️ nel cloud'
+    if (f.synced === 1) return ' · non più nel cloud'
+    return session ? ' · ⏳ da caricare' : ''
+  }
+
   const refreshRemote = useCallback(async () => {
     if (!session || !online) return
-    setRemote(await listRemote())
+    // Read before listing: a file uploaded while the list is on its way is not missing from it.
+    const uploaded = await db.files.where('synced').equals(1).primaryKeys()
+    const list = await listRemote()
+    // A list that failed says nothing: keep what the page shows.
+    if (!list) return
+    const inCloud = new Set(list.map((r) => r.id))
+    setRemote(list)
+    setGone(new Set(uploaded.filter((id) => !inCloud.has(id))))
   }, [session, online])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- fetch: syncs the cloud file list when session/online changes
     void refreshRemote()
+    // Back to the page: files added or deleted meanwhile on another device.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshRemote()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refreshRemote])
 
   async function addFiles(list: FileList | File[]) {
@@ -153,6 +175,15 @@ export function LocalTransfer() {
   }
 
   async function remove(f: TransferFile) {
+    if (inCloud(f)) {
+      const ok = await confirm({
+        title: `Eliminare "${f.name}"?`,
+        body: 'Sparisce anche dal cloud: chi non l’ha ancora scaricato non lo trova più.',
+        confirmLabel: 'Elimina',
+        danger: true,
+      })
+      if (!ok) return
+    }
     // Snapshot (including the Blob) before the delete, so Undo can re-put the
     // local row as "pending upload". deleteFile queues the cloud object's
     // removal (run now when online, else on reconnect); the re-upload on Undo
@@ -209,6 +240,17 @@ export function LocalTransfer() {
         />
       </div>
 
+      {session !== undefined && (
+        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+          {!session
+            ? 'I file restano su questo dispositivo: accedi per averli anche sugli altri.'
+            : online
+              ? 'I file vanno anche nel cloud e ci restano finché non li elimini. Li vedi tu, e chi inviti in questa pagina.'
+              : 'Senza internet i file restano qui e partono quando torna. Per passarli subito: Condividi → AirDrop.'}{' '}
+          Non sono nel backup.
+        </p>
+      )}
+
       {dragActive && (
         <div
           aria-hidden="true"
@@ -237,11 +279,7 @@ export function LocalTransfer() {
       {files === undefined ? (
         <SkeletonList rows={3} rowClassName="h-14" />
       ) : files.length === 0 && cloudOnly.length === 0 ? (
-        <EmptyState
-          emoji="🗂️"
-          title="Ancora nessun file"
-          hint="I file che aggiungi restano su questo dispositivo, anche offline."
-        />
+        <EmptyState emoji="🗂️" title="Ancora nessun file" hint="I file che aggiungi si aprono da qui, anche offline." />
       ) : (
         <div className="space-y-6">
           {files.length > 0 && (
@@ -255,9 +293,7 @@ export function LocalTransfer() {
                     <FileRow
                       key={f.id}
                       name={f.name}
-                      detail={`${formatBytes(f.size)} · ${formatWhen(f.createdAt)}${
-                        f.synced === 1 ? ' · ☁️ nel cloud' : session ? ' · ⏳ da caricare' : ''
-                      }`}
+                      detail={`${formatBytes(f.size)} · ${formatWhen(f.createdAt)}${cloudState(f)}`}
                       open={openId === f.id}
                       onToggle={() => toggleOpen(f.id)}
                     >
@@ -267,7 +303,7 @@ export function LocalTransfer() {
                       <Button variant="ghost" onClick={() => void share(f)}>
                         Condividi
                       </Button>
-                      {f.synced === 1 && (
+                      {inCloud(f) && (
                         <Button
                           variant="ghost"
                           disabled={busy}

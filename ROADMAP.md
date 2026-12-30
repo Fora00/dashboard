@@ -2791,12 +2791,12 @@ From round 7, Learning (owner, 2026-12-27; sync works, but the cloud holds 4 qui
 
 From round 8, Zine (owner, 2026-12-27):
 
-- [ ] RV20 **Zine: the work is not lost** [opus for saving, sonnet for the rest] [M]: `flushSave` only when there are edits, after
+- [x] RV20 **Zine: the work is not lost** [opus for saving, sonnet for the rest] [M]: `flushSave` only when there are edits, after
       `stopWriting()`, never before a successful load; `store.set` resolves on `oncomplete`, a failed save is shown; `.json` through
       the share sheet, a question before "Apri .json" replaces; one line: only on this device, not in the backup. A photo added to a
       photo zine is full page and in colour; a zine-wide "foto intere" switch, **full page stays the default** (owner). **One zine
       in the app, no shelf** (owner). Then the paper test, and no new features.
-      **All points DONE 2026-12-30** except the owner's paper test (saving in `saving.ts`, a real iPhone lock still to be tried;
+      **All points DONE 2026-12-30**, the paper test skipped (owner) (saving in `saving.ts`, a real iPhone lock still to be tried;
       `.json` through the share sheet, a question before it replaces, photos full page and in colour, "foto intere", lighter
       photocopies, thumbnails from the keyboard). Left: several photos added at once land on one page.
 
@@ -2807,13 +2807,16 @@ From round 9, the small projects (owner, 2026-12-27):
       return, the page says where files go (cloud copies stay until deleted); Tarocchi "per un'altra persona, non salvare" (owner);
       `updateLink` and the others patch the stored row. **Links is hidden** by the owner in Settings and gets nothing new (the "Reading
       / watch list → Links" idea is dropped). Strumenti stays. Invite nobody to Links or Local Transfer: a member sees everything.
+      **Code DONE 2026-12-30** (a file marked "nel cloud" that another device deleted now says so; "Elimina" asks first when the cloud
+      copy goes too). Left: the owner hides Links in Settings. Not done: the Links migration (`^https?://` check on the server, as in
+      `sites`), only useful if someone is ever invited.
 
 Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
 
 - [ ] RV22 **Order of the fixes** [orchestrator]:
       **A nothing is lost**: RV10 (first three), RV2, RV20 (first four), RV14 (first three), RV7 check. **B wrong or broken**: RV12, RV16,
       RV18, RV9's removals then RV8, the rest of RV10 and RV14. **C daily on the phone**: RV3, RV15, RV13, RV17, RV19, RV5, RV11.
-      **D order in the house**: RV4, RV6, RV21, the rest of RV9 (done) and RV20. Constraints: RV9 removals before RV8; RV14 (first three) before
+      **D order in the house**: RV4, RV6, RV21, the rest of RV9 (done) and RV20 (done). Constraints: RV9 removals before RV8; RV14 (first three) before
       RV5; RV8 before the month close of RV11; RV18 before L25; one migration at a time.
 - Rules that come back in several projects, to follow in every fix: each project exports **one tested reader** and Life only calls it;
   **missing data is never zero** and Mac-fed numbers say "dati al …"; "sent" is recorded only once imported; a write touches **only the

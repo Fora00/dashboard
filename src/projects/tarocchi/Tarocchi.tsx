@@ -6,7 +6,9 @@ import {
   MAX_QUESTION_LENGTH,
   addReading,
   deleteReading,
+  newReading,
   restoreReading,
+  saveReading,
   sync,
   updateReadingNotes,
 } from '../../lib/tarocchiSync'
@@ -27,8 +29,9 @@ import { DEFAULT_SPREAD, SPREADS, cardFrequency, drawCards, spreadById, type Spr
 // Tarocchi (/tarocchi): the 22 Major Arcana. Pick a spread (one card by
 // default), optionally write a question, draw. Or "Scegli tu": tap a card and
 // its orientation (a card pulled from a real deck) to read its meaning at
-// once, and save it to the diary if you want. Every reading is saved to the
-// diary (owner-only sync, tarocchiSync.ts) with room for notes. Meanings are
+// once, and save it to the diary if you want. Every draw is saved to the diary
+// (owner-only sync, tarocchiSync.ts) with room for notes, unless it is for
+// someone else: that one stays on the page and is gone with it. Meanings are
 // written in cards.ts: no AI, works offline and signed out.
 
 const ANSWER_STYLE: Record<string, string> = {
@@ -77,7 +80,7 @@ function CardMeaning({ id, reversed }: { id: number; reversed: boolean }) {
   )
 }
 
-function ReadingView({ reading }: { reading: TarotReading }) {
+function ReadingView({ reading, saved = true }: { reading: TarotReading; saved?: boolean }) {
   const spread = spreadById(reading.spread)
   const single = reading.cards.length === 1
   const first = CARDS[reading.cards[0] ?? -1]
@@ -114,19 +117,21 @@ function ReadingView({ reading }: { reading: TarotReading }) {
           )
         })}
       </ol>
-      <label className="block text-sm">
-        <span className="mb-1 block text-slate-500 dark:text-slate-400">Note</span>
-        <textarea
-          key={reading.id}
-          defaultValue={reading.notes}
-          maxLength={MAX_NOTES_LENGTH}
-          rows={3}
-          placeholder="Cosa ti dice questa lettura…"
-          aria-label="Note della lettura"
-          className={`w-full ${TEXTAREA}`}
-          onBlur={(e) => void updateReadingNotes(reading.id, e.target.value)}
-        />
-      </label>
+      {saved && (
+        <label className="block text-sm">
+          <span className="mb-1 block text-slate-500 dark:text-slate-400">Note</span>
+          <textarea
+            key={reading.id}
+            defaultValue={reading.notes}
+            maxLength={MAX_NOTES_LENGTH}
+            rows={3}
+            placeholder="Cosa ti dice questa lettura…"
+            aria-label="Note della lettura"
+            className={`w-full ${TEXTAREA}`}
+            onBlur={(e) => void updateReadingNotes(reading.id, e.target.value)}
+          />
+        </label>
+      )}
     </div>
   )
 }
@@ -139,11 +144,14 @@ export function Tarocchi() {
   const [picked, setPicked] = useState<number | null>(null)
   const [pickedReversed, setPickedReversed] = useState(false)
   const [currentId, setCurrentId] = useState<string | null>(null)
+  // Drawn for someone else: shown, never written, until "Salva nel diario".
+  const [forOther, setForOther] = useState(false)
+  const [unsaved, setUnsaved] = useState<TarotReading | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [showFrequent, setShowFrequent] = useState(false)
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
 
-  const current = currentId ? readings?.find((r) => r.id === currentId) : undefined
+  const current = unsaved ?? (currentId ? readings?.find((r) => r.id === currentId) : undefined)
   const past = (readings ?? []).filter((r) => r.id !== currentId)
   const frequent = cardFrequency(readings ?? []).slice(0, 5)
 
@@ -155,12 +163,31 @@ export function Tarocchi() {
       setQuestion('')
       setPicked(null)
       setPickedReversed(false)
+      setUnsaved(null)
       setCurrentId(reading.id)
       return
     }
-    const reading = await addReading(spread, question, drawCards(spreadById(spread)))
+    const cards = drawCards(spreadById(spread))
+    if (forOther) {
+      setUnsaved(newReading(spread, question, cards))
+      setCurrentId(null)
+    } else {
+      const reading = await addReading(spread, question, cards)
+      setUnsaved(null)
+      setCurrentId(reading.id)
+    }
     setQuestion('')
+  }
+
+  async function keep(reading: TarotReading) {
+    await saveReading(reading)
     setCurrentId(reading.id)
+    setUnsaved(null)
+  }
+
+  function closeCurrent() {
+    setCurrentId(null)
+    setUnsaved(null)
   }
 
   async function remove(reading: TarotReading) {
@@ -289,6 +316,17 @@ export function Tarocchi() {
             aria-label="Domanda"
             className={`w-full ${INPUT}`}
           />
+          {mode === 'draw' && (
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-5 shrink-0"
+                checked={forOther}
+                onChange={(e) => setForOther(e.target.checked)}
+              />
+              Per un’altra persona, non salvare
+            </label>
+          )}
           {mode === 'draw' ? (
             <Button type="submit" className="w-full sm:w-auto">
               🔮 Pesca
@@ -305,12 +343,20 @@ export function Tarocchi() {
         <section className="mb-8" aria-label="Lettura appena fatta">
           <div className="mb-2 flex items-center gap-2">
             <SectionTitle>{spreadById(current.spread).name}</SectionTitle>
-            <Button variant="ghost" className="ml-auto" onClick={() => setCurrentId(null)}>
+            <Button variant="ghost" className="ml-auto" onClick={closeCurrent}>
               Chiudi
             </Button>
           </div>
           <Card>
-            <ReadingView reading={current} />
+            <ReadingView reading={current} saved={!unsaved} />
+            {unsaved && (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <p className="text-sm text-slate-500 dark:text-slate-400">Non salvata: chiudendo sparisce.</p>
+                <Button variant="ghost" onClick={() => void keep(unsaved)}>
+                  Salva nel diario
+                </Button>
+              </div>
+            )}
           </Card>
         </section>
       )}

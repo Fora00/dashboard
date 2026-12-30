@@ -1,7 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 // db.ts constructs a Dexie instance on import: give it IndexedDB.
-import '../test/fakeDb'
-import { defaultTitle, normalizeTag, normalizeUrl } from './linksSync'
+import { db, resetDb } from '../test/fakeDb'
+import {
+  addLink,
+  addTag,
+  defaultTitle,
+  deleteLink,
+  normalizeTag,
+  normalizeUrl,
+  removeTag,
+  toggleRead,
+  updateLink,
+} from './linksSync'
 
 describe('normalizeUrl', () => {
   it('adds https:// when there is no scheme', () => {
@@ -81,5 +91,36 @@ describe('defaultTitle', () => {
   it('shows IDN hosts and percent-encoded paths readably', () => {
     expect(defaultTitle('https://xn--r8jz45g.jp/%E3%83%91%E3%82%B9')).toBe('例え.jp/パス')
     expect(defaultTitle('https://www.example.com/')).toBe('example.com')
+  })
+})
+
+describe('edits patch the stored row, not the copy on screen', () => {
+  beforeEach(resetDb)
+
+  async function onScreen() {
+    await addLink('example.org')
+    return (await db.links.toArray())[0]!
+  }
+
+  it('quick edits from the same stale copy all stay', async () => {
+    const link = await onScreen()
+    await updateLink(link, { notes: 'nota' })
+    await toggleRead(link)
+    await addTag(link, 'uno')
+    await addTag(link, 'due')
+    await updateLink(link, { title: 'Titolo' })
+    await removeTag(link, 'uno')
+    expect(await db.links.get(link.id)).toMatchObject({ notes: 'nota', read: 1, tags: ['due'], title: 'Titolo' })
+  })
+
+  it('writes nothing when nothing changes, and does not bring back a deleted link', async () => {
+    const link = await onScreen()
+    const queued = await db.outbox.count()
+    await updateLink(link, { notes: link.notes })
+    await removeTag(link, 'mai messo')
+    expect(await db.outbox.count()).toBe(queued)
+    await deleteLink(link.id)
+    await toggleRead(link)
+    expect(await db.links.get(link.id)).toBeUndefined()
   })
 })

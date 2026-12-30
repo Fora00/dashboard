@@ -129,20 +129,35 @@ async function flushDeletes(): Promise<string | null> {
   return null
 }
 
-/** Upload every local file that isn't in the cloud yet. Returns the error
- *  that stopped it (the rest wait for the next pass). */
+/** Why one file did not upload, naming it: the page and the health strip show this line. */
+function uploadErrorText(name: string, err: unknown): string {
+  const text = errorText(err)
+  const code = err && typeof err === 'object' && 'statusCode' in err ? String(err.statusCode) : ''
+  const tooBig = code === '413' || /too large|maximum allowed size/i.test(text)
+  return `"${name}" non caricato: ${tooBig ? 'troppo grande per il cloud, resta solo su questo dispositivo' : text}`
+}
+
+/** Upload every local file that isn't in the cloud yet. A file that fails is
+ *  left for the next pass and the others go on. Returns the first error. */
 async function flushUploads(uid: string): Promise<string | null> {
   if (!supabase) return null
   const pending = await db.files.where('synced').equals(0).toArray()
+  let firstError: string | null = null
   for (const f of pending) {
+    // The connection went away: the rest would only fail one by one.
+    if (firstError && !isOnline()) break
     const path = pathFor(uid, f)
     // Back on this device (Undo): it must not be removed after the upload.
     await db.transferDeletes.where('fileId').equals(f.id).delete()
-    const { error } = await supabase.storage.from(BUCKET).upload(path, f.blob, { contentType: f.type, upsert: true })
-    if (error) return errorText(error)
-    await db.files.update(f.id, { synced: 1 as const, remoteUrl: path })
+    try {
+      const { error } = await supabase.storage.from(BUCKET).upload(path, f.blob, { contentType: f.type, upsert: true })
+      if (error) throw error
+      await db.files.update(f.id, { synced: 1 as const, remoteUrl: path })
+    } catch (err) {
+      firstError ??= uploadErrorText(f.name, err)
+    }
   }
-  return null
+  return firstError
 }
 
 let running: Promise<void> | null = null
@@ -154,7 +169,9 @@ async function pass(): Promise<void> {
   setStatus({ syncing: true })
   let error: string | null = null
   try {
-    error = (await flushDeletes()) ?? (await flushUploads(uid))
+    // A removal that fails must not hold back the uploads either.
+    const removeError = await flushDeletes()
+    error = (await flushUploads(uid)) ?? removeError
   } catch (err) {
     error = errorText(err)
   }

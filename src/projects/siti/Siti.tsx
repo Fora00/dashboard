@@ -256,7 +256,7 @@ export function Siti() {
                     onBlur={(e) => void saveNotes(site, e.target.value)}
                     maxLength={MAX_NOTES_LENGTH}
                     rows={3}
-                    placeholder="Cliente, password di anteprima, cosa manca…"
+                    placeholder="Cliente, cosa manca…"
                     className={`mt-1 ${TEXTAREA}`}
                   />
                 </label>

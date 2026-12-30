@@ -12,6 +12,8 @@ const fake = vi.hoisted(() => {
     uid: 'u1' as string | null,
     down: false,
     failUpload: null as string | null,
+    /** Fail only this path (null: every upload). */
+    failPath: null as string | null,
     calls: [] as string[],
   }
   const err = (message: string) => ({ data: null, error: { message } })
@@ -19,7 +21,7 @@ const fake = vi.hoisted(() => {
     async upload(path: string, blob: Blob) {
       state.calls.push(`upload ${path}`)
       if (state.down) return err('Failed to fetch')
-      if (state.failUpload) return err(state.failUpload)
+      if (state.failUpload && (state.failPath ?? path) === path) return err(state.failUpload)
       objects.set(path, blob)
       return { data: { path }, error: null }
     },
@@ -95,7 +97,7 @@ let online = true
 beforeEach(async () => {
   await resetDb()
   fake.objects.clear()
-  Object.assign(fake.state, { uid: 'u1', down: false, failUpload: null, calls: [] })
+  Object.assign(fake.state, { uid: 'u1', down: false, failUpload: null, failPath: null, calls: [] })
   online = true
   vi.stubGlobal('navigator', {
     get onLine() {
@@ -174,11 +176,21 @@ describe('transferSync', () => {
     fake.state.failUpload = 'Payload too large'
     await syncTransfer()
     const s = transferStatus.getStatus()
-    expect(s).toMatchObject({ pending: 2, retrying: 2, lastError: 'Payload too large' })
+    expect(s).toMatchObject({ pending: 2, retrying: 2 })
+    expect(s.lastError).toMatch(/^"f1\.txt" non caricato: troppo grande/)
     expect(issueFor(s, 0)).toMatchObject({ severity: 'warn' })
     fake.state.failUpload = null
     await syncTransfer()
     expect(transferStatus.getStatus()).toMatchObject({ pending: 0, retrying: 0, lastError: null })
+  })
+
+  it('a file that cannot upload does not hold back the others, and is named', async () => {
+    await db.files.bulkAdd([file(1), file(2), file(3)])
+    Object.assign(fake.state, { failUpload: 'The object exceeded the maximum allowed size', failPath: path(1) })
+    await syncTransfer()
+    expect((await db.files.orderBy('createdAt').toArray()).map((f) => f.synced)).toEqual([0, 1, 1])
+    expect(transferStatus.getStatus()).toMatchObject({ pending: 1, retrying: 1 })
+    expect(transferStatus.getStatus().lastError).toContain('f1.txt')
   })
 
   it('surfaces a failed removal and keeps it queued', async () => {
