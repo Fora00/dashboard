@@ -52,7 +52,7 @@ export interface SyncEngine {
 /** Every cloudSync engine, in start order (project_prefs last, as before C4:
  *  the other engines wait on its pull through the sync switch anyway). */
 export const engines: readonly SyncEngine[] = [
-  { label: 'Habits', path: '/habits', sync: habits },
+  { label: 'Habits', path: '/habits', sync: habits, privateScope: 'owner' },
   { label: 'Links', path: '/links', sync: links },
   { label: 'Life', path: '/life', sync: life, privateScope: 'owner' },
   { label: 'Learning', path: '/learning', sync: learning, privateScope: 'user', start: startLearningSync },

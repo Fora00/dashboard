@@ -93,7 +93,7 @@ describe('engine registry', () => {
       if (p.ownerOnly && byId.has(p.id)) expect(byId.get(p.id), p.id).toBe('owner')
     }
     // Shared projects are never private.
-    for (const id of ['habits', 'links', 'local-transfer', 'project-prefs']) {
+    for (const id of ['links', 'local-transfer', 'project-prefs']) {
       expect(byId.get(id), id).toBeUndefined()
     }
   })
@@ -120,6 +120,9 @@ describe('engine registry', () => {
     // The pre-C4 hand-kept list, so the derivation can't silently change what a sign-out removes.
     expect(privateTableNames().sort()).toEqual(
       [
+        'habits',
+        'habitChecks',
+        'habitVersions',
         'lifeWeeks',
         'lifeEntries',
         'lifeDayFocus',
@@ -170,9 +173,9 @@ describe('engine registry', () => {
 
   it('gives a guest no switch for projects whose engines are all owner-only (CU7b)', () => {
     const guest = switchableProjectIds({ owner: false })
-    for (const id of ['cucina', 'events', 'siti', 'money', 'life']) expect(guest).not.toContain(id)
+    for (const id of ['cucina', 'events', 'habits', 'siti', 'money', 'life']) expect(guest).not.toContain(id)
     expect(guest).toContain('learning')
-    expect(guest).toContain('habits')
+    expect(guest).toContain('links')
     expect(switchableProjectIds({ owner: undefined })).toEqual(guest)
     expect(switchableProjectIds({ owner: true })).toEqual(switchableProjectIds())
   })

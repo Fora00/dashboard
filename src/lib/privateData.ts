@@ -6,7 +6,7 @@ import { engines } from './engines'
 // (local-first: signing out never deletes anything by itself). SyncCard offers
 // to remove it from the device right after a sign-out; it is NEVER run
 // automatically. The tables come from the engine registry (lib/engines.ts):
-// every engine with a privateScope (Life incl. Life Engines, Meal Diary, Soldi,
+// every engine with a privateScope (Habits, Life incl. Life Engines, Meal Diary, Soldi,
 // Siti, Learning progress, the owner's custom events, event marks/prefs, event
 // interests and the interest profile).
 // Learning progress is per user since L23 (a guest's own progress is just as private on a shared device), and

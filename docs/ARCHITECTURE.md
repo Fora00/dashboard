@@ -43,7 +43,7 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
 
 | File | Remote table(s) |
 |---|---|
-| `habitSync.ts` | `habits`, `habit_checks`, `habit_versions` (HB-AUTO B/B2, same `is_member('habits')` RLS: one row per change of a habit's rules, `rules` after / `before` snapshots, Italian `changes` lines, optional note; written by the habit writers (form, habits import, archive; every save is its own row, also on the same day) and the `habit-history` hub kind (source `ricostruito`, `npm run sync:habit-history:link -- <file> [--queue]`); read by `src/projects/habits/habitVersions.ts`: a day is judged by the version valid that day, a week by its Monday's; the readers attach versions to the habit objects under a symbol (`readHabits()` in `readHabitChecks.ts`), never stored; shown as "Storico modifiche" on the habit page and as "Modifiche:" in the week/month exports) |
+| `habitSync.ts` | `habits`, `habit_checks`, `habit_versions` (owner-only since RV6, `is_owner()`; `habit_versions` = HB-AUTO B/B2: one row per change of a habit's rules, `rules` after / `before` snapshots, Italian `changes` lines, optional note; written by the habit writers (form, habits import, archive; every save is its own row, also on the same day) and the `habit-history` hub kind (source `ricostruito`, `npm run sync:habit-history:link -- <file> [--queue]`); read by `src/projects/habits/habitVersions.ts`: a day is judged by the version valid that day, a week by its Monday's; the readers attach versions to the habit objects under a symbol (`readHabits()` in `readHabitChecks.ts`), never stored; shown as "Storico modifiche" on the habit page and as "Modifiche:" in the week/month exports) |
 | `linksSync.ts` | `links` |
 | `customEventsSync.ts` / `eventMarksSync.ts` | `custom_events` / `event_marks` (+ `event_prefs`) (owner-only) |
 | `eventInterestSync.ts` | `event_interest` (owner-only: the 👍 / 👎 on /events with a feature snapshot; a 👎 also writes an `event_marks` hide; never pruned with the events) |
@@ -83,7 +83,7 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
   `(user_id, id)`: the engine applies one only when the `user_id` is ours
   (`realtimeDeletes: 'own'`). Migrations `20261129120000_learning_grants.sql`,
   `20261129130000_learning_per_user.sql`.
-- **Owner-only**: Life, meal-diary, Soldi (`money`), Siti (`siti`), Idee regalo, Vie da fare and Tarocchi (`ownerOnly` in the registry), plus `/sharing`; settings is device-only. Learning is `grantGated` instead: on the home grid for the owner and for a guest holding a grant.
+- **Owner-only**: Habits (RV6, 2026-12-30), Life, meal-diary, Soldi (`money`), Siti (`siti`), Idee regalo, Vie da fare and Tarocchi (`ownerOnly` in the registry), plus `/sharing`; settings is device-only. Learning is `grantGated` instead: on the home grid for the owner and for a guest holding a grant.
   Also gated by `is_owner()` while their page is public: the events tables
   `custom_events`, `event_marks`, `event_prefs`, `event_interest` and
   `event_interest_profile`, Cucina's `cucina_recipes` (CU14), `cucina_pantry` (CU16) and `cucina_food_notes` (CU7: the star and

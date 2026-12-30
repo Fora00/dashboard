@@ -2664,7 +2664,10 @@ From the pilot, approved by the owner 2026-12-27 (points in each Things checklis
       (owner, 2026-12-27, replaces "numbers from AI only"): copy an identical past entry, marked "≈"; similar entries and one
       portion of a named recipe only as suggestions to tap (see round 5); else blank; `/meal-reconcile` optional. `/oggi` only picks the focus. Oggi: today's saved events
       and expiring food, one line each, only when there are any.
-- [ ] RV6 **Habits owner-only** [opus] [S-M] (owner, 2026-12-27): check first that no guest uses it; migration.
+- [x] RV6 **Habits owner-only** [opus] [S-M] (owner, 2026-12-27) **DONE 2026-12-30**: no guest had it (checked on the cloud right
+      before); migration `20261230200000_habits_owner_only.sql` pushed: `is_owner()` on the three tables, no invite link. Habits is
+      now among the private data: signed out it leaves the menu (the page still opens), "rimuovi i dati privati" clears it too, and
+      turning its sync off can delete the cloud copy.
 - [x] RV7 **Check of the published sites** [orchestrator] [S]: analysis, then the owner decides. **Checked 2026-12-30**, live pages
       of the five sites on the address (amarti, angelo, annina-preview, arianna, letizia-website): **no external script loads**.
       One embedded form (Tally, an iframe of another origin: it cannot read the dashboard's data). **Closed: the sites
@@ -2693,7 +2696,6 @@ From round 2, Habits (owner, 2026-12-27):
       (`overAmountError`); the form says what is missing (`formMissing`); `stateWord` = one word per state, Over violet and Minimo
       lime everywhere; the Mese draft saves the verdict on the habit (`MonthVerdicts.tsx`, month in the history note; a running
       experiment waits for its end). The guided month close stays an open choice, see RV11.
-- RV6 note: the 2026-12-20 backup has no Habits guest; check again right before the migration.
 
 From round 3, Life (owner, 2026-12-27):
 
@@ -2802,7 +2804,7 @@ From round 8, Zine (owner, 2026-12-27):
 
 From round 9, the small projects (owner, 2026-12-27):
 
-- [ ] RV21 **Links, Siti, Tarocchi, Local Transfer: small fixes** [sonnet; opus for the Links migration and the transfer queue] [M]:
+- [x] RV21 **Links, Siti, Tarocchi, Local Transfer: small fixes** [sonnet; opus for the Links migration and the transfer queue] [M]:
       the Siti notes placeholder no longer suggests passwords; a failed upload does not block the queue, the cloud list refreshes on
       return, the page says where files go (cloud copies stay until deleted); Tarocchi "per un'altra persona, non salvare" (owner);
       `updateLink` and the others patch the stored row. **Links is hidden** by the owner in Settings and gets nothing new (the "Reading
@@ -2816,14 +2818,14 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
 - [ ] RV22 **Order of the fixes** [orchestrator]:
       **A nothing is lost**: RV10 (first three), RV2, RV20 (first four), RV14 (first three), RV7 check. **B wrong or broken**: RV12, RV16,
       RV18, RV9's removals then RV8, the rest of RV10 and RV14. **C daily on the phone**: RV3, RV15, RV13, RV17, RV19, RV5, RV11.
-      **D order in the house**: RV4, RV6, RV21, the rest of RV9 (done) and RV20 (done). Constraints: RV9 removals before RV8; RV14 (first three) before
+      **D order in the house**: RV4, RV6 (done), RV21 (done), the rest of RV9 (done) and RV20 (done). Constraints: RV9 removals before RV8; RV14 (first three) before
       RV5; RV8 before the month close of RV11; RV18 before L25; one migration at a time.
 - Rules that come back in several projects, to follow in every fix: each project exports **one tested reader** and Life only calls it;
   **missing data is never zero** and Mac-fed numbers say "dati al …"; "sent" is recorded only once imported; a write touches **only the
   changed fields of the stored row**, and nothing when nothing changed; list state and tab live in the URL; undo, or a question when the
   cloud copy goes too; a state is never told by colour alone.
 
-- [ ] SH1 **Analysis: sharing projects and / or the dashboard with people** (owner, 2026-12-28) [orchestrator, no code] [M]: who, what
+- [x] SH1 **Analysis: sharing projects and / or the dashboard with people** (owner, 2026-12-28) [orchestrator, no code] [M]: who, what
       and why first; then the ways (plain link to a public project, invited guest, a copy of one's own, a project on its own page),
       what a visitor sees today, privacy, cost, upkeep. Ends with a recommendation and the owner's choice. Start from what exists
       (public projects, `project_members`, `learning_course_grants`) and from the review's "no new sharing code for now": the
@@ -2840,7 +2842,10 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
       backup file; before each one, check that nothing of the owner's is in the public bundle. (3) a dashboard of one's own: the
       same, choosing the projects; cloud sync for others only if someone asks (either rows per user in the owner's Supabase, who then
       keeps other people's data, or their own copy with their own Supabase). RV6 still holds: nobody sees the owner's Habits.
-      Owner (2026-12-30): yes to (1), at `/dashboard/app/only/<id>/`, locked on the project, and it must know about updates. (2) and (3) open.
+      Owner (2026-12-30): yes to (1), at `/dashboard/app/only/<id>/`, locked on the project, and it must know about updates.
+      Owner (2026-12-30): yes to (2) too, one project at a time; a guest's data stays only on their device by default (already so:
+      `effectiveSync` in `syncSwitch.ts` is on by default only for the owner). (3) not now: only if someone
+      asks. **Closed 2026-12-30**; the work goes on in SH2.
 - [ ] SH2 **Solo apps** (owner, 2026-12-30) [opus] [M]: BUILT 2026-12-30 for Esercizi, waiting for the owner's test on the phone
       (install, icon, offline, "C'è una versione nuova"). One entry in `SOLO_IDS` (`src/lib/soloProject.ts`) + `app/only/<id>/index.html`
       + routes in `src/solo/routes.tsx` + icons (`"solo": true` in `scripts/icons/choice.json`). No menu, sign-in or sync; any other
@@ -2926,7 +2931,7 @@ Not to build for now (both sides of the future pair agreed): new projects, new e
       group (Sync tutto, Abitudini, Soldi, Apri import, Chiudi in Things as
       a --dry-run preview: the launcher never writes to Things). Follow-up:
       drop the aliases (small, [sonnet]).
-- [ ] **🤝 Sharing review: what can be shared, and better ways to do it** [opus]
+- [x] **🤝 Sharing review: what can be shared, and better ways to do it** [opus]
       (noted 2026-10-27). Today sharing is two systems (`project_members` per
       project on `/sharing`, `shop_area_members` per shop area) plus the
       owner-only tables. Gaps seen: `/events` is public but your own marks, 👍/👎,
@@ -2937,8 +2942,9 @@ Not to build for now (both sides of the future pair agreed): new projects, new e
       be shareable and how (read-only link, per-user rows like `project_prefs`,
       per-project invite); (3) a proposal in the order of value per effort.
       Decide with the owner before building anything.
-      Analysis written 2026-10-29 in `docs/SHARING_REVIEW.md`; awaiting the
-      owner's decision on which proposal to build.
+      Analysis written 2026-10-29 in `docs/SHARING_REVIEW.md`. **Closed
+      2026-12-30** (owner): replaced by SH1 / SH2; no read-only link to the
+      "going" events.
 - [ ] **🕸️ People graph: who brings whom, who to invite** [opus] (noted
       2026-11-18, parked: decide at the owner's monthly review, 2026-12-06 or
       later; no code before that). A view, not a new place to type: nodes =

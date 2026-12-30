@@ -134,10 +134,11 @@ export const projects: ProjectMeta[] = [
     area: 'organizzazione',
     icon: 'flame',
     color: '#22c55e',
-    description: 'Daily habit tracker with streaks. Works offline, syncs when signed in.',
+    description: 'Daily habit tracker with streaks. Works offline, syncs when signed in. Owner only.',
     path: '/habits',
     status: 'live',
     layout: 'narrow',
+    ownerOnly: true,
   },
   {
     id: 'tarocchi',
