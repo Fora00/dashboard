@@ -11,16 +11,20 @@ export function ManualForm({
   initial,
   onSave,
   onCancel,
+  onChanged,
 }: {
   initial: Form
   onSave: (form: Form) => Promise<unknown>
   onCancel: () => void
+  /** At the first touch: leaving asks before losing it. */
+  onChanged: () => void
 }) {
   const [form, setForm] = useState(initial)
   const foods = useMemo(() => [...FOODS].sort((a, b) => a.name.localeCompare(b.name, 'it')), [])
   return (
     <form
       className="mb-6 space-y-3"
+      onChange={onChanged}
       onSubmit={(e) => {
         e.preventDefault()
         void onSave(form)

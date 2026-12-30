@@ -26,6 +26,7 @@ import {
   type Nutrition,
 } from './foods'
 import { BAR_PARTS, CHIP, CHIP_OFF } from './glossarioKit'
+import { backTo, useBack } from './listState'
 import { manualCategory } from './manual'
 import { recipesWithFood } from './recipeFoods'
 import { PRODUCTS } from './seasonal'
@@ -187,6 +188,7 @@ function CucinaTab({ food }: { food: Food }) {
               <li key={l.id}>
                 <Link
                   to={`/cucina/tecniche/${l.id}`}
+                  state={backTo(food.name)}
                   className={`inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
                 >
                   {l.emoji} {l.title}
@@ -221,7 +223,7 @@ function IdeeTab({ food, guest }: { food: Food; guest: boolean }) {
   const i = food.idee
   return (
     <div className="space-y-3">
-      {!guest && <MyRecipes foodId={food.id} />}
+      {!guest && <MyRecipes foodId={food.id} name={food.name} />}
       <Block title="Piatti">
         <Bullets items={i.dishes} />
         <Link
@@ -270,7 +272,7 @@ function FavouriteButton({ foodId, on }: { foodId: string; on: boolean }) {
 }
 
 /** The owner's recipes that use this food (CU14). */
-function MyRecipes({ foodId }: { foodId: string }) {
+function MyRecipes({ foodId, name }: { foodId: string; name: string }) {
   const recipes = useLiveQuery(async () => recipesWithFood(foodId, await db.cucinaRecipes.toArray()), [foodId])
   if (!recipes?.length) return null
   return (
@@ -281,6 +283,7 @@ function MyRecipes({ foodId }: { foodId: string }) {
           <li key={r.id}>
             <Link
               to={`/cucina/ricettario/${r.id}`}
+              state={backTo(name)}
               className={`inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
             >
               {r.name}
@@ -293,7 +296,7 @@ function MyRecipes({ foodId }: { foodId: string }) {
 }
 
 /** The owner's cards of the Manuale about this food (CU21), under every tab. */
-function MyCards({ foodId }: { foodId: string }) {
+function MyCards({ foodId, name }: { foodId: string; name: string }) {
   const cards = useLiveQuery(() => db.cucinaManual.where('foodId').equals(foodId).sortBy('title'), [foodId])
   if (!cards?.length) return null
   return (
@@ -304,6 +307,7 @@ function MyCards({ foodId }: { foodId: string }) {
           <li key={c.id}>
             <Link
               to={`/cucina/manuale/${c.id}`}
+              state={backTo(name)}
               className={`inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
             >
               {manualCategory(c.category).emoji} {c.title}
@@ -361,6 +365,7 @@ export function GlossarioEntry() {
   const [tab, setTab] = useState<Tab>('spesa')
   const food = foodById(id)
   const guest = useGuestViewer()
+  const back = useBack({ to: '/cucina/glossario', label: 'Alimenti' })
   // null = loaded, no row yet; undefined = still loading.
   const mine = useLiveQuery(async () => (await db.cucinaFoodNotes.get(id)) ?? null, [id])
 
@@ -375,12 +380,7 @@ export function GlossarioEntry() {
 
   return (
     <div>
-      <PageHeader
-        emoji={food.emoji}
-        title={food.name}
-        subtitle={CATEGORY_LABELS[food.category]}
-        back={{ to: '/cucina/glossario', label: 'Alimenti' }}
-      >
+      <PageHeader emoji={food.emoji} title={food.name} subtitle={CATEGORY_LABELS[food.category]} back={back}>
         <div className="flex items-center gap-1">
           {!guest && <FavouriteButton foodId={food.id} on={Boolean(mine?.favourite)} />}
           <MoreMenu items={[{ label: 'Confronta con altri', to: `/cucina/glossario?confronta=${food.id}` }]} />
@@ -413,7 +413,7 @@ export function GlossarioEntry() {
         {tab === 'conserva' && <ConservaTab food={food} />}
         {tab === 'idee' && <IdeeTab food={food} guest={guest} />}
       </div>
-      {!guest && <MyCards foodId={food.id} />}
+      {!guest && <MyCards foodId={food.id} name={food.name} />}
       {!guest && mine !== undefined && (
         <div className={`mt-4 ${FOLD_CARD}`}>
           <Fold key={food.id} title="Le mie note" summary={mine?.note ? shortNote(mine.note) : 'nessuna'}>

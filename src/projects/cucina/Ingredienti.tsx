@@ -11,6 +11,7 @@ import { useGuestViewer } from '../../lib/useGuestViewer'
 import { CucinaHeader, DispensaTabs } from './CucinaHeader'
 import { foodById, type Food } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
+import { backTo } from './listState'
 import { atHome } from './pantry'
 import { dishIdeas, goesWithAll, matchRecipes, suggestFoods } from './withFoods'
 
@@ -92,7 +93,7 @@ export function Ingredienti() {
               type="button"
               aria-label={`Togli ${f.name}`}
               onClick={() => show(picked.filter((p) => p !== f))}
-              className={`${CHIP} ${FOCUS_RING} ${CHIP_ON}`}
+              className={`${CHIP} before:content-none ${FOCUS_RING} ${CHIP_ON}`}
             >
               {f.emoji} {f.name} ✕
             </button>
@@ -128,6 +129,7 @@ export function Ingredienti() {
                       <li key={recipe.id}>
                         <Link
                           to={`/cucina/ricettario/${recipe.id}`}
+                          state={backTo('Cosa ci faccio')}
                           data-testid="with-recipe"
                           className={`flex min-h-12 flex-col justify-center px-4 py-2 text-sm ${FOCUS_RING}`}
                         >

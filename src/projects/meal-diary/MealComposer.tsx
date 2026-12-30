@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { MealKind } from '../../lib/db'
 import { addMeal, MAX_TEXT_LENGTH } from '../../lib/mealDiarySync'
+import { dayKey, parseDayKey } from '../../lib/dates'
 import { Button } from '../../components/Button'
+import { Chip } from '../../components/Chip'
 import { INPUT } from '../../components/field'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { MoodPicker, WeighedToggle } from './MealParts'
@@ -22,14 +24,34 @@ function useLikelyMeal(): MealKind {
   return meal
 }
 
+/** After this long out of sight a day picked before is forgotten: the next meal is today's again. */
+const FORGET_DAY_MS = 10 * 60 * 1000
+
+/** The day tapped, null = today (so the page left open overnight never logs on yesterday). */
+function usePickedDay() {
+  const [picked, setPicked] = useState<string | null>(null)
+  useEffect(() => {
+    let hiddenAt: number | null = null
+    const onChange = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now()
+      else if (hiddenAt !== null && Date.now() - hiddenAt >= FORGET_DAY_MS) setPicked(null)
+    }
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
+  return [picked, setPicked] as const
+}
+
 /**
  * Writing a meal: one line and Aggiungi (the meal is already the likely one for the hour). Day, by eye / weighed and
  * mood are a small row below, touched only when needed.
  */
 export function MealComposer({ today, now }: { today: string; now: Date }) {
-  // null = today, so the page left open overnight never logs on yesterday.
-  const [picked, setPicked] = useState<string | null>(null)
+  const [picked, setPicked] = usePickedDay()
   const day = picked ?? today
+  const noon = parseDayKey(today)
+  const yesterday = dayKey(new Date(noon.getFullYear(), noon.getMonth(), noon.getDate() - 1))
+  const other = day !== today && day !== yesterday
   const [pickDay, setPickDay] = useState(false)
   const likely = useLikelyMeal()
   // A tapped meal stays for the day it was tapped on; otherwise it follows the hour.
@@ -68,23 +90,36 @@ export function MealComposer({ today, now }: { today: string; now: Date }) {
           maxLength={MAX_TEXT_LENGTH}
           autoComplete="off"
           enterKeyHint="done"
-          className={`${INPUT} min-w-0 flex-1`}
+          className={`${INPUT} min-w-0 flex-1 ${day === today ? '' : '!border-amber-500'}`}
         />
         <Button type="submit" disabled={!text.trim()}>
           Aggiungi
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          aria-expanded={pickDay}
-          aria-label={`Giorno: ${dayLabel(day, now)}`}
-          onClick={() => setPickDay(!pickDay)}
-          className="px-3"
-        >
-          {dayLabel(day, now)} {pickDay ? '▴' : '▾'}
-        </Button>
+        <div className="flex gap-2" role="group" aria-label="Giorno del pasto">
+          <Chip
+            active={day === today}
+            onClick={() => {
+              setPicked(null)
+              setPickDay(false)
+            }}
+          >
+            Oggi
+          </Chip>
+          <Chip
+            active={day === yesterday}
+            onClick={() => {
+              setPicked(yesterday)
+              setPickDay(false)
+            }}
+          >
+            Ieri
+          </Chip>
+          <Chip active={other} aria-expanded={pickDay} onClick={() => setPickDay(!pickDay)}>
+            {other ? dayLabel(day, now) : 'Altro giorno'}
+          </Chip>
+        </div>
         <WeighedToggle weighed={weighed} onChange={setWeighed} />
         <MoodPicker mood={mood} onChange={setMood} />
         {pickDay && (

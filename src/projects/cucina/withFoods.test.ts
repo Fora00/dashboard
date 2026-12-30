@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CucinaRecipe } from '../../lib/db'
 import { foodById } from './foods'
-import { dishIdeas, goesWithAll, matchRecipes, suggestFoods } from './withFoods'
+import { dishIdeas, goesWithAll, matchRecipes, missingFor, nameToBuy, suggestFoods } from './withFoods'
 
 const foods = (...ids: string[]) => ids.map((id) => foodById(id)!)
 const recipe = (name: string, ingredients: string) => ({ id: name, name, ingredients }) as CucinaRecipe
@@ -82,4 +82,30 @@ describe('dishIdeas', () => {
     expect(names('uova')).not.toContain('Frittata senza uova')
     expect(names('riso', 'zucca').join()).toMatch(/risotto/i)
   })
+})
+
+describe('missingFor', () => {
+  const home = { foods: foods('uova'), others: ['Vanillina'] }
+  const need = (ingredients: string) =>
+    missingFor({ ingredients }, home).map((m) => [m.name, m.foods.map((f) => f.id)] as const)
+  it('names what to buy, with the foods behind it', () => {
+    expect(need('2 uova\n200 g di spinaci\nsale\nacqua\n1 bustina di vanillina')).toEqual([['Spinaci', ['spinaci']]])
+    expect(need('1 noce di burro')).toEqual([['Burro', ['burro']]])
+    expect(need('1 foglio di xyzzy')).toEqual([['1 foglio di xyzzy', []]])
+  })
+  it('"burro o uova": having one is enough, lacking both offers both', () => {
+    expect(need('burro o uova')).toEqual([])
+    const [only] = missingFor({ ingredients: 'burro o spinaci' }, home)
+    expect(only!.foods).toHaveLength(2)
+  })
+})
+
+describe('nameToBuy', () => {
+  it.each([
+    ['1 bustina di vanillina', 'vanillina'],
+    ['200 g di xyzzy (fresco)', 'xyzzy'],
+    ['un pizzico di zahtar', 'zahtar'],
+    ['xyzzy q.b.', 'xyzzy'],
+    ['gocce blu', 'gocce blu'],
+  ])('%s', (line, name) => expect(nameToBuy(line)).toBe(name))
 })

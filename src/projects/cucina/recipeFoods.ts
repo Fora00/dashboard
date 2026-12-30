@@ -33,8 +33,9 @@ const FOOD_PHRASES = FOODS.flatMap((food) =>
 ).sort(byLength)
 
 /** The glossary foods named in one ingredient line ("2 spicchi d'aglio" -> Aglio). */
+// "Una noce di burro" is butter, not a walnut.
 export function foodsInLine(line: string): Food[] {
-  return findAll(line, FOOD_PHRASES)
+  return findAll(line.replace(/\bnoc[ei] di (?=burro\b)/i, ''), FOOD_PHRASES)
 }
 
 /** The recipes that use a food, A-Z. */

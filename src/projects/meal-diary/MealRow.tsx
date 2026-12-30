@@ -7,6 +7,7 @@ import { INPUT } from '../../components/field'
 import { FOCUS_RING } from '../../components/focus'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { useToday } from '../../lib/useToday'
+import { backTo } from '../cucina/listState'
 import { courseOf } from '../cucina/recipes'
 import { MoodPicker, WeighedToggle } from './MealParts'
 import { toMealForm, touchedFields, type MealForm } from './mealFormat'
@@ -67,6 +68,7 @@ export function MealRow({
           <Link
             key={r.id}
             to={`/cucina/ricettario/${r.id}`}
+            state={backTo('Meal Diary')}
             aria-label={`${courseOf(r.course).label}: apri la ricetta ${r.name}`}
             title={`${courseOf(r.course).label}: ${r.name}`}
             data-testid="meal-recipe"

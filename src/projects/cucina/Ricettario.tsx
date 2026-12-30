@@ -15,6 +15,7 @@ import { inMenu } from '../../lib/cucinaMenu'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import { CucinaHeader } from './CucinaHeader'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
+import { backTo, useListParams, useSearchText } from './listState'
 import { normalize } from './normalize'
 import { DIETS, recipeDiet, recipeMonths, suitsDiet, type DietId } from './recipeFoods'
 import { averageVote, COURSES, menuPlaces, splitNote, type MenuPlace } from './recipes'
@@ -37,6 +38,7 @@ function Place({ place }: { place: MenuPlace }) {
         {dish ? (
           <Link
             to={`/cucina/ricettario/${dish.id}`}
+            state={backTo('Ricette')}
             className={`flex min-h-10 items-center rounded font-semibold ${FOCUS_RING}`}
           >
             {dish.name}
@@ -46,6 +48,7 @@ function Place({ place }: { place: MenuPlace }) {
             <Link
               key={r.id}
               to={`/cucina/ricettario/${r.id}`}
+              state={backTo('Ricette')}
               className={`flex min-h-10 items-center rounded italic ${FOCUS_RING}`}
             >
               forse: {r.name}
@@ -64,7 +67,7 @@ function RecipeRow({ recipe, inSeason }: { recipe: CucinaRecipe; inSeason: boole
   const diet = DIETS.find((d) => d.id === recipeDiet(recipe)?.id)
   return (
     <li>
-      <Link to={`/cucina/ricettario/${recipe.id}`} className={ROW} data-testid="recipe">
+      <Link to={`/cucina/ricettario/${recipe.id}`} state={backTo('Ricette')} className={ROW} data-testid="recipe">
         <span className="min-w-0 flex-1 font-medium break-words">
           {recipe.name}
           {inSeason && (
@@ -130,12 +133,13 @@ function AddForm() {
 export function Ricettario() {
   const guest = useGuestViewer()
   const recipes = useLiveQuery(() => db.cucinaRecipes.toArray(), [])
-  const [query, setQuery] = useState('')
+  const [params, setParams] = useListParams()
+  const [query, setQuery] = useSearchText(params.get('q') ?? '')
   const [adding, setAdding] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [onlySeason, setOnlySeason] = useState(false)
-  const [diet, setDiet] = useState<DietId | null>(null)
-  const [cuisine, setCuisine] = useState('')
+  const onlySeason = params.get('stagione') === 'si'
+  const diet: DietId | null = DIETS.find((d) => d.id === params.get('dieta'))?.id ?? null
+  const cuisine = params.get('tipo') ?? ''
   const cuisines = useMemo(
     () =>
       [...new Set((recipes ?? []).flatMap((r) => splitNote(r.note).cuisine ?? []))].sort((a, b) =>
@@ -190,7 +194,10 @@ export function Ricettario() {
                 aria-label="Cerca una ricetta o un ingrediente"
                 placeholder="Cerca una ricetta…"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setParams({ q: e.target.value })
+                }}
                 className={`${INPUT} min-w-0 flex-1`}
               />
               <button
@@ -211,7 +218,7 @@ export function Ricettario() {
                     key={d.id}
                     type="button"
                     aria-pressed={diet === d.id}
-                    onClick={() => setDiet(diet === d.id ? null : d.id)}
+                    onClick={() => setParams({ dieta: diet === d.id ? null : d.id })}
                     className={`${CHIP} ${FOCUS_RING} ${diet === d.id ? CHIP_ON : CHIP_OFF}`}
                   >
                     {d.emoji} {d.label}
@@ -221,7 +228,7 @@ export function Ricettario() {
               <button
                 type="button"
                 aria-pressed={onlySeason}
-                onClick={() => setOnlySeason(!onlySeason)}
+                onClick={() => setParams({ stagione: onlySeason ? null : 'si' })}
                 className={`${CHIP} ${FOCUS_RING} ${onlySeason ? CHIP_ON : CHIP_OFF}`}
               >
                 🌱 Di stagione adesso ({seasonal.size})
@@ -230,7 +237,7 @@ export function Ricettario() {
                 <select
                   aria-label="Tipo di cucina"
                   value={cuisine}
-                  onChange={(e) => setCuisine(e.target.value)}
+                  onChange={(e) => setParams({ tipo: e.target.value })}
                   className={SELECT}
                 >
                   <option value="">🌍 Tutte le cucine</option>

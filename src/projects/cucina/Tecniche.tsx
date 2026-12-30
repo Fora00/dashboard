@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
@@ -6,6 +5,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { CollapsibleSection } from '../../components/CollapsibleSection'
 import { CucinaHeader } from './CucinaHeader'
 import { FIGURES } from './figures'
+import { backTo, useBack, useListParams, useSearchText } from './listState'
 import { foodById } from './foods'
 import { GROUP_LABELS, GROUPS, LESSONS, lessonById, searchLessons, termIndex, type Lesson } from './techniques'
 import { MUTED } from '../../components/text'
@@ -23,6 +23,7 @@ function LessonList({ lessons }: { lessons: readonly Lesson[] }) {
         <li key={l.id}>
           <Link
             to={`${BACK}/${l.id}`}
+            state={backTo('Tecniche')}
             data-testid="lesson-card"
             className={`flex min-h-10 gap-3 rounded-lg py-2 hover:bg-slate-50 dark:hover:bg-slate-800 ${FOCUS_RING}`}
           >
@@ -41,15 +42,15 @@ function LessonList({ lessons }: { lessons: readonly Lesson[] }) {
 }
 
 export function Tecniche() {
-  const [q, setQ] = useState('')
+  const [params, setParams] = useListParams()
+  const [q, setQ] = useSearchText(params.get('q') ?? '')
   // One section per group, closed at first (UR1): a search shows its results flat instead.
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
-  const toggle = (id: string) =>
-    setOpen((cur) => {
-      const next = new Set(cur)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
+  const open = new Set((params.get('aperti') ?? '').split(',').filter(Boolean))
+  const toggle = (id: string) => {
+    const next = new Set(open)
+    if (!next.delete(id)) next.add(id)
+    setParams({ aperti: [...next].join(',') })
+  }
   const groups = GROUPS.filter((g) => LESSONS.some((l) => l.group === g))
   const found = searchLessons(q)
   const terms = termIndex()
@@ -62,7 +63,10 @@ export function Tecniche() {
         aria-label="Cerca una tecnica o una parola"
         placeholder="Cerca (brunoise, julienne…)"
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => {
+          setQ(e.target.value)
+          setParams({ q: e.target.value })
+        }}
         className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
       />
       <div className="mt-4">
@@ -99,7 +103,7 @@ export function Tecniche() {
               <ul className="grid grid-cols-2 gap-x-4 sm:grid-cols-3" data-testid="term-index">
                 {terms.map((t) => (
                   <li key={t.term}>
-                    <Link to={`${BACK}/${t.lessonId}`} className={LINK}>
+                    <Link to={`${BACK}/${t.lessonId}`} state={backTo('Tecniche')} className={LINK}>
                       {t.term}
                     </Link>
                   </li>
@@ -125,6 +129,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function Lezione() {
   const { id = '' } = useParams()
   const lesson = lessonById(id)
+  const back = useBack({ to: BACK, label: 'Tecniche' })
 
   if (!lesson) {
     return (
@@ -142,12 +147,7 @@ export function Lezione() {
 
   return (
     <div>
-      <PageHeader
-        emoji={lesson.emoji}
-        title={lesson.title}
-        subtitle={lesson.summary}
-        back={{ to: BACK, label: 'Tecniche' }}
-      />
+      <PageHeader emoji={lesson.emoji} title={lesson.title} subtitle={lesson.summary} back={back} />
       <p className={MUTED}>{GROUP_LABELS[lesson.group]}</p>
       {Figure && (
         <Card className="mt-3 flex justify-center">

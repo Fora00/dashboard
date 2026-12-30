@@ -1,14 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { DATE, INPUT, SELECT, TEXTAREA } from '../../components/field'
 import { FOCUS_RING } from '../../components/focus'
 import { BackLink, PageHeader } from '../../components/PageHeader'
+import { Snackbar } from '../../components/Snackbar'
 import { Switch } from '../../components/Switch'
 import { MUTED } from '../../components/text'
 import { confirm } from '../../lib/confirm'
+import { addToShopping, otherId, removeFromPantry, restorePantryItem } from '../../lib/cucinaPantrySync'
 import {
   addCook,
   deleteRecipe,
@@ -31,8 +33,16 @@ import {
 import { db, type CourseId, type CucinaRecipe } from '../../lib/db'
 import { inMenu } from '../../lib/cucinaMenu'
 import { dayKey } from '../../lib/dates'
+import { shareOrCopy } from '../../lib/share'
 import { useGuestViewer } from '../../lib/useGuestViewer'
+import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
+import { useWakeLock } from '../../lib/useWakeLock'
+import { mayDiscard } from './discard'
 import { monthRanges } from './foods'
+import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
+import { backTo, useBack } from './listState'
+import { atHome } from './pantry'
+import { recipeText, scaleLine, stepsHaveWeights } from './portions'
 import { DIETS, foodsInLine, recipeDiet, recipeMacros, recipeMonths } from './recipeFoods'
 import {
   averageVote,
@@ -46,6 +56,7 @@ import {
   variantFor,
   type Variant,
 } from './recipes'
+import { missingFor, nameToBuy } from './withFoods'
 
 // One recipe: /cucina/ricettario/:id (CU14). Each ingredient links to its glossary entry.
 
@@ -190,11 +201,12 @@ function MacrosCard({ recipe }: { recipe: CucinaRecipe }) {
   )
 }
 
-function FoodLinks({ line }: { line: string }) {
+function FoodLinks({ line, from }: { line: string; from: string }) {
   return foodsInLine(line).map((f) => (
     <Link
       key={f.id}
       to={`/cucina/glossario/${f.id}`}
+      state={backTo(from)}
       className={`inline-flex min-h-10 items-center rounded-lg px-1 text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
     >
       {f.emoji} {f.name}
@@ -202,10 +214,11 @@ function FoodLinks({ line }: { line: string }) {
   ))
 }
 
-function RecipeLink({ recipe }: { recipe: CucinaRecipe }) {
+function RecipeLink({ recipe, from }: { recipe: CucinaRecipe; from: string }) {
   return (
     <Link
       to={`${LIST}/${recipe.id}`}
+      state={backTo(from)}
       className={`inline-flex min-h-10 items-center rounded-lg px-1 font-semibold text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
     >
       {courseOf(recipe.course).emoji} {recipe.name}
@@ -237,7 +250,7 @@ function VariantsCard({
                 {v.season.emoji} {v.season.name}
                 {now && ' (adesso)'}: {v.text}
               </span>
-              {dish ? <RecipeLink recipe={dish} /> : <FoodLinks line={v.text} />}
+              {dish ? <RecipeLink recipe={dish} from={recipe.name} /> : <FoodLinks line={v.text} from={recipe.name} />}
             </li>
           )
         })}
@@ -246,16 +259,131 @@ function VariantsCard({
   )
 }
 
-function Ingredients({ text }: { text: string }) {
+function Ingredients({ recipe, factor }: { recipe: CucinaRecipe; factor: number }) {
   return (
-    <ul className="space-y-1 text-sm">
-      {lines(text).map((line, i) => (
-        <li key={i} className="flex flex-wrap items-center gap-x-2" data-testid="ingredient">
-          <span>{line}</span>
-          <FoodLinks line={line} />
-        </li>
-      ))}
+    <ul className="space-y-1">
+      {lines(recipe.ingredients).map((line, i) => {
+        const { text, scaled } = scaleLine(line, factor)
+        return (
+          <li key={i} className="flex flex-wrap items-center gap-x-2" data-testid="ingredient">
+            <span>
+              {text}
+              {!scaled && /\d|\bmezz/i.test(line) && <span className={MUTED}> · dose non cambiata</span>}
+            </span>
+            <span className="text-sm">
+              <FoodLinks line={line} from={recipe.name} />
+            </span>
+          </li>
+        )
+      })}
     </ul>
+  )
+}
+
+/** − N porzioni +: only what is shown and shared changes, never the recipe. */
+function Portions({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const step = `size-10 rounded-lg border text-lg font-semibold disabled:opacity-40 ${CHIP_OFF} ${FOCUS_RING}`
+  return (
+    <div className="mb-2 flex items-center gap-3 text-sm" role="group" aria-label="Porzioni">
+      <button
+        type="button"
+        aria-label="Una porzione in meno"
+        disabled={value <= 1}
+        onClick={() => onChange(value - 1)}
+        className={step}
+      >
+        −
+      </button>
+      <span role="status" className="min-w-20 text-center font-medium">
+        {value} {value === 1 ? 'porzione' : 'porzioni'}
+      </span>
+      <button
+        type="button"
+        aria-label="Una porzione in più"
+        disabled={value >= MAX_SERVINGS}
+        onClick={() => onChange(value + 1)}
+        className={step}
+      >
+        +
+      </button>
+    </div>
+  )
+}
+
+/** What the pantry lacks for this dish; a tap puts it in "Da comprare". Nothing while the pantry is unused. */
+function MissingCard({ recipe }: { recipe: CucinaRecipe }) {
+  const pantry = useLiveQuery(() => db.cucinaPantry.toArray(), [])
+  const { pending, trigger, confirmUndo } = useUndoSnackbar()
+  if (!pantry?.length || !recipe.ingredients.trim()) return null
+  const wanted = missingFor(recipe, atHome(pantry)).flatMap((m) =>
+    m.foods.length > 0
+      ? m.foods.map((f) => ({ id: f.id as string | null, name: f.name, emoji: f.emoji }))
+      : [{ id: otherId(nameToBuy(m.name)), name: nameToBuy(m.name), emoji: '📦' }],
+  )
+
+  async function buy(name: string, id: string) {
+    const before = await addToShopping(name, id)
+    trigger(`${name}: in Da comprare`, () => (before ? restorePantryItem(before) : removeFromPantry(id)))
+  }
+  return (
+    <Card className="mb-3" data-testid="recipe-missing">
+      <h2 className="mb-2 text-sm font-semibold">{wanted.length === 0 ? '✅ Hai tutto' : 'Ti manca'}</h2>
+      {wanted.length > 0 && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {wanted.map(({ id, name, emoji }) => {
+              const listed = pantry.some((p) => p.id === id && p.status === 'out')
+              return (
+                <button
+                  key={id ?? name}
+                  type="button"
+                  aria-pressed={listed}
+                  disabled={listed || id === null}
+                  onClick={() => id && void buy(name, id)}
+                  className={`${CHIP} text-left ${FOCUS_RING} ${listed ? CHIP_ON : CHIP_OFF}`}
+                >
+                  {emoji} {name}
+                </button>
+              )
+            })}
+          </div>
+          <p className={`mt-2 ${MUTED}`}>Tocca per metterlo in Da comprare. ✓ = c’è già.</p>
+        </>
+      )}
+      {pending && <Snackbar label={pending.label} onUndo={confirmUndo} />}
+    </Card>
+  )
+}
+
+function ShareButton({ recipe, servings }: { recipe: CucinaRecipe; servings: number }) {
+  const [message, setMessage] = useState('')
+  async function share() {
+    try {
+      setMessage(
+        (await shareOrCopy(recipeText(recipe, servings), { title: recipe.name })) === 'copied' ? 'Copiata' : '',
+      )
+    } catch {
+      setMessage('Copia non riuscita')
+    }
+  }
+  return (
+    <>
+      <Button variant="ghost" onClick={() => void share()}>
+        Condividi
+      </Button>
+      <span role="status" className={MUTED}>
+        {message}
+      </span>
+    </>
+  )
+}
+
+function CookingCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card className="mb-3">
+      <h2 className="mb-2 text-sm font-semibold">{title}</h2>
+      {children}
+    </Card>
   )
 }
 
@@ -309,7 +437,18 @@ function VersionsCard({ recipe }: { recipe: CucinaRecipe }) {
   )
 }
 
-function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => void }) {
+function EditForm({
+  recipe,
+  onSaved,
+  onCancel,
+  onChanged,
+}: {
+  recipe: CucinaRecipe
+  onSaved: () => void
+  onCancel: () => void
+  /** At the first touch: leaving asks before losing it. */
+  onChanged: () => void
+}) {
   const [form, setForm] = useState<RecipeForm>({
     name: recipe.name,
     course: recipe.course,
@@ -355,9 +494,10 @@ function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => vo
   return (
     <form
       className="space-y-3"
+      onChange={onChanged}
       onSubmit={(e) => {
         e.preventDefault()
-        void saveRecipe(recipe.id, form, why).then(onClose)
+        void saveRecipe(recipe.id, form, why).then(onSaved)
       }}
     >
       <label className="block text-sm font-medium">
@@ -456,7 +596,7 @@ function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => vo
         <Button type="submit" disabled={!form.name.trim()}>
           Salva
         </Button>
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Annulla
         </Button>
       </div>
@@ -464,16 +604,26 @@ function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => vo
   )
 }
 
+/** A new recipe is a new page: portions and an open form never pass from one to the other. */
 export function Ricetta() {
   const { id = '' } = useParams()
+  return <RecipePage key={id} id={id} />
+}
+
+function RecipePage({ id }: { id: string }) {
   const navigate = useNavigate()
   const guest = useGuestViewer()
   const [editing, setEditing] = useState(false)
+  const [changed, setChanged] = useState(false)
+  /** Portions shown; null = the recipe's own. */
+  const [shown, setShown] = useState<number | null>(null)
+  const back = useBack({ to: LIST, label: 'Ricette' })
   const [month] = useState(() => new Date().getMonth() + 1)
   const all = useLiveQuery(() => db.cucinaRecipes.toArray(), [])
   const meals = useLiveQuery(() => db.meals.toArray(), [])
+  const recipe = guest ? undefined : all?.find((r) => r.id === id)
+  useWakeLock(!editing && Boolean(recipe?.steps.trim()))
   if (!all) return null
-  const recipe = guest ? undefined : all.find((r) => r.id === id)
 
   if (!recipe) {
     return (
@@ -493,6 +643,19 @@ export function Ricetta() {
   const taken = menuPlaces(all).find((p) => p.course.id === recipe.course)?.dish ?? null
   const eaten = (meals ?? []).filter((m) => recipesInMeal(m.text, all).some((r) => r.id === recipe.id)).length
 
+  const servings = shown ?? recipe.servings
+  const factor = servings / recipe.servings
+
+  function closeForm() {
+    setEditing(false)
+    setChanged(false)
+  }
+  async function leave() {
+    if (!(await mayDiscard(changed))) return
+    if (back.onClick) back.onClick()
+    else await navigate(back.to)
+  }
+
   async function remove(r: CucinaRecipe) {
     if (!(await confirm({ title: `Eliminare ${r.name}?`, confirmLabel: 'Elimina', danger: true }))) return
     await deleteRecipe(r.id)
@@ -511,13 +674,47 @@ export function Ricetta() {
         ]
           .filter(Boolean)
           .join(' · ')}
-        back={{ to: LIST, label: 'Ricette' }}
+        back={editing ? { ...back, onClick: () => void leave() } : back}
       />
       {editing ? (
-        <EditForm recipe={recipe} onClose={() => setEditing(false)} />
+        <EditForm
+          recipe={recipe}
+          onSaved={closeForm}
+          onCancel={() => void mayDiscard(changed).then((ok) => ok && closeForm())}
+          onChanged={() => setChanged(true)}
+        />
       ) : (
         <>
-          <MenuCard recipe={recipe} taken={taken?.id === recipe.id ? null : taken} />
+          {/* Cooking first, larger, with the screen kept on (RV15); the record-keeping comes after. */}
+          <div className="md:grid md:grid-cols-[2fr_3fr] md:items-start md:gap-3">
+            <CookingCard title="Ingredienti">
+              {recipe.ingredients.trim() ? (
+                <>
+                  <Portions value={servings} onChange={setShown} />
+                  <Ingredients recipe={recipe} factor={factor} />
+                </>
+              ) : (
+                <p className={MUTED}>Ancora da scrivere.</p>
+              )}
+            </CookingCard>
+            <CookingCard title="Preparazione">
+              {recipe.steps.trim() ? (
+                <>
+                  {factor !== 1 && stepsHaveWeights(recipe.steps) && (
+                    <p className={`mb-2 ${MUTED}`}>Qui le dosi restano per {recipe.servings}.</p>
+                  )}
+                  <ol className="list-decimal space-y-2 pl-6">
+                    {lines(recipe.steps).map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ol>
+                </>
+              ) : (
+                <p className={MUTED}>Ancora da scrivere.</p>
+              )}
+            </CookingCard>
+          </div>
+          <MissingCard recipe={recipe} />
           {cuisine && (
             <p className="mb-1 text-sm" data-testid="recipe-cuisine">
               🌍 Cucina: {cuisine}
@@ -535,33 +732,14 @@ export function Ricetta() {
             {months && months.length > 0 && monthRanges(months)}
             {months?.includes(month) && ', anche adesso'}
           </p>
-          <Card className="mb-3">
-            <h2 className="mb-2 text-sm font-semibold">Ingredienti</h2>
-            {recipe.ingredients.trim() ? (
-              <Ingredients text={recipe.ingredients} />
-            ) : (
-              <p className={MUTED}>Ancora da scrivere.</p>
-            )}
-          </Card>
-          <Card className="mb-3">
-            <h2 className="mb-2 text-sm font-semibold">Preparazione</h2>
-            {recipe.steps.trim() ? (
-              <ol className="list-decimal space-y-1 pl-5 text-sm">
-                {lines(recipe.steps).map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ol>
-            ) : (
-              <p className={MUTED}>Ancora da scrivere.</p>
-            )}
-          </Card>
+          <MenuCard recipe={recipe} taken={taken?.id === recipe.id ? null : taken} />
           {dishes.length > 0 && (
             <Card className="mb-3" data-testid="recipe-dishes">
               <h2 className="mb-2 text-sm font-semibold">Altre versioni</h2>
               <ul className="text-sm">
                 {dishes.map((d) => (
                   <li key={d.id}>
-                    <RecipeLink recipe={d} />
+                    <RecipeLink recipe={d} from={recipe.name} />
                   </li>
                 ))}
               </ul>
@@ -587,8 +765,9 @@ export function Ricetta() {
             </p>
           )}
           <VersionsCard recipe={recipe} />
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Button onClick={() => setEditing(true)}>Modifica</Button>
+            <ShareButton recipe={recipe} servings={servings} />
             <Button variant="danger" className="ml-auto" onClick={() => void remove(recipe)}>
               Elimina
             </Button>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
+import { backTo } from './listState'
 import { foodBySeasonalName } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
 import {
@@ -56,6 +57,7 @@ function ProductRow({ p, last }: { p: Product; last: boolean }) {
       {food ? (
         <Link
           to={`/cucina/glossario/${food.id}`}
+          state={backTo('Alimenti')}
           className={`${box} rounded-lg underline-offset-2 hover:underline ${FOCUS_RING}`}
         >
           {body}

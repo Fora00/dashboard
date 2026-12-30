@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { FOCUS_RING } from '../../components/focus'
 import { MoreMenu } from '../../components/MoreMenu'
 import { MUTED } from '../../components/text'
@@ -21,6 +21,7 @@ import {
 } from './foods'
 import { CucinaHeader } from './CucinaHeader'
 import { CHIP, CHIP_OFF, CHIP_ON, MAX_COMPARE } from './glossarioKit'
+import { backTo, useListParams, useSearchText } from './listState'
 import { DiStagione } from './Stagione'
 
 // Alimenti (CU3; season and glossary are one section since UR1): what is in season first, then every food. List at /cucina/glossario, entry at /cucina/glossario/:id.
@@ -38,19 +39,23 @@ function useFavourites(): Set<string> {
 
 export function Glossario() {
   const [now] = useState(() => new Date().getMonth() + 1)
-  const [query, setQuery] = useState('')
-  const [without, setWithout] = useState<Allergen[]>([])
   // Compare mode (CU8): `?confronta=<id>` opens it with that food already picked. State only, no Dexie.
-  const [params] = useSearchParams()
+  const [params, setParams] = useListParams()
+  const [query, setQuery] = useSearchText(params.get('q') ?? '')
+  const senza = params.get('senza') ?? ''
+  const without = useMemo(() => ALLERGENS.filter((a) => senza.split(',').includes(a)), [senza])
   const pre = params.get('confronta')
   const [compare, setCompare] = useState(() => pre !== null && foodById(pre) !== undefined)
   // 'stagione' = the month's view; a search, a filter or the comparison always looks at every food.
-  const [category, setCategory] = useState<FoodCategory | 'stagione' | null>(compare ? null : 'stagione')
+  const cat = params.get('cat')
+  const category: FoodCategory | 'stagione' | null =
+    CATEGORIES.find((c) => c === cat) ?? (cat === 'tutti' || compare ? null : 'stagione')
+  const setCategory = (c: FoodCategory | null) => setParams({ cat: c ?? 'tutti' })
   const [picked, setPicked] = useState<string[]>(() => (pre && foodById(pre) ? [pre] : []))
   // CU7: favourites (never for a signed-in guest).
   const guest = useGuestViewer()
   const favourites = useFavourites()
-  const [onlyFavourites, setOnlyFavourites] = useState(false)
+  const onlyFavourites = params.get('preferiti') === 'si'
 
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filterCount = without.length + (onlyFavourites ? 1 : 0)
@@ -74,7 +79,7 @@ export function Glossario() {
   }
 
   function toggleAllergen(a: Allergen) {
-    setWithout((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]))
+    setParams({ senza: (without.includes(a) ? without.filter((x) => x !== a) : [...without, a]).join(',') })
   }
 
   return (
@@ -99,7 +104,10 @@ export function Glossario() {
           aria-label="Cerca un alimento"
           placeholder="Cerca un alimento…"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setParams({ q: e.target.value })
+          }}
           className={`min-h-10 w-full min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
         />
         <button
@@ -117,10 +125,8 @@ export function Glossario() {
             type="button"
             aria-pressed={season}
             onClick={() => {
-              setCategory('stagione')
               setQuery('')
-              setWithout([])
-              setOnlyFavourites(false)
+              setParams({ cat: null, q: null, senza: null, preferiti: null })
               setCompare(false)
             }}
             className={`${CHIP} ${FOCUS_RING} ${season ? CHIP_ON : CHIP_OFF}`}
@@ -157,7 +163,7 @@ export function Glossario() {
               <button
                 type="button"
                 aria-pressed={onlyFavourites}
-                onClick={() => setOnlyFavourites(!onlyFavourites)}
+                onClick={() => setParams({ preferiti: onlyFavourites ? null : 'si' })}
                 className={`${CHIP} ${FOCUS_RING} ${onlyFavourites ? CHIP_ON : CHIP_OFF}`}
               >
                 ★ Preferiti{favourites.size > 0 ? ` (${favourites.size})` : ''}
@@ -248,7 +254,12 @@ export function Glossario() {
                         {row}
                       </button>
                     ) : (
-                      <Link to={`/cucina/glossario/${f.id}`} data-testid="food-row" className={cls}>
+                      <Link
+                        to={`/cucina/glossario/${f.id}`}
+                        state={backTo('Alimenti')}
+                        data-testid="food-row"
+                        className={cls}
+                      >
                         {row}
                       </Link>
                     )}

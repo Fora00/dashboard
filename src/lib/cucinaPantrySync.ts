@@ -35,6 +35,21 @@ export async function addToPantry(rawName: string, foodId: string | null = null)
   })
 }
 
+/** To buy: a thing not in the house, listed already or not. The row it replaces, for the undo (null = it was new). */
+export async function addToShopping(rawName: string, foodId: string | null = null): Promise<PantryItem | null> {
+  const name = rawName.trim().slice(0, MAX_PANTRY_NAME)
+  const id = foodId ?? otherId(name)
+  if (!name || !id) return null
+  return db.transaction('rw', db.cucinaPantry, db.outbox, async () => {
+    const current = (await db.cucinaPantry.get(id)) ?? null
+    if (current?.status !== 'out') {
+      const row: PantryItem = { ...(current ?? { id, name }), status: 'out', expires: null, updatedAt: Date.now() }
+      await engine.upsert('cucina_pantry', row)
+    }
+    return current
+  })
+}
+
 /** Edit the row as stored right now, not the caller's copy. */
 async function patchItem(id: string, change: (p: PantryItem) => Partial<PantryItem> | null): Promise<void> {
   await db.transaction('rw', db.cucinaPantry, db.outbox, async () => {

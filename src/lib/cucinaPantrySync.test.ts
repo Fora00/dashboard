@@ -3,6 +3,7 @@ import { db, resetDb } from '../test/fakeDb'
 import { drain } from '../test/drain'
 import {
   addToPantry,
+  addToShopping,
   markBought,
   otherId,
   removeFromPantry,
@@ -47,6 +48,17 @@ describe('pantry', () => {
     expect(await get('uova')).toMatchObject({ status: 'ok' })
     await addToPantry('  ')
     expect(await db.cucinaPantry.count()).toBe(1)
+  })
+  it('to buy: a new thing, or one that was here, and says what it replaced', async () => {
+    expect(await addToShopping('Burro', 'burro')).toBeNull()
+    expect(await get('burro')).toMatchObject({ status: 'out', expires: null })
+    await addToPantry('Uova', 'uova')
+    await setPantryExpiry('uova', '2026-12-28')
+    expect(await addToShopping('Uova', 'uova')).toMatchObject({ status: 'ok', expires: '2026-12-28' })
+    expect(await get('uova')).toMatchObject({ status: 'out', expires: null })
+    const queued = await db.outbox.count()
+    await addToShopping('Uova', 'uova')
+    expect(await db.outbox.count()).toBe(queued)
   })
   it('undo brings back a removed or finished item with its date', async () => {
     await addToPantry('Uova', 'uova')

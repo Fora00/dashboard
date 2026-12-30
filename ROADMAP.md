@@ -2763,10 +2763,16 @@ From round 5, Cucina + Meal Diary (owner, 2026-12-27):
       section; `cucina_pantry.state_at` keeps a tick in Things when only the expiry changed after it. Not covered: a food renamed
       by `/pantry-reconcile` while its to-do is open can still be added twice.
       Open (owner: "later"): does a to-do cancelled in Things leave "Da comprare" too? Until then it stays.
-- [ ] RV15 **Cucina and Meal Diary: daily use** [sonnet] [M-L]: pantry states and "Da comprare" from the search, list rows that open,
+- [x] RV15 **Cucina and Meal Diary: daily use** [sonnet] [M-L]: pantry states and "Da comprare" from the search, list rows that open,
       undo; a recipe laid out for cooking (ingredients and steps first, larger, screen on); back keeps search and filters; Oggi / Ieri;
       missing ingredients to "Da comprare"; share a recipe as text; portions − / + last (owner: yes). **No pantry question after a
       meal** (owner). Food pages, recipes and pantry stay as they are; no new sharing.
+      **DONE 2026-12-30** (not yet tried on real devices): one field in the Dispensa finds and adds, with the states or "Da comprare" on
+      each result (Return acts only on an exact or single match); undo on every tap that moves a thing; recipe page with ingredients
+      and steps first, `useWakeLock.ts`, portions and shared text in `portions.ts` (steps are never rescaled, notes and votes never
+      shared), "Ti manca" (`missingFor` in `withFoods.ts`); search and filters in the URL and "←" as a real Back (`listState.ts`);
+      a changed form asks before closing (not on the browser's own Back); diary: Oggi / Ieri / Altro giorno, back to Oggi after 10
+      minutes away; a selected chip has a ✓.
 - RV5 changed (owner, 2026-12-27): an identical past entry is copied by itself; similar past entries and "≈ 1 porzione di X" are
       **suggestions to tap**, never automatic (replayed on 136 entries, the automatic rule filled 17, the recipe ones often too low).
 

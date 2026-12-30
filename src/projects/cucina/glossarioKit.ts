@@ -3,7 +3,9 @@
 export const MAX_COMPARE = 3
 
 export const CHIP = 'min-h-10 rounded-lg border px-3 text-sm font-medium'
-export const CHIP_ON = 'border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100'
+// Selected is never told by the colour alone: a ✓ in front.
+export const CHIP_ON =
+  "before:content-['✓_'] border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100"
 export const CHIP_OFF =
   'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
 

@@ -5,22 +5,42 @@ import { projectForPath } from '../lib/accent'
 import { useProjectAccent } from '../lib/useProjectAccent'
 import { SyncCloud } from './SyncCloud'
 
+interface BackTarget {
+  to: string
+  label: string
+  /** Runs instead of following `to` (a real Back, or a question first). */
+  onClick?: (() => void) | undefined
+}
+
 interface Props {
   emoji: string
   title: string
   subtitle?: string
   /** Back link; by default a sub-page links to its project, a project page has none (the menu is always there). null = none. */
-  back?: { to: string; label: string } | null
+  back?: BackTarget | null
   /** The project's sync engine: a ☁️ beside the title opens its sync sheet ('account' = sign-in only). */
   sync?: CloudSync | 'account' | undefined
   children?: ReactNode
 }
 
 /** "← label" link above a page title. */
-export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+export function BackLink({
+  to,
+  onClick,
+  children,
+}: {
+  to: string
+  onClick?: (() => void) | undefined
+  children: ReactNode
+}) {
   return (
     <Link
       to={to}
+      onClick={(e) => {
+        if (!onClick || e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        onClick()
+      }}
       className="mb-3 inline-block text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
     >
       ← {children}
@@ -28,7 +48,7 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
   )
 }
 
-function defaultBack(pathname: string): { to: string; label: string } | null {
+function defaultBack(pathname: string): BackTarget | null {
   const project = projectForPath(pathname)
   if (!project) return { to: '/', label: 'Progetti' }
   if (pathname !== project.path) return { to: project.path, label: project.name }
@@ -43,7 +63,11 @@ export function PageHeader({ emoji, title, subtitle, back, sync, children }: Pro
   const link = back === undefined ? defaultBack(pathname) : back
   return (
     <div className="mb-6">
-      {link && <BackLink to={link.to}>{link.label}</BackLink>}
+      {link && (
+        <BackLink to={link.to} onClick={link.onClick}>
+          {link.label}
+        </BackLink>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-1">

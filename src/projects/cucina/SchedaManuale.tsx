@@ -10,7 +10,9 @@ import { confirm } from '../../lib/confirm'
 import { deleteManualCard, saveManualCard, type ManualForm as Form } from '../../lib/cucinaManualSync'
 import { db } from '../../lib/db'
 import { useGuestViewer } from '../../lib/useGuestViewer'
+import { mayDiscard } from './discard'
 import { foodById } from './foods'
+import { backTo, useBack } from './listState'
 import { manualCategory } from './manual'
 import { ManualForm } from './ManualForm'
 
@@ -24,6 +26,8 @@ export function SchedaManuale() {
   const guest = useGuestViewer()
   /** What the form opened with; null = reading. */
   const [editing, setEditing] = useState<Form | null>(null)
+  const [changed, setChanged] = useState(false)
+  const back = useBack({ to: LIST, label: 'Manuale' })
   const card = useLiveQuery(async () => (await db.cucinaManual.get(id)) ?? null, [id])
   if (card === undefined) return null
   if (guest || !card) {
@@ -44,21 +48,35 @@ export function SchedaManuale() {
     await navigate(LIST, { replace: true })
   }
 
+  async function stopEditing(): Promise<boolean> {
+    if (!(await mayDiscard(changed))) return false
+    setEditing(null)
+    setChanged(false)
+    return true
+  }
+  async function leave() {
+    if (!(await stopEditing())) return
+    if (back.onClick) back.onClick()
+    else await navigate(back.to)
+  }
+
   return (
     <div>
       <PageHeader
         emoji={food?.emoji ?? category.emoji}
         title={card.title}
         subtitle={category.label}
-        back={{ to: LIST, label: 'Manuale' }}
+        back={editing ? { ...back, onClick: () => void leave() } : back}
       />
       {editing ? (
         <ManualForm
           initial={editing}
-          onCancel={() => setEditing(null)}
+          onCancel={() => void stopEditing()}
+          onChanged={() => setChanged(true)}
           onSave={async (form) => {
             await saveManualCard(id, editing, form)
             setEditing(null)
+            setChanged(false)
           }}
         />
       ) : (
@@ -75,6 +93,7 @@ export function SchedaManuale() {
           {food && (
             <Link
               to={`/cucina/glossario/${food.id}`}
+              state={backTo(card.title)}
               className={`mb-3 inline-flex min-h-10 items-center rounded-lg px-1 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`}
             >
               {food.emoji} {food.name} in Alimenti
