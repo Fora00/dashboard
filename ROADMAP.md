@@ -2236,7 +2236,7 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       file; sync for the owner or not). Builds on ES13 (gear), ES14 (rule to go up), ES15 (votes); replaces "Later" below.
 - [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
-- [ ] ES9 **Validation** (owner, 2026-12-28) [M]: every exercise checked against reliable sources (technique, muscles, doses, when to
+- [x] ES9 **Validation** (owner, 2026-12-28) [M] DONE 2026-12-31 (closed by the owner): every exercise checked against reliable sources (technique, muscles, doses, when to
       stop) and tried at home. The texts came from general knowledge.
       SOURCES DONE 2026-12-31: `sources.ts` (`ITALIAN` + `ENGLISH` = what each exercise was compared with, shown under "Fonti"; a
       test wants at least one for each of the 122). Italian first when it describes the same movement (owner): Tuscan health
@@ -2246,7 +2246,7 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       pregnancy. Fixed: which way the door must open (10 exercises), same cautions for the same risk (osteoporosis, hip
       replacement, glaucoma, holding the breath), claims without support (posture, "protects the elbow").
       Kettlebell start weights are ABOVE ACE's (4-7 kg women, 7-11 kg men): kept (ES14), said on the page; owner to decide.
-      LEFT: muscles and doses of the last 45 (only the steps were compared), climbing-specific sources; bands long / short once measured, and whether a knot weakens them; trying them at home; a human expert.
+      NOT DONE when closed: muscles and doses of the last 45 (only the steps were compared), climbing-specific sources; bands long / short once measured, and whether a knot weakens them; trying them at home; a human expert.
       mobilesport.ch blocks an address that asks too often: one request at a time.
 - Own workout plans and the diary: ES16.
 
