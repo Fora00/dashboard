@@ -8,6 +8,10 @@ export interface EventSource {
   count: number
   error?: string
   lastSuccess: string | null
+  /** Events of the last fetch that returned more than 0 (crawler health check). */
+  lastNonZero?: number
+  /** The source lost most of its events at once: probably broken (added 2026-12-30). */
+  drop?: { from: number; since: string }
 }
 
 export interface EventItem {
@@ -32,6 +36,12 @@ export interface EventItem {
   summary: string
   image: string | null
   occurrences: number
+  /** A folded record's real dates: start instants like `start`, ascending (added 2026-12-30). Absent = unknown. */
+  dates?: string[]
+  /** Called off by the organiser (added 2026-12-30). */
+  cancelled?: true
+  /** Set by the page only, never in the file: a marked event that events.json no longer lists (markState.ts). */
+  unlisted?: true
   fetchedAt: string
   /** Hand-added spot event whose dates are not confirmed (added 2026-10-05). */
   datesTentative?: true
@@ -52,6 +62,18 @@ export interface EventsFile {
   generatedAt: string
   sources: EventSource[]
   events: EventItem[]
+}
+
+/** A saved or "Ci vado" event in a period, as planned.ts gives it to the other projects. */
+export interface PlannedEvent {
+  event: EventItem
+  state: 'saved' | 'going'
+  /** Start instant of the occurrence in the period: of that date, for a series. */
+  at: string
+  /** Has `at` a time of day? */
+  timed: boolean
+  /** Called off, or gone from the events list: to be told, never planned silently. */
+  notice: 'cancelled' | 'unlisted' | null
 }
 
 // The owner's 👍 / 👎 on an event (src/projects/events/interest.ts). Here, not

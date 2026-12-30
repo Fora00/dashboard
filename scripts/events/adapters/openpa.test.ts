@@ -99,7 +99,7 @@ describe('openpa calendar mode', () => {
       start: '2026-10-28T20:30:00+01:00',
     })
   })
-  it('reads venue, town and tags out of the nested content, honours skipTitle and titlePrefix', async () => {
+  it('reads venue, town and tags out of the nested content, honours skipTitle, cancelledTitle and titlePrefix', async () => {
     const a = openpa({
       id: 'c',
       name: 'C',
@@ -108,7 +108,8 @@ describe('openpa calendar mode', () => {
       classes: '[event]',
       city: 'Trento',
       titlePrefix: /^Rassegna:\s*/,
-      skipTitle: /ANNULLATO/,
+      skipTitle: /^Cinema Prova$/,
+      cancelledTitle: /ANNULLATO/,
     })
     const out = await a.run(
       ctx(() => [
@@ -136,9 +137,10 @@ describe('openpa calendar mode', () => {
           title: 'Serata - ANNULLATO',
           start: '2026-10-12T21:00:00+02:00',
         },
+        { id: 3, title: 'Cinema Prova', start: '2026-10-12T21:00:00+02:00' },
       ]),
     )
-    expect(out).toHaveLength(1)
+    expect(out.map((e) => e.cancelled)).toEqual([undefined, true])
     expect(out[0]).toMatchObject({
       title: 'Concerto',
       venue: 'Teatro Zandonai',

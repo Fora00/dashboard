@@ -128,7 +128,7 @@ export const ADAPTERS: Adapter[] = [
     fixedCity: true,
     venue: 'Teatro Zandonai',
     fixCaps: true,
-    skipTitle: /\bannullat[oaie]\b/i,
+    cancelledTitle: /\bannullat[oaie]\b/i,
     timeFields: { from: 'main_datetime' },
     mayBeEmpty: true,
   }),

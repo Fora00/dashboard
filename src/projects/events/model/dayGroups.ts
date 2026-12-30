@@ -128,18 +128,27 @@ export function weekLabel(start: string, now: number): string {
   return `Settimana ${isoWeekNumber(start)} · ${noWeekday(start)} – ${noWeekday(addDaysUtc(start, 6))}`
 }
 
-/** Buckets consecutive day groups into weeks (Mon–Sun); the 'open-now' and 'past' groups stay their own buckets. */
-export function groupByWeek(days: DayGroup[], now: number): WeekGroup[] {
+/** The week bucket of a day group: its Monday, or its own key for a flat group. */
+const weekOf = (g: DayGroup) => (isFlatGroup(g.key) ? g.key : weekStartUtc(g.key))
+
+/**
+ * Buckets consecutive day groups into weeks (Mon–Sun); the 'open-now' and
+ * 'past' groups stay their own buckets. `days` may be cut to the first page;
+ * each `count` is over `whole`, all the groups, so a week cut in two still
+ * says how many events it has.
+ */
+export function groupByWeek(days: DayGroup[], now: number, whole: DayGroup[] = days): WeekGroup[] {
+  const counts = new Map<string, number>()
+  for (const g of whole) counts.set(weekOf(g), (counts.get(weekOf(g)) ?? 0) + g.events.length)
   const out: WeekGroup[] = []
   for (const g of days) {
     const flat = isFlatGroup(g.key)
-    const key = flat ? g.key : weekStartUtc(g.key)
+    const key = weekOf(g)
     const last = out[out.length - 1]
     if (last && last.key === key && !flat) {
       last.days.push(g)
-      last.count += g.events.length
     } else {
-      out.push({ key, label: flat ? g.label : weekLabel(key, now), days: [g], count: g.events.length })
+      out.push({ key, label: flat ? g.label : weekLabel(key, now), days: [g], count: counts.get(key) ?? 0 })
     }
   }
   return out

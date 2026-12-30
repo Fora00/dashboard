@@ -51,6 +51,19 @@ const ev = (over: Partial<EventItem> = {}): EventItem => ({
   ...over,
 })
 
+/** A healthy offline copy of events.json, made at `generatedAt`. */
+const putFile = (events: EventItem[], generatedAt: string) =>
+  db.eventsCache.put({
+    id: 'latest',
+    fetchedAt: 0,
+    file: {
+      schemaVersion: 1,
+      generatedAt,
+      sources: [{ id: 'ludimus', name: 'L', ok: true, count: 40, lastSuccess: null }],
+      events,
+    },
+  })
+
 const settle = () =>
   drain(
     async () =>
@@ -106,10 +119,27 @@ describe('event marks sync', () => {
     await toggleEventMark(ev({ id: 'dddddddddddddddd', start: '2026-10-10T20:00:00+02:00' }), 'saved')
     await settle()
     expect(fake.remote.event_marks).toHaveLength(4)
-    expect(await pruneEventMarks(new Date(2026, 9, 10, 12).getTime())).toBe(2)
+    const now = new Date(2026, 9, 10, 12).getTime()
+    // No file, nothing proves they were not moved.
+    expect(await pruneEventMarks(now)).toBe(0)
+    await putFile([], '2026-10-10T04:00:00Z')
+    expect(await pruneEventMarks(now)).toBe(2)
     await settle()
     expect((await db.eventMarks.toArray()).map((m) => m.id).sort()).toEqual(['cccccccccccccccc', 'dddddddddddddddd'])
     expect(fake.remote.event_marks).toHaveLength(2)
+  })
+
+  it('a tap on an event whose mark has another id acts on that mark; undo puts it back', async () => {
+    const old = ev({ id: 'aaaaaaaaaaaaaaaa' })
+    await toggleEventMark(old, 'saved')
+    const prev = await toggleEventMark(ev(), 'going', old.id)
+    expect((await db.eventMarks.toArray()).map((m) => [m.id, m.state])).toEqual([[ev().id, 'going']])
+    await restoreEventMark(ev().id, prev)
+    expect((await db.eventMarks.toArray()).map((m) => [m.id, m.state])).toEqual([[old.id, 'saved']])
+    await toggleEventMark(ev(), 'saved', old.id)
+    await settle()
+    expect(await db.eventMarks.count()).toBe(0)
+    expect(fake.remote.event_marks).toHaveLength(0)
   })
 
   it('hide replaces save; undo restores the old mark with a newer stamp', async () => {

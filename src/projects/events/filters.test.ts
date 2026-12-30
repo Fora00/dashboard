@@ -123,16 +123,19 @@ describe('matchesChip "ending" (In scadenza, 10 days)', () => {
 })
 
 describe('"Come" format filter', () => {
+  it('a selection remembered under a renamed tag still works', () => {
+    expect(cleanFormats(['social-girl'])).toEqual(['social-people'])
+  })
   it('cleanFormats keeps known ids, in chip order, without duplicates', () => {
     expect(cleanFormats(['solo-ok', 'bogus', 'social-friend', 'solo-ok'])).toEqual(['social-friend', 'solo-ok'])
   })
   it('social chips combine with OR', () => {
     const friend = ev({ tags: ['social-friend'] })
-    const girl = ev({ tags: ['social-girl'] })
+    const people = ev({ tags: ['social-people'] })
     const none = ev({ tags: ['concerts'] })
-    const sel = ['social-friend', 'social-girl']
+    const sel = ['social-friend', 'social-people']
     expect(matchesFormat(friend, sel)).toBe(true)
-    expect(matchesFormat(girl, sel)).toBe(true)
+    expect(matchesFormat(people, sel)).toBe(true)
     expect(matchesFormat(none, sel)).toBe(false)
   })
   it('solo-ok is an AND on top of the social chips', () => {

@@ -3,7 +3,7 @@ import { cleanFormats } from './format'
 import { addDaysUtc } from '../../lib/dates'
 import { readJSON, writeJSON } from '../../lib/safeStorage'
 import { DISTANCE_STEPS } from './distance'
-import { categoryOf, listingDay, localDay, romeDate, isSparseSeries } from './model'
+import { categoryOf, happensBetween, listingDay, localDay, realDates, romeDate, isSparseSeries } from './model'
 import { categoryOfSubcategory } from './subcategories'
 import { normalize } from '../../lib/fuzzy'
 
@@ -81,15 +81,14 @@ export function chipRange(chip: DateChip, now: number): [string, string] {
 /**
  * An event matches when it covers any day of the range. A sparse series
  * (weekly game night over months) would match everything, so it is judged
- * by its listing day (its next date) instead.
+ * by its real dates, or by its listing day when the file does not give them.
  */
 export function matchesRange(e: EventItem, [from, to]: [string, string], now: number): boolean {
-  if (isSparseSeries(e)) {
+  if (isSparseSeries(e) && !realDates(e)) {
     const d = listingDay(e, now)
     return d >= from && d <= to
   }
-  const last = localDay(e.end ?? e.start)
-  return localDay(e.start) <= to && last >= from
+  return happensBetween(e, from, to)
 }
 
 /**

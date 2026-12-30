@@ -75,6 +75,7 @@ export function ical(cfg: IcalConfig): Adapter {
         start: start.iso,
         end,
         allDay: start.allDay,
+        ...(ev.STATUS?.value.trim().toUpperCase() === 'CANCELLED' ? { cancelled: true as const } : {}),
         venue: loc.venue,
         city: loc.city,
         url,

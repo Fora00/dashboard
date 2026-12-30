@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Adapter, Event, RawEvent } from './types.ts'
 import type { DropCounts } from './pipeline.ts'
+import { saysCancelled } from './cancelled.ts'
 import {
   dedup,
   effectiveEnd,
@@ -9,6 +10,7 @@ import {
   isOngoing,
   LONG_SERIES,
   MAX_OCCURRENCES,
+  midnightAllDay,
   sortEvents,
   stampFirstSeen,
   toEvents,
@@ -254,6 +256,14 @@ describe('toEvents', () => {
         start: '2026-10-12T00:00:00+02:00',
         end: '2026-10-21T00:00:00+02:00',
       })
+    })
+
+    it('keeps the real dates, without the ones called off', () => {
+      const d = dates(MAX_OCCURRENCES + 2).map((r, i) => (i === 1 ? { ...r, cancelled: true as const } : r))
+      const [e] = toEvents(adapter(), d, NOW, FETCHED)
+      expect(e?.occurrences).toBe(MAX_OCCURRENCES + 1)
+      expect(e?.dates).toEqual(d.filter((r) => !r.cancelled).map((r) => r.start))
+      expect(e?.cancelled).toBeUndefined()
     })
 
     it('a folded series keeps a stable id however the dates are ordered', () => {
@@ -520,5 +530,44 @@ describe('stampFirstSeen', () => {
   it('leaves events of a file that predates the field unstamped', () => {
     const out = stampFirstSeen([event({ id: 'a' })], [event({ id: 'a' })], T1)
     expect(out[0]?.firstSeen).toBeUndefined()
+  })
+})
+
+describe('midnight means all-day', () => {
+  const d = (day: number, time: string) => `2026-10-${day}T${time}:00+02:00`
+  it.each([
+    ['no end', d(20, '00:00'), null, true, d(20, '00:00')],
+    ['to the last minute', d(20, '00:00'), d(20, '23:59'), true, d(20, '00:00')],
+    ['to the next midnight: that one day', d(20, '00:00'), d(21, '00:00'), true, d(20, '00:00')],
+    ['to a later midnight: the last day', d(20, '00:00'), d(23, '00:00'), true, d(23, '00:00')],
+    ['a real night: it ends at 3', d(20, '00:00'), d(20, '03:00'), false, d(20, '03:00')],
+    ['ends at midnight only', d(20, '21:00'), d(21, '00:00'), false, d(21, '00:00')],
+  ])('%s', (_name, start, end, allDay, last) => {
+    expect(midnightAllDay({ start, end, allDay: false })).toEqual({ start, end: last, allDay })
+  })
+})
+
+describe('cancelled events', () => {
+  it.each([
+    ['ANNULLATO - Concerto di prova', '', true],
+    ['Concerto di prova (annullato)', '', true],
+    ['Concerto di prova – evento annullato', '', true],
+    ['Concerto ANNULLATO di prova', '', true],
+    ['Konzert: abgesagt', '', true],
+    ['Concerto di prova', 'Evento annullato', true],
+    ['Concerto di prova', "L'evento è stato annullato.", true],
+    ['Il matrimonio annullato', '', false],
+    ['IL MATRIMONIO ANNULLATO', '', false],
+    ['Concerto di prova', 'Evento annullato in caso di pioggia', false],
+    ['Concerto di prova', 'In caso di pioggia il concerto è annullato', false],
+  ])('%s / %s: %s', (title, text, yes) => expect(saysCancelled(title, text)).toBe(yes))
+
+  it('stay in the file with the flag, and pass it on to the copy of another source', () => {
+    const [off] = toEvents(adapter(), [raw({ title: 'Serata giochi da tavolo - ANNULLATO' })], NOW, FETCHED)
+    expect(off?.cancelled).toBe(true)
+    const [other] = toEvents(adapter({ id: 'b' }), [raw()], NOW, FETCHED)
+    const out = dedup([off, other].filter((e) => e !== undefined))
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ cancelled: true, sources: ['b', 'src'] })
   })
 })

@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { pruneCustomEvents, sync as customSync } from '../../lib/customEventsSync'
 import { hideEvents, pruneEventMarks, restoreEventMark } from '../../lib/eventMarksSync'
+import { adoptMovedMarks } from '../../lib/eventInterestSync'
 import { useListHotkeys } from '../../lib/useListHotkeys'
 import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
@@ -16,11 +17,12 @@ import { visibleOrder } from './selection'
 import { EventsWideLayout } from './EventsWideLayout'
 import { useWide } from './useWide'
 import { CustomEventSheet } from './CustomEventSheet'
-import { mergeEvents } from './custom'
+import { isManual, mergeEvents } from './custom'
 import { SelectionBar, WeekSections } from './EventsList'
 import { DAY_CAP } from './dayCap'
 import { PlusIcon, XIcon } from './icons'
 import { isPanelView, useEventFilters } from './useEventFilters'
+import { calledOff, markByEvent, resolveMarks } from './markState'
 import type { EventItem } from './types'
 import { INTEREST_FEEDBACK, type InterestValue } from './interest'
 import { groupByWeek, isKidsEvent, isNew, relativeTime } from './model'
@@ -50,15 +52,30 @@ export function Events() {
     [rows?.signals],
   )
 
+  const file = cache?.file
   // Hand-added events disappear two weeks after their last day; saved/hidden
-  // marks the day after the event (locally and on the server); going marks stay as the history.
+  // marks once a newer file confirms the event is over (locally and on the
+  // server); going marks stay as the history. Again when a new file arrives.
+  const generatedAt = file?.generatedAt
   useEffect(() => {
     void pruneCustomEvents().catch(() => {})
-    void pruneEventMarks().catch(() => {})
-  }, [])
+    void adoptMovedMarks()
+      .then(() => pruneEventMarks())
+      .catch(() => {})
+  }, [generatedAt])
+
+  // Hand-added events are merged in (custom.ts); they work with no file.
+  const everything = useMemo(() => mergeEvents(file?.events ?? [], customRows ?? [], () => false), [file, customRows])
+  // Marks next to the whole file, before any rule drops an event from the page.
+  const marked = useMemo(
+    () => resolveMarks(marksRaw ?? [], everything, file ?? null, now),
+    [marksRaw, everything, file, now],
+  )
+  const markMap = useMemo(() => markByEvent(marked), [marked])
+  const offCount = useMemo(() => calledOff(marked, now).length, [marked, now])
 
   const { triggerUndo, pendingUndo, confirmUndo, onToggleSave, onToggleGoing, onToggleHide, onInterest } =
-    useEventActions()
+    useEventActions(markMap)
   const { editor, onEdit, openAdd, closeEditor, onDeleteCustom } = useCustomEditor(triggerUndo)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [showSources, setShowSources] = useState(false)
@@ -68,14 +85,16 @@ export function Events() {
   const [since] = useState(() => recordVisit(Date.now()))
   const [onlyNew, setOnlyNew] = useState(false)
 
-  const file = cache?.file
-  // Children's/family events are never shown (owner's choice); saved ones
-  // still appear under Saved from their snapshot. Hand-added events are merged
-  // in (custom.ts) and never dropped by that rule; they work with no file.
-  // The film programme is on its own page (Cinema): the list keeps the rest.
+  // Children's/family events are never shown (owner's choice), except the
+  // hand-added ones; saved ones still appear under Saved. The film programme is
+  // on its own page (Cinema): the list keeps the rest. A cancelled event is
+  // only shown to who marked it.
   const allEvents = useMemo(
-    () => mergeEvents(file?.events ?? [], customRows ?? [], isKidsEvent).filter((e) => !isScreening(e)),
-    [file, customRows],
+    () =>
+      everything.filter(
+        (e) => (isManual(e) || !isKidsEvent(e)) && !isScreening(e) && (!e.cancelled || markMap.has(e.id)),
+      ),
+    [everything, markMap],
   )
   const newCount = useMemo(() => allEvents.filter((e) => isNew(e, since)).length, [allEvents, since])
   // "New" only narrows the list; a stale toggle with nothing new is ignored.
@@ -129,15 +148,15 @@ export function Events() {
     [scorer, interest],
   )
 
-  const { filters, toggles, counts, groups, marks } = useEventFilters(events, marksRaw, prefs, {
+  const { filters, toggles, counts, groups, marks } = useEventFilters(events, marked, prefs, {
     now,
     persist: Boolean(file),
     scoreOf,
   })
   const { view, nq, dateChip, showHidden, maxMin, selectedFormats, selectedSubs, activeCats, activeZones } = filters
   const { zonesTouched, favourites, filtering } = filters
-  const { visibleGroups, total, limit, repeats } = groups
-  const weeks = useMemo(() => groupByWeek(visibleGroups, now), [visibleGroups, now])
+  const { all: allGroups, visibleGroups, total, limit, repeats } = groups
+  const weeks = useMemo(() => groupByWeek(visibleGroups, now, allGroups), [visibleGroups, now, allGroups])
   // Weeks the user folded away (all open by default).
   const [collapsedWeeks, setCollapsedWeeks] = useState<ReadonlySet<string>>(new Set())
   const toggleWeek = (k: string) =>
@@ -153,7 +172,7 @@ export function Events() {
   const { activeId, setActiveId, activeEvent, onActivate, onListKeyDown, listRef } = useActiveEvent(
     order,
     events,
-    marksRaw,
+    marked,
     selecting,
   )
 
@@ -303,6 +322,8 @@ export function Events() {
       fetchedAt={cache?.fetchedAt ?? 0}
       now={now}
       showSources={showSources}
+      calledOff={view === 'saved' ? 0 : offCount}
+      onShowCalledOff={() => toggles.setView('saved')}
     />
   )
   const controls = (

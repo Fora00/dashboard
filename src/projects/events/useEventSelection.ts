@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { isTypingTarget, listKeyAction, moveSelection, rangeBetween } from './selection'
 import type { EventItem } from './types'
-import type { EventMark } from '../../lib/db'
+import type { MarkedEvent } from './markState'
 
 /**
  * Master-detail (lg+, UI2): the event shown in the detail panel and the arrow
@@ -11,7 +11,7 @@ import type { EventMark } from '../../lib/db'
 export function useActiveEvent(
   order: readonly string[],
   events: EventItem[],
-  marksRaw: readonly EventMark[] | undefined,
+  marked: readonly MarkedEvent[],
   selecting: boolean,
 ) {
   // undefined = nothing chosen yet: the first event of the list is shown. null = closed by the owner.
@@ -22,8 +22,8 @@ export function useActiveEvent(
   // Unhide/Save stay at hand; a saved one may only exist as its mark snapshot.
   const activeEvent = useMemo(() => {
     if (activeId === null) return null
-    return events.find((e) => e.id === activeId) ?? marksRaw?.find((m) => m.id === activeId)?.event ?? null
-  }, [activeId, events, marksRaw])
+    return events.find((e) => e.id === activeId) ?? marked.find((m) => m.event.id === activeId)?.event ?? null
+  }, [activeId, events, marked])
   const onActivate = useCallback((e: EventItem) => {
     setActiveId(e.id)
     // Safari doesn't focus a clicked button: keep the keyboard on the list so

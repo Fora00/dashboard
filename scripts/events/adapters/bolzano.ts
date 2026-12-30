@@ -104,7 +104,6 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
         .filter(Boolean)
         .join(' · ')
       for (const d of ev.EventDate ?? []) {
-        if (d.IsCancelled || d.Cancelled === '1') continue
         const from = d.From?.slice(0, 10)
         if (!from || from > until) continue
         const to = d.To?.slice(0, 10) || from
@@ -121,6 +120,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
           start,
           end,
           allDay,
+          ...(d.IsCancelled || d.Cancelled === '1' ? { cancelled: true as const } : {}),
           venue,
           city,
           url: link,

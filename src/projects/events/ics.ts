@@ -2,7 +2,7 @@ import { addDaysUtc } from '../../lib/dates'
 import { shareFile } from '../../lib/share'
 import { downloadBlob } from '../../lib/downloadBlob'
 import type { EventItem } from './types'
-import { TZ, localDay, safeHttpUrl } from './model'
+import { TZ, hasTime, isSparseSeries, localDay, nextRealDate, safeHttpUrl } from './model'
 
 // RFC 5545 export of one event. Timed events use TZID=Europe/Rome plus an
 // embedded VTIMEZONE (Apple Calendar and Google Calendar both honour it, and
@@ -103,18 +103,22 @@ export function buildIcs(e: EventItem, now: number = Date.now()): string {
     'METHOD:PUBLISH',
   ]
 
-  const startMs = Date.parse(e.start)
-  const endMs = e.end ? Date.parse(e.end) : NaN
-  // Folded series and all-day/ongoing exhibitions: one multi-day all-day span.
-  const asDays = e.allDay || e.occurrences > 1
+  // A series whose dates are known: its next date, not a banner over the whole run.
+  const next = isSparseSeries(e) ? nextRealDate(e, now) : null
+  const start = next ?? e.start
+  const lastOf = next ?? e.end ?? e.start
+  const startMs = Date.parse(start)
+  const endMs = !next && e.end ? Date.parse(e.end) : NaN
+  // Other folded series and all-day/ongoing exhibitions: one multi-day all-day span.
+  const asDays = next ? !hasTime(next) : e.allDay || e.occurrences > 1
 
   const body: string[] = []
   body.push(`UID:${e.id.replace(/[^A-Za-z0-9._-]/g, '-')}@${DOMAIN}`)
   body.push(`DTSTAMP:${utcStamp(now)}`)
 
   if (asDays) {
-    const first = localDay(e.start)
-    let last = localDay(e.end ?? e.start)
+    const first = localDay(start)
+    let last = localDay(lastOf)
     if (last < first) last = first
     body.push(`DTSTART;VALUE=DATE:${compactDay(first)}`)
     body.push(`DTEND;VALUE=DATE:${compactDay(addDaysUtc(last, 1))}`) // exclusive

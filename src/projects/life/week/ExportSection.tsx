@@ -8,9 +8,10 @@ import { recapPeriod } from '../../habits/habitRecapData'
 import { useHabitDays } from '../../habits/useHabitDays'
 import { useToday } from '../../../lib/useToday'
 import { lifeHabitsFor } from './lifeHabits'
-import type { EventMark, LifeEntry, LifePlan, MealEntry } from '../../../lib/db'
+import type { LifeEntry, LifePlan, MealEntry } from '../../../lib/db'
 import { buildExportMarkdown, weekExportFileName, type LearningWeek } from '../model'
 import { categoryLabel } from '../../events/model'
+import type { PlannedEvent } from '../../events/types'
 import { markExported } from '../lateEdit'
 import { saveTextFile, shareOrCopy } from '../../../lib/share'
 import { useFlash } from '../../../lib/useFlash'
@@ -29,7 +30,7 @@ export function ExportSection({
   plan,
   entries,
   meals,
-  eventMarks,
+  plannedEvents,
   favouriteCategories,
   learning,
   open,
@@ -39,7 +40,7 @@ export function ExportSection({
   plan: LifePlan
   entries: LifeEntry[]
   meals: MealEntry[]
-  eventMarks: EventMark[]
+  plannedEvents: PlannedEvent[]
   favouriteCategories: string[]
   learning: LearningWeek | null
   open: boolean
@@ -69,7 +70,7 @@ export function ExportSection({
       undefined,
       meals,
       {
-        marks: eventMarks,
+        events: plannedEvents,
         favouriteCategories: favouriteCategories.map(categoryLabel),
       },
       learning,
@@ -126,8 +127,8 @@ export function ExportSection({
     <CollapsibleSection title="📋 Esporta" summary="per /settimana" open={open} onToggle={onToggle} readOnly={readOnly}>
       <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
         Copia un riepilogo della settimana (focus, abitudini, risposte della domenica, check-in, attività, cibo, eventi
-        salvati della prossima settimana) da incollare in /settimana sul Mac. Esportare da domenica in poi chiude anche
-        le risposte in ritardo di questa settimana su questo dispositivo.
+        salvati e «Ci vado» della prossima settimana) da incollare in /settimana sul Mac. Esportare da domenica in poi
+        chiude anche le risposte in ritardo di questa settimana su questo dispositivo.
       </p>
       <Card className="space-y-3 text-sm">
         <div className="flex flex-wrap gap-2">

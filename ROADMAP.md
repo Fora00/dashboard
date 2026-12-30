@@ -2737,7 +2737,8 @@ From round 5, Cucina + Meal Diary (owner, 2026-12-27):
 
 From round 6, Events (owner, 2026-12-27; counts from the local file of 2026-11-27, check them again on the live one):
 
-- [ ] RV16 **Events: right data** [opus] [M]: "Ci vado" reaches the week export and Oggi (`life/model/events.ts`, `WeekBody.tsx`: first
+- [x] RV16 **Events: right data** [opus] [M] **DONE 2026-12-30** (not yet tried on real devices; `markState.ts`, `planned.ts`;
+      left, small: `bolzano` over the 5 MB cap, cancelled events still in "Ci sei stato", .ics of timed events over 24 h): "Ci vado" reaches the week export and Oggi (`life/model/events.ts`, `WeekBody.tsx`: first
       of all); a mark whose id is gone matches a future event by title and city; pruning on live dates; folded series keep their real
       `dates`; cancelled and vanished events are told; midnight is all-day; week counts on whole groups; a truncated download is
       "offline"; crawler: source drop warning, stop after repeated timeouts. Far theatre sources: **not repaired, switched off when

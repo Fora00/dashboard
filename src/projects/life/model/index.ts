@@ -113,7 +113,6 @@ export {
   type ChoresSummary,
 } from './chores.ts'
 export { fenceFor, extractJsonFence } from './fence.ts'
-export { summarizeSavedEvents, type SavedEventsNextWeek } from './events.ts'
 export { summarizeMealsWeek, type MealsWeek, type MealsDay } from './meals.ts'
 export {
   summarizeLearningWeek,

@@ -8,7 +8,7 @@ import { subcategoryLabel } from './subcategories'
 const BADGE = 'rounded-full px-2.5 py-1 text-xs font-medium'
 
 /**
- * Hidden · new since the last visit · ending soon · date to confirm · cadence · added by you · spot · category ·
+ * Hidden · cancelled · no longer listed · new since the last visit · ending soon · date to confirm · cadence · added by you · spot · category ·
  * subcategory · formats. `compact` (the list card) keeps only the first one that applies.
  */
 export function EventBadges({
@@ -30,6 +30,9 @@ export function EventBadges({
   const all: { text: string; cls: string }[] = []
   const add = (text: string, cls: string) => all.push({ text, cls })
   if (hidden) add('Nascosto', 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200')
+  if (e.cancelled) add('Annullato', 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200')
+  if (e.unlisted)
+    add('Non più in elenco: controlla', 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200')
   if (isNew(e, since)) add('Nuovo', 'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200')
   if (left !== null)
     add(

@@ -12,7 +12,7 @@ import { PLACES, placeNames } from '../../src/projects/events/shared/places.ts'
 const CATEGORY_IDS = new Set<string>(CATEGORIES.map((c) => c.id))
 const AREA_IDS = new Set<string>(AREAS.map((a) => a.id))
 /** Tags that are not categories (tags.ts TagId). */
-const OTHER_TAGS = new Set(['kids', 'social-friend', 'social-girl', 'solo-ok', 'adjacent', 'recurring', 'cycle'])
+const OTHER_TAGS = new Set(['kids', 'social-friend', 'social-people', 'solo-ok', 'adjacent', 'recurring', 'cycle'])
 
 interface Curated {
   city?: string

@@ -147,4 +147,32 @@ describe('fetch hardening', () => {
     await expect(http.get('ftp://example.com/a')).rejects.toThrow(/non-http/)
     await expect(http.get('https://example.com/big')).rejects.toThrow(/too large/)
   })
+
+  it('stops asking a host after repeated timeouts, not after scattered ones', async () => {
+    let asked = 0
+    const http = new PoliteHttp({
+      minDelayMs: 0,
+      fetch: (async (u: URL) => {
+        if (u.pathname === '/robots.txt') return robots404()
+        asked++
+        if (u.pathname === '/slow') throw new DOMException('timed out', 'TimeoutError')
+        return new Response('ok')
+      }) as unknown as typeof fetch,
+    })
+    const ctx = http.context('src', 100, 0, 90)
+    const slow = () => ctx.fetchText('https://slow.test/slow').catch((e: Error) => e.message)
+    await slow()
+    await slow()
+    await ctx.fetchText('https://slow.test/fine')
+    await slow()
+    await slow()
+    expect(ctx.stopped?.()).toBeNull()
+    await slow()
+    expect(ctx.stopped?.()).toMatch(/slow\.test/)
+    const before = asked
+    expect(await slow()).toMatch(/gave up/)
+    expect(asked).toBe(before)
+    // Another host is still served.
+    expect((await ctx.fetchText('https://fine.test/a')).text).toBe('ok')
+  })
 })

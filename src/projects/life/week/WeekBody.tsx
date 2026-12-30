@@ -7,6 +7,7 @@ import { useBudgetSummary } from '../../money/moneyStatus'
 import { courseMetas, loadedCourse } from '../../learning/courses/registry'
 import { useLoadCourses } from '../../learning/home/useLoadCourses'
 import type { Course } from '../../learning/engine/types'
+import { usePlannedEvents } from '../../events/usePlanned'
 import { addDays } from '../model/dates.ts'
 import { useUndoSnackbar } from '../../../lib/useUndoSnackbar'
 import { Snackbar } from '../../../components/Snackbar'
@@ -108,8 +109,8 @@ export function WeekBody({
   const summary = useMemo(() => summarizeWeek(plan, entries), [plan, entries])
   // The meal diary's entries for this week (read-only here), live.
   const meals = useLiveQuery(() => db.meals.where('day').between(week, addDays(week, 6), true, true).toArray(), [week])
-  // Saved events + favourite categories (Events project, local Dexie) ride along in the export.
-  const eventMarks = useLiveQuery(() => db.eventMarks.where('state').equals('saved').toArray(), [])
+  // Next week's saved and "Ci vado" events (events' own reader) + favourite categories ride along in the export.
+  const plannedEvents = usePlannedEvents(addDays(week, 7), addDays(week, 13))
   const eventPrefs = useLiveQuery(() => db.eventPrefs.get('prefs'), [])
   // Habit ideas and the Upgrade list live across weeks; they ride along in the export for /settimana.
   const ideas = useLiveQuery(
@@ -306,7 +307,7 @@ export function WeekBody({
       plan={plan}
       entries={exportEntries}
       meals={meals ?? []}
-      eventMarks={eventMarks ?? []}
+      plannedEvents={plannedEvents ?? []}
       favouriteCategories={eventPrefs?.favouriteCategories ?? []}
       learning={learning}
       open={sections.export}

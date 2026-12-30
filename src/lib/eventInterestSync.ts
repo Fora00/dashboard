@@ -1,7 +1,9 @@
 import { db, type EventInterest, type EventMark } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { hideEventWithStamp, removeEventMark, restoreEventMark } from './eventMarksSync'
+import { hideEventWithStamp, moveEventMark, removeEventMark, restoreEventMark } from './eventMarksSync'
 import { isValidMarkId } from '../projects/events/marks'
+import { loadMarked } from '../projects/events/loadMarked'
+import { movedMarks } from '../projects/events/markState'
 import {
   asInterestValue,
   interestFeatures,
@@ -152,6 +154,29 @@ export async function toggleInterest(e: EventItem, value: InterestValue): Promis
         }
       }),
   }
+}
+
+/**
+ * An event that lives on under a new id (moved to another day, merged with
+ * another source's copy): its mark, and the 👍 / 👎 with it, move to that id.
+ * Done while the old date is still ahead, because later the two can no longer
+ * be told from two dates of the same thing. Stamps are kept, so a 👎 still
+ * owns the hide it made. Every device may run it: the result is the same.
+ */
+export async function adoptMovedMarks(now = Date.now()): Promise<number> {
+  const moved = movedMarks((await loadMarked(now)).marked)
+  for (const { mark, event } of moved) {
+    await db.transaction('rw', db.eventInterest, db.eventMarks, db.outbox, async () => {
+      const cur = await db.eventMarks.get(mark.id)
+      if (cur?.updatedAt !== mark.updatedAt) return // tapped meanwhile
+      await moveEventMark(mark, event)
+      const signal = await db.eventInterest.get(mark.id)
+      if (!signal || (await db.eventInterest.get(event.id))) return
+      await engine.upsert('event_interest', { ...signal, id: event.id })
+      await engine.remove('event_interest', mark.id)
+    })
+  }
+  return moved.length
 }
 
 /**

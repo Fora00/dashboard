@@ -210,6 +210,14 @@ describe('model', () => {
     expect(m.features.get('tag:only')).toMatchObject({ score: 1, count: 0, pin: 'up' })
   })
 
+  it('rows stored under a renamed tag count for it; a row under its own id wins', () => {
+    const old = buildInterestModel([], [pin('tag:social-girl', 'up')], NOW)
+    expect(old.features.get('tag:social-people')).toMatchObject({ score: 1, pin: 'up' })
+    const both = [pin('tag:social-girl', 'up'), pin('tag:social-people', 'down')]
+    for (const rows of [both, [...both].reverse()])
+      expect(buildInterestModel([], rows, NOW).features.get('tag:social-people')?.pin).toBe('down')
+  })
+
   it('unknown kinds are ignored', () => {
     const m = buildInterestModel([evd(['zz:x', 'tag:t'], 1)], [pin('qq:y', 'up')], NOW)
     expect([...m.features.keys()]).toEqual(['tag:t'])

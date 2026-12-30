@@ -1,16 +1,8 @@
-import type {
-  EventMark,
-  LifeAnswer,
-  LifeEngineWeek,
-  LifeEntry,
-  LifePlan,
-  LifeQuestion,
-  MealEntry,
-} from '../../../lib/db'
+import type { LifeAnswer, LifeEngineWeek, LifeEntry, LifePlan, LifeQuestion, MealEntry } from '../../../lib/db'
+import type { PlannedEvent } from '../../events/types'
 import { engineExportLines, weekAttention } from './attentionView.ts'
 import { withCheckinIds } from './checkinIds.ts'
 import { dayKey, weekDays } from './dates.ts'
-import { summarizeSavedEvents } from './events.ts'
 import { parseApps } from '../../../lib/appUsage.ts'
 import { fenceFor } from './fence.ts'
 import { habitsForJson, isoWeekLabel, weekHabitLine, type LifeHabit } from './habits.ts'
@@ -53,10 +45,11 @@ export function buildExportMarkdown(
   today: string = dayKey(new Date()),
   meals: readonly MealEntry[] = [],
   savedEvents: {
-    marks: readonly EventMark[]
+    /** Next week's, from events' own reader (events/planned.ts plannedBetween). */
+    events: readonly PlannedEvent[]
     favouriteCategories: readonly string[]
   } = {
-    marks: [],
+    events: [],
     favouriteCategories: [],
   },
   learning: LearningWeek | null = null,
@@ -222,15 +215,22 @@ export function buildExportMarkdown(
     out.push('')
   }
 
-  const saved = summarizeSavedEvents(savedEvents.marks, plan.week, savedEvents.favouriteCategories)
+  const saved = savedEvents
   if (saved.events.length || saved.favouriteCategories.length) {
     out.push('## Saved events next week', '')
-    for (const e of saved.events) {
-      const day = e.start.slice(0, 10)
+    for (const { event: e, state, at, timed, notice } of saved.events) {
+      const day = at.slice(0, 10)
       const dow = DAY_NAMES[(new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7]
-      const time = e.allDay ? '' : ` ${e.start.slice(11, 16)}`
+      const time = timed ? ` ${at.slice(11, 16)}` : ''
       const where = [e.venue, e.city].filter(Boolean).join(', ')
-      out.push(`- ${dow} ${day}${time} · ${oneLine(e.title)}${where ? ` — ${oneLine(where)}` : ''}`)
+      const flags = [
+        state === 'going' && 'going',
+        notice === 'cancelled' && 'CANCELLED',
+        notice === 'unlisted' && 'no longer listed, check',
+      ].filter(Boolean)
+      out.push(
+        `- ${dow} ${day}${time} · ${oneLine(e.title)}${where ? ` — ${oneLine(where)}` : ''}${flags.map((f) => ` [${f}]`).join('')}`,
+      )
     }
     if (saved.favouriteCategories.length) out.push(`Favourite categories: ${saved.favouriteCategories.join(', ')}`)
     out.push('')
@@ -296,16 +296,20 @@ export function buildExportMarkdown(
     // Present only when there are saved events next week.
     ...(saved.events.length
       ? {
-          savedEvents: saved.events.map(({ id, title, start, end, allDay, city, venue, url, category }) => ({
-            id,
-            title,
-            start,
-            end,
-            allDay,
-            city,
-            venue,
-            url,
-            category,
+          savedEvents: saved.events.map(({ event: e, state, at, notice }) => ({
+            id: e.id,
+            title: e.title,
+            // `at` is the occurrence in the week: of a series, that date and not the first one.
+            at,
+            start: e.start,
+            end: e.end,
+            allDay: e.allDay,
+            city: e.city,
+            venue: e.venue,
+            url: e.url,
+            category: e.category,
+            state,
+            ...(notice ? { notice } : {}),
           })),
         }
       : {}),

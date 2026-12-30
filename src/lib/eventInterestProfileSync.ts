@@ -1,6 +1,6 @@
 import { db, type EventInterestProfile } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { featureKeyProblem } from '../projects/events/featureKeys'
+import { featureKeyProblem, oldKeys } from '../projects/events/featureKeys'
 import type { InterestPin } from '../projects/events/types'
 
 // Local-first sync for the owner's interest profile on /events
@@ -82,7 +82,10 @@ export async function setPin(key: string, pin: InterestPin | null): Promise<void
   if (featureKeyProblem(key) !== null) return
   await db.transaction('rw', db.eventInterestProfile, db.outbox, async () => {
     const prev = await db.eventInterestProfile.get(key)
-    const seed = prev?.seed ?? null
+    // A row stored under a renamed tag's old id: its seed moves here, or its pin could never be cleared.
+    const old = (await db.eventInterestProfile.bulkGet(oldKeys(key))).filter((r) => r !== undefined)
+    for (const r of old) await engine.remove('event_interest_profile', r.id)
+    const seed = prev?.seed ?? old[0]?.seed ?? null
     if (pin === null && seed === null) {
       if (prev) await engine.remove('event_interest_profile', key)
       return

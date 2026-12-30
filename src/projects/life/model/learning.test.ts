@@ -74,7 +74,7 @@ describe('summarizeLearningWeek', () => {
       checkins: [],
     }
     const l = summarizeLearningWeek([course], state([quiz('m1', 'q0', 1, '2026-10-20')], []), WEEK)
-    const md = buildExportMarkdown(plan, [], undefined, [], { marks: [], favouriteCategories: [] }, l)
+    const md = buildExportMarkdown(plan, [], undefined, [], { events: [], favouriteCategories: [] }, l)
     expect(md).toContain('## Learning')
     expect(md).toContain('🎓 Lab: 20% overall (1/5) · this week: 1 quiz (1 right) on 1 day')
     expect(md).toContain('  - next: Module m1 (50%)')

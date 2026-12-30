@@ -1,6 +1,8 @@
 import { db, type EventMark, type EventPrefs } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { isPastEvent, sanitizeFavourites, sanitizeSnapshot } from '../projects/events/marks'
+import { sanitizeFavourites, sanitizeSnapshot } from '../projects/events/marks'
+import { loadMarked } from '../projects/events/loadMarked'
+import { marksToPrune } from '../projects/events/markState'
 import type { EventItem } from '../projects/events/types'
 
 // Local-first sync for the owner's saved/hidden events (db.eventMarks) and
@@ -102,11 +104,17 @@ function stamp(prev?: number): number {
 /**
  * Toggle `state` on an event: the same state again clears the mark, another
  * state replaces it. Returns the previous mark (for Undo via restoreEventMark).
+ * `matchedId`: the mark shown on the event when it is stored under another id
+ * (its own one is gone, events/markState.ts); a tap acts on that one.
  */
-export async function toggleEventMark(e: EventItem, state: EventMark['state']): Promise<EventMark | undefined> {
-  const prev = await db.eventMarks.get(e.id)
+export async function toggleEventMark(
+  e: EventItem,
+  state: EventMark['state'],
+  matchedId?: string,
+): Promise<EventMark | undefined> {
+  const prev = (await db.eventMarks.get(e.id)) ?? (matchedId ? await db.eventMarks.get(matchedId) : undefined)
   if (prev?.state === state) {
-    await engine.remove('event_marks', e.id)
+    await engine.remove('event_marks', prev.id)
     return prev
   }
   const event = sanitizeSnapshot(e)
@@ -117,6 +125,8 @@ export async function toggleEventMark(e: EventItem, state: EventMark['state']): 
     event,
     updatedAt: stamp(prev?.updatedAt),
   })
+  // A hide may cover the other dates of a series: it stays for them.
+  if (prev && prev.id !== event.id && prev.state !== 'hidden') await engine.remove('event_marks', prev.id)
   return prev
 }
 
@@ -126,6 +136,7 @@ export async function toggleEventMark(e: EventItem, state: EventMark['state']): 
  */
 export async function restoreEventMark(id: string, prev: EventMark | undefined): Promise<void> {
   if (prev) {
+    if (prev.id !== id) await removeEventMark(id)
     const cur = await db.eventMarks.get(id)
     await engine.upsert('event_marks', {
       ...prev,
@@ -172,19 +183,31 @@ export async function hideEventWithStamp(e: EventItem, updatedAt: number): Promi
   return true
 }
 
+/**
+ * Keep a mark under the event's new id, with its state and stamp (the row at
+ * the new id is new, so the server's LWW accepts it).
+ */
+export async function moveEventMark(mark: EventMark, to: EventItem): Promise<void> {
+  const event = sanitizeSnapshot(to)
+  if (!event || (await db.eventMarks.get(event.id))) return
+  await engine.upsert('event_marks', { ...mark, id: event.id, event })
+  await engine.remove('event_marks', mark.id)
+}
+
 /** Clear an event's mark (no-op, and nothing queued, when it has none). */
 export async function removeEventMark(id: string): Promise<void> {
   if (await db.eventMarks.get(id)) await engine.remove('event_marks', id)
 }
 
 /**
- * Delete the marks (saved and hidden, never going) of events that are over. Goes through
- * the engine, so the deletion syncs and frees the server row; works signed
+ * Delete the marks (saved and hidden, never going) of events that are over on
+ * their live dates; the rule, and why a bad file never deletes a mark, is
+ * marksToPrune (events/markState.ts). Goes through the engine, so the deletion syncs and frees the server row; works signed
  * out too. Every device runs it, deleting an already-deleted row is harmless.
  */
 export async function pruneEventMarks(now = Date.now()): Promise<number> {
-  // 'going' marks are the history of events attended: kept for good.
-  const old = (await db.eventMarks.toArray()).filter((m) => m.state !== 'going' && isPastEvent(m.event, now))
+  const { marked, events, file } = await loadMarked(now)
+  const old = marksToPrune(marked, events, file, now)
   for (const m of old) await engine.remove('event_marks', m.id)
   return old.length
 }

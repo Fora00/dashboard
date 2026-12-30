@@ -7,6 +7,7 @@ import { SkeletonList } from '../../components/Skeleton'
 import { Snackbar } from '../../components/Snackbar'
 import { db } from '../../lib/db'
 import { mergeEvents } from './custom'
+import { markByEvent, resolveMarks } from './markState'
 import { EventCard } from './EventCard'
 import { dayLabel, relativeTime, romeDate } from './model'
 import { filmsOn, type Film } from './screenings'
@@ -67,21 +68,23 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 export function Shows() {
   const { cache, fetchState, now } = useEventsFile()
   const file = cache?.file
-  const actions = useEventActions()
   const marksRaw = useLiveQuery(() => db.eventMarks.toArray())
   const customRows = useLiveQuery(() => db.customEvents.toArray())
   const interestRows = useLiveQuery(() => db.eventInterest.toArray())
-  const marks = useMemo(() => new Map((marksRaw ?? []).map((m) => [m.id, m])), [marksRaw])
+  // Children's films are listed too (the event list drops them, this page does not); hand-added events are merged in.
+  const everything = useMemo(() => mergeEvents(file?.events ?? [], customRows ?? [], () => false), [file, customRows])
+  const marks = useMemo(
+    () => markByEvent(resolveMarks(marksRaw ?? [], everything, file ?? null, now)),
+    [marksRaw, everything, file, now],
+  )
+  const actions = useEventActions(marks)
   const interest = useMemo(() => new Map((interestRows ?? []).map((r) => [r.id, r.value])), [interestRows])
-  // Children's films are listed too (the event list drops them, this page does not).
   const shows = useMemo(
     () =>
-      upcomingShows(
-        // Hand-added events are merged in like on the Events page; kids' events are kept (no filter here).
-        mergeEvents(file?.events ?? [], customRows ?? [], () => false),
-        now,
-      ).filter((e) => marks.get(e.id)?.state !== 'hidden'),
-    [file, customRows, now, marks],
+      upcomingShows(everything, now).filter(
+        (e) => marks.get(e.id)?.state !== 'hidden' && (!e.cancelled || marks.has(e.id)),
+      ),
+    [everything, now, marks],
   )
   const [kind, setKind] = useState<ShowKind | null>(null)
   const [picked, setPicked] = useState<string | null>(null)

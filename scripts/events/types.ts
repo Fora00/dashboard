@@ -40,6 +40,10 @@ export interface Event {
   image: string | null
   /** 1 normally; N when a series with many dates was folded into one span record. */
   occurrences: number
+  /** The real dates of a folded record: start instants, same format as `start`, ascending; `start`/`end` are the first and last day. Absent on single records. Added 2026-12-30. */
+  dates?: string[]
+  /** Called off by the organiser; stays in the file so who marked it is told. Added 2026-12-30. */
+  cancelled?: true
   /** When this record was last fetched from its source (ISO, UTC). */
   fetchedAt: string
   /** True only for hand-added spot events whose dates are not confirmed on the official site; the page shows "dates to be confirmed". Absent otherwise. Added 2026-10-05. */
@@ -61,11 +65,11 @@ export interface EventSeries {
   /** Stable id of the series: 16 hex chars, the same on every record of it. */
   id: string
   cadence: SeriesCadence
-  /** Usual weekday, Monday = 0 … Sunday = 6; null for a record the crawler folded (dates unknown). */
+  /** Usual weekday, Monday = 0 … Sunday = 6; null for a folded record without `dates` (before 2026-12-30). */
   weekday: number | null
   /** Number of distinct dates in the window (the record's `occurrences` when folded). */
   count: number
-  /** Up to 4 upcoming start instants (same format as `start`); empty when folded. */
+  /** Up to 4 upcoming start instants (same format as `start`); empty for a folded record without `dates`. */
   next: string[]
 }
 
@@ -97,6 +101,10 @@ export interface RawEvent {
   tagText?: string
   /** An adapter that already folded several dates into this record (start = the next one). Default 1. */
   occurrences?: number
+  /** Their start instants, when it did. */
+  dates?: string[]
+  /** The source says the event is called off (the pipeline also reads titles and texts, cancelled.ts). */
+  cancelled?: true
   /** Dates not confirmed by the organiser (spot.json `verified: false`); published as `datesTentative`. */
   datesTentative?: true
 }
@@ -116,6 +124,8 @@ export interface AdapterContext {
   postJson<T = unknown>(url: string, body: unknown): Promise<T>
   /** Polite POST of a urlencoded form (jQuery `$.post` backends), JSON answer. */
   postForm<T = unknown>(url: string, body: Record<string, string>): Promise<T>
+  /** Why the rest of the source was given up (a site that keeps timing out), or null: its run is then a failure. */
+  stopped?(): string | null
   /** Crawl time (ms since epoch) and the window adapters should ask their source for. */
   now: number
   horizonDays: number
@@ -157,6 +167,8 @@ export interface SourceStatus {
   lastNonZero?: number
   /** UTC ISO time of the first fetch, after a non-zero one, that returned 0 events; absent while the source delivers. Optional, additive (2026-10-08). */
   zeroSince?: string
+  /** The source lost most of its events between two runs: how many it had and since when (health.ts dropTracking). Optional, additive (2026-12-30). */
+  drop?: { from: number; since: string }
 }
 
 export interface EventsFile {

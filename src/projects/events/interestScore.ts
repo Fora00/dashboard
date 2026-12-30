@@ -1,8 +1,10 @@
 import type { EventItem, InterestFeatures, InterestPin } from './types'
 import { interestFeatures, isOwnHide } from './interest'
-import { featureKey, kindOf, type FeatureKind, type HourBucket } from './featureKeys'
+import { currentKey, featureKey, kindOf, type FeatureKind, type HourBucket } from './featureKeys'
 import { categoryLabel } from './model'
+import { formatLabel } from './format'
 import { subLabel } from './subcategories'
+import { currentTag } from './shared/vocabulary.ts'
 
 // Step 2 of the events interest signal: a small, explainable scoring model.
 // Pure: no React, no Dexie. Inputs are the owner's 👍 / 👎
@@ -91,7 +93,7 @@ export function hourBucket(hour: number): HourBucket {
 export function featureKeysOf(f: InterestFeatures): string[] {
   const keys: (string | null)[] = [featureKey('cat', f.category)]
   if (f.subcategory) keys.push(featureKey('sub', f.subcategory))
-  for (const t of f.tags) if (t !== f.category) keys.push(featureKey('tag', t))
+  for (const t of f.tags) if (t !== f.category) keys.push(featureKey('tag', currentTag(t)))
   if (f.city) keys.push(featureKey('city', f.city))
   if (f.source) keys.push(featureKey('src', f.source))
   if (f.ring) keys.push(featureKey('ring', f.ring))
@@ -253,11 +255,13 @@ export function buildInterestModel(
       s.count++
     }
   }
-  for (const p of profile) {
-    const s = stat(p.id)
+  // Today's keys first: a row under a renamed tag's old id only fills what they leave open.
+  const rows = [...profile].sort((a, b) => Number(currentKey(a.id) !== a.id) - Number(currentKey(b.id) !== b.id))
+  for (const p of rows) {
+    const s = stat(currentKey(p.id))
     if (!s) continue
-    s.seed = p.seed
-    s.pin = p.pin
+    s.seed ??= p.seed
+    s.pin ??= p.pin
   }
   const features = new Map<string, FeatureStat>()
   for (const [key, s] of raw) {
@@ -372,6 +376,8 @@ export function featureLabel(key: string): string {
   switch (kind) {
     case 'cat':
       return categoryLabel(v)
+    case 'tag':
+      return formatLabel(v)
     case 'sub':
       return subLabel(v)
     case 'city':

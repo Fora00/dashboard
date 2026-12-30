@@ -41,6 +41,7 @@ unknown `category`/`tags` value like `other`. A breaking change bumps
 | `lastSuccess` | string \| null | UTC ISO time of the last successful fetch; carried over from the previous file while failing. `null` if it never succeeded. |
 | `lastNonZero` | number? | Events of the last successful fetch that returned more than 0. Health check only (added 2026-10-08). |
 | `zeroSince` | string? | UTC ISO time of the first fetch, after a non-zero one, that returned 0 events; absent while the source delivers. Health check only (added 2026-10-08). |
+| `drop` | object? | `{ from, since }`: the source lost most of its events between two runs (see "Resilience"); absent when it is back or after 14 days. The app does not take an event missing from such a source for a vanished one. Added 2026-12-30. |
 
 ### Event
 
@@ -60,15 +61,17 @@ unknown `category`/`tags` value like `other`. A breaking change bumps
 | `source` | string | Adapter id of the record that was kept. |
 | `sources` | string[] | Every adapter id that listed this event (see "Dedup"); includes `source`; sorted. |
 | `category` | string | Primary category id (see "Categories"). |
-| `tags` | string[] | Every matching category id, in priority order; always includes `category`. May then contain `kids` (see "The `kids` tag") and the format tags `social-friend`, `social-girl`, `solo-ok` (added 2026-09-30, see "Format tags"), in that order. |
+| `tags` | string[] | Every matching category id, in priority order; always includes `category`. May then contain `kids` (see "The `kids` tag") and the format tags `social-friend`, `social-people` (`social-girl` until 2026-12-30), `solo-ok` (added 2026-09-30, see "Format tags"), in that order. |
 | `description` | string | Full plain text: HTML stripped, entities decoded, paragraphs separated by `"\n\n"` and line breaks by `"\n"`, at most ~2000 chars (cut on a word, ending with `…`). `""` when the source has none. |
 | `summary` | string | One line of plain text, at most ~300 chars: the source's own abstract/intro when it has one, else the start of `description`. Can equal `description` for sources with only short text. `""` when none. |
 | `image` | string \| null | Absolute https URL of the source's image for the event. Hot-linked from the source, never re-hosted; may disappear. |
 | `occurrences` | number | `1` normally. `N > 1` when a series with more than 8 dates in the window was folded into one span record (see "Recurring events"). |
+| `dates` | string[] \| absent | The real dates of a folded record: start instants like `start`, ascending, without the cancelled ones. Absent on single records and on records folded before 2026-12-30: the app then guesses the next date from the average gap, with "≈". Added 2026-12-30. |
+| `cancelled` | `true` \| absent | Called off. The record stays in the file so that who saved it or tapped "Ci vado" is told; the app hides it from everybody else. Set by the source's own flag (iCal `STATUS:CANCELLED`, Open Data Hub) or read from the title / text by `scripts/events/cancelled.ts`. Added 2026-12-30. |
 | `datesTentative` | `true` \| absent | Only on hand-added spot events whose dates are not confirmed on the official site (`verified: false` in spot.json); the page shows a "Date da confermare" badge. Absent otherwise. Added 2026-10-05. |
 | `firstSeen` | string \| absent | UTC ISO time the crawler first published this id (the "New since last visit" badge). Set on ids absent from the previous `events.json`, then carried over on every later run. Absent on events already published before 2026-10-09, and on every event when there was no previous file to compare with: absent means never "new". Added 2026-10-09. |
 | `recurring` | `true` \| absent | Set on every record of a recurring series (`scripts/events/series.ts`, run after dedup): the same normalised title in the same city on 3+ distinct local days with a weekly (gap 6–8 days), fortnightly (13–15) or monthly (26–35) median gap. Never for cinema, theatre or concerts (each date is a performance), nor for daily runs. The tag `recurring` is added to `tags` too. Recomputed on every crawl. Added 2026-10-14. |
-| `series` | object \| absent | Present exactly when `recurring`: `{ id, cadence, weekday, count, next }`. `id` is stable (16 hex) and shared by all records of the series, so a client shows ONE proposal per `id`; `cadence` is `weekly`, `biweekly` or `monthly`; `weekday` is Monday = 0 … Sunday = 6, or null for a record the crawler folded (`occurrences` > 8, one all-day span: cadence from the average gap, no dates); `count` the distinct dates in the window; `next` up to 4 upcoming start instants. Added 2026-10-14. |
+| `series` | object \| absent | Present exactly when `recurring`: `{ id, cadence, weekday, count, next }`. `id` is stable (16 hex) and shared by all records of the series, so a client shows ONE proposal per `id`; `cadence` is `weekly`, `biweekly` or `monthly`; `weekday` is Monday = 0 … Sunday = 6, or null for a folded record without `dates` (cadence from the average gap, `next` empty); `count` the distinct dates in the window; `next` up to 4 upcoming start instants. Added 2026-10-14. |
 | `subcategory` | string \| absent | Finer split of four big categories, Italian lowercase-kebab ids; absent when no rule recognises the event (never a guess, no "altro" bucket) and always absent for every other category. `theatre`: `prosa`, `stand-up`, `danza`, `musical-opera`, `ragazzi` (the `kids` tag stays: every kids theatre event is `ragazzi`); `concerts`: `classica`, `jazz-blues`, `rock-pop`, `folk-cori`, `elettronica`; `exhibitions`: `arte`, `fotografia`, `storia`, `scienza`; `talks`: `conferenze`, `libri`, `dibattiti`. The ids and Italian labels live in `scripts/events/subcategories.ts` (`SUBCATEGORIES`, for the app to mirror); the rules (title, then title + summary, then the source's character) in the same file, re-run on every crawl so carried-over events get it too. Season programmes ("Stagione 2026/2027") are classified by their title only. Last tier, only when everything else found nothing: the first 400 characters of the description, and only with 2+ distinct keywords of one subcategory, none of another subcategory of the category, and fewer than 3 genres named overall (measured 2026-10-09: +4 events of 589 unclassified; a 1-keyword threshold gave +66 but ~30% wrong). Optional, additive (2026-10-09). |
 | `fetchedAt` | string | UTC ISO time this record was last fetched. Older than `generatedAt` when its source failed and the record was carried over. |
 
@@ -87,6 +90,9 @@ unknown `category`/`tags` value like `other`. A breaking change bumps
   inclusive** (a one-day event has `end` = `start`'s date). Show dates only.
 - An exhibition from 16 May to 18 October has
   `start: 2026-05-16T00:00:00+02:00`, `end: 2026-10-18T00:00:00+02:00`.
+- Midnight is not a time (2026-12-30, `midnightAllDay` in `pipeline.ts`): a timed
+  record from 00:00 to nothing, 00:00 or 23:59 becomes all-day. An end at the
+  very next midnight closes that one day; a later one is the last day.
 - Sources with exclusive all-day ends (iCal `DTEND;VALUE=DATE`, FullCalendar)
   are converted to this inclusive form.
 - `allDay: false` → `start` is the start time; `end` the end time or `null`.
@@ -117,7 +123,8 @@ effective end has passed.
   date becomes its own event (`id` includes the date).
 - A series with **more than 8 dates** inside the window (weekly markets,
   museum tickets, courses) is folded into **one** all-day record spanning its
-  first to last date in the window, with `occurrences: N`. For these, `start`
+  first to last date in the window, with `occurrences: N` and the real `dates`
+  (since 2026-12-30). For these, `start`
   is the first date *within the window*, not the series' original start. The
   folded record has its own stable id (`series:` key), distinct from the
   per-date ids; a series crossing the threshold changes id.
@@ -166,7 +173,8 @@ Data Hub id + occurrence start, normalised title + date (Tebe, which has no
 per-event pages).
 When dedup merges two records, the kept record's id survives, so an id can
 disappear if a second source later publishes a richer copy. Rare, but
-clients keying local state by id should tolerate a vanished id.
+clients keying local state by id should tolerate a vanished id: the app does it
+in `src/projects/events/markState.ts` (see "Saved & hidden sync").
 
 ### Areas and rings
 
@@ -334,7 +342,7 @@ describes its content). The long description can only veto.
   sessions and open mics, volunteering days and repair cafés, workshops and
   courses ("corso di …", laboratorio, workshop, Kurs — title only), book
   groups, and every `creative` event.
-- **`social-girl`** ("meeting people, conversation-friendly formats"):
+- **`social-people`** (shown as "Conoscere gente"; its id was `social-girl` until 2026-12-30, and `RENAMED_TAGS` in `src/projects/events/shared/vocabulary.ts` maps stored rows and files when they are read; "meeting people, conversation-friendly formats"):
   speed dating and singles evenings, social dance (swing, lindy hop, salsa,
   bachata, tango/milonga, balfolk, contact jam, Tanzabend), yoga and
   body-mind practice, art and creative workshops (every `creative` event),
@@ -371,7 +379,7 @@ them (the dashboard's category chips match only category ids).
 | `verona` | www.comune.verona.it | OpenPA calendar | robots disallows `/api/` and `/content/search`, explicitly Allows `/opendata/api/calendar`; about 0.23 MB per day, so requested in 15-day chunks (`chunkDays: 15`) to stay under the 5 MB response cap (6 requests, about 10 s) |
 | `cultura-trentino` | www.cultura.trentino.it (Provincia, "Trentino Cultura") | OpenPA `/opendata/api/content/search/`, class `event` | whole province; town from the `comune` relation; date-only events get a time from `orario_svolgimento` when it names exactly one ("ore 20.30"); robots `Crawl-delay: 10` (honoured); images are relations only (null) |
 | `rovereto-comune` | www.comune.rovereto.tn.it (ViviRovereto agenda) | OpenPA calendar, class `event` | robots Allows only `/opendata/api/calendar`; the municipal highlights (RAM film festival, season preludes) — `rovereto` above is the library's agenda |
-| `zandonai` | www.teatro-zandonai.it (official) | OpenPA search, class `spettacolo`, `main_datetime` | same install as Rovereto; one request. Correctly configured and complete: it is the theatre's own programme (83 objects in 2025/26). The prose + dance season is published in **one batch in early October** (2025-10-07, up to 5 months ahead); other shows ~2 weeks ahead, so it is nearly empty in September (`mayBeEmpty`). Fixed venue "Teatro Zandonai"; all-caps titles title-cased (`fixCaps`); "… - ANNULLATO" dropped (`skipTitle`); the series ("STAGIONE TEATRALE", "FESTIVAL DEI PICCOLI" → `kids`) is the subtitle, in tagText. teatrozandonai.it (no hyphen) is an unofficial, stale fan site |
+| `zandonai` | www.teatro-zandonai.it (official) | OpenPA search, class `spettacolo`, `main_datetime` | same install as Rovereto; one request. Correctly configured and complete: it is the theatre's own programme (83 objects in 2025/26). The prose + dance season is published in **one batch in early October** (2025-10-07, up to 5 months ahead); other shows ~2 weeks ahead, so it is nearly empty in September (`mayBeEmpty`). Fixed venue "Teatro Zandonai"; all-caps titles title-cased (`fixCaps`); "… - ANNULLATO" marked `cancelled` (`cancelledTitle`); the series ("STAGIONE TEATRALE", "FESTIVAL DEI PICCOLI" → `kids`) is the subtitle, in tagText. teatrozandonai.it (no hyphen) is an unofficial, stale fan site |
 | `filarmonica-rovereto` | www.filarmonicarovereto.it (Associazione Filarmonica di Rovereto; not the Trento one) | WordPress + Modern Events Calendar: RSS `/events/feed/` (`mec:startDate`/`startHour`/`location`/`category`), then `wp/v2/mec-events` + per-event iCal `/?method=ical&id=<post>` for upcoming posts the RSS left out | robots allows all. RSS ignores `?paged=` and is probably capped at WP's posts-per-feed, so a freshly published season (~45 posts, created in one batch in early October) is completed from REST (dates only in titles "… \| 03.10.2026") + iCal (≤ 40/run). Venue names from the MEC JSON-LD `Place` of one event page per distinct address (≤ 8). "Preludio di Stagione – " prefix and the "\| date" suffix stripped from titles (so "Camera 02" merges with Trentino Cultura). "Concerti per le scuole" dropped; "Concerti per le famiglie" → `kids`. iCal ends > 4 h after the start (MEC defaults) dropped. `mayBeEmpty` (quiet in summer) |
 | `arcadia` | www.libreriarcadia.com (Libreria Arcadia Ubik, Rovereto) | WP REST `/wp-json/wp/v2/posts?categories=4` (one request, 100 posts) | robots allows all. Posts have no event fields: the schedule is in the title ("VENERDÌ 2 OTTOBRE, ORE 19:00 NAME PRESENTA “BOOK”"), the year is not, and post publish dates are unreliable, so the year is the one in [today, horizon] whose weekday matches. Off-site evenings (Sala Kennedy / Urban Center, Museo Civico) set the venue. Category `talks`. `mayBeEmpty` |
 | `riva-del-garda`, `arco`, `mori`, `ala`, `pergine` | www.comune.<town>.tn.it | OpenPA calendar, class `event` (one `openpa({...})` line each) | added 2026-10-01; robots Allow `/opendata/api/calendar` (Riva, Mori, Ala, Pergine) or no rule (Arco). Riva carries the library's reading groups and "Oltre la pagina" author evenings. Ala is nearly empty (`mayBeEmpty`). Lavis and Borgo Valsugana answer HTML, not the API: skipped |
@@ -462,6 +470,19 @@ events all aged out) although it delivered 5 or more before gets a
 `::warning title=Events source returns 0::` every run until it delivers
 again: a broken adapter that returns `[]` looks exactly like that.
 
+**Sharp drops** (added 2026-12-30, `dropTracking` in `health.ts`). A source
+with 20+ events that falls under 30% of them gets `drop: { from, since }` and a
+`::warning title=Events source dropped::` every run until it is back over that
+share, or for 14 days (then the lower level is the new normal). It is also a
+reason in the health summary. Always a warning, never a failure.
+
+**Hanging sites** (added 2026-12-30, `http.ts`). After 3 requests in a row that
+time out on one host (each already retried) the source stops asking it and
+fails for that run, keeping its previous events; the job goes on with the others.
+
+**Far theatre sources** are not repaired: when one breaks, take it out of
+`adapters/index.ts` (owner's choice, 2026-12-30).
+
 **Carried-over records** are validated first (`validPreviousEvents` in
 `scripts/events/schemas.ts`): a record without a string `id`, non-empty
 `title`, parseable `start` and `source` is dropped with one
@@ -526,7 +547,7 @@ It is type-checked by `npm run build` (`tsconfig.node.json`) and linted by
    `main_datetime`) takes `timeFields: { from: 'main_datetime' }`.
    A single-venue site takes `venue` (used when an object names none);
    `fixCaps` title-cases titles written in capitals; `skipTitle` drops
-   objects by title (cancellations).
+   objects by title, `cancelledTitle` marks them as cancelled.
    An iCal feed (The Events Calendar `?ical=1`, Events Manager
    `/events.ics`) is one `ical({ id, name, feed, home, city })` entry
    (`adapters/ical.ts`).
@@ -678,4 +699,10 @@ other). A saved mark keeps its own snapshot.
 
 Saved/hidden events (`eventMarks`, with an event snapshot) and favourite categories (`eventPrefs`) sync across the owner's devices (`src/lib/eventMarksSync.ts`, tables `event_marks` and `event_prefs`, migration `20261001130000_event_marks.sql`). Owner-only, like hand-added events; on other devices the marks stay local. Last write wins by `updatedAt`; first sync unions both devices' marks and favourites.
 
-Marks are pruned once their event is over (last day before today): `pruneEventMarks` runs when /events opens and deletes the saved *and* hidden mark through the outbox, so the server row goes too.
+**A mark whose id is gone** (`src/projects/events/markState.ts`, 2026-12-30) is matched by title and city to an event still ahead: the same hour, else the only record of that day, else the only record there is if it was published after the mark. A mark on a folded series follows its dates (hidden: all of them; saved / going: the next). Anything ambiguous matches nothing. A single event that lives on under one new id gets its mark (and 👍/👎) moved there (`adoptMovedMarks`).
+
+**Called off**: a saved / "Ci vado" event that is `cancelled`, or no longer in a file newer than the mark while all its sources work, stays in Salvati with a badge, and a line at the top of the page says so.
+
+**Pruning**: saved *and* hidden marks go once the event is over on its live dates (last day before today); `pruneEventMarks` runs when /events opens and when a new file arrives, through the outbox, so the server row goes too. When the event is not in the file, only a file made after its last day, by sources that work, counts: a missing, old, broken or shrunken file deletes nothing. "Ci vado" marks are the history and are never pruned.
+
+**Other projects** read the marks only through `src/projects/events/planned.ts` (`usePlanned.ts` for React): Life's week export and the "Ci vado" lines in Oggi.

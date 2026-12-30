@@ -108,6 +108,7 @@ export function foldScreenings(events: RawEvent[]): RawEvent[] {
       description:
         g.length > 1 ? `Proiezioni: ${g.map((e) => WHEN.format(new Date(e.start))).join(' · ')}` : first.description,
       occurrences: g.length,
+      ...(g.length > 1 ? { dates: [...new Set(g.map((e) => e.start))] } : {}),
     })
   }
   return out

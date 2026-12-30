@@ -1,17 +1,20 @@
 import { EmptyState } from '../../components/EmptyState'
+import { FOCUS_RING } from '../../components/focus'
 import { formatDate } from '../../lib/dates'
 import { relativeTime } from './model'
 import type { EventsFile } from './types'
 import type { View } from './useEventFilters'
 import type { FetchState } from './useEventsFile'
 
-/** "Offline: copia del …" and the failed sources, above the list. */
+/** "Offline: copia del …", marked events that were called off, and the failed sources, above the list. */
 export function EventsNotices({
   file,
   offline,
   fetchedAt,
   now,
   showSources,
+  calledOff,
+  onShowCalledOff,
 }: {
   file: EventsFile | undefined
   offline: boolean
@@ -19,6 +22,9 @@ export function EventsNotices({
   now: number
   /** The failed sources, opened from the ⋯ menu. */
   showSources: boolean
+  /** Saved / going events cancelled or no longer listed (0 = say nothing). */
+  calledOff: number
+  onShowCalledOff: () => void
 }) {
   const failed = file?.sources.filter((s) => !s.ok) ?? []
   return (
@@ -27,6 +33,16 @@ export function EventsNotices({
         <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
           Offline: copia del {formatDate(fetchedAt, undefined, 'it-IT')}
         </p>
+      )}
+      {calledOff > 0 && (
+        <button
+          type="button"
+          onClick={onShowCalledOff}
+          className={`mb-3 flex min-h-10 w-full items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-left text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 ${FOCUS_RING}`}
+        >
+          ⚠️ {calledOff === 1 ? '1 evento segnato è annullato' : `${calledOff} eventi segnati sono annullati`} o non più
+          in elenco · Mostra
+        </button>
       )}
       {showSources && failed.length > 0 && (
         <div className="mb-3 text-xs text-slate-500 dark:text-slate-400" data-testid="events-failed-sources">

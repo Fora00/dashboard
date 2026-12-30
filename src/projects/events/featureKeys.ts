@@ -10,6 +10,7 @@
 // `^[a-z]+:[A-Za-z0-9 _.-]{1,80}$` (event_interest_profile.id) always holds.
 
 import { normalize } from '../../lib/fuzzy.ts'
+import { currentTag, oldTags } from './shared/vocabulary.ts'
 
 export const FEATURE_KINDS = ['cat', 'sub', 'tag', 'city', 'src', 'ring', 'wd', 'hour'] as const
 export type FeatureKind = (typeof FEATURE_KINDS)[number]
@@ -40,6 +41,16 @@ export function featureKey(kind: FeatureKind, value: string | number): string | 
 export function kindOf(key: string): FeatureKind | null {
   const kind = key.slice(0, key.indexOf(':'))
   return (FEATURE_KINDS as readonly string[]).includes(kind) ? (kind as FeatureKind) : null
+}
+
+/** A stored key under today's tag ids (`tag:<old id>` becomes `tag:<new id>`). */
+export function currentKey(key: string): string {
+  return key.startsWith('tag:') ? `tag:${currentTag(key.slice(4))}` : key
+}
+
+/** The keys an older row for the same feature may be stored under. */
+export function oldKeys(key: string): string[] {
+  return key.startsWith('tag:') ? oldTags(key.slice(4)).map((t) => `tag:${t}`) : []
 }
 
 /**

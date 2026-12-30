@@ -70,13 +70,47 @@ export function suspiciousZeros(
     .map((s) => ({ id: s.id, since: s.zeroSince as string, had: s.lastNonZero as number }))
 }
 
+/** A source with at least this many events... */
+export const DROP_MIN = 20
+/** ...that falls below this share of them in one run has probably broken, not emptied. */
+export const DROP_RATIO = 0.3
+/** After this long the lower level is taken as the new normal (a season that ended). */
+export const DROP_DAYS = 14
+
+/**
+ * The `drop` field of this run's status. `fresh` as in zeroTracking (null =
+ * the adapter threw, nothing learned; 0 is the zero watch's business). The
+ * count before the drop is kept, so the warning lasts until the source is back
+ * over DROP_RATIO or DROP_DAYS have passed.
+ */
+export function dropTracking(
+  prev: Pick<SourceStatus, 'ok' | 'count' | 'lastNonZero' | 'drop'> | undefined,
+  fresh: number | null,
+  at: string,
+): Pick<SourceStatus, 'drop'> {
+  const keep = prev?.drop ? { drop: prev.drop } : {}
+  if (fresh === null || fresh === 0) return keep
+  const from = prev?.drop?.from ?? prev?.lastNonZero ?? (prev?.ok ? prev.count : 0)
+  if (from < DROP_MIN || fresh >= from * DROP_RATIO) return {}
+  if (prev?.drop) return Date.parse(at) - Date.parse(prev.drop.since) > DROP_DAYS * DAY ? {} : keep
+  return { drop: { from, since: at } }
+}
+
+/** One readable line per source that dropped sharply. */
+export function sharpDrops(rows: readonly SourceStatus[]): string[] {
+  return rows.flatMap((s) =>
+    s.ok && s.drop ? [`${s.id} fell from ${s.drop.from} to ${s.count} events since ${s.drop.since.slice(0, 10)}`] : [],
+  )
+}
+
 /** Stale threshold that makes a crawl "degraded" (an issue is opened, docs/CI.md). */
 export const DEGRADED_STALE_DAYS = 7
 
 /**
  * Reasons this crawl needs the owner's attention beyond the per-run
- * annotations: more than a third of the sources that ran failed, or a source
- * has been failing for over DEGRADED_STALE_DAYS. Empty = healthy.
+ * annotations: more than a third of the sources that ran failed, a source
+ * has been failing for over DEGRADED_STALE_DAYS, or one dropped sharply. Empty
+ * = healthy. Only ever a warning: the health job never fails for it.
  */
 export function degradedReasons(rows: readonly SourceStatus[], ran: ReadonlySet<string>, now: number): string[] {
   const out: string[] = []
@@ -89,6 +123,7 @@ export function degradedReasons(rows: readonly SourceStatus[], ran: ReadonlySet<
     DEGRADED_STALE_DAYS,
   ))
     out.push(`${st.id} has not succeeded ${st.days === null ? 'ever' : `for ${st.days} days`}`)
+  out.push(...sharpDrops(rows.filter((s) => ran.has(s.id))))
   return out
 }
 

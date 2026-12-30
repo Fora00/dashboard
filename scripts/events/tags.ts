@@ -13,7 +13,7 @@
 //
 // The `kids` tag (children's and family events) is not a category: see KIDS
 // below. A kids event never gets `creative`. Neither are the format tags
-// `social-friend`, `social-girl` and `solo-ok`: see FORMAT TAGS below.
+// `social-friend`, `social-people` and `solo-ok`: see FORMAT TAGS below.
 //
 // Keyword syntax (matched against title + description + source typologies,
 // all lowercased with accents stripped, so write keywords accent-free):
@@ -27,10 +27,10 @@ export type { CategoryId }
 
 /**
  * Tags that are not categories: `kids` marks children's and family events
- * (see KIDS below); `social-friend`, `social-girl` and `solo-ok` describe an
+ * (see KIDS below); `social-friend`, `social-people` and `solo-ok` describe an
  * event's format (see FORMAT TAGS below). Consumers that don't know them ignore them.
  */
-export type FormatTagId = 'social-friend' | 'social-girl' | 'solo-ok'
+export type FormatTagId = 'social-friend' | 'social-people' | 'solo-ok'
 /** Not a category: events about topics next to the owner's core interests (see ADJACENT). */
 export type TagId = CategoryId | 'kids' | FormatTagId | 'adjacent' | 'recurring' | 'cycle'
 
@@ -1012,7 +1012,7 @@ export function isKids(
 //   talk — open-table game nights, tournaments, quizzes, group hikes and
 //   rides, climbing and running meetups, jam sessions and open mics,
 //   volunteering and repair cafés, workshops and courses.
-// - `social-girl`: conversation-friendly formats (the owner's second social
+// - `social-people`: conversation-friendly formats (the owner's second social
 //   chip; a format proxy like the others), from the most precise: speed
 //   dating / singles evenings, social dance, yoga and body-mind practice,
 //   art and creative workshops, book clubs, language cafés, wine tastings
@@ -1106,7 +1106,7 @@ const SOCIAL_FRIEND_HEAD = [
 ]
 
 // Grouped from the most precise format down (speed dating first).
-const SOCIAL_GIRL = [
+const SOCIAL_PEOPLE = [
   // Speed dating / singles.
   'speed dat*',
   'speeddating',
@@ -1178,7 +1178,7 @@ const SOCIAL_GIRL = [
 ]
 // Title/typology only: a blurb says "Ero a fare l'aperitivo…" or "la strada
 // verso la meditazione" in passing.
-const SOCIAL_GIRL_HEAD = [
+const SOCIAL_PEOPLE_HEAD = [
   // Yoga and body-mind practice.
   'yoga',
   'pilates',
@@ -1335,8 +1335,8 @@ const SOLO_VETO_LONG = [
 
 const SOCIAL_FRIEND_RE = SOCIAL_FRIEND.map(compile)
 const SOCIAL_FRIEND_HEAD_RE = SOCIAL_FRIEND_HEAD.map(compile)
-const SOCIAL_GIRL_RE = SOCIAL_GIRL.map(compile)
-const SOCIAL_GIRL_HEAD_RE = SOCIAL_GIRL_HEAD.map(compile)
+const SOCIAL_PEOPLE_RE = SOCIAL_PEOPLE.map(compile)
+const SOCIAL_PEOPLE_HEAD_RE = SOCIAL_PEOPLE_HEAD.map(compile)
 const SOCIAL_VETO_RE = SOCIAL_VETO.map(compile)
 const SOLO_FORMATS_RE = SOLO_FORMATS.map(compile)
 const SOLO_VETO_RE = SOLO_VETO.map(compile)
@@ -1369,7 +1369,8 @@ export function formatTags(
   const text2 = SHOWS.includes(category) ? head : short
   if (socialOk && (games || making || any(SOCIAL_FRIEND_RE, text2) || any(SOCIAL_FRIEND_HEAD_RE, head)))
     out.push('social-friend')
-  if (socialOk && (making || any(SOCIAL_GIRL_RE, text2) || any(SOCIAL_GIRL_HEAD_RE, head))) out.push('social-girl')
+  if (socialOk && (making || any(SOCIAL_PEOPLE_RE, text2) || any(SOCIAL_PEOPLE_HEAD_RE, head)))
+    out.push('social-people')
   const soloBase =
     SOLO_CATEGORIES.includes(category) || tags.includes('boardgames') || out.length > 0 || any(SOLO_FORMATS_RE, short)
   if (soloBase && !any(SOLO_VETO_RE, vetoHay) && !any(SOLO_VETO_LONG_RE, long)) out.push('solo-ok')
@@ -1670,7 +1671,7 @@ export function classify(
   return { category, tags: finishTags(category, [...matches, ...formats, ...adjacent], kids) }
 }
 
-const FORMAT_TAGS: readonly TagId[] = ['social-friend', 'social-girl', 'solo-ok']
+const FORMAT_TAGS: readonly TagId[] = ['social-friend', 'social-people', 'solo-ok']
 
 /**
  * Primary + matches (+ kids) in priority order, then any format tags;

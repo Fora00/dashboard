@@ -21,13 +21,22 @@ export {
   isSpot,
   ringRank,
 } from './taxonomy.ts'
-export { fetchEventsFile, isValidEvent, safeHttpUrl, type FetchOutcome } from './load.ts'
+export {
+  fetchEventsFile,
+  isValidEvent,
+  readEventsText,
+  safeHttpUrl,
+  withCurrentTags,
+  type FetchOutcome,
+} from './load.ts'
 export {
   TZ,
   cadenceLabel,
   dayLabel,
   formatInDay,
   formatRange,
+  happensBetween,
+  hasTime,
   isLongRunning,
   isNew,
   isOngoingNow,
@@ -35,7 +44,10 @@ export {
   isSparseSeries,
   listingDay,
   localDay,
+  nextDateLabel,
+  nextRealDate,
   nextSeriesDay,
+  realDates,
   relativeTime,
   romeDate,
   shortDay,

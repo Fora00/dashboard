@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { EventCard } from './EventCard'
 import { FOCUS_RING } from '../../components/focus'
 import type { EventMark } from '../../lib/db'
-import { formatRange, isFlatGroup, isNew, listingDay, shortDay, type WeekGroup } from './model'
+import { formatRange, isFlatGroup, isNew, nextDateLabel, type WeekGroup } from './model'
 import { eventPlace } from './display'
 import type { EventItem } from './types'
 import type { InterestValue } from './interest'
@@ -51,7 +51,7 @@ export function SelectionBar({
 
 /**
  * The other dates of a repeated event (groups.ts), under the card of its next
- * occurrence: a toggle "17 dates · next ≈ …" and, open, one compact row per
+ * occurrence: a toggle "17 date · prossima …" and, open, one compact row per
  * date (day/time, place); tapping a row shows the normal card with its
  * actions. Save/Hide there apply to that one date only.
  */
@@ -83,7 +83,7 @@ function RepeatRows({
             {open ? '▾' : '▸'}
           </span>
           <span>
-            {dates.length} date{first ? ` · prossima ≈ ${shortDay(listingDay(first, now))}` : ''}
+            {dates.length} date{first ? ` · ${nextDateLabel(first, now)}` : ''}
           </span>
           {anyNew && (
             <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">

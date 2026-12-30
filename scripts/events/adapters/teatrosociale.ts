@@ -14,8 +14,8 @@
 // unambiguously within a two-year span. The calendar block below the band
 // (current month only) has "sab 17 ott 2026" and an abstract ("DI E CON
 // MARCO GOLDIN"): used as a cross-check and for the summary where present.
-// Titles are in capitals; "- SPOSTATO"/"ANNULLATO" (moved/cancelled) rows
-// are dropped. Every show here is on stage: `theatre` unless the title or
+// Titles are in capitals; "- SPOSTATO" (moved) rows
+// are dropped, "ANNULLATO" (cancelled) ones marked. Every show here is on stage: `theatre` unless the title or
 // the card's category says music.
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
 import type { CategoryId } from '../tags.ts'
@@ -92,7 +92,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
       const guid = href.match(/event=([0-9A-F-]{36})/i)?.[1]?.toUpperCase()
       const raw = htmlToText(a.match(/content-title">([\s\S]*?)<\/span>/)?.[1])
       const time = a.match(/event-time">\s*<span>\s*(\d{1,2}):(\d{2})/)
-      if (!guid || !raw || !time || /\b(spostato|annullato|rinviato)\b/i.test(raw)) continue
+      if (!guid || !raw || !time || /\b(spostato|rinviato)\b/i.test(raw)) continue
       const more = extra.get(guid)
       // Cross-check: the calendar block's "sab 17 ott 2026" must agree.
       const shownYear = more?.date.match(/\b(\d{4})\b/)?.[1]
@@ -111,6 +111,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
         start,
         end: null,
         allDay: false,
+        ...(/\bannullato\b/i.test(raw) ? { cancelled: true as const } : {}),
         venue: 'Teatro Sociale',
         city: 'Mantova',
         url,

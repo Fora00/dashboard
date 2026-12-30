@@ -61,14 +61,15 @@ function mark(e: Event, series: EventSeries): Event {
  * rhythm, all get `recurring`, the `recurring` tag and the same `series`
  * (stable id, cadence, weekday, count, next dates). A record the crawler
  * already folded (`occurrences` > 3, one all-day span) is judged by its
- * average gap; its dates are gone, so `next` is empty. Idempotent: a previous
+ * `dates`; one from before they were kept, by its average gap, with an empty
+ * `next`. Cancelled records are not dates of a series. Idempotent: a previous
  * run's flags are cleared first (events carried over from an older file).
  */
 export function markSeries(events: readonly Event[], now: number): Event[] {
   const clean = events.map(strip)
   const groups = new Map<string, number[]>()
   clean.forEach((e, i) => {
-    if (PERFORMANCES.includes(e.category) || e.occurrences > 1) return
+    if (PERFORMANCES.includes(e.category) || e.occurrences > 1 || e.cancelled) return
     const key = `${normalize(e.title)}|${normalize(e.city)}`
     groups.set(key, [...(groups.get(key) ?? []), i])
   })
@@ -95,16 +96,20 @@ export function markSeries(events: readonly Event[], now: number): Event[] {
     for (const i of idx) out[i] = mark(clean[i] as Event, series)
   }
   clean.forEach((e, i) => {
-    if (PERFORMANCES.includes(e.category) || e.occurrences < MIN_SERIES_DATES || !e.allDay) return
+    if (PERFORMANCES.includes(e.category) || e.occurrences < MIN_SERIES_DATES || !e.allDay || e.cancelled) return
+    const days = [...new Set((e.dates ?? []).map((d) => d.slice(0, 10)))].sort()
+    const known = days.length >= MIN_SERIES_DATES
     const span = dayNumber((e.end ?? e.start).slice(0, 10)) - dayNumber(e.start.slice(0, 10))
-    const cadence = cadenceOf(span / (e.occurrences - 1))
+    const nums = days.map(dayNumber)
+    const gaps = nums.slice(1).map((n, i) => n - (nums[i] as number))
+    const cadence = cadenceOf(known ? median(gaps) : span / (e.occurrences - 1))
     if (!cadence) return
     out[i] = mark(e, {
       id: stableId('series', `${normalize(e.title)}|${normalize(e.city)}`),
       cadence,
-      weekday: null,
-      count: e.occurrences,
-      next: [],
+      weekday: known ? modeOf(days.map(weekdayOf)) : null,
+      count: known ? days.length : e.occurrences,
+      next: (e.dates ?? []).filter((d) => Date.parse(d) >= now).slice(0, SERIES_NEXT),
     })
   })
   return out

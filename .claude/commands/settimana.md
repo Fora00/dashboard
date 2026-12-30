@@ -45,9 +45,10 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    instructions say (usually a summary: averages and notable days, not every
    entry); it is the owner's data and stays on the Mac.
    It may also carry a `## Saved events next week` section (and a
-   `savedEvents` array in the JSON): the events the owner saved in the
+   `savedEvents` array in the JSON): the events the owner saved or
+   marked "Ci vado" (`[going]`: already decided, not a proposal) in the
    dashboard's Events page for the coming week, plus their favourite
-   categories. Use it in step 2.1 below.
+   categories. `[CANCELLED]` / `[no longer listed, check]`: tell the owner. Use it in step 2.1 below.
    It may also carry a `## Engines` section (the week's own measured shares, "not
    measured" when its history row is missing, and the plan's lens); compare it with
    what actually happened.

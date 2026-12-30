@@ -77,6 +77,23 @@ describe('markSeries', () => {
     const [out] = markSeries([folded], NOW)
     expect(out?.series).toMatchObject({ cadence: 'weekly', weekday: null, count: 12, next: [] })
   })
+  it('judges a folded record by its real dates when it has them', () => {
+    const dates = thursdays.map((e) => e.start)
+    const folded = ev({
+      start: '2026-10-15T00:00:00+02:00',
+      end: '2026-11-05T00:00:00+01:00',
+      allDay: true,
+      occurrences: 9,
+      dates,
+      id: 'f',
+    })
+    const [out] = markSeries([folded], NOW)
+    expect(out?.series).toMatchObject({ cadence: 'weekly', weekday: 3, count: 4, next: dates })
+  })
+  it('a cancelled date is not one of the series', () => {
+    const out = markSeries([...thursdays.slice(0, 2), { ...thursdays[2]!, cancelled: true }], NOW)
+    expect(out.some((e) => e.recurring)).toBe(false)
+  })
   it('is idempotent and clears stale flags', () => {
     const once = markSeries(thursdays, NOW)
     expect(markSeries(once, NOW)).toEqual(once)

@@ -4,6 +4,7 @@ import { useUndoSnackbar } from '../../../lib/useUndoSnackbar'
 import { Snackbar } from '../../../components/Snackbar'
 import { summarizeWeek } from '../model'
 import { DayFocusSection } from './DayFocusSection'
+import { GoingTodayRow } from './GoingTodayRow'
 import { HabitsTodayCard } from './HabitsLiveSection'
 import { MealsTodayRow } from './MealsTodayRow'
 import { PlaybookSection } from './PlaybookSection'
@@ -29,6 +30,7 @@ export function TodayTab({
     <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
       <div>
         <DayFocusSection day={today} className="mb-4" />
+        <GoingTodayRow day={today} />
         <YesterdaySection today={today} />
         {plan?.playbook && playbook && (
           <PlaybookSection

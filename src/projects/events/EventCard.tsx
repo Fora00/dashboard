@@ -10,7 +10,7 @@ import { INTEREST_FEEDBACK, interestEffect, type InterestValue } from './interes
 import { EventBadges } from './EventBadges'
 import { StarIcon } from './icons'
 import { eventImage, eventPlace } from './display'
-import { categoryOf, formatInDay, formatRange, isSparseSeries, listingDay, safeHttpUrl, shortDay } from './model'
+import { categoryOf, formatInDay, formatRange, isSparseSeries, nextDateLabel, safeHttpUrl } from './model'
 
 function reducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
@@ -229,7 +229,7 @@ export const EventCard = memo(function EventCard({
           />
           {e.occurrences > 1 && (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {e.occurrences} date{series ? ` · prossima ≈ ${shortDay(listingDay(e, now))}` : ''}
+              {e.occurrences} date{series ? ` · ${nextDateLabel(e, now)}` : ''}
             </p>
           )}
           {why && <p className="text-xs text-slate-500 italic dark:text-slate-400">{why}</p>}

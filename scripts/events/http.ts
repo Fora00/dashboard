@@ -7,7 +7,9 @@
 // - a disallowed URL is never requested, redirects included (every hop is
 //   checked, so a redirect to another host re-checks that host's robots);
 // - ≥ MIN_DELAY_MS between requests to the same host, a timeout per request,
-//   and a request cap per source.
+//   and a request cap per source;
+// - a host that times out MAX_TIMEOUTS requests in a row is given up for the
+//   rest of that source's run: one hanging site must not eat the job's time.
 import type { AdapterContext, FetchResult } from './types.ts'
 
 export const USER_AGENT = 'dashboard-events-crawler/1.0 (+https://github.com/Fora00/dashboard)'
@@ -15,6 +17,8 @@ const PRODUCT_TOKEN = 'dashboard-events-crawler'
 const MIN_DELAY_MS = 1500
 const TIMEOUT_MS = 20_000
 const MAX_REDIRECTS = 5
+/** Requests in a row (each already retried) a host may time out before the source stops asking it. */
+export const MAX_TIMEOUTS = 3
 /** Largest response body we read; a bigger one is an error, not a memory problem. */
 export const MAX_BODY_BYTES = 5 * 1024 * 1024
 /** Ignore absurd Crawl-delay values rather than stall the whole run. */
@@ -292,6 +296,23 @@ export class PoliteHttp {
       if (used >= maxRequests) throw new Error(`${sourceId}: request cap (${maxRequests}) reached`)
       used++
     }
+    /** Timeouts in a row, per host (og-image visits many). */
+    const timeouts = new Map<string, number>()
+    const gaveUp = (host: string) => `${sourceId}: gave up on ${host} after ${MAX_TIMEOUTS} timeouts in a row`
+    const guarded = async (url: string, send: () => Promise<FetchResult>): Promise<FetchResult> => {
+      const { host } = new URL(url)
+      if ((timeouts.get(host) ?? 0) >= MAX_TIMEOUTS) throw new Error(gaveUp(host))
+      budget()
+      try {
+        const res = await send()
+        timeouts.delete(host)
+        return res
+      } catch (e) {
+        if ((e as Error).name === 'TimeoutError') timeouts.set(host, (timeouts.get(host) ?? 0) + 1)
+        else timeouts.delete(host)
+        throw e
+      }
+    }
     const parse = <T>(res: FetchResult): T => {
       try {
         return JSON.parse(res.text) as T
@@ -299,24 +320,23 @@ export class PoliteHttp {
         throw new Error(`invalid JSON from ${res.url}: ${res.text.slice(0, 120)}`)
       }
     }
-    const fetchText = async (url: string): Promise<FetchResult> => {
-      budget()
-      return this.get(url)
-    }
+    const fetchText = (url: string): Promise<FetchResult> => guarded(url, () => this.get(url))
     return {
       now,
       horizonDays,
+      stopped: () => {
+        const host = [...timeouts].find(([, n]) => n >= MAX_TIMEOUTS)?.[0]
+        return host === undefined ? null : gaveUp(host)
+      },
       fetchText,
       async fetchJson<T>(url: string): Promise<T> {
         return parse<T>(await fetchText(url))
       },
       postJson: async <T>(url: string, body: unknown): Promise<T> => {
-        budget()
-        return parse<T>(await this.post(url, body))
+        return parse<T>(await guarded(url, () => this.post(url, body)))
       },
       postForm: async <T>(url: string, body: Record<string, string>): Promise<T> => {
-        budget()
-        return parse<T>(await this.post(url, body, true))
+        return parse<T>(await guarded(url, () => this.post(url, body, true)))
       },
     }
   }

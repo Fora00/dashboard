@@ -35,6 +35,8 @@ import { isBigDrop, loadPrevious, unprotectedSources } from './previous.ts'
 import {
   countDelta,
   degradedReasons,
+  dropTracking,
+  sharpDrops,
   staleSources,
   suspiciousZeros,
   upcomingTentative,
@@ -112,6 +114,11 @@ async function report(
   for (const z of suspiciousZeros(rows)) {
     console.log(
       `::warning title=Events source returns 0::${esc(`${z.id} has returned 0 events since ${z.since.slice(0, 10)} (it had ${z.had}): check that the adapter still parses the page`)}`,
+    )
+  }
+  for (const line of sharpDrops(rows)) {
+    console.log(
+      `::warning title=Events source dropped::${esc(`${line}: check that the adapter still reads the whole page`)}`,
     )
   }
   for (const st of staleSources(rows, now)) {
@@ -209,6 +216,7 @@ async function main(): Promise<void> {
         error,
         lastSuccess: prev?.lastSuccess ?? null,
         ...zeroTracking(prev, fresh, generatedAt),
+        ...dropTracking(prev, fresh, generatedAt),
       })
     }
     /** Events the adapter returned this run; null when it threw. */
@@ -242,6 +250,9 @@ async function main(): Promise<void> {
         adapter.horizonDays ?? HORIZON_DAYS,
       )
       const raws = await adapter.run(ctx)
+      // Pages given up half way: what came back is partial, the previous events are better.
+      const stopped = ctx.stopped?.()
+      if (stopped) throw new Error(stopped)
       const freshDrops: DropCounts = new Map()
       const events = toEvents(adapter, raws, now, generatedAt, freshDrops)
       fresh = events.length
@@ -258,6 +269,7 @@ async function main(): Promise<void> {
           count: events.length,
           lastSuccess: generatedAt,
           ...zeroTracking(prev, fresh, generatedAt),
+          ...dropTracking(prev, fresh, generatedAt),
         })
       }
     } catch (e) {

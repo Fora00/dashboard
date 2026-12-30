@@ -354,10 +354,11 @@ the **installed iOS PWA**.
 
 "Export week" → Markdown (plus the JSON in a collapsible block): focus
 done/not, tracker counts per day with energy pairs, Sunday answers, entries
-removed from the plan. When the Events page has saved events overlapping the
+removed from the plan. When the Events page has saved or "Ci vado" events overlapping the
 **following** week (Mon..Sun after the exported one; max 30, by start), a
 `## Saved events next week` section lists them (`- Sat 2026-10-17 21:00 ·
-Title — Venue, City`, no time if all-day) plus a `Favourite categories:` line,
+Title — Venue, City`, no time if all-day, then `[going]`, `[CANCELLED]` or
+`[no longer listed, check]`) plus a `Favourite categories:` line,
 and the JSON block gets a `savedEvents` array (only when non-empty).
 `/settimana` proposes placing them in the new plan. When the Upgrade list has
 open items, or items done or dropped this week, a `## Upgrade list` section and

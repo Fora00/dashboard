@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   countDelta,
   degradedReasons,
+  dropTracking,
   staleSources,
   suspiciousZeros,
   upcomingTentative,
@@ -106,5 +107,30 @@ describe('degradedReasons', () => {
       ...['p', 'q', 'r'].map((id) => src({ id, ok: true })),
     ]
     expect(degradedReasons(rows, new Set(['old', 'p', 'q', 'r']), NOW)).toEqual(['old has not succeeded for 10 days'])
+  })
+})
+
+describe('dropTracking: a source that suddenly gives far less', () => {
+  const at = '2026-10-20T04:00:00Z'
+  const ok = (count: number, o: Partial<SourceStatus> = {}) => src({ ok: true, count, lastNonZero: count, ...o })
+  const drop = { from: 100, since: '2026-10-18T04:00:00Z' }
+  const longAgo = { from: 100, since: '2026-10-01T04:00:00Z' }
+  it.each<[string, SourceStatus | undefined, number | null, SourceStatus['drop']]>([
+    ['a new source', undefined, 3, undefined],
+    ['the usual', ok(100), 90, undefined],
+    ['a third of it is still a season', ok(100), 30, undefined],
+    ['less than that', ok(100), 29, { from: 100, since: at }],
+    ['a small source goes up and down', ok(19), 1, undefined],
+    ['nothing at all is the zero watch', ok(100), 0, undefined],
+    ['still low', ok(20, { drop }), 21, drop],
+    ['back', ok(20, { drop }), 60, undefined],
+    ['low for two weeks: the new normal', ok(20, { drop: longAgo }), 21, undefined],
+    ['the fetch failed meanwhile', ok(20, { drop }), null, drop],
+    ['down after a run with 0', src({ ok: true, count: 0, lastNonZero: 100 }), 10, { from: 100, since: at }],
+  ])('%s', (_name, prev, fresh, want) => expect(dropTracking(prev, fresh, at).drop).toEqual(want))
+
+  it('is one of the reasons in the health summary', () => {
+    const rows = [ok(10, { drop }), ...['b', 'c', 'd'].map((id) => ok(5, { id }))]
+    expect(degradedReasons(rows, new Set(['a', 'b', 'c', 'd']), Date.parse(at))).toHaveLength(1)
   })
 })

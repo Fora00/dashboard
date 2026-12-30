@@ -9,7 +9,7 @@ import type { InterestValue } from './interest'
 import { EventBadges } from './EventBadges'
 import { XIcon } from './icons'
 import { eventImage, eventPlace, mapsUrl } from './display'
-import { categoryOf, formatRange, isSparseSeries, listingDay, safeHttpUrl, shortDay } from './model'
+import { categoryOf, formatRange, isSparseSeries, nextDateLabel, safeHttpUrl } from './model'
 
 interface Props {
   event: EventItem | null
@@ -122,7 +122,7 @@ function Detail({
         {e.occurrences > 1 && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {e.occurrences} date
-            {series ? ` · prossima ≈ ${shortDay(listingDay(e, now))}` : ''}
+            {series ? ` · ${nextDateLabel(e, now)}` : ''}
           </p>
         )}
         {place && (

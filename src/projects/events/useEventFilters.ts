@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { EventMark, EventPrefs } from '../../lib/db'
+import type { EventPrefs } from '../../lib/db'
 import { setFavouriteCategories } from '../../lib/eventMarksSync'
 import {
   activeChip,
@@ -37,6 +37,7 @@ import {
   type DayGroup,
 } from './model'
 import { isPastEvent } from './marks'
+import { markByEvent, type MarkedEvent } from './markState'
 import { DEFAULT_ZONES, inZones, isSourceHome, zoneOf } from './zones'
 
 export type View = 'all' | 'open' | 'saved' | 'went' | 'series'
@@ -93,7 +94,7 @@ interface Options {
  */
 export function useEventFilters(
   events: EventItem[],
-  marksRaw: readonly EventMark[] | undefined,
+  marked: readonly MarkedEvent[],
   prefs: EventPrefs | null | undefined,
   { now, persist, scoreOf = null }: Options,
 ) {
@@ -115,7 +116,7 @@ export function useEventFilters(
   const [query, setQueryState] = useState('')
   const [limit, setLimit] = useState(PAGE)
 
-  const marks = useMemo(() => new Map<string, EventMark>((marksRaw ?? []).map((m) => [m.id, m])), [marksRaw])
+  const marks = useMemo(() => markByEvent(marked), [marked])
   const favourites = useMemo(() => prefs?.favouriteCategories ?? [], [prefs])
 
   // A remembered selection may name areas/categories/cities that no longer
@@ -158,8 +159,8 @@ export function useEventFilters(
   // Base list of the current view, before category/city filters.
   const base = useMemo(() => {
     if (view === 'saved') {
-      const live = new Map(events.map((e) => [e.id, e]))
-      const saved = (marksRaw ?? []).filter((m) => m.state !== 'hidden').map((m) => live.get(m.id) ?? m.event)
+      const kept = marked.filter((m) => m.mark.state !== 'hidden').map((m) => m.event)
+      const saved = [...new Map(kept.map((e) => [e.id, e])).values()]
       // Saved also holds everything the owner curates (hand-added + spot),
       // unless it is over or hidden.
       const ids = new Set(saved.map((e) => e.id))
@@ -171,9 +172,8 @@ export function useEventFilters(
     if (view === 'went') {
       // The history: events the owner went to (kept for good), then the recent
       // ones still in events.json, so yesterday's can be logged with Go.
-      const live = new Map(events.map((e) => [e.id, e]))
-      const went = (marksRaw ?? []).filter((m) => m.state === 'going' && isPastEvent(m.event, now))
-      const ids = new Set(went.map((m) => m.id))
+      const went = marked.filter((m) => m.mark.state === 'going' && isPastEvent(m.event, now)).map((m) => m.event)
+      const ids = new Set(went.map((e) => e.id))
       const recent = events.filter(
         (e) =>
           !ids.has(e.id) &&
@@ -182,7 +182,7 @@ export function useEventFilters(
           marks.get(e.id)?.state !== 'hidden' &&
           now - Date.parse(e.end ?? e.start) < RECENT_DAYS * 86_400_000,
       )
-      return [...went.map((m) => live.get(m.id) ?? m.event), ...recent]
+      return [...went, ...recent]
     }
     return events.filter((e) => {
       if (isOver(e, now)) return false
@@ -192,7 +192,7 @@ export function useEventFilters(
       if (view === 'open') return isOngoingNow(e, now)
       return true
     })
-  }, [view, events, marksRaw, marks, now, showHidden])
+  }, [view, events, marked, marks, now, showHidden])
 
   // Date chip and search narrow the whole list, so the sheet counts follow them.
   const preZone = useMemo(
@@ -285,15 +285,17 @@ export function useEventFilters(
     () =>
       scoped.filter(
         (e) =>
-          (inCats(e, activeCats) ||
+          // What was called off is always told, whatever the filters say.
+          (view === 'saved' && (e.cancelled || e.unlisted)) ||
+          ((inCats(e, activeCats) ||
             // Exhibitions are no longer shown by default (owner, 2026-10-14); they stay one chip away.
             (selectedCats === null &&
               (isManual(e) ||
                 (view === 'saved' && isSpot(e)) ||
                 (view === 'went' && marks.get(e.id)?.state === 'going')))) &&
-          matchesSubcategory(e, selectedSubs) &&
-          matchesFormat(e, selectedFormats) &&
-          (maxMin === null || withinMinutes(e, maxMin)),
+            matchesSubcategory(e, selectedSubs) &&
+            matchesFormat(e, selectedFormats) &&
+            (maxMin === null || withinMinutes(e, maxMin))),
       ),
     [scoped, activeCats, selectedCats, selectedSubs, selectedFormats, view, maxMin, marks],
   )
@@ -481,7 +483,7 @@ export function useEventFilters(
       showMore,
     },
     counts: { zoneCounts, distanceCounts, catCounts, formatCounts, subCounts, noSubHidden, catOrder },
-    groups: { visibleGroups, total, limit, repeats },
+    groups: { all: groups, visibleGroups, total, limit, repeats },
     marks,
   }
 }

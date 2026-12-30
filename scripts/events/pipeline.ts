@@ -6,6 +6,8 @@ import { CATEGORIES, classify, cycleOf, dropRule, finishTags, sortTags } from '.
 import { withSubcategory } from './subcategories.ts'
 import { areaFor, closerRing, keepForRing } from './areas.ts'
 import { DAY, addDays, dateToIso } from './time.ts'
+import { saysCancelled, withoutCancelled } from './cancelled.ts'
+import { currentTags } from '../../src/projects/events/shared/vocabulary.ts'
 import { absUrl, clip, htmlToBlocks, normalize, snippet, stableId } from './text.ts'
 
 /** How far ahead events are kept (owner: nothing beyond 3 months, 2026-10-03), unless the adapter says otherwise. */
@@ -31,6 +33,22 @@ export function isOngoing(e: Pick<Event, 'start' | 'end' | 'allDay'>, now: numbe
   return Date.parse(e.start) <= now && effectiveEnd(e) > now
 }
 
+/**
+ * Midnight is not a time: a record from 00:00 to nothing, 00:00 or 23:59 is
+ * all-day (OpenPA and WordPress calendars store dates that way). An end at the
+ * very next midnight closes that one day; a later one is the last day, as the
+ * sources that do this mean it.
+ */
+export function midnightAllDay<T extends Pick<Event, 'start' | 'end' | 'allDay'>>(e: T): T {
+  if (e.allDay || e.start.slice(11, 16) !== '00:00') return e
+  const endTime = e.end?.slice(11, 16)
+  if (endTime !== undefined && endTime !== '00:00' && endTime !== '23:59') return e
+  const first = e.start.slice(0, 10)
+  let last = (e.end ?? e.start).slice(0, 10)
+  if (endTime === '00:00' && last === addDays(first, 1)) last = first
+  return { ...e, allDay: true, end: dateToIso(last) }
+}
+
 /** Fold series with more than MAX_OCCURRENCES dates into one all-day span. */
 function foldSeries(raws: RawEvent[]): (RawEvent & { occurrences: number })[] {
   const groups = new Map<string, RawEvent[]>()
@@ -50,8 +68,11 @@ function foldSeries(raws: RawEvent[]): (RawEvent & { occurrences: number })[] {
       continue
     }
     g.sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-    const first = g[0] as RawEvent
-    const lastDay = g.reduce(
+    // The dates called off are not dates of the series (all of them: the series is off).
+    const held = g.filter((r) => !r.cancelled)
+    const kept = held.length ? held : g
+    const first = kept[0] as RawEvent
+    const lastDay = kept.reduce(
       (max, r) => {
         const d = (r.end ?? r.start).slice(0, 10)
         return d > max ? d : max
@@ -64,7 +85,8 @@ function foldSeries(raws: RawEvent[]): (RawEvent & { occurrences: number })[] {
       start: dateToIso(first.start.slice(0, 10)),
       end: dateToIso(lastDay),
       allDay: true,
-      occurrences: g.length,
+      occurrences: kept.length,
+      dates: [...new Set(kept.map((r) => r.start))],
     })
   }
   return out
@@ -99,7 +121,12 @@ export function toEvents(
   const ring = adapter.ring ?? 'home'
   // Some sources publish an end before the start (seen on bibcom and mart):
   // drop that end rather than emit a backwards range.
-  const sane = raws.map((r) => (r.end && Date.parse(r.end) < Date.parse(r.start) ? { ...r, end: null } : r))
+  const sane = raws
+    .map((r) => (r.end && Date.parse(r.end) < Date.parse(r.start) ? { ...r, end: null } : r))
+    .map(midnightAllDay)
+    .map((r) =>
+      saysCancelled(r.title, htmlToBlocks(r.summary || r.description)) ? { ...r, cancelled: true as const } : r,
+    )
   for (const r of foldSeries(sane.filter((r) => r.title && inWindow(r, now, adapter.horizonDays)))) {
     const id = stableId(adapter.id, r.nativeId)
     if (seen.has(id)) continue
@@ -153,6 +180,8 @@ export function toEvents(
       summary,
       image: absUrl(r.image, url),
       occurrences: r.occurrences,
+      ...(r.dates && r.dates.length > 1 ? { dates: r.dates } : {}),
+      ...(r.cancelled ? { cancelled: true as const } : {}),
       fetchedAt,
       ...(r.datesTentative ? { datesTentative: true as const } : {}),
       ...(cycle?.meetings ? { meetings: cycle.meetings } : {}),
@@ -168,12 +197,12 @@ export function toEvents(
  */
 function dedupKey(e: Event): string {
   const when = e.allDay ? e.start.slice(0, 10) : String(Date.parse(e.start))
-  return `${normalize(e.title)}|${when}|${normalize(e.city)}`
+  return `${normalize(withoutCancelled(e.title))}|${when}|${normalize(e.city)}`
 }
 
 /** Title + local day + city: used to fold an all-day record into the one timed showing of that day. */
 function dayKey(e: Event): string {
-  return `${normalize(e.title)}|${e.start.slice(0, 10)}|${normalize(e.city)}`
+  return `${normalize(withoutCancelled(e.title))}|${e.start.slice(0, 10)}|${normalize(e.city)}`
 }
 
 function richness(e: Event): number {
@@ -199,7 +228,8 @@ function naturalTitle(a: string, b: string): string {
 /**
  * Events carried over from an older events.json (before `area`/`ring`
  * existed) get them from their adapter; a `near` source's old events are
- * re-filtered by its interests and every carried event by DROP RULES.
+ * re-filtered by its interests and every carried event by DROP RULES. Renamed
+ * tags take today's id and midnight is all-day, as for fresh events.
  */
 export function withPlace(adapter: Adapter, events: Event[], drops?: DropCounts): Event[] {
   const ring = adapter.ring ?? 'home'
@@ -211,6 +241,7 @@ export function withPlace(adapter: Adapter, events: Event[], drops?: DropCounts)
       if (rule) countDrop(drops, rule)
       return !rule
     })
+    .map((e) => midnightAllDay({ ...e, tags: [...currentTags(e.tags ?? [])] }))
     .map((e) => ({ ...e, area: e.area ?? areaFor(e.city ?? '', adapter.area ?? 'trentino'), ring: e.ring ?? ring }))
 }
 
@@ -236,6 +267,8 @@ function merge(a: Event, b: Event): Event {
     tags: finishTags(category, merged, kids),
     sources: [...new Set([...keep.sources, ...drop.sources])].sort(),
     ring: closerRing(keep.ring, drop.ring),
+    // One source knowing it is enough.
+    ...(keep.cancelled || drop.cancelled ? { cancelled: true as const } : {}),
   }
 }
 

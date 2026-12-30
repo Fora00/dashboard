@@ -50,6 +50,15 @@ describe('event interest profile sync', () => {
     expect(pushed().filter((c) => c.op === 'delete')).toHaveLength(1)
   })
 
+  it('a pin on a renamed tag replaces the row under its old id and keeps its seed', async () => {
+    await saveSeed({ 'tag:social-girl': 0.25 })
+    await setPin('tag:social-girl', 'up')
+    await setPin('tag:social-people', 'down')
+    await settle()
+    expect(await local()).toEqual([['tag:social-people', 0.25, 'down']])
+    expect(remote().map((r) => r.id)).toEqual(['tag:social-people'])
+  })
+
   it('a new seed replaces the old one; pins are kept; unchanged rows are not rewritten', async () => {
     await saveSeed({ 'tag:keep': 0.5, 'tag:drop': -0.5, 'tag:drop-pinned': 0.1 })
     await setPin('tag:drop-pinned', 'mute')

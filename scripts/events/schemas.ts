@@ -160,6 +160,7 @@ export const PreviousEventSchema = z
     city: z.string().catch(''),
     sources: z.array(z.string()).optional().catch(undefined),
     tags: z.array(z.string()).catch([]),
+    dates: z.array(z.string()).optional().catch(undefined),
     description: z.string().catch(''),
     summary: z.string().catch(''),
   })

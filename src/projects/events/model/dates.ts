@@ -35,11 +35,31 @@ export function isOver(e: EventItem, now: number): boolean {
 export function isOngoingNow(e: EventItem, now: number): boolean {
   if (e.allDay) {
     const today = romeDayKey(now)
+    // A folded record whose dates are known is on only on those days.
+    if (realDates(e)) return happensBetween(e, today, today)
     return localDay(e.start) <= today && today <= lastDay(e)
   }
   const start = Date.parse(e.start)
   const end = e.end ? Date.parse(e.end) : start
   return start <= now && now < end
+}
+
+/** The real dates of a folded record (start instants, ascending); null when the file does not give them. */
+export function realDates(e: EventItem): string[] | null {
+  return Array.isArray(e.dates) && e.dates.length > 0 ? e.dates : null
+}
+
+/** Does the event happen on a day of [from, to]? On its real dates when they are known, else anywhere in its span. */
+export function happensBetween(e: EventItem, from: string, to: string): boolean {
+  const dates = realDates(e)
+  if (dates) return dates.some((d) => localDay(d) >= from && localDay(d) <= to)
+  return localDay(e.start) <= to && lastDay(e) >= from
+}
+
+/** The next real date (start instant) of a folded record, today included; null when unknown or finished. */
+export function nextRealDate(e: EventItem, now: number): string | null {
+  const today = romeDayKey(now)
+  return realDates(e)?.find((d) => localDay(d) >= today) ?? null
 }
 
 /**
@@ -51,16 +71,18 @@ export function isOngoingNow(e: EventItem, now: number): boolean {
 export function isSparseSeries(e: EventItem): boolean {
   if (!(e.occurrences > 1)) return false
   const span = daysBetweenUtc(localDay(e.start), lastDay(e)) + 1
-  return e.occurrences / span < 0.5
+  return (realDates(e)?.length ?? e.occurrences) / span < 0.5
 }
 
 /**
- * Best-guess next date (local day key) of a sparse series. events.json has
- * no per-date data for folded series, only first/last date + count, so the
- * cadence is estimated as span / (N-1) days from the first date. Exact for
- * regular weekly/daily series, approximate otherwise.
+ * Next date (local day key) of a sparse series: the real one when the record
+ * has its `dates`. A file from before 2026-12-30 has only first/last date +
+ * count, so there the cadence is estimated as span / (N-1) days from the first
+ * date: exact for regular weekly/daily series, approximate otherwise.
  */
 export function nextSeriesDay(e: EventItem, now: number): string {
+  const real = nextRealDate(e, now)
+  if (real) return localDay(real)
   const first = localDay(e.start)
   const last = lastDay(e)
   const today = romeDayKey(now)
@@ -107,6 +129,8 @@ export function formatRange(e: EventItem): string {
 
 /** Under the heading of `day`: only the time ("20:30–23:00", "tutto il giorno") when the event is all in that day. */
 export function formatInDay(e: EventItem, day: string): string {
+  const at = realDates(e)?.find((d) => localDay(d) === day)
+  if (at && hasTime(at)) return fmt(at, TIME)
   if (localDay(e.start) !== day || lastDay(e) !== day) return formatRange(e)
   if (e.allDay) return 'tutto il giorno'
   return e.end ? `${fmt(e.start, TIME)}–${fmt(e.end, TIME)}` : fmt(e.start, TIME)
@@ -122,7 +146,21 @@ export function dayLabel(day: string, now: number): string {
 
 /** The day an event is listed under: its start, or a series' next date. */
 export function listingDay(e: EventItem, now: number): string {
-  return isSparseSeries(e) && localDay(e.start) < romeDayKey(now) ? nextSeriesDay(e, now) : localDay(e.start)
+  const folded = isSparseSeries(e) || realDates(e) !== null
+  return folded && localDay(e.start) < romeDayKey(now) ? nextSeriesDay(e, now) : localDay(e.start)
+}
+
+/** Has a start instant a time of day? Local midnight means "that day, no time given". */
+export function hasTime(iso: string): boolean {
+  const t = iso.slice(11, 16)
+  return t !== '' && t !== '00:00'
+}
+
+/** "prossima gio 3 dic, 20:30" from a real date; "prossima ≈ gio 3 dic" when a folded series' date is only estimated. */
+export function nextDateLabel(e: EventItem, now: number): string {
+  const at = e.occurrences > 1 ? nextRealDate(e, now) : e.start
+  if (!at) return `prossima ≈ ${shortDay(listingDay(e, now))}`
+  return `prossima ${shortDay(localDay(at))}${hasTime(at) && !(e.occurrences <= 1 && e.allDay) ? `, ${fmt(at, TIME)}` : ''}`
 }
 
 /** "gio 2 ott" for a local day key (no Oggi/Domani), for the series hint. */

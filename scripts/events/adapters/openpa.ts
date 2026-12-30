@@ -53,8 +53,10 @@ export interface OpenPaConfig {
   venue?: string
   /** Title-case titles written entirely in capitals ("IL LAGO DEI CIGNI"). */
   fixCaps?: boolean
-  /** Drop objects whose title matches (e.g. "… - ANNULLATO"). */
+  /** Drop objects whose title matches (venue pages listed as events). */
   skipTitle?: RegExp
+  /** A title that means "called off" on this site (beyond the shared rule, cancelled.ts). */
+  cancelledTitle?: RegExp
   /** Calendar mode: days per request (default 30). Heavy installs (Verona, about 0.23 MB/day) need a smaller chunk to stay under the response cap. */
   chunkDays?: number
   /** Days ahead to keep (default 90). */
@@ -224,6 +226,7 @@ async function runSearch(cfg: OpenPaConfig, ctx: AdapterContext): Promise<RawEve
         start,
         end,
         allDay,
+        ...(cfg.cancelledTitle?.test(title) ? { cancelled: true as const } : {}),
         venue: x.venue,
         city: x.city,
         url: `https://${cfg.host}/content/view/full/${String(meta.mainNodeId)}`,
@@ -293,6 +296,7 @@ async function runCalendar(cfg: OpenPaConfig, ctx: AdapterContext): Promise<RawE
         start: startIso,
         end: endIso,
         allDay,
+        ...(cfg.cancelledTitle?.test(title) ? { cancelled: true as const } : {}),
         venue: x.venue,
         city: x.city,
         url: path ? `https://${cfg.host}${path}` : `https://${cfg.host}/openpa/object/${String(item.id)}`,

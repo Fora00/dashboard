@@ -1,6 +1,7 @@
 import type { EventItem } from './types'
 import { romeDayKey } from '../../lib/dates'
 import { safeHttpUrl } from './model'
+import { currentTags } from './shared/vocabulary.ts'
 
 // Pure helpers for the owner's saved/hidden marks and favourite categories,
 // which sync owner-only (src/lib/eventMarksSync.ts). No React, no Dexie.
@@ -28,6 +29,8 @@ export const SNAPSHOT_CAPS = {
   tagLength: 40,
   sources: 20,
   sourceLength: 64,
+  /** Real dates of a folded series. */
+  dates: 100,
 } as const
 /** Server-side cap on the snapshot's JSON text, in bytes (mirrored in SQL). */
 export const MAX_SNAPSHOT_BYTES = 32_768
@@ -106,7 +109,7 @@ export function sanitizeSnapshot(raw: unknown): EventItem | null {
     source: str(r.source, C.short),
     sources: strList(r.sources, C.sources, C.sourceLength),
     category: str(r.category, C.short) || 'other',
-    tags: strList(r.tags, C.tags, C.tagLength),
+    tags: [...currentTags(strList(r.tags, C.tags, C.tagLength))],
     description: str(r.description, C.description),
     summary: str(r.summary, C.summary),
     // http(s) only: a hand-added event's data-URL image never rides along.
@@ -117,6 +120,9 @@ export function sanitizeSnapshot(raw: unknown): EventItem | null {
   if (typeof r.area === 'string' && r.area) out.area = str(r.area, C.short)
   if (typeof r.ring === 'string' && r.ring) out.ring = str(r.ring, C.short)
   if (r.datesTentative === true) out.datesTentative = true
+  if (r.cancelled === true) out.cancelled = true
+  const dates = strList(r.dates, C.dates, C.short).filter((d) => !Number.isNaN(Date.parse(d)))
+  if (dates.length) out.dates = dates
   // Belt and braces: the caps above already fit the budget in the worst case,
   // but never hand the server something it would reject forever.
   if (utf8Bytes(JSON.stringify(out)) > SNAPSHOT_BUDGET) {

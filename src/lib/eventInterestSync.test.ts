@@ -21,7 +21,8 @@ vi.mock('./sync', () => ({
   syncEnabled: true,
 }))
 
-const { clearAllInterest, eventInterestTable, isOwnHide, sync, toggleInterest } = await import('./eventInterestSync')
+const { adoptMovedMarks, clearAllInterest, eventInterestTable, isOwnHide, sync, toggleInterest } =
+  await import('./eventInterestSync')
 const { pruneEventMarks, sync: marksSync, toggleEventMark } = await import('./eventMarksSync')
 
 const ev = (over: Partial<EventItem> = {}): EventItem => ({
@@ -65,6 +66,31 @@ beforeEach(async () => {
 afterEach(settle)
 
 describe('event interest sync', () => {
+  it('an event that lives on under a new id takes its hide and its 👎 along, stamps kept', async () => {
+    await toggleInterest(ev(), -1)
+    const before = (await db.eventMarks.get(ID))!
+    const moved = ev({ id: 'aaaaaaaaaaaaaaaa' })
+    await db.eventsCache.put({
+      id: 'latest',
+      fetchedAt: 0,
+      file: {
+        schemaVersion: 1,
+        generatedAt: '2026-10-08T04:00:00Z',
+        sources: [{ id: 'ludimus', name: 'L', ok: true, count: 40, lastSuccess: null }],
+        events: [moved],
+      },
+    })
+    const now = Date.parse('2026-10-08T10:00:00Z')
+    expect(await adoptMovedMarks(now)).toBe(1)
+    expect(await adoptMovedMarks(now)).toBe(0)
+    await settle()
+    expect((await db.eventMarks.toArray()).map((m) => [m.id, m.state, m.updatedAt])).toEqual([
+      [moved.id, 'hidden', before.updatedAt],
+    ])
+    expect((await db.eventInterest.toArray()).map((s) => [s.id, s.value])).toEqual([[moved.id, -1]])
+    expect(fake.remote.event_marks?.map((r) => r.id)).toEqual([moved.id])
+  })
+
   it('signed out: the 👍 is kept in Dexie and queued, nothing is sent, marks untouched', async () => {
     fake.signOut()
     const res = await toggleInterest(ev(), 1)
@@ -202,6 +228,12 @@ describe('event interest sync', () => {
     const past = ev({ start: '2026-10-01T20:00:00+02:00' })
     await toggleInterest(past, -1)
     await settle()
+    // The fixture source has no trouble and no longer lists it: over for good.
+    await db.eventsCache.put({
+      id: 'latest',
+      fetchedAt: 0,
+      file: { schemaVersion: 1, generatedAt: '2026-10-10T04:00:00Z', sources: [], events: [] },
+    })
     expect(await pruneEventMarks(new Date(2026, 9, 10, 12).getTime())).toBe(1)
     await settle()
     expect(await db.eventMarks.count()).toBe(0)

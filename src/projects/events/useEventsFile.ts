@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
-import { fetchEventsFile, romeDate } from './model'
+import { fetchEventsFile, romeDate, withCurrentTags } from './model'
 
 export type FetchState = 'loading' | 'ok' | 'offline' | 'missing'
 
@@ -12,7 +12,8 @@ export type FetchState = 'loading' | 'ok' | 'offline' | 'missing'
  * again when the Rome day has changed (see below).
  */
 export function useEventsFile() {
-  const cache = useLiveQuery(() => db.eventsCache.get('latest'), [], null)
+  const stored = useLiveQuery(() => db.eventsCache.get('latest'), [], null)
+  const cache = useMemo(() => (stored ? { ...stored, file: withCurrentTags(stored.file) } : stored), [stored])
   const [fetchState, setFetchState] = useState<FetchState>('loading')
   const [now, setNow] = useState(() => Date.now())
 

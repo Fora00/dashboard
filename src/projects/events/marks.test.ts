@@ -78,7 +78,7 @@ describe('isValidMarkId', () => {
 
 describe('sanitizeFavourites', () => {
   it('keeps well-formed unique ids, capped', () => {
-    expect(sanitizeFavourites(['theatre', 'theatre', 'Bad', 3, 'social-girl'])).toEqual(['theatre', 'social-girl'])
+    expect(sanitizeFavourites(['theatre', 'theatre', 'Bad', 3, 'social-friend'])).toEqual(['theatre', 'social-friend'])
     expect(sanitizeFavourites(Array.from({ length: 80 }, (_, i) => `c${i}`))).toHaveLength(50)
   })
 })

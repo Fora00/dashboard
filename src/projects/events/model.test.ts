@@ -31,6 +31,9 @@ import {
   isoWeekNumber,
   weekStart,
   fetchEventsFile,
+  happensBetween,
+  nextRealDate,
+  readEventsText,
   isValidEvent,
 } from './model'
 import type { DayGroup } from './model'
@@ -380,5 +383,46 @@ describe('savedGroups', () => {
       NOW,
     )
     expect(weeks.map((w) => w.key)).toEqual(['2026-10-12', 'past'])
+  })
+})
+
+describe('readEventsText: only a whole, known file is "ok"', () => {
+  const whole = JSON.stringify({ schemaVersion: 1, generatedAt: '2026-10-10T04:00:00Z', sources: [], events: [ev()] })
+  it.each([
+    ['whole', whole, 'ok'],
+    ['cut half way', whole.slice(0, whole.length / 2), 'offline'],
+    ['empty body', '', 'offline'],
+    ['null', 'null', 'offline'],
+    ['without its events', '{"schemaVersion":1,"sources":[]}', 'offline'],
+    ['a schema this app does not know', '{"schemaVersion":2,"sources":[],"events":[]}', 'offline'],
+    ['the page itself instead of the file', '<!doctype html><html></html>', 'missing'],
+  ])('%s', (_name, text, kind) => expect(readEventsText(text).kind).toBe(kind))
+})
+
+describe('a folded series with its real dates', () => {
+  // Tuesdays, but not 13 and 20 October.
+  const series = ev({
+    allDay: true,
+    start: '2026-10-06T00:00:00+02:00',
+    end: '2026-12-29T00:00:00+01:00',
+    occurrences: 10,
+    dates: ['2026-10-06T20:30:00+02:00', '2026-10-27T20:30:00+01:00', '2026-11-03T20:30:00+01:00'],
+  })
+  it('the next date is a real one, not a guess on the rhythm', () => {
+    expect(nextRealDate(series, NOW)).toBe('2026-10-27T20:30:00+01:00')
+    expect(groupByDay([series], NOW)[0]?.key).toBe('2026-10-27')
+  })
+  it.each([
+    ['2026-10-12', '2026-10-25', false],
+    ['2026-10-26', '2026-11-01', true],
+  ])('happens between %s and %s: %s', (from, to, yes) => expect(happensBetween(series, from, to)).toBe(yes))
+})
+
+describe('groupByWeek counts', () => {
+  it('counts the whole days even when the list is cut', () => {
+    const at = (id: string, day: string) => ev({ id, start: `2026-10-${day}T20:00:00+02:00` })
+    const whole = groupByDay([at('a', '12'), at('b', '12'), at('c', '13')], NOW)
+    const cut = [{ ...(whole[0] as DayGroup), events: [at('a', '12')] }]
+    expect(groupByWeek(cut, NOW, whole)[0]?.count).toBe(3)
   })
 })
