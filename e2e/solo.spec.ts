@@ -17,9 +17,20 @@ test('Esercizi alone: works, installs as itself, and leads nowhere else', async 
   await page.getByTestId('exercise-card').first().click()
   await expect(page.getByText('non sostituiscono un istruttore')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Apri menu' })).toHaveCount(0)
-  const links = await page.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
-  expect(links.length).toBeGreaterThan(0)
-  for (const l of links) expect(l).toMatch(/^#\/esercizi/)
+  // Links stay in the project, except the sources: other sites, in a new tab.
+  const links = await page.locator('a').evaluateAll((as) =>
+    as.map((a) => ({
+      href: a.getAttribute('href') ?? '',
+      out: (a as HTMLAnchorElement).origin !== location.origin && a.getAttribute('target') === '_blank',
+    })),
+  )
+  const inside = links.filter((l) => !l.out)
+  expect(inside.length).toBeGreaterThan(0)
+  for (const l of inside) expect(l.href).toMatch(/^#\/esercizi/)
+  for (const l of links.filter((l) => l.out)) {
+    expect(l.href).toMatch(/^https:\/\//)
+    expect(l.href).not.toContain('/dashboard')
+  }
 
   for (const other of ['life', 'soldi', 'settings', '']) {
     await page.goto(`${URL}#/${other}`)

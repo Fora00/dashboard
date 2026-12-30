@@ -2248,6 +2248,17 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       Kettlebell start weights are ABOVE ACE's (4-7 kg women, 7-11 kg men): kept (ES14), said on the page; owner to decide.
       NOT DONE when closed: muscles and doses of the last 45 (only the steps were compared), climbing-specific sources; bands long / short once measured, and whether a knot weakens them; trying them at home; a human expert.
       mobilesport.ch blocks an address that asks too often: one request at a time.
+- [ ] ES17 **Finish the check of the sources** (owner, 2026-12-31) [M]: what ES9 left out. (1) Muscles and doses of the last 45
+      exercises against their sources (only the steps were compared): the ids are below.
+      (2) Climbing: sources written for climbers, not general fitness pages. (3) Bands: the owner measures the long and the short
+      loop, then the texts for each; does the door knot hold, and does it weaken the band (no source found yet).
+      The 45: pike, tirata-alto-elastico, chaturanga, femorali-scivolati, tibiali-muro, plank-rovesciato, slanci-indietro,
+      affondo-elastico, calcio-indietro-elastico, fianchi-elastico, crunch-ginocchio-elastico, taglialegna-basso,
+      spinta-terra-kettlebell, rotazioni-schiena, squat-profondo, ginocchio-muro, libro-aperto, anche-90-90, piccione,
+      angeli-muro, filo-ago, cerchi-polsi, bambino-felice, rotolata-in-piedi, dita-piedi, apertura-dita-elastico,
+      face-pull-elastico, hollow-body, allungamento-avambracci, rana, plank-tocco-spalle, l-sit, pronazione-elastico,
+      tirata-gomiti-terra, scivolate-muro, plank-braccio-gamba, orso, squat-una-gamba, squat-rana, piede-alto,
+      alzate-gambe, compressione-seduto, ginocchio-alto-elastico, diagonale-elastico, flessione-polsi-elastico.
 - Own workout plans and the diary: ES16.
 
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
