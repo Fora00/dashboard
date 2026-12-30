@@ -9,6 +9,7 @@ import { searchExercises } from './exercises'
 import { Figure } from './Figure'
 import { canDo, equipmentText, gearSummary, hasEquipment, useGear } from './gear'
 import { GearPicker } from './GearPicker'
+import { useVotes } from './votes'
 import {
   EQUIPMENT,
   EQUIPMENT_LABELS,
@@ -38,8 +39,15 @@ export function Esercizi() {
   const [gear, setGear] = useGear()
   const [gearOpen, setGearOpen] = useState(false)
   const found = searchExercises(query, { group, muscle, equipment })
-  const list = found.filter((e) => canDo(gear, e))
-  const without = found.length - list.length
+  const [votes] = useVotes()
+  // voto=su: only the 👍; voto=giu: the discarded ones, to bring them back (whatever the equipment).
+  const view = oneOf(['su', 'giu'] as const, params.get('voto'))
+  const discarded = found.filter((e) => votes[e.id] === 'down')
+  const kept = found.filter((e) => votes[e.id] !== 'down')
+  const doable = kept.filter((e) => canDo(gear, e))
+  const list = view === 'giu' ? discarded : view === 'su' ? doable.filter((e) => votes[e.id] === 'up') : doable
+  const without = view ? 0 : kept.length - doable.length
+  const anyUp = Object.values(votes).includes('up')
 
   const set = (key: string, value: string | undefined) =>
     setParams(
@@ -95,6 +103,16 @@ export function Esercizi() {
             {EQUIPMENT_LABELS[e]}
           </button>
         ))}
+        {(anyUp || view === 'su') && (
+          <button
+            type="button"
+            aria-pressed={view === 'su'}
+            onClick={() => set('voto', view === 'su' ? undefined : 'su')}
+            className={`${CHIP} ${view === 'su' ? CHIP_ON : CHIP_OFF}`}
+          >
+            👍 Mi piacciono
+          </button>
+        )}
       </div>
       <div className="mt-3 flex gap-2">
         <select
@@ -134,6 +152,15 @@ export function Esercizi() {
       {without > 0 && (
         <p className={MUTED}>{without === 1 ? 'Un altro chiede' : `Altri ${without} chiedono`} attrezzi che non hai.</p>
       )}
+      {(view === 'giu' || discarded.length > 0) && (
+        <button
+          type="button"
+          onClick={() => set('voto', view === 'giu' ? undefined : 'giu')}
+          className={`min-h-10 text-sm underline ${FOCUS_RING}`}
+        >
+          {view === 'giu' ? '← Torna alla lista' : `👎 Scartati: ${discarded.length}. Mostra`}
+        </button>
+      )}
       {list.length === 0 ? (
         <p className="mt-2 text-sm">Nessun esercizio trovato.</p>
       ) : (
@@ -151,7 +178,10 @@ export function Esercizi() {
                     {last && <Figure position={last} name={e.name} />}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{e.name}</span>
+                    <span className="block text-sm font-semibold">
+                      {e.name}
+                      {votes[e.id] === 'up' && <span aria-label="Mi piace"> 👍</span>}
+                    </span>
                     <span className={`${MUTED} block`}>{e.primary.map((m) => MUSCLE_LABELS[m]).join(', ')}</span>
                     <span className={`${MUTED} block`}>{equipmentText(e)}</span>
                   </span>

@@ -7,6 +7,8 @@ import { BodyMap } from './BodyMap'
 import { exerciseById } from './exercises'
 import { Figure } from './Figure'
 import { bandText, equipmentText, useGear, weightText } from './gear'
+import { CHIP, CHIP_OFF, CHIP_ON } from './chips'
+import { toggleVote, useVotes } from './votes'
 import { GROUP_LABELS, MUSCLE_LABELS, type Muscle } from './types'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -45,6 +47,7 @@ export function Esercizio() {
   const navigate = useNavigate()
   const e = exerciseById(id)
   const [gear] = useGear()
+  const [votes, setVotes] = useVotes()
   if (!e) {
     return (
       <div>
@@ -115,6 +118,26 @@ export function Esercizio() {
       </Section>
       <Section title="Quando fermarsi">
         <p>{e.stop}</p>
+      </Section>
+      <Section title="Com’è per te?">
+        <div className="flex flex-wrap gap-2">
+          {(['up', 'down'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={votes[e.id] === v}
+              onClick={() => setVotes(toggleVote(votes, e.id, v))}
+              className={`${CHIP} ${votes[e.id] === v ? CHIP_ON : CHIP_OFF}`}
+            >
+              {v === 'up' ? '👍 Mi piace' : '👎 Scarta'}
+            </button>
+          ))}
+        </div>
+        <p role="status" className={`${MUTED} mt-2`}>
+          {votes[e.id] === 'down'
+            ? 'Scartato: non compare più nella lista. Tocca di nuovo per rimetterlo.'
+            : 'Se lo scarti sparisce dalla lista, solo su questo dispositivo.'}
+        </p>
       </Section>
       <p className={`${MUTED} mt-6`}>Indicazioni generali: non sostituiscono un istruttore o un fisioterapista.</p>
     </div>

@@ -2221,11 +2221,19 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       not ES9: no human expert has seen the texts. Both agreed, owner said yes: out `kickback-elastico`, `alzate-frontali-elastico`,
       `good-morning-elastico`, `tirata-mento-elastico`, `superman`; in floor press, glute bridge and one-leg deadlift with the
       kettlebell. 122 exercises in all.
+- [x] ES15 **Votes** (owner, 2026-12-30) [S]: DONE 2026-12-30 (`votes.ts`): 👍 / 👎 at the end of every exercise. 👎 takes it off the
+      list, "Scartati" brings it back; 👍 gets a filter (this covers the favourites of ES5). On this device only (localStorage
+      `dashboard:esercizi-votes`), so it works for someone who has only the solo app.
+- [ ] ES16 **Personal workout with growing load** (owner, 2026-12-30: an idea, not started) [L]: a workout from the exercises one has,
+      that remembers sets, reps and weight or band, and says when to go up (reps, then load, then a harder version) or back down
+      after a break. No AI, offline, data on the device only, and usable in the solo app. Goes beyond "read-only": choose the owner's
+      questions first (goal, days, minutes; picked by hand or proposed by simple rules) and where the data lives (Dexie + backup
+      file; sync for the owner or not). Builds on ES13 (gear), ES14 (rule to go up), ES15 (votes); replaces "Later" below.
 - [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
 - [ ] ES9 **Validation** (owner, 2026-12-28) [M]: every exercise checked against reliable sources (technique, muscles, doses, when to
       stop) and tried at home. Until then the texts come from general knowledge and only the drawings' proportions are tested.
-- Later, only if asked: own workout plans, then a diary.
+- Own workout plans and the diary: ES16.
 
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
 
