@@ -2665,9 +2665,10 @@ From the pilot, approved by the owner 2026-12-27 (points in each Things checklis
       portion of a named recipe only as suggestions to tap (see round 5); else blank; `/meal-reconcile` optional. `/oggi` only picks the focus. Oggi: today's saved events
       and expiring food, one line each, only when there are any.
 - [ ] RV6 **Habits owner-only** [opus] [S-M] (owner, 2026-12-27): check first that no guest uses it; migration.
-- [ ] RV7 **Check of the published sites** [orchestrator] [S]: analysis, then the owner decides. **Checked 2026-12-30**, live pages
+- [x] RV7 **Check of the published sites** [orchestrator] [S]: analysis, then the owner decides. **Checked 2026-12-30**, live pages
       of the five sites on the address (amarti, angelo, annina-preview, arianna, letizia-website): **no external script loads**.
-      One embedded form (Tally, an iframe of another origin: it cannot read the dashboard's data). Waiting for the owner's choice.
+      One embedded form (Tally, an iframe of another origin: it cannot read the dashboard's data). **Closed: the sites
+      stay where they are** (owner, 2026-12-30). Look again before adding a third-party script to any of them.
 
 From round 2, Habits (owner, 2026-12-27):
 
@@ -2698,6 +2699,8 @@ From round 3, Life (owner, 2026-12-27):
       months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (**DONE 2026-12-30**: only
       yesterday's open focus lines, closed row in Oggi, nothing older; import kind `ticks` DONE 2026-12-30: `npm run sync:ticks`). Chores go (owner; closes the question in RV4). **Stay** (owner): tasks to Things, check-ins, iceberg. Mini habit
       on trial until the end of January 2027.
+      **Who owns what** (owner, 2026-12-30): dashboard = ⭐, ticks, Sunday answers, the month's numbers and verdicts; `~/life` =
+      Vision, feedback, decisions, people, long plans; Things = anything with a date or an action.
 
 From round 4, Soldi (owner, 2026-12-27):
 
