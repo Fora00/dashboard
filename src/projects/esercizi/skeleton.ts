@@ -6,6 +6,14 @@ export const LEG = [30, 30] as const
 export const TORSO = 36
 export const FLOOR = 128
 
+/** Kettlebell: from the hand to the middle of the ball, and the ball's radius. */
+export const BELL = { reach: 12, r: 8 } as const
+
+export const bellBall = ({ at, angle = 90 }: { at: Pt; angle?: number }): Pt => {
+  const t = (angle * Math.PI) / 180
+  return [at[0] + BELL.reach * Math.cos(t), at[1] + BELL.reach * Math.sin(t)]
+}
+
 export const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1])
 
 /** Elbow or knee between `from` and the limb's end, for two bones of fixed length. */

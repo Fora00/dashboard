@@ -1,9 +1,10 @@
 // The exercise drawings: one simple figure, drawn from the joints in exercises.ts. Inline SVG, so it
 // works offline and follows the text colour in dark mode.
-import { ARM, FLOOR, jointOf, LEG } from './skeleton'
+import { ARM, BELL, bellBall, FLOOR, jointOf, LEG } from './skeleton'
 import type { HandPose, Limb, Pose, Position, Pt } from './types'
 
 const pts = (list: readonly Pt[]) => list.map((p) => p.join(',')).join(' ')
+/** Equipment colour: bands and kettlebells. */
 const BAND = 'text-orange-500 dark:text-orange-400'
 const MOVE = 'text-sky-600 dark:text-sky-400'
 
@@ -14,6 +15,21 @@ function Arrow({ from, to }: { from: Pt; to: Pt }) {
     <g className={MOVE} strokeWidth="2.5">
       <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />
       <polyline points={pts([tip(0.6), to, tip(-0.6)])} />
+    </g>
+  )
+}
+
+function Bell({ bell }: { bell: { at: Pt; angle?: number } }) {
+  const [cx, cy] = bellBall(bell)
+  return (
+    <g className={BAND}>
+      {/* The handle: a ring around the hand, drawn pointing down and turned with the ball. */}
+      <path
+        d="M-5 8 L-5.5 1 Q-5.5 -3 0 -3 Q5.5 -3 5.5 1 L5 8"
+        transform={`translate(${bell.at.join(' ')}) rotate(${(bell.angle ?? 90) - 90})`}
+        strokeWidth="3"
+      />
+      <circle cx={cx} cy={cy} r={BELL.r} fill="currentColor" stroke="none" />
     </g>
   )
 }
@@ -168,6 +184,9 @@ export function Figure({ position, name }: { position: Position; name: string })
           <Body pose={pose} />
           {pose.bands?.map((b, i) => (
             <polyline key={i} points={pts(b)} className={BAND} strokeWidth="3.5" />
+          ))}
+          {pose.bells?.map((b, i) => (
+            <Bell key={i} bell={b} />
           ))}
           {pose.arrows?.map(([from, to], i) => (
             <Arrow key={i} from={from} to={to} />

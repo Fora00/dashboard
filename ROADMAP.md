@@ -2164,7 +2164,7 @@ in the header. Same rules: static, public, offline.
 An exercise library: drawings, steps, muscles hit. Owner choices (2026-12-27):
 
 - **Read-only for now**: search and filters, no workout plans, no diary, no weights. No Dexie table, no sync.
-- **Equipment: bodyweight and elastic bands only.** The owner has nothing else: no pull-up bar, hangboard, dumbbells. An
+- **Equipment: bodyweight, elastic bands and, from 2026-12-30, kettlebells (ES12).** Nothing else: no pull-up bar, hangboard, dumbbells. An
   exercise that needs more does not go in; a wall, a chair, the floor or a door as band anchor are fine, and are named.
   Bands: Decathlon's basic loop bands (owner, 2026-12-27; long or short loop: the owner will check, ask before drawing the band exercises).
 - **Three groups**: forza, mobilità e stretching, arrampicata (antagonists, shoulders, core, finger extensors with the band).
@@ -2202,14 +2202,25 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       **not the owner's bands**: theirs are Decathlon's, size still unknown) [M]: DONE 2026-12-28, 18 more, all
       forza (51 / 33 / 31, 115 in all). Only the movements were taken, read from small pictures: drawings and texts are ours. Left
       out: those already there and those that need a bar or parallel bars (assisted pull-ups and dips, most of "Advanced").
-- [ ] ES11 **Ready to be shared** (owner, 2026-12-28) [S-M]: a line on every exercise ("general advice, not a substitute for an
+- [x] ES11 **Ready to be shared** (owner, 2026-12-28) [S-M]: a line on every exercise ("general advice, not a substitute for an
       instructor or physiotherapist"), first of all; band exercises labelled long loop / short loop / both, with a filter; whether
       a visitor from the Esercizi link sees only Esercizi waits for SH1.
-      Warning line on every exercise and the Esercizi-only address (SH2): BUILT 2026-12-30. Left: the band labels and filter.
-- [ ] ES12 **Kettlebell exercises** (owner, 2026-12-30) [M]: a third equipment value next to `corpo` and `elastico`, with its
-      filter; the kettlebell drawn in the figure (one hand, two hands). This widens the "bodyweight and elastic bands only" rule
-      above: without equipment stays the default. Ask first: does the owner have one, and what weight. The owner prunes the list of
-      exercises in Things; ballistic ones (swing, clean, snatch) need extra care in "when to stop" and in ES9.
+      Warning line on every exercise and the Esercizi-only address (SH2): BUILT 2026-12-30. Band labels and filter: ES13.
+- [x] ES12 **Kettlebell exercises** (owner, 2026-12-30) [M]: DONE 2026-12-30, 9 exercises (124 in all) in `exercises/kettlebell.ts`:
+      deadlift, goblet squat, swing, one-arm row, half-kneeling press, reverse lunge, one-sided carry, halo, Turkish get-up. Weights at
+      home: 12, 16, 20 kg. `bells` in a pose draws the kettlebell; `weight` holds a beginner's start in kg (general knowledge: ES9).
+- [x] ES13 **"Cosa hai"** (owner, 2026-12-30: "what you have, and how, must be selectable") [M]: DONE 2026-12-30 (`gear.ts`,
+      `GearPicker.tsx`): loop long / short, kettlebells by weight; the list shows only what can be done, the sheet gives the start
+      weight among one's own. On this device only (localStorage `dashboard:esercizi-gear`), no sync. Every band exercise says long, or
+      long or short (`shortLoop`, 9 of them: judged from the texts, to try when the bands are measured).
+      Same day: hardness per loop length (leggero / medio / duro; Decathlon's kilos = the pull at double length) and a starting band
+      (`band`) on all 40 band exercises.
+- [x] ES14 **Two trainers with opposite views** (owner, 2026-12-30) [M]: DONE 2026-12-30. Two AI reviewers, strength vs control; 72
+      proposals, 61 applied. Kept from strength: reps in reserve and a rule to go up, no ceiling on press and swing. Kept from
+      control: low starting weights, stop signs (osteoporosis, glaucoma, blood pressure, joint replacement), easier entries. This is
+      not ES9: no human expert has seen the texts. Both agreed, owner said yes: out `kickback-elastico`, `alzate-frontali-elastico`,
+      `good-morning-elastico`, `tirata-mento-elastico`, `superman`; in floor press, glute bridge and one-leg deadlift with the
+      kettlebell. 122 exercises in all.
 - [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
 - [ ] ES9 **Validation** (owner, 2026-12-28) [M]: every exercise checked against reliable sources (technique, muscles, doses, when to

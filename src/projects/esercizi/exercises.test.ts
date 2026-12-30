@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DRAWN_MUSCLES } from './BodyMap'
 import { EXERCISES, exerciseById, searchExercises } from './exercises'
-import { ARM, dist, FLOOR, jointOf, LEG, TORSO } from './skeleton'
+import { ARM, BELL, bellBall, dist, FLOOR, jointOf, LEG, TORSO } from './skeleton'
 import { EQUIPMENT, GROUPS, MUSCLES, type Pose } from './types'
 
 const poses = EXERCISES.flatMap((e) =>
@@ -28,6 +28,13 @@ describe('exercise data', () => {
       ).toEqual([])
     }
   })
+  it('a kettlebell exercise says the weight and shows the kettlebell in every drawing', () => {
+    for (const e of EXERCISES) {
+      const bell = e.equipment === 'kettlebell'
+      expect(Boolean(e.weight), e.id).toBe(bell)
+      for (const p of e.positions) expect(p.pose.view !== 'hand' && Boolean(p.pose.bells?.length), e.id).toBe(bell)
+    }
+  })
   it('every group has exercises and every muscle is on the outline', () => {
     for (const g of GROUPS) expect(searchExercises('', { group: g }).length, g).toBeGreaterThan(0)
     for (const m of MUSCLES) expect(DRAWN_MUSCLES.has(m), m).toBe(true)
@@ -42,6 +49,17 @@ describe('drawings keep human proportions', () => {
       expect(p[0]).toBeLessThan(192)
       expect(p[1]).toBeGreaterThan(8)
       expect(p[1]).toBeLessThanOrEqual(FLOOR)
+    }
+    for (const b of pose.bells ?? []) {
+      const [x, y] = bellBall(b)
+      expect(x - BELL.r).toBeGreaterThan(0)
+      expect(x + BELL.r).toBeLessThan(200)
+      expect(y - BELL.r).toBeGreaterThan(0)
+      expect(y + BELL.r, 'not under the floor').toBeLessThanOrEqual(FLOOR + 3)
+      expect(
+        pose.arms.some((a) => dist(a.end, b.at) < 7),
+        'held by a hand',
+      ).toBe(true)
     }
     // In reach: a limb longer than its bones would be drawn stretched.
     if (pose.view === 'side') {

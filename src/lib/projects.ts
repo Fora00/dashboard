@@ -121,7 +121,7 @@ export const projects: ProjectMeta[] = [
     area: 'sport',
     icon: 'person-standing',
     color: '#e11d48',
-    description: 'Esercizi a corpo libero e con elastici: disegni, passaggi e muscoli.',
+    description: 'Esercizi a corpo libero, con elastici e kettlebell: disegni, passaggi e muscoli.',
     path: '/esercizi',
     status: 'live',
     layout: 'narrow',

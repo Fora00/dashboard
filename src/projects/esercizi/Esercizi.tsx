@@ -4,8 +4,11 @@ import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { MUTED } from '../../components/text'
 import { BodyMap } from './BodyMap'
+import { CHIP, CHIP_OFF, CHIP_ON } from './chips'
 import { searchExercises } from './exercises'
 import { Figure } from './Figure'
+import { canDo, equipmentText, gearSummary, hasEquipment, useGear } from './gear'
+import { GearPicker } from './GearPicker'
 import {
   EQUIPMENT,
   EQUIPMENT_LABELS,
@@ -21,10 +24,6 @@ import {
 // Esercizi (ES1): the exercise library. Static typed data, read-only, offline, signed out, public.
 // The filters live in the URL, so back from an exercise returns to the same list.
 
-const CHIP = `min-h-10 rounded-lg border px-3 text-sm font-medium ${FOCUS_RING}`
-const CHIP_ON = 'border-sky-500 bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-100'
-const CHIP_OFF =
-  'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
 const FIELD = `min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`
 
 const oneOf = <T extends string>(list: readonly T[], v: string | null): T | undefined => list.find((x) => x === v)
@@ -36,7 +35,11 @@ export function Esercizi() {
   const muscle = oneOf<Muscle>(MUSCLES, params.get('muscolo'))
   const equipment = oneOf<Equipment>(EQUIPMENT, params.get('attrezzo'))
   const [bodyOpen, setBodyOpen] = useState(muscle !== undefined)
-  const list = searchExercises(query, { group, muscle, equipment })
+  const [gear, setGear] = useGear()
+  const [gearOpen, setGearOpen] = useState(false)
+  const found = searchExercises(query, { group, muscle, equipment })
+  const list = found.filter((e) => canDo(gear, e))
+  const without = found.length - list.length
 
   const set = (key: string, value: string | undefined) =>
     setParams(
@@ -51,7 +54,7 @@ export function Esercizi() {
 
   return (
     <div>
-      <PageHeader emoji="🤸" title="Esercizi" subtitle="A corpo libero o con gli elastici." />
+      <PageHeader emoji="🤸" title="Esercizi" subtitle="A corpo libero, con gli elastici o con il kettlebell." />
       <input
         type="search"
         aria-label="Cerca un esercizio o un muscolo"
@@ -60,6 +63,15 @@ export function Esercizi() {
         onChange={(e) => setQuery(e.target.value)}
         className={`w-full ${FIELD}`}
       />
+      <button
+        type="button"
+        aria-expanded={gearOpen}
+        onClick={() => setGearOpen(!gearOpen)}
+        className={`${CHIP} mt-3 w-full py-2 text-left ${gearOpen ? CHIP_ON : CHIP_OFF}`}
+      >
+        <span className="font-semibold">Cosa hai:</span> {gearSummary(gear)}
+      </button>
+      {gearOpen && <GearPicker gear={gear} onChange={setGear} />}
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtri">
         {GROUPS.map((g) => (
           <button
@@ -72,7 +84,7 @@ export function Esercizi() {
             {GROUP_LABELS[g]}
           </button>
         ))}
-        {EQUIPMENT.map((e) => (
+        {EQUIPMENT.filter((e) => hasEquipment(gear, e) || e === equipment).map((e) => (
           <button
             key={e}
             type="button"
@@ -119,6 +131,9 @@ export function Esercizi() {
       <p className={`${MUTED} mt-4`} data-testid="exercise-count">
         {list.length} {list.length === 1 ? 'esercizio' : 'esercizi'}
       </p>
+      {without > 0 && (
+        <p className={MUTED}>{without === 1 ? 'Un altro chiede' : `Altri ${without} chiedono`} attrezzi che non hai.</p>
+      )}
       {list.length === 0 ? (
         <p className="mt-2 text-sm">Nessun esercizio trovato.</p>
       ) : (
@@ -138,7 +153,7 @@ export function Esercizi() {
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">{e.name}</span>
                     <span className={`${MUTED} block`}>{e.primary.map((m) => MUSCLE_LABELS[m]).join(', ')}</span>
-                    <span className={`${MUTED} block`}>{EQUIPMENT_LABELS[e.equipment]}</span>
+                    <span className={`${MUTED} block`}>{equipmentText(e)}</span>
                   </span>
                 </Link>
               </li>

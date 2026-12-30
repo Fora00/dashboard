@@ -6,7 +6,8 @@ import { MUTED } from '../../components/text'
 import { BodyMap } from './BodyMap'
 import { exerciseById } from './exercises'
 import { Figure } from './Figure'
-import { EQUIPMENT_LABELS, GROUP_LABELS, MUSCLE_LABELS, type Muscle } from './types'
+import { bandText, equipmentText, useGear, weightText } from './gear'
+import { GROUP_LABELS, MUSCLE_LABELS, type Muscle } from './types'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -43,6 +44,7 @@ export function Esercizio() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const e = exerciseById(id)
+  const [gear] = useGear()
   if (!e) {
     return (
       <div>
@@ -55,7 +57,7 @@ export function Esercizio() {
     <div>
       <PageHeader emoji="🤸" title={e.name} subtitle={e.summary} />
       <p className={MUTED}>
-        {e.groups.map((g) => GROUP_LABELS[g]).join(' · ')} · {EQUIPMENT_LABELS[e.equipment]}
+        {e.groups.map((g) => GROUP_LABELS[g]).join(' · ')} · {equipmentText(e)}
       </p>
       <ol className="mt-3 grid grid-cols-2 gap-3">
         {e.positions.map((p, i) => (
@@ -79,6 +81,17 @@ export function Esercizio() {
         <p className="mt-3 text-sm">
           <span className="font-semibold">Quanto:</span> {e.dose}
         </p>
+        {e.band && (
+          <p className="mt-2 text-sm">
+            <span className="font-semibold">Elastico:</span>{' '}
+            {bandText({ band: e.band, shortLoop: e.shortLoop === true }, gear)}
+          </p>
+        )}
+        {e.weight && (
+          <p className="mt-2 text-sm">
+            <span className="font-semibold">Peso:</span> {weightText(e.weight, gear)}
+          </p>
+        )}
       </Section>
       <Section title={e.stretch ? 'Muscoli che si allungano' : 'Muscoli'}>
         <BodyMap primary={e.primary} secondary={e.secondary} onPick={(m) => navigate(`/esercizi?muscolo=${m}`)} />

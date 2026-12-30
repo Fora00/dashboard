@@ -30,6 +30,8 @@ export interface Pose {
   hands?: readonly number[]
   /** Elastic bands, each a line through these points. */
   bands?: readonly (readonly Pt[])[]
+  /** Kettlebells: where the handle is held, and which way the ball points (degrees, default 90 = hanging down). */
+  bells?: readonly { at: Pt; angle?: number }[]
   /** Movement arrows, from → to. */
   arrows?: readonly (readonly [from: Pt, to: Pt])[]
   /** A door or wall the band is fixed to: x of its edge. */
@@ -60,10 +62,18 @@ export const GROUP_LABELS: Record<Group, string> = {
   arrampicata: 'Arrampicata',
 }
 
-/** The owner has these only (2026-12-27): an exercise that needs anything else does not go in. */
-export const EQUIPMENT = ['corpo', 'elastico'] as const
+/** An exercise that needs anything else does not go in. */
+export const EQUIPMENT = ['corpo', 'elastico', 'kettlebell'] as const
 export type Equipment = (typeof EQUIPMENT)[number]
-export const EQUIPMENT_LABELS: Record<Equipment, string> = { corpo: 'Corpo libero', elastico: 'Elastico' }
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  corpo: 'Corpo libero',
+  elastico: 'Elastico',
+  kettlebell: 'Kettlebell',
+}
+
+/** How hard a band is, softest first. */
+export const HARDNESS = ['leggero', 'medio', 'duro'] as const
+export type Hardness = (typeof HARDNESS)[number]
 
 export const MUSCLES = [
   'petto',
@@ -109,12 +119,26 @@ export const MUSCLE_LABELS: Record<Muscle, string> = {
   tibiali: 'Tibiali (davanti alla gamba)',
 }
 
+/** Shown with the weights the person has (gear.ts). */
+export interface StartWeight {
+  /** Kilos a beginner can start with. */
+  start: number
+  /** Never heavier than this. */
+  max?: number
+  /** When to go up, or what to do first. */
+  note: string
+}
+
 export interface Exercise {
   id: string
   name: string
   /** The first is its main group; the others list it too. */
   groups: readonly Group[]
   equipment: Equipment
+  /** Band only: a short loop (about 30 cm) does too. A long one always does. */
+  shortLoop?: boolean
+  /** Band only: how hard a band a beginner starts with. */
+  band?: Hardness
   summary: string
   /** Muscles that do the work, or that are stretched when `stretch` is set. */
   primary: readonly Muscle[]
@@ -125,6 +149,8 @@ export interface Exercise {
   mistakes: readonly string[]
   /** How much to do, in plain words. */
   dose: string
+  /** Kettlebell only. */
+  weight?: StartWeight
   easier: string
   harder: string
   /** When to stop or skip it. */
