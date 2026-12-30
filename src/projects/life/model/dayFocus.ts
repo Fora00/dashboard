@@ -37,6 +37,12 @@ export const URGENT_FIRST_SLOT = LIFE_CAPS.dayFocus
 /** Overdue lines ("In ritardo", Things tag 🐌) live in slots 9-14, after the urgent ones. */
 export const LATE_FIRST_SLOT = URGENT_FIRST_SLOT + LIFE_CAPS.dayFocusUrgent
 
+/** A line that counts in the Oggi percentage, everywhere: one of the 3 focus lines (slots 0-2), not cancelled.
+ *  Urgent and overdue lines never count. */
+export function isFocusLine(f: { slot: number; cancelled?: boolean | undefined }): boolean {
+  return f.slot < URGENT_FIRST_SLOT && !f.cancelled
+}
+
 export function isUrgentSlot(slot: number): boolean {
   return slot >= URGENT_FIRST_SLOT && slot < LATE_FIRST_SLOT
 }

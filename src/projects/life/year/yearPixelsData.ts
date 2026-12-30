@@ -3,9 +3,11 @@
 //   habits: done days (Minimo, Pieno, Over) of the "do" habits running that day, against what they
 //           ask per day (target / 7; a weekly habit asks less each day), capped at 1;
 //   Oggi:   focus lines done of planned (slots 0-2, cancelled lines left out).
-// Empty (null) = nothing logged that day. Counts only.
+// A habit on a rest day asks nothing that day, and the marks of the "don't" habits say nothing about how
+// full it was. Empty (null) = nothing logged that day, or only rest (`rest`). Counts only.
 import type { Habit, HabitCheck, LifeDayFocus } from '../../../lib/db'
 import { addDays, parseDayKey } from '../../../lib/dates'
+import { isFocusLine } from '../model/dayFocus.ts'
 import { habitBounds } from '../../habits/habitDayStates'
 import { habitTarget } from '../../habits/habitStats'
 
@@ -16,6 +18,8 @@ export interface PixelDay {
   /** 0-1, null like level. */
   score: number | null
   future: boolean
+  /** Nothing to measure, but a rest day was marked on purpose. */
+  rest: boolean
 }
 
 export interface PixelWeek {
@@ -42,15 +46,21 @@ export function yearPixels(
   const bounds = new Map(doHabits.map((h) => [h.id, habitBounds(h)]))
   const doneByDay = new Map<string, number>()
   const loggedDay = new Set<string>()
+  const resting = new Map<string, Set<string>>()
   const doIds = new Set(doHabits.map((h) => h.id))
   for (const c of checks) {
     if (!c.day.startsWith(`${year}-`)) continue
+    if (!doIds.has(c.habitId)) continue
+    if (c.status === 'skip') {
+      resting.set(c.day, (resting.get(c.day) ?? new Set()).add(c.habitId))
+      continue
+    }
     loggedDay.add(c.day)
-    if (doIds.has(c.habitId) && DONE.has(c.status)) doneByDay.set(c.day, (doneByDay.get(c.day) ?? 0) + 1)
+    if (DONE.has(c.status)) doneByDay.set(c.day, (doneByDay.get(c.day) ?? 0) + 1)
   }
   const oggi = new Map<string, { done: number; planned: number }>()
   for (const f of focus) {
-    if (!f.day.startsWith(`${year}-`) || f.slot > 2 || f.cancelled) continue
+    if (!f.day.startsWith(`${year}-`) || !isFocusLine(f)) continue
     const o = oggi.get(f.day) ?? { done: 0, planned: 0 }
     o.planned++
     if (f.done) o.done++
@@ -58,11 +68,13 @@ export function yearPixels(
   }
   const dayOf = (day: string): PixelDay => {
     const future = day > today
-    if (future || (!loggedDay.has(day) && !oggi.has(day))) return { day, level: null, score: null, future }
+    const rest = !future && resting.has(day)
+    if (future || (!loggedDay.has(day) && !oggi.has(day))) return { day, level: null, score: null, future, rest }
     const parts: number[] = []
     if (loggedDay.has(day)) {
       let asked = 0
       for (const h of doHabits) {
+        if (resting.get(day)?.has(h.id)) continue
         const b = bounds.get(h.id)!
         if (b.start <= day && (!b.end || day <= b.end)) asked += habitTarget(h) / 7
       }
@@ -70,9 +82,9 @@ export function yearPixels(
     }
     const o = oggi.get(day)
     if (o && o.planned) parts.push(o.done / o.planned)
-    if (!parts.length) return { day, level: null, score: null, future }
+    if (!parts.length) return { day, level: null, score: null, future, rest }
     const score = parts.reduce((a, b) => a + b, 0) / parts.length
-    return { day, level: levelOf(score), score, future }
+    return { day, level: levelOf(score), score, future, rest: false }
   }
   const first = `${year}-01-01`
   const last = `${year}-12-31`

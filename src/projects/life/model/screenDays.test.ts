@@ -225,6 +225,27 @@ describe('stats, Sunday answers, export', () => {
     expect(measuredSundayAnswers(new Map(), [])).toBeNull()
   })
 
+  it('a day in progress counts in the measured total, never in its average nor in the export averages', () => {
+    const withToday = new Map(week)
+    withToday.set('2030-01-09', data({ partial: true, iphone: 600 }))
+    expect(measuredSundayAnswers(withToday, [])).toMatchObject({ total: 250, avg: 120, days: 2 })
+    expect(measuredSundayAnswers(new Map([['2030-01-09', data({ partial: true })]]), [])!.avg).toBeNull()
+    const md = screenExportLines(withToday, [{ app: 'Fotogram', minutes: 30 }]).join('\n')
+    expect(md).toContain('Days measured: 2 (plus 1 still in progress, left out), data up to 2030-01-09')
+    expect(md).toContain('iPhone 2h 00')
+    expect(md).toContain('over on 1 of 2 days')
+  })
+
+  it('an old link never replaces a whole day with a part of it', () => {
+    const stored = [{ id: '2030-01-07', data: data(), updatedAt: 1 }]
+    const p = planScreenImport([{ date: '2030-01-07', data: data({ partial: true, iphone: 60 }) }], stored, 2)
+    expect(p.upserts).toEqual([])
+    expect(p.kept).toEqual(['2030-01-07'])
+    // The other way round is the normal case: the day is over.
+    const part = [{ id: '2030-01-07', data: data({ partial: true, iphone: 60 }), updatedAt: 1 }]
+    expect(planScreenImport([{ date: '2030-01-07', data: data() }], part, 2).changed).toEqual(['2030-01-07'])
+  })
+
   it('export block: per-day averages and the limits, totals only', () => {
     const lines = screenExportLines(week, [{ app: 'Fotogram', minutes: 30 }])
     expect(lines[0]).toBe('## Screen (measured)')

@@ -10,10 +10,10 @@ export interface LearningCourseWeek {
   courseId: string
   title: string
   emoji: string
-  /** Overall progress now (items done / total), whatever the week. */
-  percent: number
-  done: number
-  total: number
+  /** Overall progress now (items done / total), whatever the week; null when the course content is not here. */
+  percent: number | null
+  done: number | null
+  total: number | null
   /** Activity inside the week: rows written (quiz answers, cards marked known, practice ticked). */
   quiz: number
   quizCorrect: number
@@ -21,7 +21,7 @@ export interface LearningCourseWeek {
   practice: number
   /** Distinct days with activity, ascending. */
   days: string[]
-  /** The first module (course order) not finished yet; null when all are done. */
+  /** The first module (course order) not finished yet; null when all are done (or the content is not here). */
   next: { moduleId: string; title: string; percent: number } | null
 }
 
@@ -31,21 +31,38 @@ export interface LearningWeek {
   active: boolean
 }
 
+/** A course, or only its name when its content is not loaded. */
+export type LearningCourseRef = Course | { id: string; title: string; emoji: string; modules?: undefined }
+
+const inDays = (week: string) => {
+  const days = new Set(weekDays(week))
+  return (updatedAt: number) => days.has(dayKey(new Date(updatedAt)))
+}
+
+/** Anything done in this course during the week. */
+export function learningActiveIn(state: CourseState, week: string): boolean {
+  const inWeek = inDays(week)
+  return (
+    state.quiz.some((r) => inWeek(r.updatedAt)) ||
+    state.cards.some((r) => inWeek(r.updatedAt)) ||
+    state.practice.some((r) => r.done === 1 && inWeek(r.updatedAt))
+  )
+}
+
 export function summarizeLearningWeek(
-  courses: readonly Course[],
+  courses: readonly LearningCourseRef[],
   states: ReadonlyMap<string, CourseState>,
   week: string,
 ): LearningWeek {
-  const days = new Set(weekDays(week))
-  const inWeek = (updatedAt: number) => days.has(dayKey(new Date(updatedAt)))
+  const inWeek = inDays(week)
   const out = courses.map((course): LearningCourseWeek => {
     const state = states.get(course.id) ?? { quiz: [], cards: [], practice: [] }
-    const p = courseProgress(course, state)
+    const p = course.modules ? courseProgress(course, state) : null
     const quiz = state.quiz.filter((r) => inWeek(r.updatedAt))
     const cards = state.cards.filter((r) => inWeek(r.updatedAt))
     const practice = state.practice.filter((r) => r.done === 1 && inWeek(r.updatedAt))
     const touched = [...quiz, ...cards, ...practice].map((r) => dayKey(new Date(r.updatedAt)))
-    const nextModule = course.modules.find((m) => {
+    const nextModule = course.modules?.find((m) => {
       const mp = moduleProgress(course.id, m, state)
       return mp.total > 0 && mp.percent < 100
     })
@@ -53,9 +70,9 @@ export function summarizeLearningWeek(
       courseId: course.id,
       title: course.title,
       emoji: course.emoji,
-      percent: p.percent,
-      done: p.done,
-      total: p.total,
+      percent: p?.percent ?? null,
+      done: p?.done ?? null,
+      total: p?.total ?? null,
       quiz: quiz.length,
       quizCorrect: quiz.filter((r) => r.correct === 1).length,
       cards: cards.length,

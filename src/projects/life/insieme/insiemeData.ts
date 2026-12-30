@@ -4,6 +4,7 @@
 // shown only with ≥ 8 days on each side and a gap of at least 15 points, sorted by the size of the difference, at most 5. Pure.
 import type { Habit, HabitCheck, LifeDayFocus, LifeQuestion } from '../../../lib/db'
 import { addDays } from '../../../lib/dates'
+import { isFocusLine } from '../model/dayFocus.ts'
 import { habitBounds } from '../../habits/habitDayStates'
 import { habitTarget } from '../../habits/habitStats'
 
@@ -72,7 +73,7 @@ export function insiemeDays(
   }
   const oggi = new Map<string, { done: number; planned: number }>()
   for (const f of focus) {
-    if (f.day < from || f.day > to || f.slot > 2 || f.cancelled) continue
+    if (f.day < from || f.day > to || !isFocusLine(f)) continue
     const o = oggi.get(f.day) ?? { done: 0, planned: 0 }
     o.planned++
     if (f.done) o.done++

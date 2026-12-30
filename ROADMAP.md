@@ -2687,13 +2687,20 @@ From round 2, Habits (owner, 2026-12-27):
 
 From round 3, Life (owner, 2026-12-27):
 
-- [ ] RV10 **Life: right data, nothing lost** [opus] [M-L]: a quick week never replaces an imported plan (first of all); the import
+- [x] RV10 **Life: right data, nothing lost** [opus] [M-L]: a quick week never replaces an imported plan (first of all); the import
       queue keeps every `/oggi` day; engine shares from the week's own history row; measured screen time shown, not copied into
       answers; one Oggi percentage (the 3 focus lines); exports never silently partial; "dati al …" on Mac-fed numbers.
       **First three points DONE 2026-12-30** (not yet tried on real devices): quick weeks carry a negative `importedAt` and every week
       goes out through `lifeSync.weekDelivery.ts` (read, merge, write only if unchanged); the queue keeps one `/oggi` part per day;
       engine shares only from the week's own history row. A week made by hand in the editor follows the same rule as a quick one
-      (owner, 2026-12-30). The rest is open.
+      (owner, 2026-12-30).
+      **The rest DONE 2026-12-30** (not yet tried on real devices): a failed or unchecked import can be done again from the same page,
+      `npm run sync:open -- --again` reopens the last batch (the page can't tell the Mac what was imported); `weekScreen`
+      (`week/screenTime.ts`) decides measured or typed: measured from 5 whole days on, or when nothing was typed, never copied into
+      the answers; a partial day never replaces a whole one; `isFocusLine` = the one Oggi rule; open notes of every week in the
+      export; `useWeekExport` prepares the whole week export and the buttons wait for it (the month's too); study counts without course
+      content, unknown progress is said; "dati al …" on screen, engines and the sessions / chats habits; Anno in pixel: rest day apart.
+      Left for RV8: the month's lines cover the weeks by Monday, the page says 1–31.
 - [ ] RV11 **Life: open and close week and month on the phone** [opus] [L]: next week from Saturday, copied from the latest plan
       with unfinished focus to carry; **guided month close** (owner: verdict per habit, engine scores, note; then a year view by
       months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (**DONE 2026-12-30**: only

@@ -12,8 +12,10 @@ import { yearPixels, type PixelDay } from './yearPixelsData'
 
 // OF9: the year in pixels, offline on Dexie only. Rows = weeks (Monday first), 7 columns.
 const LOOK: Record<string, string> = {
-  empty: 'bg-slate-100 dark:bg-slate-800',
-  1: 'bg-emerald-100 dark:bg-emerald-950',
+  // Empty is an outline and rest has a dot: told apart from a weak day by shape, not by shade.
+  empty: 'border border-slate-300 dark:border-slate-600',
+  rest: 'border border-slate-300 bg-[radial-gradient(circle,var(--color-slate-500)_2px,transparent_2.5px)] dark:border-slate-600',
+  1: 'bg-emerald-200 dark:bg-emerald-900',
   2: 'bg-emerald-300 dark:bg-emerald-800',
   3: 'bg-emerald-500 dark:bg-emerald-600',
   4: 'bg-emerald-700 dark:bg-emerald-400',
@@ -22,7 +24,7 @@ const DOW = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
 
 const title = (d: PixelDay) =>
-  `${d.day.slice(8)}/${d.day.slice(5, 7)}: ${d.future ? 'deve ancora venire' : d.score === null ? 'niente registrato' : `${Math.round(d.score * 100)}% pieno`}`
+  `${d.day.slice(8)}/${d.day.slice(5, 7)}: ${d.future ? 'deve ancora venire' : d.rest ? 'riposo' : d.score === null ? 'niente registrato' : `${Math.round(d.score * 100)}% pieno`}`
 
 export function YearPixels() {
   const today = useToday()
@@ -90,7 +92,7 @@ export function YearPixels() {
                         title={title(d)}
                         aria-label={title(d)}
                         onClick={() => navigate(`/life/timeline?week=${w.week}`)}
-                        className={`h-3.5 w-3.5 rounded-sm ${LOOK[d.level ?? 'empty']} ${d.day === today ? 'ring-2 ring-slate-500' : ''} ${d.future ? 'opacity-40' : ''}`}
+                        className={`h-3.5 w-3.5 rounded-sm ${LOOK[d.level ?? (d.rest ? 'rest' : 'empty')]} ${d.day === today ? 'ring-2 ring-slate-500' : ''} ${d.future ? 'opacity-40' : ''}`}
                       />
                     ) : (
                       <span key={j} />
@@ -100,8 +102,12 @@ export function YearPixels() {
               )
             })}
             <div className="flex items-center justify-end gap-1 pt-2 text-[11px] text-slate-500 dark:text-slate-400">
-              <span>vuoto</span>
-              {(['empty', 1, 2, 3, 4] as const).map((k) => (
+              <span className={`h-3 w-3 rounded-sm ${LOOK.rest}`} />
+              <span className="mr-2">riposo</span>
+              <span className={`h-3 w-3 rounded-sm ${LOOK.empty}`} />
+              <span className="mr-2">niente</span>
+              <span>poco</span>
+              {([1, 2, 3, 4] as const).map((k) => (
                 <span key={k} className={`h-3 w-3 rounded-sm ${LOOK[k]}`} />
               ))}
               <span>pieno</span>

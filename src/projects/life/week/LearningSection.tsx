@@ -20,8 +20,8 @@ function activityText(c: LearningCourseWeek): string {
 // read-only: Learning is where you study. One row on
 // the live week, the courses that moved on a past week. The
 // progress bar is overall progress NOW; the activity line is the week's.
-export function LearningSection({ learning, readOnly }: { learning: LearningWeek | null; readOnly: boolean }) {
-  if (!learning || learning.courses.length === 0) return null
+export function LearningSection({ learning, readOnly }: { learning: LearningWeek | undefined; readOnly: boolean }) {
+  if (!learning) return null
   const moved = learning.courses.filter((c) => activityOf(c) > 0)
   const items = moved.reduce((n, c) => n + activityOf(c), 0)
   const summary = learning.active
@@ -38,9 +38,17 @@ export function LearningSection({ learning, readOnly }: { learning: LearningWeek
               <span className="min-w-0 truncate font-medium">
                 {c.emoji} {c.title}
               </span>
-              <span className="shrink-0 text-slate-500 tabular-nums dark:text-slate-400">{c.percent}%</span>
+              <span className="shrink-0 text-slate-500 tabular-nums dark:text-slate-400">
+                {c.percent === null ? '' : `${c.percent}%`}
+              </span>
             </div>
-            <ProgressBar percent={c.percent} label={`${c.title}: avanzamento`} />
+            {c.percent === null ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Avanzamento non disponibile: il corso non è su questo dispositivo.
+              </p>
+            ) : (
+              <ProgressBar percent={c.percent} label={`${c.title}: avanzamento`} />
+            )}
             <p className="text-sm text-slate-600 dark:text-slate-300">
               Questa settimana: {activityText(c)}
               {c.days.length > 0 && (

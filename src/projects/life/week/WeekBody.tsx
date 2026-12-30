@@ -2,12 +2,8 @@ import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifePlan } from '../../../lib/db'
 import { useToday } from '../../../lib/useToday'
-import { pastTrackers, summarizeLearningWeek, summarizeMealsWeek, summarizeWeek } from '../model'
+import { pastTrackers, summarizeMealsWeek, summarizeWeek } from '../model'
 import { useBudgetSummary } from '../../money/moneyStatus'
-import { courseMetas, loadedCourse } from '../../learning/courses/registry'
-import { useLoadCourses } from '../../learning/home/useLoadCourses'
-import type { Course } from '../../learning/engine/types'
-import { usePlannedEvents } from '../../events/usePlanned'
 import { addDays } from '../model/dates.ts'
 import { useUndoSnackbar } from '../../../lib/useUndoSnackbar'
 import { Snackbar } from '../../../components/Snackbar'
@@ -31,14 +27,13 @@ import { NotesForLater } from './NotesForLater'
 import { RecapSection } from './RecapSection'
 import { ProgressAside } from './ProgressAside'
 import { useSections } from './useSections'
+import { useWeekLearning } from './useWeekLearning'
 import { HabitsWeekSection } from './HabitsLiveSection'
 import { PastTrackersSection } from './PastTrackersSection'
 
 // Week body (shared by the current week and read-only past weeks). Sections are
 // collapsible (per-device preference, see useSections.ts). Today's part
 // (focus, habits, mini habit, meals) is TodayTab, the other tab of the Life page (UR1).
-
-const COURSE_IDS = courseMetas.map((m) => m.id)
 
 interface WeekBodyProps {
   week: string
@@ -109,44 +104,8 @@ export function WeekBody({
   const summary = useMemo(() => summarizeWeek(plan, entries), [plan, entries])
   // The meal diary's entries for this week (read-only here), live.
   const meals = useLiveQuery(() => db.meals.where('day').between(week, addDays(week, 6), true, true).toArray(), [week])
-  // Next week's saved and "Ci vado" events (events' own reader) + favourite categories ride along in the export.
-  const plannedEvents = usePlannedEvents(addDays(week, 7), addDays(week, 13))
-  const eventPrefs = useLiveQuery(() => db.eventPrefs.get('prefs'), [])
-  // Habit ideas and the Upgrade list live across weeks; they ride along in the export for /settimana.
-  const ideas = useLiveQuery(
-    () => db.lifeEntries.filter((e) => e.kind === 'idea' || e.kind === 'upgrade').toArray(),
-    [],
-  )
-  const exportEntries = useMemo(() => [...entries, ...(ideas ?? [])], [entries, ideas])
-  // Learning's rows (local Dexie, owner-only sync) fold into the week's activity.
-  // Course content is lazy: chunks load one per idle tick; the section appears once all are in (no half numbers).
-  const coursesReady = useLoadCourses(COURSE_IDS)
-  const courses = useMemo(
-    () =>
-      coursesReady >= COURSE_IDS.length ? COURSE_IDS.map((id) => loadedCourse(id)).filter((c): c is Course => !!c) : [],
-    [coursesReady],
-  )
-  const learningStates = useLiveQuery(async () => {
-    const [quiz, cards, practice] = await Promise.all([
-      db.learningQuiz.toArray(),
-      db.learningCards.toArray(),
-      db.learningPractice.toArray(),
-    ])
-    return new Map(
-      courses.map((c) => [
-        c.id,
-        {
-          quiz: quiz.filter((r) => r.courseId === c.id),
-          cards: cards.filter((r) => r.courseId === c.id),
-          practice: practice.filter((r) => r.courseId === c.id),
-        },
-      ]),
-    )
-  }, [courses])
-  const learning = useMemo(
-    () => (learningStates && courses.length > 0 ? summarizeLearningWeek(courses, learningStates, week) : null),
-    [learningStates, courses, week],
-  )
+  // Learning's own rows (local Dexie, owner-only sync); a past week also shows the progress of its courses.
+  const learning = useWeekLearning(week, readOnly ? 'moved' : 'none')
   const today = useToday()
   const food = useMemo(() => summarizeMealsWeek(meals ?? [], week, today), [meals, week, today])
   const budget = useBudgetSummary()
@@ -290,7 +249,7 @@ export function WeekBody({
   // On the live week the meals are in Life → Oggi, the budget here (this month's, so never on a past week).
   if (readOnly && food.days.length > 0) blocks.food = <FoodSection week={week} food={food} />
   if (!readOnly && budget) blocks.budget = <BudgetRow budget={budget} />
-  if (learning && learning.courses.length > 0)
+  if (learning && (!readOnly || learning.courses.length > 0))
     blocks.learning = <LearningSection learning={learning} readOnly={readOnly} />
   blocks.screen = (
     <ScreenTimeSection
@@ -303,17 +262,7 @@ export function WeekBody({
     />
   )
   blocks.export = (
-    <ExportSection
-      plan={plan}
-      entries={exportEntries}
-      meals={meals ?? []}
-      plannedEvents={plannedEvents ?? []}
-      favouriteCategories={eventPrefs?.favouriteCategories ?? []}
-      learning={learning}
-      open={sections.export}
-      onToggle={() => toggleSection('export')}
-      readOnly={readOnly}
-    />
+    <ExportSection plan={plan} open={sections.export} onToggle={() => toggleSection('export')} readOnly={readOnly} />
   )
   // Wide screens only: the progress chart, beside the week.
   if (!readOnly)

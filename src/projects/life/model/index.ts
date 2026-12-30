@@ -78,7 +78,7 @@ export {
   type ThingsTodo,
   type ThingsUrlOptions,
 } from './things.ts'
-export { buildExportMarkdown } from './export.ts'
+export { buildExportMarkdown, exportEntries } from './export.ts'
 export {
   dayFocusId,
   parseFocusLines,
@@ -115,6 +115,7 @@ export {
 export { fenceFor, extractJsonFence } from './fence.ts'
 export { summarizeMealsWeek, type MealsWeek, type MealsDay } from './meals.ts'
 export {
+  learningActiveIn,
   summarizeLearningWeek,
   describeLearningActivity,
   type LearningWeek,

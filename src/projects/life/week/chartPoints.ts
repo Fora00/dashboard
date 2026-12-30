@@ -1,4 +1,5 @@
 import type { LifeChoreEntry, LifeDayFocus, LifeEntry, LifeWeek } from '../../../lib/db'
+import { isFocusLine } from '../model/dayFocus.ts'
 import { addDays, choresByWeek, daysBetween, summarizeWeek, weekDays, weekKey, parseDayKey } from '../model'
 
 export interface ChartPoint {
@@ -8,7 +9,7 @@ export interface ChartPoint {
   at: number
   focus: number | null
   habits: number | null
-  /** Share of the week's Oggi lines (up to 3 a day) marked done; null when none were set. */
+  /** Share of the week's focus lines of Oggi (isFocusLine: slots 0-2) marked done; null when none were set. */
   oggi: number | null
   /** Share of the household chores (Things project Casa catia) done in the week; null without a history. */
   casa: number | null
@@ -56,7 +57,7 @@ export function buildChartPoints(
   return shown.map((w) => {
     const s = summarizeWeek(w.plan, entries)
     const days = new Set(weekDays(w.week))
-    const lines = dayFocus.filter((f) => days.has(f.day) && !f.cancelled)
+    const lines = dayFocus.filter((f) => days.has(f.day) && isFocusLine(f))
     return {
       week: w.week,
       current: w.week === currentWeek,

@@ -3,7 +3,7 @@
 // life-engines-link.ts, life-habits-link.ts, sites-link.ts, life-money-link.ts,
 // life-money-balances-link.ts, life-money-tx-link.ts) run with --queue put each part here, and
 // `npm run sync:open` (import-open.ts) opens ONE #/import?… page with all of
-// them, then clears what it sent.
+// them, then keeps what it sent as the last batch (sent/), for `sync:open -- --again`.
 //
 // Queue dir: ~/Library/Caches/dashboard-import-queue/ (0700), one file per part
 // (0600), named `<epoch ms, 15 digits>-<counter, 6 digits>-<pid>.json` so the
@@ -13,7 +13,7 @@
 // server). Every function takes the dir, so tests use a temp dir.
 import { chmodSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { HUB_KINDS, isHubKind, type HubKindId, type HubPart } from '../src/projects/import/hubLink.ts'
 
 export const QUEUE_DIR = join(homedir(), 'Library/Caches/dashboard-import-queue')
@@ -46,7 +46,7 @@ export interface QueueContents {
   /** The parts in queue order: a single kind keeps only its latest part, a keyed part (oggi, by day) the
    *  latest of its key, and the keyed parts of a kind go in key order (oldest day first). */
   parts: HubPart[]
-  /** Every queue file read, valid or not: what clearQueue removes after the open. */
+  /** Every queue file read, valid or not: what markSent sets aside after the open. */
   files: string[]
   /** Files skipped as unreadable or invalid. */
   skipped: number
@@ -86,6 +86,28 @@ export function readQueue(dir: string = QUEUE_DIR): QueueContents {
     parts.filter((p) => p.kind === kind).sort((a, b) => (a.key ?? '').localeCompare(b.key ?? ''))
   const sorted = new Map(HUB_KINDS.map((k) => [k.id as HubKindId, byKey(k.id)]))
   return { parts: parts.map((p) => sorted.get(p.kind)!.shift()!), files, skipped }
+}
+
+/** Where the last opened batch waits, in case it was never imported (sync:open --again). */
+const sentDir = (dir: string) => join(dir, 'sent')
+
+/** The given queue files are in an opened link: kept as the last batch, in place of the one before. The
+ *  page can't tell the Mac what was really imported, so nothing is thrown away at the open. */
+export function markSent(dir: string = QUEUE_DIR, files?: string[]): void {
+  const moving = files ?? readQueue(dir).files
+  if (moving.length === 0) return
+  const sent = sentDir(dir)
+  rmSync(sent, { recursive: true, force: true })
+  mkdirSync(sent, { recursive: true, mode: 0o700 })
+  for (const f of moving) renameSync(f, join(sent, basename(f)))
+}
+
+/** Put the last opened batch back in the queue (the names keep its parts before the newer ones). Returns
+ *  how many files came back. */
+export function requeueSent(dir: string = QUEUE_DIR): number {
+  const { files } = readQueue(sentDir(dir))
+  for (const f of files) renameSync(f, join(dir, basename(f)))
+  return files.length
 }
 
 /** Remove the given queue files (default: every part in the queue). */

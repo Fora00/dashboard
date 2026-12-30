@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { clearQueue, queuePart, readQueue } from './importQueue.ts'
+import { clearQueue, markSent, queuePart, readQueue, requeueSent } from './importQueue.ts'
 
 let root: string
 let dir: string
@@ -28,6 +28,23 @@ describe('import queue', () => {
     ])
     expect(statSync(dir).mode & 0o777).toBe(0o700)
     for (const f of readQueue(dir).files) expect(statSync(f).mode & 0o777).toBe(0o600)
+  })
+
+  it('an opened batch can be opened again, together with what was queued after', () => {
+    expect(requeueSent(dir)).toBe(0)
+    queuePart('money', 'm1', dir)
+    markSent(dir)
+    expect(readQueue(dir).parts).toEqual([])
+    queuePart('money', 'm2', dir)
+    expect(requeueSent(dir)).toBe(1)
+    expect(readQueue(dir).parts.map((p) => p.d)).toEqual(['m1', 'm2'])
+    markSent(dir)
+    // Only the last batch is kept; an empty open leaves it alone.
+    queuePart('screen', 's1', dir)
+    markSent(dir)
+    markSent(dir)
+    expect(requeueSent(dir)).toBe(1)
+    expect(readQueue(dir).parts.map((p) => p.d)).toEqual(['s1'])
   })
 
   it('keeps only the latest sites part', () => {

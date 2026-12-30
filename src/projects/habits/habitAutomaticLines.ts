@@ -9,8 +9,18 @@ import { mealMinOf } from './habitMealDiary'
 import { autoDayCount } from './habitAutoDays'
 import { countUnit, mealPieno, minimoMeal } from './habitLevels'
 import { shiftDayKey } from './habitStats'
+import { dataLabel } from '../money/dataDate'
 
 const ext = (n: number) => `${n} estension${n === 1 ? 'e' : 'i'}`
+
+/** Today's counts have not come from the Mac yet: said as such, never as 0. Null when they have. The days file
+ *  carries today as soon as it is made (chats: every day, 0 included). */
+function notArrived(autoDays: HabitDaysData['autoDays'] | undefined, today: string): string | null {
+  if (autoDays?.has(today)) return null
+  let newest = ''
+  for (const day of autoDays?.keys() ?? []) if (day <= today && day > newest) newest = day
+  return `Oggi: dati non ancora arrivati dal Mac${newest ? ` (${dataLabel(newest, today)})` : ''}.`
+}
 
 /** "Oggi finora 3 estensioni · ieri 2 estensioni" / "Oggi: segnata dal diario". Empty string before the switch. */
 export function automaticTodayLine(
@@ -25,11 +35,15 @@ export function automaticTodayLine(
     return st ? 'Oggi: segnata dal diario.' : `Oggi: ancora meno di ${mealMinOf(habit)} voci nel diario.`
   }
   if (habit.measure === 'sessions') {
+    const none = notArrived(data.autoDays, today)
+    if (none) return none
     // HB-AUTO2: today counts as soon as a session is in Notion.
     const n = autoDayCount(habit, data.autoDays?.get(today))
     return n > 0 ? `Oggi ${n} ${countUnit('sessions', n)} in Notion.` : 'Oggi: ancora nessuna sessione in Notion.'
   }
   if (habit.measure === 'chat-reach') {
+    const none = notArrived(data.autoDays, today)
+    if (none) return none
     // HB-AUTO2: today's count is partial (it only grows); the day is marked once it reaches the Minimo.
     const n = autoDayCount(habit, data.autoDays?.get(today))
     const min = minimoMeal(habit)

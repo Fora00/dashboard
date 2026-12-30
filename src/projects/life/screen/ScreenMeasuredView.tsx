@@ -4,6 +4,8 @@ import { db, type LifeScreenDay, type LifeScreenDayData } from '../../../lib/db'
 import { addDays } from '../../../lib/dates'
 import { Card } from '../../../components/Card'
 import { categoryMoves, screenDaysIn, screenDuration, screenStats } from '../model/screenDays'
+import { useToday } from '../../../lib/useToday'
+import { dataLabel } from '../../money/dataDate'
 import { MUTED } from '../../../components/text'
 
 // "Schermo": measured screen time in Life (12/12/2026), from life_screen_days
@@ -11,8 +13,8 @@ import { MUTED } from '../../../components/text'
 // per day (Mac, iPhone, iPad) with the night under it, Claude Code per day and
 // per project, the categories that moved vs the week before, the top iPhone
 // apps. Month: one bar per week (per-day averages), the same blocks over the
-// month vs the month before. Local-first: Dexie only. Renders nothing when the
-// period has no measured day.
+// month vs the month before. Local-first: Dexie only. With no measured
+// day in the period it says how far the data goes; nothing at all if there is none.
 // LS1b (2026-12-14, checked on the owner's real data): a partial day (today, in
 // progress) keeps its bar, faded and labelled "in corso", but stays out of every
 // average and comparison (screenStats); the month's week bars count only the
@@ -169,13 +171,27 @@ export function ScreenMeasuredView(props: { mode: 'week'; week: string } | { mod
     const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
     return { from: `${props.month}-01`, to: `${props.month}-${String(last).padStart(2, '0')}`, prevFrom: `${prev}-01` }
   }, [props])
-  const rows = useLiveQuery(
-    () => db.lifeScreenDays.where('id').between(range.prevFrom, range.to, true, true).toArray(),
+  const today = useToday()
+  const stored = useLiveQuery(
+    async () => ({
+      rows: await db.lifeScreenDays.where('id').between(range.prevFrom, range.to, true, true).toArray(),
+      newest: (await db.lifeScreenDays.orderBy('id').last())?.id ?? null,
+    }),
     [range.prevFrom, range.to],
   )
-  if (!rows) return null
+  if (!stored) return null
+  const { rows, newest } = stored
   const days = screenDaysIn(rows, range.from, range.to)
-  if (days.size === 0) return null
+  // Never measured: nothing to say. Measured, but not here: say how far the data goes, an empty period is not zero.
+  if (days.size === 0)
+    return newest === null ? null : (
+      <p className={MUTED} data-testid="screen-measured-none">
+        🖥️ Schermo non misurato in quest{props.mode === 'week' ? 'a settimana' : 'o mese'}
+        {newest < range.from ? ` · ${dataLabel(newest, today)}` : ''}.
+      </p>
+    )
+  // The days between the last one measured and yesterday are unknown, not free of screen.
+  const behind = newest !== null && newest < range.to && newest < addDays(today, -1)
   const s = screenStats(days)
   const before = screenStats(screenDaysIn(rows, range.prevFrom, addDays(range.from, -1)))
   const moves = categoryMoves(s, before)
@@ -199,7 +215,8 @@ export function ScreenMeasuredView(props: { mode: 'week'; week: string } | { mod
         <p className={MUTED} data-testid="screen-measured-summary">
           {s.days === 0
             ? 'Solo la giornata in corso: medie e confronti arrivano quando è finita.'
-            : `${s.days} ${s.days === 1 ? 'giorno misurato' : 'giorni misurati'} · al giorno Mac ${screenDuration(s.avg.mac)}, iPhone ${screenDuration(s.avg.iphone)}${s.avg.ipad >= 30 ? `, iPad ${screenDuration(s.avg.ipad)}` : ''}, notte ${screenDuration(s.avg.night)}${s.partialDays ? ' · oggi in corso, non contato' : ''}`}
+            : `${s.days} ${s.days === 1 ? 'giorno misurato' : 'giorni misurati'} · al giorno Mac ${screenDuration(s.avg.mac)}, iPhone ${screenDuration(s.avg.iphone)}${s.avg.ipad >= 30 ? `, iPad ${screenDuration(s.avg.ipad)}` : ''}, notte ${screenDuration(s.avg.night)}${s.partialDays ? ' · un giorno in corso, non contato' : ''}`}
+          {behind && ` · ${dataLabel(newest, today)}`}
         </p>
       </div>
       <Bars bars={bars} perDayNote={props.mode === 'month'} />

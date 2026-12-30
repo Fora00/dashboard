@@ -81,6 +81,16 @@ describe('summarizeLearningWeek', () => {
     expect(buildExportMarkdown(plan, [])).not.toContain('## Learning')
   })
 
+  it('without the course content the activity still counts, and the progress is unknown, not 0', () => {
+    const s = summarizeLearningWeek(
+      [{ id: 'lab', title: 'Lab', emoji: '🎓' }],
+      state([quiz('m1', 'q0', 1, '2026-10-20')], []),
+      WEEK,
+    )
+    expect(s.active).toBe(true)
+    expect(s.courses[0]).toMatchObject({ quiz: 1, percent: null, total: null, next: null })
+  })
+
   it('points to the first unfinished module; none when everything is done', () => {
     const none = summarizeLearningWeek([course], state([], []), WEEK)
     expect(none.active).toBe(false)

@@ -16,7 +16,8 @@ import { IMPORT_KINDS } from './importKinds'
 // kind's own page and a checkbox; one Importa writes the checked sections in
 // order, each on its own (a failure does not stop the next one). Nothing is
 // written before the tap. A refused section shows its errors and does not
-// block the others. Local-first: works signed out against Dexie; the normal
+// block the others; a failed or unchecked one can still be imported from the
+// same page. Local-first: works signed out against Dexie; the normal
 // sync carries the rows to the cloud.
 
 type Decoded = { state: 'loading' } | { state: 'ok'; payloads: unknown[] } | { state: 'error'; errors: string[] }
@@ -26,7 +27,11 @@ interface Section {
   decoded: Decoded
 }
 
-type Outcome = { state: 'done' } | { state: 'failed'; error: string } | { state: 'skipped' } | { state: 'nothing' }
+type Outcome =
+  | { state: 'done' }
+  | { state: 'failed'; error: string; done: number; of: number }
+  | { state: 'skipped' }
+  | { state: 'nothing' }
 
 /** Decodes every part of a section; any bad part refuses the section (errors prefixed by part when several). */
 async function decodeSection(id: HubKindId, parts: string[]): Promise<Decoded> {
@@ -101,7 +106,8 @@ export function ImportHub() {
   }
   const ready = sections !== null && sections.every((s, i) => s.decoded.state === 'error' || plans[i] !== null)
   const anyValid = sections?.some((s) => s.decoded.state === 'ok') ?? false
-  const selected = sections?.filter((s, i) => !unchecked.has(s.id) && writesOf(i) > 0) ?? []
+  const selected =
+    sections?.filter((s, i) => !unchecked.has(s.id) && outcomes?.[s.id]?.state !== 'done' && writesOf(i) > 0) ?? []
   const totalWrites = sections?.reduce((n, _s, i) => n + writesOf(i), 0) ?? 0
 
   async function apply() {
@@ -110,15 +116,27 @@ export function ImportHub() {
     const out: Partial<Record<HubKindId, Outcome>> = {}
     for (const [i, s] of sections.entries()) {
       if (s.decoded.state !== 'ok') continue
-      if (writesOf(i) === 0) out[s.id] = { state: 'nothing' }
+      // A second tap (after a failure, or for a section left out) only takes what is still to import.
+      const before = outcomes?.[s.id]
+      if (before?.state === 'done') out[s.id] = before
+      else if (writesOf(i) === 0) out[s.id] = { state: 'nothing' }
       else if (unchecked.has(s.id)) out[s.id] = { state: 'skipped' }
       else {
+        let done = 0
         try {
           // Chunks in URL order: each replaces exactly the months it covers.
-          for (const p of s.decoded.payloads) await IMPORT_KINDS[s.id].apply(p)
+          for (const p of s.decoded.payloads) {
+            await IMPORT_KINDS[s.id].apply(p)
+            done++
+          }
           out[s.id] = { state: 'done' }
         } catch (err) {
-          out[s.id] = { state: 'failed', error: err instanceof Error ? err.message : String(err) }
+          out[s.id] = {
+            state: 'failed',
+            error: err instanceof Error ? err.message : String(err),
+            done,
+            of: s.decoded.payloads.length,
+          }
         }
       }
     }
@@ -206,7 +224,7 @@ export function ImportHub() {
             </Card>
           )
         })}
-        {ready && anyValid && !outcomes && (
+        {ready && anyValid && (!outcomes || saving || selected.length > 0) && (
           <Card>
             {totalWrites === 0 ? (
               <p className="text-sm font-medium" data-testid="import-nothing">
@@ -214,7 +232,7 @@ export function ImportHub() {
               </p>
             ) : (
               <Button className="w-full" disabled={saving || selected.length === 0} onClick={() => void apply()}>
-                {saving ? 'Importo…' : 'Importa'}
+                {saving ? 'Importo…' : outcomes ? 'Importa quello che manca' : 'Importa'}
               </Button>
             )}
           </Card>
@@ -230,7 +248,7 @@ function OutcomeRow({ id, outcome }: { id: HubKindId; outcome: Outcome }) {
     outcome.state === 'done'
       ? `✓ ${k.title}: importato`
       : outcome.state === 'failed'
-        ? `${k.title}: non importato (${outcome.error})`
+        ? `${k.title}: ${outcome.done > 0 ? `importato in parte, ${outcome.done} di ${outcome.of}` : 'non importato'} (${outcome.error}). Puoi riprovare qui sotto.`
         : outcome.state === 'skipped'
           ? `${k.title}: non selezionato`
           : `${k.title}: già aggiornato`

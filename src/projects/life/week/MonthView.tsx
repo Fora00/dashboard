@@ -128,8 +128,11 @@ export function MonthView({
   const [picked, setPicked] = useState<string | null>(initialMonth ?? null)
   const [copied, flashCopied] = useFlash(2000)
   const [saved, flashSaved] = useFlash(2000)
+  const [copyFailed, setCopyFailed] = useState(false)
 
   const loading = weeks === undefined || entries === undefined
+  // The export needs all of it: until then its buttons wait, so no section is missing without a word.
+  const exportReady = !loading && dayFocus !== undefined && habitData !== undefined
   const thisMonth = monthOf(today)
   const months = loading
     ? []
@@ -176,7 +179,7 @@ export function MonthView({
   const proposals = report ? draft() : []
 
   async function buildMonthExport(): Promise<string | null> {
-    if (!report) return null
+    if (!report || !exportReady) return null
     const lines = LINES.map((l) => ({
       label: l.label,
       now: lineMean(points, month, l.key),
@@ -213,9 +216,11 @@ export function MonthView({
     if (md === null) return
     try {
       await navigator.clipboard.writeText(md)
+      setCopyFailed(false)
       flashCopied()
     } catch {
-      // clipboard unavailable: "Salva come file" below still works
+      // Clipboard unavailable (iOS may refuse it after the wait): "Salva come file" still works.
+      setCopyFailed(true)
     }
   }
 
@@ -360,13 +365,18 @@ export function MonthView({
               </Link>
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" onClick={exportMonth}>
+              <Button variant="ghost" disabled={!exportReady} onClick={exportMonth}>
                 {copied ? 'Copiato ✓' : 'Esporta il mese per /month'}
               </Button>
-              <Button variant="ghost" onClick={saveMonthFile}>
+              <Button variant="ghost" disabled={!exportReady} onClick={saveMonthFile}>
                 {saved ? 'Salvato ✓' : '💾 Salva come file'}
               </Button>
             </div>
+            {copyFailed && (
+              <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
+                Copia non riuscita: usa «Salva come file».
+              </p>
+            )}
           </Card>
         </div>
       )}

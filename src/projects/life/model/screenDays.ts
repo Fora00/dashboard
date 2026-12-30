@@ -257,6 +257,8 @@ export interface ScreenImportPlan {
   added: string[]
   changed: string[]
   unchanged: number
+  /** Days the link has only in part while a whole day is stored: kept as stored (an old link opened late). */
+  kept: string[]
   /** Every day of the link, for the preview's week totals. */
   days: ScreenFileDay[]
 }
@@ -274,18 +276,23 @@ function sameData(a: LifeScreenDayData, b: LifeScreenDayData): boolean {
   return JSON.stringify(norm(a)) === JSON.stringify(norm(b))
 }
 
-/** Upsert by day: new and changed days only; days absent from the link are kept. Never writes. */
+/** Upsert by day: new and changed days only; days absent from the link are kept, and a partial day never
+ *  replaces a whole one. Never writes. */
 export function planScreenImport(
   days: readonly ScreenFileDay[],
   stored: readonly LifeScreenDay[],
   now: number,
 ): ScreenImportPlan {
   const byId = new Map(stored.map((r) => [r.id, r]))
-  const plan: ScreenImportPlan = { upserts: [], added: [], changed: [], unchanged: 0, days: [...days] }
+  const plan: ScreenImportPlan = { upserts: [], added: [], changed: [], unchanged: 0, kept: [], days: [...days] }
   for (const d of days) {
     const old = byId.get(d.date)
     if (old && sameData(old.data, d.data)) {
       plan.unchanged++
+      continue
+    }
+    if (old && !old.data.partial && d.data.partial) {
+      plan.kept.push(d.date)
       continue
     }
     ;(old ? plan.changed : plan.added).push(d.date)
@@ -451,7 +458,8 @@ export const APPLE_CATEGORY_OF: Readonly<Record<string, (typeof SUNDAY_CATEGORY_
   acquisti: 'screen-shopping',
 }
 
-/** The Sunday answers the measured week suggests: iPhone total and daily average in minutes, the iPhone apps
+/** The measured week in the shape of the Sunday screen answers: iPhone total in minutes (a day in progress
+ *  included: those minutes are real), the average of the whole days only (null without one), the iPhone apps
  *  (top `top` plus every limited app, weekly minutes). null when the week has no measured day. */
 export function measuredSundayAnswers(
   days: ReadonlyMap<string, LifeScreenDayData>,
@@ -459,10 +467,11 @@ export function measuredSundayAnswers(
   top = 7,
 ): {
   total: number
-  avg: number
+  avg: number | null
   apps: { app: string; minutes: number }[]
   /** Weekly iPhone minutes per Sunday category question id (APPLE_CATEGORY_OF; 0 when none). */
   categories: Record<string, number>
+  /** Whole days measured. */
   days: number
 } | null {
   if (days.size === 0) return null
@@ -473,6 +482,7 @@ export function measuredSundayAnswers(
       cats[id] = (cats[id] ?? 0) + v.iphone
     }
   const s = screenStats(days, { includePartial: true })
+  const whole = screenStats(days)
   const pick = s.iphoneApps.slice(0, top).map((a) => ({ app: a.app, minutes: minutesOf(a.seconds) }))
   for (const app of limited) {
     if (pick.some((p) => p.app.toLowerCase() === app.toLowerCase())) continue
@@ -482,22 +492,26 @@ export function measuredSundayAnswers(
   }
   return {
     total: minutesOf(s.total.iphone),
-    avg: minutesOf(s.avg.iphone),
+    avg: whole.days ? minutesOf(whole.avg.iphone) : null,
     apps: pick.filter((p) => p.app),
     categories: Object.fromEntries(Object.entries(cats).map(([id, sec]) => [id, minutesOf(sec)])),
-    days: s.days,
+    days: whole.days,
   }
 }
 
-/** The `## Screen (measured)` block of an export, or [] when the period has no measured day. Totals only. */
+/** The `## Screen (measured)` block of an export, or [] when the period has no measured day. Averages over the
+ *  whole days only: a day in progress is named and left out. Totals only. */
 export function screenExportLines(
   days: ReadonlyMap<string, LifeScreenDayData>,
   limits: readonly HabitAppLimit[],
 ): string[] {
   if (days.size === 0) return []
-  const s = screenStats(days, { includePartial: true })
+  const s = screenStats(days)
   const out = ['## Screen (measured)', '']
-  out.push(`- Days measured: ${s.days}`)
+  out.push(
+    `- Days measured: ${s.days}${s.partialDays ? ` (plus ${s.partialDays} still in progress, left out)` : ''}, data up to ${[...days.keys()].at(-1)}`,
+  )
+  if (s.days === 0) return [...out, '']
   out.push(
     `- Per day: Mac ${screenDuration(s.avg.mac)} · iPhone ${screenDuration(s.avg.iphone)}${s.total.ipad ? ` · iPad ${screenDuration(s.avg.ipad)}` : ''} · night ${screenDuration(s.avg.night)}`,
   )
@@ -508,6 +522,7 @@ export function screenExportLines(
     const perDay: number[] = []
     let over = 0
     for (const d of days.values()) {
+      if (d.partial) continue
       const m = iphoneAppSeconds(d, l.app) / 60
       perDay.push(m)
       if (m > l.minutes) over++

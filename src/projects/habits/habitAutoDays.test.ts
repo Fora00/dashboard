@@ -158,6 +158,12 @@ describe('words', () => {
     expect(automaticTodayLine(climb(), data, TODAY)).toBe('Oggi: ancora nessuna sessione in Notion.')
     expect(automaticTodayLine(climb({ measureSport: 'run' }), data, TODAY)).toBe('Oggi 1 sessione in Notion.')
     expect(automaticTodayLine(chats(), data, TODAY)).toBe('Oggi finora 6 persone (Minimo 2, Pieno 4).')
+    // Nothing came from the Mac today: not a zero.
+    const old = { ...data, autoDays: new Map([['2026-12-15', { reach: 3 }]]) }
+    expect(automaticTodayLine(chats(), old, TODAY)).toBe('Oggi: dati non ancora arrivati dal Mac (dati al 15 dic).')
+    expect(automaticTodayLine(climb(), { ...data, autoDays: new Map() }, TODAY)).toBe(
+      'Oggi: dati non ancora arrivati dal Mac.',
+    )
     expect(autoDaysLine(chats())).toContain('Minimo 2 persone, Pieno 4')
     expect(reachTotal(days, '2026-12-14', '2026-12-20')).toBe(9)
   })

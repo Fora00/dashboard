@@ -35,6 +35,15 @@ function formatAnswer(q: LifeQuestion | undefined, a: LifeAnswer): string {
   return String(a)
 }
 
+/** The kinds that live across weeks and ride along in every export: habit ideas, the Upgrade list, notes for later. */
+const ACROSS_WEEKS: ReadonlySet<LifeEntry['kind']> = new Set(['idea', 'upgrade', 'note'])
+
+/** The entries a week's export reads: its own, plus the lists that live across weeks (an open note of an
+ *  earlier week still has to reach /settimana). */
+export function exportEntries(all: readonly LifeEntry[], week: string): LifeEntry[] {
+  return all.filter((e) => e.week === week || ACROSS_WEEKS.has(e.kind))
+}
+
 /** Markdown for the week: focus, the live Habits-page habits (when given), Sunday, check-ins,
  *  tasks, food (the meal diary's entries of the week, when given), entries removed from the plan, and the raw JSON in a <details>
  *  block. `today` (a day key) only marks overdue check-ins. `engineWeek` is the week's own engine
@@ -208,7 +217,7 @@ export function buildExportMarkdown(
     out.push('## Learning', '')
     for (const c of learning.courses) {
       out.push(
-        `- ${c.emoji ? `${c.emoji} ` : ''}${c.title}: ${c.percent}% overall (${c.done}/${c.total}) · this week: ${describeLearningActivity(c)}${c.days.length ? ` on ${c.days.length} day${c.days.length === 1 ? '' : 's'}` : ''}`,
+        `- ${c.emoji ? `${c.emoji} ` : ''}${c.title}: ${c.percent === null ? 'progress not available (course not on this device)' : `${c.percent}% overall (${c.done}/${c.total})`} · this week: ${describeLearningActivity(c)}${c.days.length ? ` on ${c.days.length} day${c.days.length === 1 ? '' : 's'}` : ''}`,
       )
       if (c.next) out.push(`  - next: ${c.next.title} (${c.next.percent}%)`)
     }

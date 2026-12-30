@@ -34,9 +34,29 @@ describe('yearPixels', () => {
         focus('2026-03-02', 4, false),
       ],
     )
-    // habits: 1 done of 2 asked = 0.5; Oggi: 2 of 2 (cancelled and Urgenze left out) = 1 → 0.75
-    expect(cell(w, '2026-03-02')!.score).toBe(0.75)
+    // habits: 1 done of 1 asked (b rests); Oggi: 2 of 2 (cancelled and Urgenze left out)
+    expect(cell(w, '2026-03-02')!.score).toBe(1)
     expect(cell(w, '2026-03-02')!.level).toBe(4)
+  })
+  it('a rest day is neither empty nor weak, and never lowers a full one', () => {
+    const habits = [habit('a'), habit('b'), habit('no', { direction: 'avoid' })]
+    const w = yearPixels(
+      2026,
+      '2026-12-31',
+      habits,
+      [
+        check('a', '2026-03-02', 'skip'),
+        check('a', '2026-03-03', 'skip'),
+        check('no', '2026-03-04'),
+        check('a', '2026-03-05', 'fail'),
+      ],
+      [focus('2026-03-03', 0, true)],
+    )
+    expect(cell(w, '2026-03-02')).toMatchObject({ level: null, score: null, rest: true })
+    expect(cell(w, '2026-03-03')).toMatchObject({ level: 4, score: 1 })
+    // Only a "don't" habit marked: nothing says how full the day was.
+    expect(cell(w, '2026-03-04')).toMatchObject({ level: null, rest: false })
+    expect(cell(w, '2026-03-05')).toMatchObject({ level: 1, score: 0 })
   })
   it('a weekly habit asks less each day, and a day is capped at full', () => {
     const w = yearPixels(2026, '2026-12-31', [habit('w', { target: 2 })], [check('w', '2026-03-03')], [])

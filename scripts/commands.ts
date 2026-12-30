@@ -29,7 +29,11 @@ export const COMMANDS: Command[] = [
     group: 'Da ricordare',
     desc: 'tutto (soldi, abitudini, Things → Oggi, spesa, siti, engine), poi una pagina di import; -- --no-open: solo coda',
   },
-  { name: 'sync:open', group: 'Da ricordare', desc: 'apre la pagina di import con quello che è in coda' },
+  {
+    name: 'sync:open',
+    group: 'Da ricordare',
+    desc: 'apre la pagina di import con quello che è in coda (-- --again: riapre l’ultimo invio)',
+  },
   {
     name: 'sync:close',
     group: 'Da ricordare',

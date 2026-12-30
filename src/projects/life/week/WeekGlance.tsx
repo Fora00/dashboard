@@ -2,12 +2,15 @@ import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
 import { db, type LifeEntry, type LifeWeek } from '../../../lib/db'
+import { useToday } from '../../../lib/useToday'
+import { dataLabel } from '../../money/dataDate'
 import { FOCUS_RING } from '../../../components/focus'
 import {
   ATTENTION_COLOR,
   ATTENTION_SHORT,
   attentionLabel,
   attentionSegments,
+  dayKey,
   monthOf,
   summarizeWeek,
   weekAttention,
@@ -37,7 +40,16 @@ export function WeekGlance({
   entries: readonly LifeEntry[]
 }) {
   const habitRows = useHabitWeekRows([week])?.get(week)
-  const history = useLiveQuery(() => db.lifeEngineWeeks.get(week), [week])
+  const today = useToday()
+  const engines = useLiveQuery(
+    async () => ({ row: await db.lifeEngineWeeks.get(week), any: (await db.lifeEngineWeeks.count()) > 0 }),
+    [week],
+  )
+  const history = engines?.row
+  // The engine shares come from the Mac: how far they go, or that this week has none yet.
+  const engineDate = history
+    ? dayKey(new Date(history.updatedAt)) < today && dataLabel(dayKey(new Date(history.updatedAt)), today)
+    : engines?.any && 'non ancora misurati questa settimana'
   const lead = useMonthLead(monthOf(week)) ?? null
   const glance = useMemo(() => {
     const s = row ? summarizeWeek(row.plan, entries) : null
@@ -56,7 +68,7 @@ export function WeekGlance({
     <Link
       to="/life/timeline"
       data-testid="week-glance"
-      aria-label={`La settimana: focus ${focus}; abitudini ${habits}; engine ${bar}${lens ? `; lente ${attentionLabel(lens)}` : ''}. Apri la Timeline`}
+      aria-label={`La settimana: focus ${focus}; abitudini ${habits}; engine ${bar}${engineDate ? `, ${engineDate}` : ''}${lens ? `; lente ${attentionLabel(lens)}` : ''}. Apri la Timeline`}
       className={`mb-4 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left text-xs transition-colors hover:border-slate-400 active:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-slate-600 dark:active:bg-slate-800 ${FOCUS_RING}`}
     >
       <span className="flex items-center gap-3">
@@ -93,6 +105,11 @@ export function WeekGlance({
               {s.width >= SHARE_FITS && ` ${s.share}%`}
             </span>
           ))}
+        </span>
+      )}
+      {engineDate && (
+        <span aria-hidden className="mt-1.5 block text-[11px] text-slate-500 dark:text-slate-400">
+          Engine: {engineDate}
         </span>
       )}
       {small.length > 0 && (

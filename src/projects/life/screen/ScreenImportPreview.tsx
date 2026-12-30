@@ -26,6 +26,11 @@ export function ScreenImportPreview({ plan }: { plan: ScreenImportPlan }) {
       {plan.changed.length > 0 && (
         <p className="text-xs text-slate-600 dark:text-slate-300">Aggiornati: {plan.changed.map(dm).join(', ')}</p>
       )}
+      {plan.kept.length > 0 && (
+        <p className="text-xs text-slate-600 dark:text-slate-300" data-testid="screen-import-kept">
+          Saltati, nel link sono a metà e qui ci sono interi: {plan.kept.map(dm).join(', ')}
+        </p>
+      )}
       {monday && s.days > 0 && (
         <p className="text-xs text-slate-600 dark:text-slate-300" data-testid="screen-import-week">
           Settimana dal {dm(monday)} ({s.days} {s.days === 1 ? 'giorno' : 'giorni'}): Mac {screenDuration(s.total.mac)}{' '}
