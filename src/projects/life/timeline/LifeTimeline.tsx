@@ -225,7 +225,6 @@ function WeekRow({
       aria-expanded={expanded}
       aria-label={`Settimana del ${weekRangeIt(week.week)}${current ? ' (questa settimana)' : ''}: engine ${bar}; focus ${focus}; lente ${lens}`}
       data-testid={`timeline-week-${week.week}`}
-      data-source={week.source ?? 'none'}
       className={`flex min-h-12 w-full items-center gap-2 rounded-lg border px-3 text-left text-sm transition-colors active:bg-slate-100 dark:active:bg-slate-800 ${FOCUS_RING} ${
         expanded
           ? 'border-slate-400 bg-white dark:border-slate-500 dark:bg-slate-800/80'

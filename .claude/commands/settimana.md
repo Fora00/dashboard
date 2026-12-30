@@ -48,8 +48,9 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    `savedEvents` array in the JSON): the events the owner saved in the
    dashboard's Events page for the coming week, plus their favourite
    categories. Use it in step 2.1 below.
-   It may also carry a `## Engines` section (the week's attention shares and
-   lens, when the plan had `engines`); compare it with what actually happened.
+   It may also carry a `## Engines` section (the week's own measured shares, "not
+   measured" when its history row is missing, and the plan's lens); compare it with
+   what actually happened.
    It may also carry a `## Playbook` section (and `kind: "playbook"` entries in
    the JSON): the practice chosen for the week (section, practice, plan), how
    many times it was used, on which days, and the short notes the owner left.
@@ -81,7 +82,11 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    (its CLAUDE.md or equivalent). This command doesn't define which files
    change or how. Show the owner a short summary of what you changed.
 
-4. **Stop and ask** whether to open the new week (see the top).
+4. **Refresh the engine history, every week** (it is the only source of the engine bars, one row
+   per week): `cd ~/Dev/personal/dashboard && npm run --silent sync -- --only engines` measures
+   every past week again, the one just closed included, and opens the import page; the owner taps
+   Importa. Do it here, not in step 2, so it happens even when no new week is opened.
+5. **Stop and ask** whether to open the new week (see the top).
 
 ## 2. Prepare the new week (~/life → dashboard), only after his yes
 
@@ -106,18 +111,16 @@ Paths: dashboard = `~/Dev/personal/dashboard`, notes = `~/life`.
    see `docs/HANDOFF-life.md` section 2.1). Omit the field if they want no
    practice this week.
 
-   **Engine attention (optional):** where the past weeks' Life work went, per
-   Life Engine. Run `~/life/_sync/engine-attention.py --json` and put its
-   output in the plan as `"engines": { "attention": { "<key>": 0-100 },
-   "lens": "<engine key>" | null, "lensNote": "<one line>" }`. Keys are the 7
-   engine keys (`physical-health`, `emotions`, `mind`, `relationships`,
-   `career`, `money`, `environment`) plus `me` and `system`; shares are integers
-   0-100 and their sum is at most 102 (rounding); `lens` is one of the 7 engine
-   keys or null; `lensNote` is at most 300 characters, one line. Counts only:
-   never copy text from `~/life` besides the short lens note. Omit the field
-   if the script is unavailable. The dashboard shows it on the Month page
-   (Attenzione) and the week page, and echoes it in the export as `## Engines`
-   (shares, then `Lens: <key> — <note>`).
+   **Engine lens (optional):** `~/life/_sync/engine-attention.py --json` says where the
+   past weeks' Life work went, per Life Engine: read it to choose the coming week's lens, but
+   put **only the lens** in the plan, never those shares (they measure the weeks before; the
+   coming week gets its own from the history, step 1.4): `"engines": { "attention": {},
+   "lens": "<engine key>" | null, "lensNote": "<one line>" }`. `lens` is one of the 7 engine
+   keys (`physical-health`, `emotions`, `mind`, `relationships`, `career`, `money`,
+   `environment`) or null; `lensNote` is at most 300 characters, one line. Never copy text from
+   `~/life` besides the short lens note. Omit the field without a lens. The dashboard shows
+   the lens on the week page and the Timeline, and echoes it in the export as `## Engines`
+   (the week's measured shares, then `Lens: <key> — <note>`).
    **Shopping (optional):** offer `/pantry-reconcile 7`; its shopping list (finished,
    running out) helps plan the week. Only if the owner wants it, never in the plan JSON.
 2. Tags on tasks must already exist in Things, or Things drops them

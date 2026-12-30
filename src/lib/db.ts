@@ -793,8 +793,13 @@ export interface LifeWeek {
   id: string
   week: string
   plan: LifePlan
+  /** When the plan was imported; below 0 = a week started in the app, minus
+   *  the time it was started (lifeSync.weekMerge.ts). */
   importedAt: number
   updatedAt: number
+  /** Only on this device: written here and not yet compared with the server's
+   *  copy, so never sent as is (lifeSync.weekDelivery.ts). */
+  pending?: true
 }
 
 // Today's focus (up to 3 lines per day, typed or pasted by hand). Its own

@@ -24,7 +24,18 @@ const row = (week: string, extra: Partial<LifePlan> = {}): LifeWeek =>
 const focusEntry = (week: string, ref: string, value: { done: boolean; cancelled?: boolean }): LifeEntry =>
   ({ id: `${week}:focus:${ref}`, week, kind: 'focus', ref, day: week, value, createdAt: 1, updatedAt: 1 }) as LifeEntry
 
-const ENGINES = { attention: { relationships: 60, mind: 20, system: 10 }, lens: 'physical-health', lensNote: '' }
+// The plan's shares are the weeks before: only its lens may show (RV10).
+const ENGINES = { attention: { career: 100 }, lens: 'physical-health', lensNote: '' }
+const historyRow = (week: string, share: LifeEngineWeek['work']['share']): LifeEngineWeek => ({
+  id: week,
+  week,
+  work: { lines: 10, share },
+  talk: { messages: 0, share: {} },
+  habitsDone: {},
+  health: { climbs: 0, climbsUnticked: 0, climbMin: 0, climbVote: null, runs: 0, runKm: 0, mealDays: null },
+  updatedAt: 0,
+})
+
 const noLeads = new Map<string, LifeEngineKey>()
 
 describe('buildTimeline', () => {
@@ -55,7 +66,13 @@ describe('buildTimeline', () => {
       // Another week's entry never counts here.
       focusEntry('2026-11-23', 'b', { done: true }),
     ]
-    const [month] = buildTimeline({ weeks: [w], entries, leads: noLeads, currentWeek: '2026-11-30' })
+    const [month] = buildTimeline({
+      weeks: [w],
+      entries,
+      leads: noLeads,
+      currentWeek: '2026-11-30',
+      history: [historyRow('2026-11-30', { relationships: 60, mind: 20, system: 10 })],
+    })
     const week = month!.weeks[0]!
     expect(week.hasEngines).toBe(true)
     expect(week.segments.map((s) => s.key)).toEqual(['mind', 'relationships', 'system'])
@@ -64,20 +81,11 @@ describe('buildTimeline', () => {
   })
 })
 
-const historyRow = (week: string, share: LifeEngineWeek['work']['share']): LifeEngineWeek => ({
-  id: week,
-  week,
-  work: { lines: 10, share },
-  talk: { messages: 0, share: {} },
-  habitsDone: {},
-  health: { climbs: 0, climbsUnticked: 0, climbMin: 0, climbVote: null, runs: 0, runKm: 0, mealDays: null },
-  updatedAt: 0,
-})
-
 describe('monthAttention', () => {
-  it('averages the shares over the weeks with engines, a missing engine counting 0', () => {
+  it('averages the shares over the measured weeks, a missing engine counting 0', () => {
     const [month] = buildTimeline({
-      weeks: [],
+      // A plan without its own row does not count, whatever shares it carries.
+      weeks: [row('2026-11-30', { engines: ENGINES as LifeWeekEngines })],
       entries: [],
       leads: noLeads,
       currentWeek: '2026-11-30',

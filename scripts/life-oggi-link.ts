@@ -13,7 +13,9 @@
 // --queue (IM3) puts the link's `d` in the import queue instead of printing
 // the link (scripts/importQueue.ts): `npm run sync:open` then opens one
 // page (#/import) with everything queued. Prints one line with counts only,
-// never the lines themselves. Saving still appends to the day's lines.
+// never the lines themselves. The queue keeps one link per day: queueing a day
+// again replaces that day's link, the other days stay. Saving still appends to
+// the day's lines.
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -48,7 +50,7 @@ if (flags.includes('--queue')) {
     console.error(`Too large for a link (${d.length} characters, max ${DAY_FOCUS_LINK_MAX_PARAM})`)
     process.exit(1)
   }
-  queuePart('oggi', d)
+  queuePart('oggi', d, undefined, result.plan.day)
   const n = result.plan.lines.length
   const chores = result.plan.chores ? `, ${result.plan.chores.length} faccende` : ''
   console.log(`Oggi: ${n} ${n === 1 ? 'riga' : 'righe'}${chores}, in coda (npm run sync:open).`)

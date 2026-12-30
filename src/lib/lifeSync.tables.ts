@@ -44,13 +44,18 @@ export const weeksTable: TableSync<LifeWeek, LifeWeekRow> = {
   columns: 'id, week, plan, imported_at, updated_at',
   realtime: true,
   updatedAt: (w) => w.updatedAt,
-  toRow: (w) => ({
-    id: w.id,
-    week: w.week ?? w.id,
-    plan: w.plan,
-    imported_at: w.importedAt,
-    updated_at: w.updatedAt,
-  }),
+  // A pending week goes only through deliverWeeks (lifeSync.weekDelivery.ts), which clears the mark. Throwing
+  // makes the engine leave it queued: it matters for a week written while a flush is already running.
+  toRow: (w) => {
+    if (w.pending) throw new Error('life_weeks: compare with the server first')
+    return {
+      id: w.id,
+      week: w.week ?? w.id,
+      plan: w.plan,
+      imported_at: w.importedAt,
+      updated_at: w.updatedAt,
+    }
+  },
   fromRow: (r) => ({
     id: r.id,
     week: r.week,

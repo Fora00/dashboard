@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useNavigate } from 'react-router-dom'
 import { db } from '../../lib/db'
-import { importWeek } from '../../lib/lifeSync'
+import { importWeek, planOverStored } from '../../lib/lifeSync'
 import { useAuth } from '../../lib/useAuth'
 import { useLinkImport } from '../../lib/useLinkImport'
 import { decodeImportParam, parseWeekJson, type ParseResult } from './model'
@@ -123,7 +123,7 @@ export function LifeImport() {
 
           {result?.ok && (
             <PlanPreview
-              plan={result.plan}
+              plan={planOverStored(result.plan, existing).plan}
               warnings={result.warnings}
               existingPlan={existing?.plan ?? null}
               saving={saving}

@@ -22,9 +22,10 @@ import { AUTO_LINK_MAX_PARAM } from '../life/model/autoDays.ts'
 // registration in importKinds.tsx (decoder, preview, apply).
 
 export const HUB_KINDS = [
-  // The day's focus picked by /oggi (+ optional chores snapshot). Saving appends, but a newer /oggi run is a
-  // newer pick (and a newer chores snapshot): the latest one wins, never more than one.
-  { id: 'oggi', multiple: false, maxChars: DAY_FOCUS_LINK_MAX_PARAM },
+  // The day's focus picked by /oggi (+ optional chores snapshot), one part per day: after days offline there
+  // are several, applied oldest first. A newer run for the same day replaces that day in the queue
+  // (its `key`, scripts/importQueue.ts).
+  { id: 'oggi', multiple: true, maxChars: DAY_FOCUS_LINK_MAX_PARAM },
   // A whole Life week from /settimana, replacing that week's plan: the latest one wins.
   { id: 'week', multiple: false, maxChars: WEEK_LINK_MAX_PARAM },
   // The engine history (~/life/_sync/dashboard/engines-history.json) always carries every past week, upserted
@@ -94,6 +95,8 @@ export function hasHubParams(search: URLSearchParams): boolean {
 export interface HubPart {
   kind: HubKindId
   d: string
+  /** What the part covers (oggi: its day), when a newer part for the same thing must replace it in the queue. */
+  key?: string
 }
 
 /**

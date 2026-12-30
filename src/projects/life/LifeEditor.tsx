@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type LifePlan } from '../../lib/db'
-import { importWeek } from '../../lib/lifeSync'
+import { editWeek } from '../../lib/lifeSync'
 import { useAuth } from '../../lib/useAuth'
 import { addDays, dayKey, isMondayKey, validatePlan, weekKey, withCheckinIds } from './model'
 import { PlanPreview } from './PlanPreview'
@@ -30,7 +30,7 @@ import { TasksSection } from './editor/TasksSection'
 // 'By hand'"). Builds the same LifePlan shape LifeImport parses from pasted
 // JSON, then reuses validatePlan + the shared <PlanPreview> for the
 // diff-then-confirm step. Nothing is written until Confirm — validatePlan
-// re-checks on save the same way importWeek() does, so this can never write
+// re-checks on save the same way importWeek() and editWeek() do, so this can never write
 // an invalid plan.
 //
 // Ids: every focus/task/question keeps its existing id on edit
@@ -163,7 +163,7 @@ export function LifeEditor() {
     setSaving(true)
     setSaveError(null)
     try {
-      await importWeek(previewPlan)
+      await editWeek(previewPlan)
       await navigate('/life?vista=settimana')
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : String(err))

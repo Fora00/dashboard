@@ -124,7 +124,7 @@ end tell`
     console.error(`Oggi: troppo lungo per un link (${d.length} caratteri, max ${DAY_FOCUS_LINK_MAX_PARAM}).`)
     return false
   }
-  queuePart('oggi', d)
+  queuePart('oggi', d, undefined, result.plan.day)
   const count = (p: (l: string) => boolean) => lines.filter(p).length
   const urgent = count((l) => l.startsWith('!'))
   const late = count((l) => l.startsWith('~'))

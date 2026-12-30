@@ -8,7 +8,6 @@ import {
   summarizeWeek,
   weekAttention,
   type AttentionSegment,
-  type AttentionSource,
 } from '../model'
 
 // The Life timeline (LF1): months as sections, newest first, each with its
@@ -16,8 +15,8 @@ import {
 // Pure: no React, no Dexie. A week belongs to the month of its Monday (the
 // same rule as the month review). Every Monday from the first stored week (a
 // plan or an engine history row) up to the current one is listed, so a gap
-// shows as a week with no data ("—"). Engines follow attentionView's
-// precedence: the plan's `engines`, else the history row's `work` (EA1b).
+// shows as a week with no data ("—"). Engine shares come from the
+// week's own history row, the lens from its plan (attentionView.ts).
 // Each month also carries its attention (LF2, what the Month page's
 // "Attenzione" card showed): the mean share per engine over its weeks.
 
@@ -29,8 +28,6 @@ export interface TimelineWeek {
   /** Engine shares as bar segments (attentionView's), [] without engines. */
   segments: AttentionSegment[]
   hasEngines: boolean
-  /** Where the shares come from: the plan or the engine history; null without engines. */
-  source: AttentionSource | null
   /** Focus done / planned (cancelled left out); null without a plan or with no focus. */
   focus: { done: number; total: number } | null
   lens: LifeEngineKey | null
@@ -57,7 +54,7 @@ export interface TimelineInput {
   entries: readonly LifeEntry[]
   /** Lead engine per 'YYYY-MM' (db.lifeEngines rows with lead). */
   leads: ReadonlyMap<string, LifeEngineKey>
-  /** Engine history rows (db.lifeEngineWeeks): the bars of weeks without a plan's engines. */
+  /** Engine history rows (db.lifeEngineWeeks): the engine shares of each week. */
   history?: readonly LifeEngineWeek[]
   /** Monday of the current week: the list runs up to it (or to a later stored week). */
   currentWeek: string
@@ -76,16 +73,15 @@ function timelineWeek(
   entries: readonly LifeEntry[],
   history: LifeEngineWeek | null,
 ): TimelineWeek {
-  const a = weekAttention(row, history)
+  const segments = attentionSegments(row, history)
   const summary = row ? summarizeWeek(row.plan, entries) : null
   return {
     week,
     row,
-    segments: attentionSegments(row, history),
-    hasEngines: a !== null,
-    source: a?.source ?? null,
+    segments,
+    hasEngines: segments.length > 0,
     focus: summary && summary.focusTotal > 0 ? { done: summary.focusDone.size, total: summary.focusTotal } : null,
-    lens: a?.engines.lens ?? null,
+    lens: weekAttention(row, history).lens,
   }
 }
 

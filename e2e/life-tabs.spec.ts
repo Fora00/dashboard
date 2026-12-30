@@ -66,9 +66,9 @@ test('Life: Oggi and Settimana, closed rows, Riordina in the menu', async ({ pag
   await expect(main.getByText('Tab focus')).toBeVisible()
   await expect(main.getByRole('link', { name: /Pasti|Cibo/ })).toHaveCount(0)
 
-  // Editing the week by hand keeps its engines.
+  // Editing the week by hand keeps its lens; the plan's shares are another week's and never show (RV10).
   await page.goto(`#/life/edit?week=${plan.week}`)
   await page.getByRole('button', { name: 'Salva', exact: true }).click()
   await page.getByRole('button', { name: 'Conferma' }).click()
-  await expect(page.getByTestId('week-glance')).toHaveAccessibleName(/Mind 60%/)
+  await expect(page.getByTestId('week-glance')).toHaveAccessibleName(/engine nessun dato; lente Mind/)
 })

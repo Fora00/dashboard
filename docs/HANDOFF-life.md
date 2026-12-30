@@ -319,8 +319,8 @@ owner moves them, and the arrangement is synced per user in `project_prefs`
    **Progress**.
 
 A past week (read-only) also shows its **attention line**: where the week went
-per Life Engine (`AttentionLine`, `model/attentionView.ts`; the week plan's
-`engines`, else the imported engine history). The **Life Engines** monthly
+per Life Engine (`AttentionLine`, `model/attentionView.ts`; the shares of
+that week's own engine history row, the lens of its plan). The **Life Engines** monthly
 audit (scores, iceberg, lead) lives in the month review, Life → Timeline →
 Rivedi il mese (`EnginesSection` in `MonthView.tsx`, table `life_engines`); the
 per-week history comes from `npm run sync:engines:link` (`life_engine_weeks`).

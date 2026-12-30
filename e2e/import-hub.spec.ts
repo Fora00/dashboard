@@ -106,6 +106,19 @@ test('two sites parts refuse the Siti section only', async ({ page }) => {
   await expect(page.getByTestId('site-card')).toHaveCount(0)
 })
 
+test('oggi: several days in one link, each previewed and imported on its own day', async ({ page }) => {
+  const days = ['2026-01-05', '2026-01-06', '2026-01-07']
+  const parts = days.map((day, i) => `oggi=${plain({ day, lines: [`Giorno test ${i + 1}`] })}`)
+  await page.goto(`#/import?${parts.join('&')}`)
+  await expect(page.getByTestId('oggi-import-summary')).toHaveText(days.map((d) => new RegExp(`^${d}: `)))
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await expect(page.getByTestId('import-result-oggi')).toContainText('importato')
+  // Opened again, every day already has its line: nothing left to import.
+  await page.goto('#/')
+  await page.goto(`#/import?${parts.join('&')}`)
+  await expect(page.getByTestId('import-nothing')).toBeVisible()
+})
+
 test('oggi appends: a title already on the day is skipped, never replaced', async ({ page }) => {
   const day = dayKey(new Date())
   // One line saved from the old /life/oggi page first.

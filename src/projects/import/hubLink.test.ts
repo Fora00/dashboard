@@ -41,8 +41,8 @@ describe('parseHubParams', () => {
     expect(hasHubParams(q('oggi=o1'))).toBe(true)
   })
 
-  it('refuses a repeated oggi, week or habits section only', () => {
-    for (const id of ['oggi', 'week', 'engines', 'habits']) {
+  it('refuses a repeated week, engines or habits section only', () => {
+    for (const id of ['week', 'engines', 'habits']) {
       const out = parseHubParams(q(`${id}=a&${id}=b&money=m1`))
       expect(out[0]!.id).toBe(id)
       expect(out[0]!.errors).toEqual(['2 link di questo tipo: ne serve uno solo'])
@@ -76,18 +76,18 @@ describe('buildHubLink', () => {
     expect(parseHubParams(q(url.split('?')[1]!)).map((s) => s.parts)).toEqual([['new'], ['m1', 'm2'], ['b1']])
   })
 
-  it('keeps only the latest oggi, week and habits part, before the others', () => {
+  it('keeps every oggi day in the given order, only the latest habits part, before the others', () => {
     const url = buildHubLink(
       [
         { kind: 'money', d: 'm1' },
         { kind: 'habits', d: 'h-old' },
-        { kind: 'oggi', d: 'o-old' },
+        { kind: 'oggi', d: 'o-mon' },
         { kind: 'week', d: 'w1' },
-        { kind: 'oggi', d: 'o-new' },
+        { kind: 'oggi', d: 'o-tue' },
         { kind: 'habits', d: 'h-new' },
       ],
       'https://example.test/app/',
     )
-    expect(url).toBe('https://example.test/app/#/import?oggi=o-new&week=w1&habits=h-new&money=m1')
+    expect(url).toBe('https://example.test/app/#/import?oggi=o-mon&oggi=o-tue&week=w1&habits=h-new&money=m1')
   })
 })

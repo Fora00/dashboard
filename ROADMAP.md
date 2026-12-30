@@ -2667,6 +2667,10 @@ From round 2, Habits (owner, 2026-12-27):
       verificare", never a miss; 📵 counts extensions; the month is the sum of its weeks (by Monday). **New rules from the day they
       ship only: past weeks keep today's verdicts** (owner). Order: RV9's removals first; "one habit's vacation proves another"
       (S1-6) only after missing data is neutral, or it makes streaks worse.
+      Note (2026-12-30), for RV8 and RV9: a script in `~/life` (`_sync/habit-weeks.ts`) imports from the last commit of
+      `src/projects/habits`: `attachHistory`, `withAutomaticChecks`, `mealDayCounts`, `appsByWeek`, `withMoney`, `buildRecap`,
+      `judgedRules`, `recapPeriod`, `habitDaysMaps`, `habitTarget`, `shiftDayKey`, `weekStart`, `isAutomatic`. If one moves or is
+      renamed, or `judgeWeek` replaces `buildRecap`, update that file.
 - [ ] RV9 **Habits: daily use and cleanup** [sonnet, opus for the provisional tick] [M]: dead full layout, Board and money habits out
       (owner; none active in the 2026-12-20 backup); Categorie and the plan / history imports stay (owner). Calendar tap shows
       first. 🧗 🏃 can be ticked by hand until Notion's data arrives, which wins (owner: changes HB-AUTO).
@@ -2677,6 +2681,10 @@ From round 3, Life (owner, 2026-12-27):
 - [ ] RV10 **Life: right data, nothing lost** [opus] [M-L]: a quick week never replaces an imported plan (first of all); the import
       queue keeps every `/oggi` day; engine shares from the week's own history row; measured screen time shown, not copied into
       answers; one Oggi percentage (the 3 focus lines); exports never silently partial; "dati al …" on Mac-fed numbers.
+      **First three points DONE 2026-12-30** (not yet tried on real devices): quick weeks carry a negative `importedAt` and every week
+      goes out through `lifeSync.weekDelivery.ts` (read, merge, write only if unchanged); the queue keeps one `/oggi` part per day;
+      engine shares only from the week's own history row. A week made by hand in the editor follows the same rule as a quick one
+      (owner, 2026-12-30). The rest is open.
 - [ ] RV11 **Life: open and close week and month on the phone** [opus] [L]: next week from Saturday, copied from the latest plan
       with unfinished focus to carry; **guided month close** (owner: verdict per habit, engine scores, note; then a year view by
       months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (its own
@@ -2745,6 +2753,8 @@ From round 8, Zine (owner, 2026-12-27):
       the share sheet, a question before "Apri .json" replaces; one line: only on this device, not in the backup. A photo added to a
       photo zine is full page and in colour; a zine-wide "foto intere" switch, **full page stays the default** (owner). **One zine
       in the app, no shelf** (owner). Then the paper test, and no new features.
+      **The four saving points DONE 2026-12-30** (`saving.ts`; a real iPhone lock still to be tried). Next: `.json` through the share
+      sheet, because the "Non salvata" bar now sends people to that button.
 
 From round 9, the small projects (owner, 2026-12-27):
 

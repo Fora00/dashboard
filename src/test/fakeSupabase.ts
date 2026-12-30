@@ -1,6 +1,6 @@
 // A scriptable stand-in for the slice of the Supabase client that
 // src/lib/cloudSync.ts uses (auth.getSession, from().upsert (one row or an
-// array)/delete().eq|in/select,
+// array)/insert/update().eq().select/delete().eq|in/select,
 // channel()/removeChannel). Not a general mock: extend it when the engine
 // starts using more of the client.
 //
@@ -29,12 +29,12 @@ export interface FakeError {
 
 const NETWORK_ERROR: FakeError = { message: 'TypeError: Failed to fetch', code: '', status: 0 }
 
-export type FakeOp = 'upsert' | 'delete' | 'select'
+export type FakeOp = 'upsert' | 'insert' | 'update' | 'delete' | 'select'
 
 export interface FakeCall {
   table: string
   op: FakeOp
-  /** upsert: the row (an array when batched); delete: the id (an array when
+  /** insert / update: the row; upsert: the row (an array when batched); delete: the id (an array when
    *  batched with .in()); select: the column list. */
   arg: unknown
 }
@@ -44,6 +44,13 @@ export function createFakeSupabase() {
   /** What select() returns, per remote table. Upserts/deletes also apply to it. */
   const remote: Record<string, { id: string }[]> = {}
   const failures: { op: FakeOp; error: FakeError; table?: string }[] = []
+  /** Ops whose next call reaches the server but whose answer is lost. */
+  const lostAnswers: FakeOp[] = []
+  function takeLostAnswer(op: FakeOp): boolean {
+    const i = lostAnswers.indexOf(op)
+    if (i >= 0) lostAnswers.splice(i, 1)
+    return i >= 0
+  }
   let session: { user: { id: string; email?: string } } | null = { user: { id: 'test-user' } }
   let sessionThrows = false
   const channels: string[] = []
@@ -107,6 +114,43 @@ export function createFakeSupabase() {
             else stored.push(row)
           }
           return { error: null, status: 201 }
+        },
+        // insert(row).select(): refused as 23505 when the id is taken.
+        insert: (row: { id: string }) => ({
+          select: async () => {
+            calls.push({ table, op: 'insert', arg: row })
+            const error = failureOf('insert', table, [row.id])
+            if (error) return { data: null, ...fail(error) }
+            const stored = (remote[table] ??= [])
+            if (stored.some((r) => r.id === row.id))
+              return { data: null, ...fail({ code: '23505', message: 'duplicate key', status: 409 }) }
+            stored.push(row)
+            if (takeLostAnswer('insert')) return { data: null, ...fail(NETWORK_ERROR) }
+            return { data: [{ id: row.id }], error: null, status: 201 }
+          },
+        }),
+        // update(row).eq(col, v)….select(): every row that matches all the filters; data = the rows changed.
+        update: (row: { id: string }) => {
+          const equal: [string, unknown][] = []
+          const query = {
+            eq(col: string, v: unknown) {
+              equal.push([col, v])
+              return query
+            },
+            select: async () => {
+              calls.push({ table, op: 'update', arg: row })
+              const error = failureOf('update', table, [row.id])
+              if (error) return { data: null, ...fail(error) }
+              const hit = (r: { id: string }) =>
+                equal.every(([col, v]) => (r as unknown as Record<string, unknown>)[col] === v)
+              const stored = (remote[table] ??= [])
+              const changed = stored.filter(hit).map((r) => ({ id: r.id }))
+              remote[table] = stored.map((r) => (hit(r) ? { ...r, ...row } : r))
+              if (takeLostAnswer('update')) return { data: null, ...fail(NETWORK_ERROR) }
+              return { data: changed, error: null, status: 200 }
+            },
+          }
+          return query
         },
         delete: () => {
           const del = async (arg: string | string[]) => {
@@ -241,6 +285,10 @@ export function createFakeSupabase() {
     failNext(op: FakeOp, error: FakeError, table?: string) {
       failures.push(table ? { op, error, table } : { op, error })
     },
+    /** The next insert / update is applied on the server, but its answer never arrives. */
+    loseNextAnswer(op: 'insert' | 'update') {
+      lostAnswers.push(op)
+    },
     signOut() {
       session = null
     },
@@ -255,6 +303,7 @@ export function createFakeSupabase() {
     reset() {
       calls.length = 0
       failures.length = 0
+      lostAnswers.length = 0
       for (const k of Object.keys(remote)) delete remote[k]
       for (const k of Object.keys(selectOverride)) delete selectOverride[k]
       for (const k of Object.keys(handlers)) delete handlers[k]

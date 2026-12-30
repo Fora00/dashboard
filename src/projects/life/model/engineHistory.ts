@@ -1,10 +1,4 @@
-import type {
-  LifeAttentionShares,
-  LifeEngineKey,
-  LifeEngineWeek,
-  LifeEngineWeekHealth,
-  LifeWeekEngines,
-} from '../../../lib/db'
+import type { LifeAttentionShares, LifeEngineKey, LifeEngineWeek, LifeEngineWeekHealth } from '../../../lib/db'
 import { ATTENTION_KEYS, isAttentionKey } from './attention.ts'
 import { LIFE_CAPS } from './constants.ts'
 import { ENGINES, isEngineKey } from './engines.ts'
@@ -317,18 +311,17 @@ export function normalizeEngineWeek(row: unknown): LifeEngineWeek | null {
 // --- Selectors ---------------------------------------------------------------
 
 /**
- * The week's `work` as engine attention (no lens: the history has none), or
- * null when the week has no work lines.
+ * The week's `work` shares over 0, or null when the week has no work lines
+ * (not measured, which is not the same as 0%).
  */
-export function historyEngines(row: LifeEngineWeek | null | undefined): LifeWeekEngines | null {
+export function historyShares(row: LifeEngineWeek | null | undefined): LifeAttentionShares | null {
   if (!row || !isObj(row.work) || !isObj(row.work.share)) return null
   const attention: LifeAttentionShares = {}
   for (const k of ATTENTION_KEYS) {
     const v = row.work.share[k]
     if (isCount(v, LIFE_CAPS.engineShare) && v > 0) attention[k] = v
   }
-  if (Object.keys(attention).length === 0) return null
-  return { attention, lens: null, lensNote: '' }
+  return Object.keys(attention).length > 0 ? attention : null
 }
 
 /** Rows by week ('YYYY-MM-DD' Monday). */

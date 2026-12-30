@@ -23,8 +23,8 @@ const SHARE_FITS = 25
 
 /**
  * "La settimana" at a glance, a compact card on top of the Settimana tab (LF2): weekly focus
- * done/planned, habit days done/expected, the engines bar (the plan's
- * `engines`, else the engine history row, attentionView.ts) and the lens.
+ * done/planned, habit days done/expected, the engines bar (the week's
+ * own engine history row, attentionView.ts) and the plan's lens.
  * Tapping it opens the Timeline. Dexie only.
  */
 export function WeekGlance({
@@ -44,7 +44,7 @@ export function WeekGlance({
     return weekGlance(s ? { done: s.focusDone.size, total: s.focusTotal } : null, habitRows ?? [])
   }, [row, entries, habitRows])
   const segments = attentionSegments(row, history ?? null)
-  const lens = weekAttention(row, history ?? null)?.engines.lens ?? null
+  const lens = weekAttention(row, history ?? null).lens
 
   const small = segments.filter((s) => s.width < NAME_FITS)
 

@@ -4,9 +4,9 @@ import { attentionLine, monthOf } from '../model'
 import { useMonthLead } from './useMonthLead'
 
 /**
- * "Attenzione: Rel 55% · Env 8% (lead Env) · Lente: Health"; the plan's
- * `engines` first, else the week's engine history row (EA1b, no lens);
- * nothing without either.
+ * "Attenzione: Rel 55% · Env 8% (lead Env) · Lente: Health": the shares of
+ * the week's own engine history row (EA1b), the plan's lens; nothing without
+ * either.
  */
 export function AttentionLine({ plan }: { plan: LifePlan }) {
   const lead = useMonthLead(monthOf(plan.week))

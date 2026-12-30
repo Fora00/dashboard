@@ -8,13 +8,16 @@ import {
   screenDaysTable,
   weeksTable,
 } from './lifeSync.tables'
+import { deliverWeeks } from './lifeSync.weekDelivery'
 
 // Local-first sync for the Life project (owner-only), built on the generic
 // engine in cloudSync.ts. Copied from src/lib/linksSync.ts — see
 // docs/NEW_PROJECT.md. Spec: docs/HANDOFF-life.md.
 //
 // Two tables so concurrent logging never collides:
-//   life_weeks    one row per week, replaced wholesale on import (plan only).
+//   life_weeks    one row per week, replaced wholesale on import (plan only). Sent by
+//                 deliverWeeks, not by the engine's blind push: a quick week never
+//                 replaces an imported plan (RV10).
 //   life_day_focus  "Focus di oggi": up to 3 free-text lines per day, id
 //                 `${day}:${slot}` (slot 0-2, so a day never exceeds 3), edited
 //                 in place, deleted for real. Not part of the week plan/export.
@@ -42,6 +45,8 @@ import {
 // here, not from the parts). The code lives in:
 //   lifeSync.tables.ts    row types and the five TableSync configs
 //   lifeSync.weeks.ts     life_weeks writers (import, quick week, weekly focus)
+//   lifeSync.weekMerge.ts    quick week + imported plan = one plan (pure)
+//   lifeSync.weekDelivery.ts life_weeks to the server: read, merge, write if unchanged
 //   lifeSync.entries.ts   life_entries writers (chores, trackers, playbook,
 //                         focus done, Sunday, whys, check-ins, tasks sent)
 //   lifeSync.lists.ts     life_entries free lists (habit ideas, upgrades)
@@ -56,6 +61,7 @@ import {
 const engine = createCloudSync({
   projectId: 'life',
   tables: [weeksTable, entriesTable, dayFocusTable, enginesTable, engineWeeksTable, screenDaysTable, autoDaysTable],
+  beforeSync: () => deliverWeeks(),
 })
 
 // --- Local mutations (used by the UI; safe with or without sync) -----------

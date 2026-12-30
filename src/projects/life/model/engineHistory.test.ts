@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { LifeEngineWeek, LifePlan, LifeWeek } from '../../../lib/db'
+import type { LifeEngineWeek } from '../../../lib/db'
 import {
-  historyEngines,
   isoWeekMonday,
   mondayIsoWeek,
   engineHistoryWire,
   planEngineHistoryImport,
   validateEngineHistory,
-  weekAttention,
   type EngineHistory,
 } from './index'
-import { attentionBars } from './index'
-import { attentionLine } from './index'
 import { healthWeeks } from './index'
 import { normalizeEngineWeek } from './index'
 import { parseEngineHistoryJson } from './index'
@@ -128,45 +124,12 @@ describe('planEngineHistoryImport (upsert by week)', () => {
   })
 })
 
-describe('precedence: plan engines win, history fills the weeks without', () => {
-  const planWeek = (week: string, engines?: unknown): LifeWeek =>
-    ({
-      id: week,
-      week,
-      plan: {
-        version: 1,
-        week,
-        focus: [],
-        rules: [],
-        checkins: [],
-        tasks: [],
-        sundayCheck: [],
-        trackers: [],
-        ...(engines ? { engines } : {}),
-      } as unknown as LifePlan,
-      importedAt: 0,
-      updatedAt: 0,
-    }) as LifeWeek
+describe('selectors', () => {
   const rows: LifeEngineWeek[] = planEngineHistoryImport(
     history(rawWeek('2026-W47', { relationships: 70, system: 30 }), rawWeek('2026-W48', { mind: 60, me: 40 })),
     [],
     1,
   ).upserts
-  const planEngines = { attention: { career: 80, me: 20 }, lens: 'mind', lensNote: 'n' }
-
-  it('weekAttention: plan > history > null', () => {
-    expect(weekAttention(planWeek('2026-11-23', planEngines), rows[1])).toMatchObject({
-      source: 'plan',
-      engines: { attention: { career: 80, me: 20 }, lens: 'mind' },
-    })
-    expect(weekAttention(planWeek('2026-11-23'), rows[1])).toEqual({
-      source: 'history',
-      engines: { attention: { mind: 60, me: 40 }, lens: null, lensNote: '' },
-    })
-    expect(weekAttention(undefined, rows[0])?.source).toBe('history')
-    expect(weekAttention(planWeek('2026-11-23'), undefined)).toBeNull()
-    expect(historyEngines({ ...rows[0]!, work: { lines: 0, share: {} } })).toBeNull()
-  })
 
   it('health and talk selectors, oldest first', () => {
     expect(healthWeeks([rows[1]!, rows[0]!]).map((w) => [w.week, w.health.climbs])).toEqual([
@@ -175,25 +138,6 @@ describe('precedence: plan engines win, history fills the weeks without', () => 
     ])
     const talky = { ...rows[0]!, talk: { messages: 5, share: { mind: 100 } } }
     expect(talkWeeks([rows[1]!, talky])).toEqual([{ week: '2026-11-16', messages: 5, share: { mind: 100 } }])
-  })
-
-  it('attentionLine falls back to the history, without a lens', () => {
-    expect(attentionLine(planWeek('2026-11-23'), null, rows[1])).toBe('Attenzione: Mind 60% · Me 40%')
-    expect(attentionLine(planWeek('2026-11-23', planEngines), null, rows[1])).toBe(
-      'Attenzione: Career 80% · Me 20% · Lente: Mind',
-    )
-  })
-
-  it('attentionBars: past weeks without a plan get a history bar', () => {
-    const bars = attentionBars([planWeek('2026-11-23', planEngines), planWeek('2026-11-30')], 8, rows)
-    expect(bars.map((b) => [b.week, b.source])).toEqual([
-      ['2026-11-16', 'history'],
-      ['2026-11-23', 'plan'],
-      ['2026-11-30', null],
-    ])
-    expect(bars[0]!.segments.map((s) => s.key)).toEqual(['relationships', 'system'])
-    expect(bars[1]!.segments.map((s) => s.key)).toEqual(['career', 'me'])
-    expect(bars[2]!.hasEngines).toBe(false)
   })
 })
 

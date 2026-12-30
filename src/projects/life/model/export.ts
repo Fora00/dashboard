@@ -1,5 +1,13 @@
-import type { EventMark, LifeAnswer, LifeEntry, LifePlan, LifeQuestion, MealEntry } from '../../../lib/db'
-import { engineExportLines } from './attentionView.ts'
+import type {
+  EventMark,
+  LifeAnswer,
+  LifeEngineWeek,
+  LifeEntry,
+  LifePlan,
+  LifeQuestion,
+  MealEntry,
+} from '../../../lib/db'
+import { engineExportLines, weekAttention } from './attentionView.ts'
 import { withCheckinIds } from './checkinIds.ts'
 import { dayKey, weekDays } from './dates.ts'
 import { summarizeSavedEvents } from './events.ts'
@@ -37,7 +45,8 @@ function formatAnswer(q: LifeQuestion | undefined, a: LifeAnswer): string {
 
 /** Markdown for the week: focus, the live Habits-page habits (when given), Sunday, check-ins,
  *  tasks, food (the meal diary's entries of the week, when given), entries removed from the plan, and the raw JSON in a <details>
- *  block. `today` (a day key) only marks overdue check-ins. */
+ *  block. `today` (a day key) only marks overdue check-ins. `engineWeek` is the week's own engine
+ *  history row: the only source of its engine shares, the plan's are the weeks before (RV10). */
 export function buildExportMarkdown(
   planIn: LifePlan,
   entries: readonly LifeEntry[],
@@ -52,6 +61,7 @@ export function buildExportMarkdown(
   },
   learning: LearningWeek | null = null,
   habits: readonly LifeHabit[] = [],
+  engineWeek: LifeEngineWeek | null = null,
 ): string {
   const plan = withCheckinIds(planIn)
   const s = summarizeWeek(plan, entries, today)
@@ -99,7 +109,7 @@ export function buildExportMarkdown(
     out.push('')
   }
 
-  out.push(...engineExportLines(plan))
+  out.push(...engineExportLines(plan, engineWeek))
 
   if (habits.length) {
     out.push('## Habits (live, from the Habits page)', '')
@@ -237,7 +247,14 @@ export function buildExportMarkdown(
   // (upgrades, streaks and chores have their own sections or none).
   const NOT_IN_JSON: readonly LifeEntry['kind'][] = ['tracker', 'why', 'idea', 'upgrade', 'streak', 'chore', 'note']
   const json = {
-    plan: { ...plan, trackers: [], sundayCheck: plan.sundayCheck.map(({ tracker: _tracker, ...q }) => q) },
+    plan: {
+      ...plan,
+      trackers: [],
+      sundayCheck: plan.sundayCheck.map(({ tracker: _tracker, ...q }) => q),
+      ...(plan.engines
+        ? { engines: { ...plan.engines, attention: weekAttention(plan, engineWeek).shares ?? {} } }
+        : {}),
+    },
     entries: mine
       .filter((e) => !NOT_IN_JSON.includes(e.kind))
       .slice()

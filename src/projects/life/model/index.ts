@@ -48,13 +48,13 @@ export {
   weekAttention,
   type AttentionBar,
   type AttentionSegment,
-  type AttentionSource,
+  type WeekAttention,
 } from './attentionView.ts'
 export {
   engineHistoryByWeek,
   engineHistoryWire,
   healthWeeks,
-  historyEngines,
+  historyShares,
   isoWeekMonday,
   mondayIsoWeek,
   normalizeEngineWeek,

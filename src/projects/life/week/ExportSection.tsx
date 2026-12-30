@@ -59,6 +59,8 @@ export function ExportSection({
     const [rows, habits] = await Promise.all([db.lifeScreenDays.toArray(), db.habits.toArray()])
     return screenExportLines(screenDaysIn(rows, plan.week, addDays(plan.week, 6)), appLimitsOf(habits)).join('\n')
   }, [plan.week])
+  // The week's own engine history row: the `## Engines` shares come only from it (RV10).
+  const engineWeek = useLiveQuery(() => db.lifeEngineWeeks.get(plan.week), [plan.week])
   const buildMd = () => withScreen(buildMd0(), screen ?? '')
   const buildMd0 = () =>
     buildExportMarkdown(
@@ -72,6 +74,7 @@ export function ExportSection({
       },
       learning,
       habits(),
+      engineWeek ?? null,
     )
 
   async function doExport() {

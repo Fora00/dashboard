@@ -6,6 +6,7 @@ import {
   applyEngineHistoryImport,
   applyScreenImport,
   importWeek,
+  planOverStored,
 } from '../../lib/lifeSync'
 import { decodeAutoParam, planAutoImport, type AutoFileDay } from '../life/model/autoDays'
 import { AutoDaysImportPreview } from '../life/screen/AutoDaysImportPreview'
@@ -95,11 +96,15 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     to: '/life?vista=settimana',
     decode: async (d) => decodeWeekPayload(d),
     load: () => db.lifeWeeks.toArray(),
-    plan: (p, stored) => ({
-      plan: p.plan,
-      existingPlan: stored.find((w) => w.week === p.plan.week)?.plan ?? null,
-      warnings: p.warnings,
-    }),
+    // What importWeek saves: over a quick week, the lines typed there stay.
+    plan: (p, stored) => {
+      const existing = stored.find((w) => w.week === p.plan.week)
+      return {
+        plan: planOverStored(p.plan, existing).plan,
+        existingPlan: existing?.plan ?? null,
+        warnings: p.warnings,
+      }
+    },
     // One row (the week); 0 when the stored plan is identical.
     writes: (v) => (diffPlans(v.existingPlan, v.plan).unchanged ? 0 : 1),
     Preview: WeekImportPreview,

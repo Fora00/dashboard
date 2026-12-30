@@ -42,20 +42,37 @@ describe('import queue', () => {
     expect(q.files).toHaveLength(3)
   })
 
-  it('keeps only the latest oggi, week and habits part, every money part', () => {
-    queuePart('oggi', 'o1', dir)
+  it('keeps only the latest week and habits part, every money part', () => {
+    queuePart('habits', 'h0', dir)
     queuePart('money', 'm1', dir)
     queuePart('week', 'w1', dir)
-    queuePart('oggi', 'o2', dir)
     queuePart('habits', 'h1', dir)
     queuePart('money', 'm2', dir)
     expect(readQueue(dir).parts).toEqual([
       { kind: 'money', d: 'm1' },
       { kind: 'week', d: 'w1' },
-      { kind: 'oggi', d: 'o2' },
       { kind: 'habits', d: 'h1' },
       { kind: 'money', d: 'm2' },
     ])
+  })
+
+  it('keeps every oggi day, oldest first; the same day again replaces only that day', () => {
+    queuePart('oggi', 'tue-old', dir, '2026-12-01')
+    queuePart('oggi', 'wed', dir, '2026-12-02')
+    queuePart('money', 'm1', dir)
+    queuePart('oggi', 'mon', dir, '2026-11-30')
+    queuePart('oggi', 'tue-new', dir, '2026-12-01')
+    const q = readQueue(dir)
+    expect(q.parts.filter((p) => p.kind === 'oggi').map((p) => p.d)).toEqual(['mon', 'tue-new', 'wed'])
+    expect(q.parts.filter((p) => p.kind === 'money')).toHaveLength(1)
+    expect(q.files).toHaveLength(5)
+  })
+
+  it('still reads parts queued before days had a key', () => {
+    queuePart('oggi', 'old-a', dir)
+    queuePart('oggi', 'old-b', dir)
+    queuePart('oggi', 'new', dir, '2026-12-01')
+    expect(readQueue(dir).parts.map((p) => p.d)).toEqual(['old-a', 'old-b', 'new'])
   })
 
   it('refuses unknown kinds and non-base64url params, and skips bad files', () => {
