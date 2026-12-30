@@ -14,6 +14,17 @@ export function discardDeadConfirm(n: number, label?: string): { title: string; 
   }
 }
 
+/** Texts for an emptied cloud (status.emptyCloud, cloudSync.ts): the line and the confirm of "accept". */
+export function emptyCloudText(n: number): string {
+  return `il cloud sembra vuoto: ${n} righe sono solo su questo dispositivo. Sincronizzazione ferma, qui non è stato cancellato niente`
+}
+export function acceptEmptyConfirm(n: number, label?: string): { title: string; body: string } {
+  return {
+    title: `Cancellare ${n} righe da questo dispositivo${label ? ` (${label})` : ''}?`,
+    body: 'Scegli così solo se le hai cancellate tu da un altro dispositivo. L’operazione non si può annullare.',
+  }
+}
+
 /** What health needs of an engine (lib/engines.ts is the one list). */
 export type WatchedEngine = Pick<SyncEngine, 'label' | 'path' | 'sync'>
 
@@ -43,6 +54,7 @@ export function issueFor(status: SyncStatus, stuckFor: number): { severity: Seve
   }
   // Sync switched off: pending changes wait on this device by choice.
   if (status.localOnly) return { severity: 'ok', message: '' }
+  if (status.emptyCloud > 0) return { severity: 'error', message: emptyCloudText(status.emptyCloud) }
   if (status.pullFailed) {
     return {
       severity: 'warn',

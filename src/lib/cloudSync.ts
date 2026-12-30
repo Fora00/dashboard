@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { db, type OutboxEntry, type OutboxMap, type OutboxPayload, type OutboxTable } from './db'
-import { readString, writeString } from './safeStorage'
+import { readJSON, readString, removeKey, writeJSON, writeString } from './safeStorage'
 import { supabase } from './sync'
 
 // Generic, table-config-driven local-first cloud sync.
@@ -20,10 +20,10 @@ import { supabase } from './sync'
 //     kept as a dead-lettered outbox tombstone that still shields its local row
 //     from pull() deletion, instead of being silently dropped. The user can
 //     Retry or Discard dead-letters explicitly (retryDead / discardDead).
-//   * Errors are classified explicitly (unreachable/auth → wait, RLS/constraint
-//     → poison, other server errors → counted retry). Only a refusal the SERVER
-//     actually answered counts towards the retry cap: offline edits are never
-//     dead-lettered, however many pile up.
+//   * Errors are classified explicitly (unreachable/outage/auth → wait,
+//     RLS/constraint → poison, other server errors → counted retry). Offline
+//     edits, and edits made while Supabase is down or busy (408, 429, any 5xx
+//     but a plain 500), are never dead-lettered, however many pile up (RV2).
 //   * Flush and pull are mutually exclusive (one lock per engine), so a row
 //     pushed mid-pull can never be deleted/clobbered by that pull's stale view.
 //   * Realtime is last-writer-wins by updated_at and skips rows with pending
@@ -33,6 +33,12 @@ import { supabase } from './sync'
 //     id, so a row deleted between pages can't shift another out of view) and
 //     aborts if the session ended or changed user while its selects ran.
 //   * Realtime events apply under the same lock, never inside a pull.
+//   * An emptied cloud never empties the device (RV2): when a pull would drop
+//     more than EMPTY_CLOUD_MIN rows of a table and the server holds next to
+//     nothing of it (rows this device just pushed aside), the pull writes
+//     nothing and the engine holds: no push, no pull result, until the user
+//     keeps this device's rows (keepLocal: a union pull) or takes the server's
+//     (acceptEmpty). It also ends by itself if the rows come back.
 //   * Push is batched (MO29): consecutive outbox entries of one table and op
 //     go out as one request (planRuns: <= 500 rows, a repeated row id or a
 //     different column set ends the run). A batch refused as poison is split
@@ -129,6 +135,9 @@ export interface SyncConfig {
    *  user's rows are never pushed as the new user's). A throw aborts that
    *  flush or pull (nothing pushed, nothing deleted). */
   beforeSync?: (userId: string) => Promise<void>
+  /** An empty answer is normal for this engine: no question before dropping
+   *  local rows (Learning: per-user rows, cleared on an account change). */
+  trustEmpty?: boolean
   /** Never asks the sync switch: always syncs while signed in. Only for the
    *  engine that carries the switch itself (projectPrefsSync.ts). */
   alwaysOn?: boolean
@@ -171,7 +180,7 @@ export interface SyncStatus {
   syncing: boolean
   /** Remote rows the last pull skipped because they were malformed. */
   skipped: number
-  /** Live entries the server answered with a transient error (5xx, 429…) and
+  /** Live entries the server answered with a transient error (a 500) and
    *  that are being retried: not dead, but not getting through either. */
   retrying: number
   /** The last pull while signed in and online failed, so local data may be
@@ -180,6 +189,9 @@ export interface SyncStatus {
   /** The sync switch is off for this project: nothing is sent or fetched,
    *  pending changes simply wait on this device (not a problem to report). */
   localOnly: boolean
+  /** Rows of this device the server unexpectedly no longer has (an emptied
+   *  cloud): sync is on hold until the user chooses. 0 = all well. */
+  emptyCloud: number
 }
 
 /** A local-only child delete that rides along a parent's cascade delete: every
@@ -206,6 +218,10 @@ export interface CloudSync {
   /** The next pull is a union (see the header): called by the "turn sync
    *  off" flow, so a cloud copy deleted right after never costs local rows. */
   expectUnion: () => void
+  /** Emptied cloud (status.emptyCloud), "keep": push this device's rows back. */
+  keepLocal: () => Promise<void>
+  /** Emptied cloud, "accept": drop the rows the server no longer has. */
+  acceptEmpty: () => Promise<void>
   /** Push this project's queued mutations. No-op when signed out/offline. */
   flush: () => Promise<void>
   /** Guarded flush + pull cycle. */
@@ -248,6 +264,21 @@ export interface CloudSync {
 // queue forever (and its row stays shielded from pull deletion).
 const MAX_TRIES = 8
 
+/** A stored hold (see EMPTY_CLOUD_MIN), or null for anything else. */
+function sanitizeHold(raw: unknown): { rows: number; pushed: string[] } | null {
+  const h = raw as { rows?: unknown; pushed?: unknown } | null
+  if (typeof h !== 'object' || h === null || typeof h.rows !== 'number' || h.rows <= 0) return null
+  const pushed = Array.isArray(h.pushed) ? h.pushed.filter((k): k is string => typeof k === 'string') : []
+  return { rows: h.rows, pushed }
+}
+
+/** An emptied cloud is suspected only when a pull would drop more rows of one
+ *  table than this… */
+export const EMPTY_CLOUD_MIN = 20
+/** …and the server holds at most one row per this many dropped. Not strictly
+ *  zero: another device may have pushed an edit or two since. */
+const EMPTY_CLOUD_RATIO = 20
+
 // Page size for pull selects. Must not exceed PostgREST's max_rows
 // (supabase/config.toml, 1000): a page shorter than this ends the table.
 const PULL_PAGE = 1000
@@ -264,7 +295,8 @@ class PushError extends Error {
 }
 
 type ErrorClass =
-  /** No server answer (offline, DNS, timeout): stop, don't count a try. */
+  /** No server answer (offline, DNS, timeout), or the service is down or busy
+   *  (408, 429, 5xx but 500): stop, don't count a try. */
   | 'unreachable'
   /** Missing/expired JWT: fixed by re-auth, never poison, don't count. */
   | 'auth'
@@ -292,6 +324,10 @@ function classify(err: unknown): ErrorClass {
   if (code.startsWith('23')) return 'poison'
   if (code.startsWith('22')) return 'poison'
   if (code === '42703' || code === 'PGRST204') return 'poison'
+  // Supabase down, restarting or rate limiting: nothing to do with this row.
+  // A plain 500 stays a counted retry: a row that always fails with it would
+  // block the ordered queue forever.
+  if (status === 408 || status === 429 || status > 500) return 'unreachable'
   // PGRST30x = JWT missing/expired/invalid; 401 without a code is the same.
   if (code.startsWith('PGRST30') || (status === 401 && code === '')) return 'auth'
   return 'retry'
@@ -462,6 +498,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     retrying: 0,
     pullFailed: false,
     localOnly: false,
+    emptyCloud: 0,
   }
   const listeners = new Set<() => void>()
 
@@ -523,6 +560,41 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     if (seedMem === on) return
     seedMem = on
     writeString(seedKey, on ? '1' : '0')
+  }
+
+  // --- Emptied cloud (RV2) ----------------------------------------------------
+  // `pushed`: rows sent since the last complete pull. They are back on the
+  // server because of us, so they don't prove its data is still there. Stored
+  // with the hold, so a reload doesn't mistake them for a healthy server.
+  const holdKey = `dashboard.sync-empty.${config.projectId}.${config.tables[0]?.remote ?? ''}`
+  const storedHold = readJSON<{ rows: number; pushed: string[] } | null>(holdKey, sanitizeHold, null)
+  let held = storedHold !== null
+  const pushed = new Set<string>(storedHold?.pushed ?? [])
+  let acceptOnce = false
+  if (storedHold) status = { ...status, emptyCloud: storedHold.rows }
+
+  function setHold(rows: number): void {
+    held = rows > 0
+    if (held) writeJSON(holdKey, { rows, pushed: [...pushed] })
+    else {
+      pushed.clear()
+      removeKey(holdKey)
+    }
+    setStatus({ emptyCloud: rows })
+  }
+  function markPushed(entries: readonly OutboxEntry[]): void {
+    for (const e of entries) pushed.add(shieldKey(e.table, e.rowId))
+  }
+
+  async function keepLocal(): Promise<void> {
+    setSeed(true)
+    setHold(0)
+    await syncNow()
+  }
+
+  async function acceptEmpty(): Promise<void> {
+    acceptOnce = true
+    await syncNow()
   }
 
   /** Ask the switch whether this project may sync for `userId` now. Fails
@@ -591,12 +663,13 @@ export function createCloudSync(config: SyncConfig): CloudSync {
         await refreshCounts()
         return true
       }
-      // Server answered with a transient error (5xx, 429…): count it and
+      // Server answered with a transient error (e.g. a 500): count it and
       // stop, preserving per-row order.
       await db.outbox.update(entry.seq!, { tries })
       await refreshCounts()
       return false
     }
+    markPushed([entry])
     await db.outbox.delete(entry.seq!)
     return true
   }
@@ -660,6 +733,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
           batchErr = err
         }
         if (batchErr === null) {
+          markPushed(run.entries)
           await db.outbox.bulkDelete(run.entries.map((e) => e.seq!))
           await refreshCounts()
           continue
@@ -672,7 +746,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
           if (!(await bisectRun(run))) return false
           continue
         }
-        // Transient (5xx, 429…): fall through to the per-entry path, which
+        // Transient (e.g. a 500): fall through to the per-entry path, which
         // counts one try on the first row and stops, as before.
       }
       for (const entry of run.entries) {
@@ -717,6 +791,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
         for (const entry of sub.entries) if (!(await flushEntry(entry))) return false
         continue
       }
+      markPushed(sub.entries)
       await db.outbox.bulkDelete(sub.entries.map((e) => e.seq!))
       await refreshCounts()
     }
@@ -748,6 +823,8 @@ export function createCloudSync(config: SyncConfig): CloudSync {
         if (!userId) return
         // Switched off: the outbox waits, untouched (never dead-lettered).
         if (!(await gateOpen(userId))) return
+        // Emptied cloud, waiting for the user's choice: the outbox waits too.
+        if (held) return
         if (config.beforeSync) {
           try {
             await config.beforeSync(userId)
@@ -812,12 +889,13 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     }
   }
 
-  /** Upserts the last union pull queued (0 = nothing to push back). */
-  let unionQueued = 0
+  /** The last pull queued rows to push back (a union), or ended a hold that
+   *  kept the outbox waiting: flush again. */
+  let flushAfterPull = false
 
   function pull(): Promise<boolean> {
     return exclusive(async () => {
-      unionQueued = 0
+      flushAfterPull = false
       if (!supabase || isOffline()) return false
       // Signed out, RLS answers every select with zero rows — treating that
       // as "the server has nothing" would wipe local data. Never pull then.
@@ -850,6 +928,8 @@ export function createCloudSync(config: SyncConfig): CloudSync {
       const union = seedPending()
       let queued = 0
       let skipped = 0
+      let missing = 0
+      const mayAsk = !union && !acceptOnce && !config.trustEmpty && !config.alwaysOn
       const dexieTables = config.tables.map((t) => t.table())
       await db.transaction('rw', [...dexieTables, db.outbox], async () => {
         // Rows with any pending or dead-lettered outbox entry are "ours":
@@ -860,6 +940,9 @@ export function createCloudSync(config: SyncConfig): CloudSync {
         const pending = new Set(
           (await db.outbox.toArray()).filter((e) => remotes.has(e.table)).map((e) => shieldKey(e.table, e.rowId)),
         )
+        // Read every table first: one that looks emptied stops the whole pull
+        // before anything is written.
+        const plans: { tc: AnyTableSync; incoming: { id: string }[]; gone: string[] }[] = []
         for (let i = 0; i < config.tables.length; i++) {
           const tc = config.tables[i]
           const result = results[i]
@@ -879,6 +962,13 @@ export function createCloudSync(config: SyncConfig): CloudSync {
           const shielded = (id: string) => pending.has(shieldKey(tc.remote, id))
           const incoming = rows.filter((r) => !shielded(r.id))
           const gone = localIds.filter((id) => !remoteIds.has(id) && !shielded(id))
+          plans.push({ tc, incoming, gone })
+          let others = 0
+          for (const id of remoteIds) if (!pushed.has(shieldKey(tc.remote, id))) others++
+          if (gone.length > EMPTY_CLOUD_MIN && others * EMPTY_CLOUD_RATIO <= gone.length) missing += gone.length
+        }
+        if (mayAsk && missing > 0) return
+        for (const { tc, incoming, gone } of plans) {
           if (!union) {
             await tc.table().bulkPut(incoming)
             await tc.table().bulkDelete(gone)
@@ -914,9 +1004,17 @@ export function createCloudSync(config: SyncConfig): CloudSync {
           }
         }
       })
+      if (mayAsk && missing > 0) {
+        setHold(missing)
+        setStatus({ pullFailed: false })
+        config.onPullDone?.(userId, false)
+        return false
+      }
+      acceptOnce = false
+      flushAfterPull = held || queued > 0
+      setHold(0)
       if (union) {
         setSeed(false)
-        unionQueued = queued
         if (queued > 0) await refreshCounts()
       }
       config.onPullDone?.(userId, true)
@@ -946,7 +1044,7 @@ export function createCloudSync(config: SyncConfig): CloudSync {
       // Only stamp lastSyncedAt on a real, complete pull (signed in + online).
       if (await pull()) {
         // A union pull queued local rows the server lacked: push them now.
-        if (unionQueued > 0) await flush()
+        if (flushAfterPull) await flush()
         setStatus({ lastSyncedAt: Date.now() })
       }
     } finally {
@@ -1206,6 +1304,8 @@ export function createCloudSync(config: SyncConfig): CloudSync {
     projectId: config.projectId,
     alwaysOn: config.alwaysOn === true,
     expectUnion: () => setSeed(true),
+    keepLocal,
+    acceptEmpty,
     flush,
     syncNow,
     start,

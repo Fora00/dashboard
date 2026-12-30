@@ -65,7 +65,10 @@ function learningContentPrecache() {
         for (const dep of byFile.get(file)?.imports ?? []) walk(dep)
       }
       for (const c of chunks) if (!LEARNING_CONTENT.test(c.fileName)) walk(c.fileName)
-      const runtime = chunks.filter((c) => LEARNING_CONTENT.test(c.fileName) && !pinned.has(c.fileName)).length
+      const files = chunks.map((c) => c.fileName).filter((f) => LEARNING_CONTENT.test(f) && !pinned.has(f))
+      const runtime = files.length
+      // What "Scarica per offline" must find in the cache (home/offlineCourses.ts). Precached, so it reads offline.
+      this.emitFile({ type: 'asset', fileName: 'learning-content.json', source: JSON.stringify(files.sort()) })
       this.info(
         `learning content: ${runtime} chunk(s) runtime-cached, ${pinned.size} kept in the precache (imported statically)`,
       )
@@ -222,6 +225,7 @@ export default defineConfig({
           'tarocchi/*.webp',
           'manifests/*.webmanifest',
           'app/only/*/*.webmanifest',
+          'learning-content.json',
         ],
         // A solo app address never falls back to the dashboard's page (its own page is precached).
         navigateFallbackDenylist: [/\/app\/only\//],
@@ -246,6 +250,8 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'learning-courses',
+              // A file saved by a plain fetch must also answer an import() (its Origin header differs).
+              matchOptions: { ignoreVary: true },
               // ~13 content chunks per build; room for a couple of deploys before the oldest are evicted.
               expiration: { maxEntries: 60 },
               cacheableResponse: { statuses: [0, 200] },

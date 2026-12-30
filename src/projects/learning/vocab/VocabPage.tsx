@@ -11,6 +11,7 @@ import { useLazyChunk } from '../../../lib/useLazyChunk'
 import { CourseLoading } from '../ui/CourseLoading'
 import { FlipActions, FlipCard } from '../ui/FlipCard'
 import { HtmlText } from '../engine/HtmlText'
+import { NotDownloaded } from '../ui/NotDownloaded'
 import { NotFound } from '../ui/NotFound'
 import { ProgressBar } from '../ui/ProgressBar'
 import { percent } from '../engine/progress'
@@ -93,19 +94,23 @@ function ThemeList() {
   const cards = useVocabCards() ?? []
   const known = knownIn(cards)
   const [themes, setThemes] = useState<VocabTheme[] | undefined>(loadedThemes)
+  const [failed, setFailed] = useState(false)
   const [query, setQuery] = useState('')
   const [pos, setPos] = useState<PosFilter>('all')
   // All words chunks: the progress bars need the word lists and the search scans every theme.
   useEffect(() => {
     if (themes) return
     let live = true
-    void loadAllThemes().then((t) => live && setThemes(t))
+    void loadAllThemes()
+      .then((t) => live && setThemes(t))
+      .catch(() => live && setFailed(true))
     return () => {
       live = false
     }
   }, [themes])
   const searching = query.trim() !== ''
   const hits = searchThemes(themes ?? [], query, langs, pos)
+  if (failed) return <NotDownloaded />
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -499,7 +504,8 @@ function ThemePage() {
   const { themeId = '' } = useParams()
   const { value, status } = useLazyChunk(themeId, loadedTheme(themeId), themeMetaById(themeId) !== undefined, loadTheme)
   if (value) return <ThemeView key={value.id} theme={value} />
-  if (status === 'missing') return <NotFound what="Theme" />
+  if (status === 'failed') return <NotDownloaded />
+  if (status === 'missing') return <NotFound what="Tema" />
   return <CourseLoading />
 }
 

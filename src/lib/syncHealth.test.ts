@@ -15,6 +15,7 @@ const ok: SyncStatus = {
   retrying: 0,
   pullFailed: false,
   localOnly: false,
+  emptyCloud: 0,
 }
 
 describe('issueFor', () => {

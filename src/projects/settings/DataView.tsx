@@ -7,6 +7,7 @@ import { useSyncStatus } from '../../lib/useSyncStatus'
 import { engines } from '../../lib/engines'
 import { discardDeadConfirm, type WatchedEngine } from '../../lib/syncHealth'
 import { Button } from '../../components/Button'
+import { EmptyCloudChoice } from '../../components/EmptyCloudChoice'
 import { Fold } from '../../components/Fold'
 import { SystemStatus } from './SystemStatus'
 import { deadEntries, groupOutbox, tableCounts } from './dataStats'
@@ -70,6 +71,10 @@ function Body() {
   return (
     <div className="space-y-4">
       <SystemStatus />
+
+      {engines.map((e, i) => (
+        <EmptyCloudChoice key={`${e.label}-${i}`} sync={e.sync} label={e.label} />
+      ))}
 
       <div>
         <h3 className="mb-1 font-medium text-slate-700 dark:text-slate-300">Righe per tabella</h3>

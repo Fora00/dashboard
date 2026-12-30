@@ -66,6 +66,7 @@ let status: SyncStatus = {
   // Signed out (or not started yet): files are local-only by nature, nothing
   // is waiting on the cloud, so health has nothing to report.
   localOnly: true,
+  emptyCloud: 0,
 }
 const listeners = new Set<() => void>()
 

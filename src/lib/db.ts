@@ -1776,3 +1776,17 @@ export async function requestPersistentStorage(): Promise<boolean> {
   }
   return false
 }
+
+/** At launch, only when installed on the Home Screen / Dock (RV2): there the
+ *  browser grants it without a prompt, and that is where the owner's data lives.
+ *  In a plain tab the button in Settings asks instead. Never throws. */
+export async function persistWhenInstalled(): Promise<void> {
+  try {
+    const installed =
+      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches
+    if (installed && !(await navigator.storage?.persisted?.())) await requestPersistentStorage()
+  } catch {
+    // Not supported or refused: storage stays "best effort", as before.
+  }
+}

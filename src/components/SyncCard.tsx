@@ -17,6 +17,7 @@ import { relativeTimeIt } from '../lib/format'
 import { Button } from './Button'
 import { Card } from './Card'
 import { OtpLoginForm } from './OtpLoginForm'
+import { EmptyCloudChoice } from './EmptyCloudChoice'
 import { SyncSwitchRow } from './SyncSwitchRow'
 
 // Sign-in / sync status card. Pages show it in the sheet behind the ☁️ of their title (SyncCloud, PageHeader's
@@ -124,6 +125,7 @@ export function SyncCard({ sync, plain = false }: SyncCardProps) {
             )}
           </div>
         )}
+        <EmptyCloudChoice sync={sync} />
         {status.skipped > 0 && (
           <p className="text-xs text-slate-500">
             {status.skipped === 1

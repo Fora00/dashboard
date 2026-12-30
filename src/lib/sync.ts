@@ -62,6 +62,8 @@ export async function verifyLoginCode(email: string, code: string): Promise<void
   if (error) throw error
 }
 
+/** Sign out on THIS device only: the library's default ('global') would also
+ *  end the sessions of the owner's other devices (RV2). */
 export async function signOut(): Promise<void> {
-  await supabase?.auth.signOut()
+  await supabase?.auth.signOut({ scope: 'local' })
 }

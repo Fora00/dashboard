@@ -175,6 +175,22 @@ describe('server-answered failures', () => {
     expect(eng.getStatus()).toMatchObject({ pending: 0, retrying: 0 })
   })
 
+  it('an outage (408, 429, 5xx but 500) waits: never counted, never dead (RV2)', async () => {
+    for (const status of [408, 429, 502, 503, 504]) {
+      fake.rejectWith(() => ({ code: '', message: 'down', status }))
+      await eng.upsert(TEST_REMOTE, item('outage'))
+      for (let i = 0; i < 9; i++) {
+        await eng.flush()
+        await settle()
+      }
+    }
+    expect(eng.getStatus()).toMatchObject({ pending: 5, retrying: 0, dead: 0 })
+    fake.rejectWith(() => null)
+    await eng.flush()
+    await settle()
+    expect(serverRows().map((r) => r.id)).toEqual(['outage'])
+  })
+
   it('an expired JWT (PGRST301 / 401) is never counted and never dead', async () => {
     fake.rejectWith(() => ({ code: 'PGRST301', message: 'jwt expired', status: 401 }))
     await eng.upsert(TEST_REMOTE, item('jwt'))
@@ -518,6 +534,93 @@ describe('pull shield and remote rows', () => {
     await settle()
     expect(await testItems().get('local1')).toBeDefined()
     expect(fake.calls).toHaveLength(0)
+  })
+})
+
+describe('emptied cloud (RV2)', () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => item(`e${String(i).padStart(3, '0')}`))
+  const cycle = async (e: CloudSync = eng) => {
+    await e.syncNow()
+    await settle()
+  }
+
+  it('zero rows for a full table: nothing deleted, sync on hold', async () => {
+    await testItems().bulkPut(many(21))
+    await cycle()
+    expect(await testItems().count()).toBe(21)
+    expect(eng.getStatus()).toMatchObject({ emptyCloud: 21, lastSyncedAt: null })
+  })
+
+  it('a small table (20 rows) follows the server without asking', async () => {
+    await testItems().bulkPut(many(20))
+    await cycle()
+    expect(await testItems().count()).toBe(0)
+    expect(eng.getStatus().emptyCloud).toBe(0)
+  })
+
+  it('a large real cleanup (some rows left) is not questioned', async () => {
+    const rows = many(100)
+    await testItems().bulkPut(rows)
+    fake.remote.test_items = rows.slice(0, 6).map(row)
+    await cycle()
+    expect(await testItems().count()).toBe(6)
+  })
+
+  it("this device's own pushes do not hide it, and later edits wait", async () => {
+    await testItems().bulkPut(many(30))
+    await eng.upsertMany(TEST_REMOTE, [item('new1'), item('new2'), item('new3')])
+    await settle()
+    expect(serverRows()).toHaveLength(3)
+    await cycle()
+    expect(eng.getStatus().emptyCloud).toBe(30)
+    await eng.upsert(TEST_REMOTE, item('new4'))
+    await cycle()
+    expect(serverRows()).toHaveLength(3) // the outbox waits
+    expect(eng.getStatus().pending).toBe(1)
+    expect(await testItems().count()).toBe(34)
+  })
+
+  it('keepLocal sends every row back', async () => {
+    await testItems().bulkPut(many(30))
+    await cycle()
+    await eng.keepLocal()
+    await settle()
+    expect(serverRows()).toHaveLength(30)
+    expect(await testItems().count()).toBe(30)
+    expect(eng.getStatus()).toMatchObject({ emptyCloud: 0, pending: 0 })
+  })
+
+  it('acceptEmpty drops the rows, sends what waited, and is asked again next time', async () => {
+    await testItems().bulkPut(many(30))
+    await cycle()
+    await eng.upsert(TEST_REMOTE, item('mine'))
+    await eng.acceptEmpty()
+    await settle()
+    expect((await testItems().toArray()).map((r) => r.id)).toEqual(['mine'])
+    expect(serverRows().map((r) => r.id)).toEqual(['mine'])
+    await testItems().bulkPut(many(30))
+    fake.remote.test_items = []
+    await cycle()
+    expect(eng.getStatus().emptyCloud).toBeGreaterThan(20)
+  })
+
+  it('the hold ends by itself when the rows are back, and the outbox goes out', async () => {
+    const rows = many(30)
+    await testItems().bulkPut(rows)
+    await cycle()
+    await eng.upsert(TEST_REMOTE, item('waiting'))
+    await settle()
+    fake.remote.test_items = rows.map(row)
+    await cycle()
+    expect(eng.getStatus()).toMatchObject({ emptyCloud: 0, pending: 0 })
+    expect(serverRows()).toHaveLength(31)
+  })
+
+  it('trustEmpty never asks', async () => {
+    const trusting = createCloudSync({ projectId: TEST_PROJECT, tables: [itemsTable], trustEmpty: true })
+    await testItems().bulkPut(many(30))
+    await cycle(trusting)
+    expect(await testItems().count()).toBe(0)
   })
 })
 

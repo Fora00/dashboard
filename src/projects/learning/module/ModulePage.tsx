@@ -6,6 +6,7 @@ import { CourseLoading } from '../ui/CourseLoading'
 import { CardsTab } from './CardsTab'
 import { headingsOf } from '../engine/html'
 import { HtmlText } from '../engine/HtmlText'
+import { NotDownloaded } from '../ui/NotDownloaded'
 import { NotFound } from '../ui/NotFound'
 import { PracticeTab } from './PracticeTab'
 import { ProgressBars } from '../ui/ProgressBar'
@@ -213,6 +214,7 @@ export function ModulePage() {
   const { courseId, moduleId } = useParams()
   const { course, status } = useCourse(courseId)
   if (status === 'loading') return <CourseLoading />
+  if (status === 'failed') return <NotDownloaded />
   const mod = course?.modules.find((m) => m.id === moduleId)
   if (!course || !mod) return <NotFound what="Modulo" />
   // key: switching module resets the tab and any per-module local state.

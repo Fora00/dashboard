@@ -51,7 +51,9 @@ function VocabRow() {
   useEffect(() => {
     if (themes) return
     let live = true
-    void loadAllThemes().then((t) => live && setThemes(t))
+    void loadAllThemes()
+      .then((t) => live && setThemes(t))
+      .catch(() => undefined) // offline, never downloaded: no counts
     return () => {
       live = false
     }

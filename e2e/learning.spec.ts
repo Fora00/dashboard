@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // Learning is local-first: signed out, a quiz answer survives a reload and feeds progress.
 
@@ -42,6 +42,15 @@ test('flashcards: "Lo so" removes the card from the deck and survives a reload',
   await expect(page.getByText('Carta 1 di 3 da imparare')).toBeVisible()
 })
 
+/** Presses the button, unless the page (which loads every course while idle) got there first. */
+async function downloadCourses(page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: 'Scarica per offline' })
+    .click({ timeout: 3000 })
+    .catch(() => undefined)
+  await expect(page.getByText('Tutti i corsi disponibili offline.')).toBeVisible({ timeout: 15_000 })
+}
+
 // E4a: course content is not precached; the service worker caches a course chunk when it is first loaded.
 test('a course opened online opens offline after a reload', async ({ page, context }) => {
   await page.goto('#/learning')
@@ -61,10 +70,43 @@ test('"Scarica per offline" fetches every course and shows the done state', asyn
   await page.goto('#/learning')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await page.reload()
-  await page.getByRole('button', { name: 'Scarica per offline' }).click()
-  await expect(page.getByText('Tutti i corsi disponibili offline.')).toBeVisible()
+  await downloadCourses(page)
   const cached = await page.evaluate(async () => (await (await caches.open('learning-courses')).keys()).length)
   expect(cached).toBeGreaterThan(0)
+
+  // A file gone from the cache (an update changed it): online, opening Learning is enough to get it back.
+  await page.evaluate(async () => {
+    const cache = await caches.open('learning-courses')
+    await cache.delete(
+      (await cache.keys()).find((r) => r.url.includes('learn-course-'))!,
+      { ignoreVary: true },
+    )
+  })
+  await page.reload()
+  await expect(page.getByText('Tutti i corsi disponibili offline.')).toBeVisible({ timeout: 15_000 })
+  expect(await page.evaluate(async () => (await (await caches.open('learning-courses')).keys()).length)).toBe(cached)
+})
+
+test('a course downloaded but never opened opens offline', async ({ page, context }) => {
+  await page.goto('#/learning')
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await page.reload()
+  await downloadCourses(page)
+  await context.setOffline(true)
+  await page.goto('#/learning/russo')
+  await page.reload()
+  await expect(page.getByRole('progressbar', { name: 'Progresso complessivo' })).toBeVisible()
+})
+
+test('offline, a course never downloaded says so instead of "non trovato"', async ({ page, context }) => {
+  await page.goto('#/links')
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await page.reload()
+  await context.setOffline(true)
+  await page.goto('#/learning/russo')
+  await expect(page.getByText('Non scaricato su questo dispositivo')).toBeVisible()
+  await page.goto('#/learning/inesistente')
+  await expect(page.getByText('Corso non trovato')).toBeVisible()
 })
 
 test('the home lists every course; a course opens one level at a time', async ({ page }) => {

@@ -121,6 +121,11 @@ export const COMMANDS: Command[] = [
   { name: 'roadmap', group: 'Sviluppo', desc: 'task aperti di ROADMAP.md con numero di riga' },
 
   { name: 'db:types', group: 'Manutenzione', desc: 'rigenera i tipi del database (solo orchestratore)' },
+  {
+    name: 'backup:restore',
+    group: 'Manutenzione',
+    desc: 'da una copia del cloud a un file per «Importa backup» (docs/OFFLINE.md); -- AAAA-MM-GG per un altro giorno',
+  },
   { name: 'backup:cloud', group: 'Manutenzione', desc: 'copia JSON delle tabelle cloud (settimanale, launchd)' },
   { name: 'events:crawl', group: 'Manutenzione', desc: 'crawler degli eventi' },
   { name: 'learning:bias', group: 'Manutenzione', desc: 'controlla la posizione delle risposte nei quiz' },

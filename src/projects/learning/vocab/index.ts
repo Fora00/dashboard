@@ -49,11 +49,16 @@ export function loadedWord(id: string): { word: VocabWord; theme: VocabTheme } |
   return undefined
 }
 
-/** Loads the four words chunks once and merges them; a language that fails to load is left out (its rows show "—"). */
+/** Loads the four words chunks once and merges them; a language that fails to load is left out (its rows show "—").
+ *  None at all (offline, never downloaded) rejects, and the next call tries again. */
 export async function loadAllThemes(): Promise<VocabTheme[]> {
   if (loaded) return loaded
   if (!pending) {
     pending = Promise.all(LANGS.map((l) => wordLoaders[l]().catch(() => undefined))).then((res) => {
+      if (!res.some(Boolean)) {
+        pending = undefined
+        throw new Error('no words chunk could be loaded')
+      }
       const lists: WordLists = {}
       LANGS.forEach((l, i) => {
         if (res[i]) lists[l] = res[i]

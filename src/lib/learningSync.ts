@@ -281,6 +281,8 @@ const reviewsTable: TableSync<LearningReview, ReviewRow> = {
 const engine = createCloudSync({
   projectId: 'learning',
   tables: [quizTable, cardsTable, practiceTable, checksTable, positionTable, reviewsTable],
+  // Rows per user: an account with no rows yet is normal, not an emptied cloud.
+  trustEmpty: true,
   beforeSync: async (userId) => {
     await claimLearningRows(userId)
   },

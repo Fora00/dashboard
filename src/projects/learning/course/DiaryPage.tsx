@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { EmptyState } from '../../../components/EmptyState'
 import { courseSketches } from '../../../lib/learningLocal'
 import { CourseLoading } from '../ui/CourseLoading'
+import { NotDownloaded } from '../ui/NotDownloaded'
 import { NotFound } from '../ui/NotFound'
 import { useCourse } from '../engine/useCourse'
 import { courseHasChecklist } from '../engine/progress'
@@ -54,5 +55,6 @@ export function DiaryPage() {
   const { courseId } = useParams()
   const { course, status } = useCourse(courseId)
   if (status === 'loading') return <CourseLoading />
+  if (status === 'failed') return <NotDownloaded />
   return course && courseHasChecklist(course) ? <DiaryView course={course} /> : <NotFound what="Diario" />
 }

@@ -5,6 +5,7 @@ import { Card } from '../../../components/Card'
 import { FOCUS_RING_INSET } from '../../../components/focus'
 import { MoreMenu } from '../../../components/MoreMenu'
 import { CourseLoading } from '../ui/CourseLoading'
+import { NotDownloaded } from '../ui/NotDownloaded'
 import { NotFound } from '../ui/NotFound'
 import { useCourse } from '../engine/useCourse'
 import { ProgressBars } from '../ui/ProgressBar'
@@ -215,5 +216,6 @@ export function CoursePage() {
   const { courseId } = useParams()
   const { course, status } = useCourse(courseId)
   if (status === 'loading') return <CourseLoading />
+  if (status === 'failed') return <NotDownloaded />
   return course ? <CourseView course={course} /> : <NotFound what="Corso" />
 }

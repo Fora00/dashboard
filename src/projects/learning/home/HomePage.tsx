@@ -50,7 +50,7 @@ export function HomePage() {
         </div>
       )}
       <div className="mt-8">
-        <OfflineDownload />
+        <OfflineDownload settled={ready >= metas.length} />
       </div>
     </div>
   )

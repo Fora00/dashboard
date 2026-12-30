@@ -13,8 +13,11 @@ back online. No personal content here: the Mac side lives in `~/life` (its `_syn
 | Things | ✅ local / ❌ between devices | Things Cloud syncs when online. |
 | Calendar, GreenBooks, Notion data on the Mac | stale | Shown as last fetched. `~/life/_sync/pull.sh` skips the network sources by itself. |
 | Events, Soldi pages | stale | Last data fetched; not broken. |
-| Learning | ✅ if downloaded | Learning → "Scarica per offline" on each device **before** going offline (E4a). |
+| Learning | ✅ if downloaded | Learning → "Scarica per offline" on each device **before** going offline (E4a). After an app update the same line says if some courses must be downloaded again. |
 | Mac launcher (`~/life`) | ✅ | Page 📊 Dati: the numbers of a week/month/quarter/year from local files. |
+
+Storage: the installed app asks the browser at launch to keep its data (RV2); a plain Safari tab may still lose it
+when space runs out, so use the installed app.
 
 ## Rules while offline
 
@@ -41,6 +44,30 @@ back online. No personal content here: the Mac side lives in `~/life` (its `_syn
    days with one link per day; see `.claude/commands/oggi.md`), `/month` if a month closed.
 
 Shortcut: a phone hotspot for 10 minutes covers steps 1–4.
+
+## If the cloud empties, or data is deleted by mistake
+
+- **The app asks by itself** (RV2): when the cloud suddenly has almost nothing of a table with more than 20 rows
+  here, that project stops syncing, deletes nothing and shows ⚠️ in its ☁️ and in Settings → "Dati su questo
+  dispositivo". **"Tieni e rimanda nel cloud"** sends this device's rows back (choose it on the device that has the
+  most data); **"Accetta il cloud"** only if you deleted them yourself.
+- It does not cover deletes seen live by an open app, nor a cloud restored to an older date (it has *some* rows, so
+  the newer ones would go): before such a restore turn that project's sync **off** on every device, and on after.
+  Only the owner-only projects and Learning send local rows back when sync is turned on again.
+
+### Restoring the cloud copy
+
+The Mac keeps 12 weekly snapshots in `~/Backups/dashboard-cloud/` (`npm run backup:cloud`, Sundays).
+
+1. `npm run backup:restore` (newest) or `npm run backup:restore -- 2026-12-20`: writes
+   `dashboard-backup-from-cloud-<day>.json` in the same folder. It changes nothing else.
+2. In the app on the Mac: Settings → Backup → **Importa backup** → that file. Signed in, the rows also go back to the cloud.
+3. Check the counts in Settings → "Dati su questo dispositivo", then open the other devices.
+4. Delete the file: it holds private data in clear.
+
+Limits: a row edited after the snapshot keeps the newer version, so this brings back **deleted** rows, not bad
+edits; and rows you deleted on purpose since that day come back. Not in it: guests and invites, Local Transfer
+files, and what is only on a device (zine, photo diary).
 
 ## Airplane-mode pass (owner, before relying on it)
 

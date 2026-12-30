@@ -20,6 +20,7 @@ const EMPTY: SyncStatus = {
   retrying: 0,
   pullFailed: false,
   localOnly: false,
+  emptyCloud: 0,
 }
 
 export function useSyncStatus(sync?: CloudSync): SyncStatus {

@@ -2648,8 +2648,14 @@ public and a report may describe an open hole). One project at a time; stop afte
 
 From the pilot, approved by the owner 2026-12-27 (points in each Things checklist, evidence in `reviews.local/1-base/`):
 
-- [ ] RV2 **Data and offline: lose nothing** [opus] [M]: pull, retry and sign-out rules in `cloudSync.ts` / `sync.ts`, a backup
-      restore procedure tried once, honest state of the offline courses.
+- [x] RV2 **Data and offline: lose nothing** [opus] [M] **DONE 2026-12-30** (not yet tried on real devices): an emptied cloud
+      never empties a device (`cloudSync.ts` `emptyCloud`: over 20 rows would go and the server holds at most one per 20 of them,
+      not strictly zero as first agreed, because another device may have pushed an edit since; the engine holds and asks "Tieni" /
+      "Accetta", `EmptyCloudChoice.tsx`; Learning exempt); 408, 429 and 5xx but 500 wait, never dead; "Esci" is this device only;
+      `npm run backup:restore` + "Restoring the cloud copy" in `docs/OFFLINE.md`, tried on an empty browser with the 2026-12-27
+      snapshot (8278 rows, same counts per table); offline courses read from the real cache (`learning-content.json`,
+      `offlineCourses.ts`), "Non scaricato" instead of "non trovato"; persistent storage asked at launch when installed.
+      Not covered, written in the runbook: deletes seen live by an open app, a cloud restored to an older date.
 - [ ] RV3 **iPhone annoyances in the shared base** [sonnet] [M]: header and safe area (owner checks on the phone first),
       Riprova / Scarta reachable from the warning, visible outcomes, snackbar under the update toast, contrast, leftover English.
 - [ ] RV4 **Cleanup of the base** [sonnet] [M]: one Supabase query helper for the scripts, `WORKFLOW.md`, this file lighter, dead Life
@@ -2659,7 +2665,9 @@ From the pilot, approved by the owner 2026-12-27 (points in each Things checklis
       portion of a named recipe only as suggestions to tap (see round 5); else blank; `/meal-reconcile` optional. `/oggi` only picks the focus. Oggi: today's saved events
       and expiring food, one line each, only when there are any.
 - [ ] RV6 **Habits owner-only** [opus] [S-M] (owner, 2026-12-27): check first that no guest uses it; migration.
-- [ ] RV7 **Check of the published sites** [orchestrator] [S]: analysis, then the owner decides.
+- [ ] RV7 **Check of the published sites** [orchestrator] [S]: analysis, then the owner decides. **Checked 2026-12-30**, live pages
+      of the five sites on the address (amarti, angelo, annina-preview, arianna, letizia-website): **no external script loads**.
+      One embedded form (Tally, an iframe of another origin: it cannot read the dashboard's data). Waiting for the owner's choice.
 
 From round 2, Habits (owner, 2026-12-27):
 
