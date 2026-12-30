@@ -2,8 +2,6 @@ import {
   db,
   type LifeAnswer,
   type LifeCheckinEntry,
-  type LifeChoreEntry,
-  type LifeChoreValue,
   type LifeEntry,
   type LifeFocusEntry,
   type LifePlaybookEntry,
@@ -13,53 +11,15 @@ import {
   type LifeTrackerEntry,
   type LifeWhyEntry,
 } from './db'
-import {
-  LIFE_CAPS,
-  cancelChoreValue,
-  dayKey,
-  entryId,
-  isEnergy,
-  planChoreImport,
-  toggleChoreValue,
-} from '../projects/life/model'
+import { LIFE_CAPS, dayKey, entryId, isEnergy } from '../projects/life/model'
 import { sync as engine } from './lifeSync'
 
-// Life sync: writes to life_entries (chores, tracker and playbook +1s, focus
+// Life sync: writes to life_entries (tracker and playbook +1s, focus
 // done, Sunday answers, whys, check-ins, tasks sent). Ideas and upgrades are in
 // lifeSync.lists.ts. Re-exported by lifeSync.ts.
 // The engine is created in lifeSync.ts (the project's one *Sync.ts wrapper);
 // this import is circular on purpose and only used inside function bodies,
 // never at module load, so either module may be loaded first.
-
-/**
- * Apply a chores snapshot (the /oggi link, already validated): upsert each
- * chore by ref, delete the ones no longer in it. See planChoreImport.
- */
-export async function importChores(week: string, chores: readonly LifeChoreValue[]): Promise<void> {
-  const existing = (await db.lifeEntries.filter((e) => e.kind === 'chore').toArray()) as LifeChoreEntry[]
-  const { upserts, deletes } = planChoreImport(existing, chores, week, dayKey(new Date()), Date.now())
-  for (const e of upserts) await engine.upsert('life_entries', e)
-  for (const id of deletes) await engine.remove('life_entries', id)
-}
-
-/** Tick / untick a chore (a recurring one also moves its counter). Returns the new `done` (null if gone). */
-export async function toggleChore(id: string): Promise<boolean | null> {
-  const row = await db.lifeEntries.get(id)
-  if (!row || row.kind !== 'chore') return null
-  const value = toggleChoreValue(row.value, dayKey(new Date()))
-  await engine.upsert('life_entries', { ...row, value, updatedAt: Date.now() })
-  return value.done
-}
-
-/** Cancel / restore a chore for today (Things-style). Returns false if gone or already done. */
-export async function toggleChoreCancelled(id: string): Promise<boolean> {
-  const row = await db.lifeEntries.get(id)
-  if (!row || row.kind !== 'chore') return false
-  const value = cancelChoreValue(row.value, dayKey(new Date()))
-  if (value === row.value) return false
-  await engine.upsert('life_entries', { ...row, value, updatedAt: Date.now() })
-  return true
-}
 
 export interface LogTrackerOptions {
   /** Local day key to log on; defaults to today. */
@@ -129,14 +89,28 @@ export async function logPlaybook(
   return entry
 }
 
-/** Set, replace or clear (empty) the note of an existing playbook use. */
-export async function setPlaybookNote(entry: LifePlaybookEntry, noteIn: string): Promise<void> {
+/**
+ * Set, replace or clear (empty) the note of a day's practice, on its latest
+ * mark. Returns false when the day has none (nothing is written).
+ */
+export async function setPlaybookNote(week: string, day: string, noteIn: string): Promise<boolean> {
   const note = noteIn.trim()
   if (note.length > LIFE_CAPS.playbookNote) throw new Error(`Keep the note under ${LIFE_CAPS.playbookNote} characters`)
-  await engine.upsert('life_entries', {
-    ...entry,
-    value: { ...(note ? { note } : {}), ...(entry.value.level ? { level: entry.value.level } : {}) },
-    updatedAt: Date.now(),
+  return db.transaction('rw', db.lifeEntries, db.outbox, async () => {
+    const marks = await db.lifeEntries
+      .where('week')
+      .equals(week)
+      .filter((e) => e.kind === 'playbook' && e.day === day)
+      .sortBy('createdAt')
+    const entry = marks.at(-1) as LifePlaybookEntry | undefined
+    if (!entry) return false
+    if ((entry.value.note ?? '') === note) return true
+    await engine.upsert('life_entries', {
+      ...entry,
+      value: { ...(note ? { note } : {}), ...(entry.value.level ? { level: entry.value.level } : {}) },
+      updatedAt: Date.now(),
+    })
+    return true
   })
 }
 
@@ -256,40 +230,44 @@ export async function setWhy(week: string, trackerId: string, reasonIn: string):
   await engine.upsert('life_entries', entry)
 }
 
+/** What changes; a field left out keeps its stored value. */
 export interface CheckinInput {
-  done: boolean
-  /** Optional note; trimmed, empty/omitted clears it. ≤ LIFE_CAPS.checkinNote chars. */
+  done?: boolean
+  /** Trimmed; empty or null clears it. ≤ LIFE_CAPS.checkinNote chars. */
   note?: string | null
 }
 
 /**
- * Mark a check-in done / not done, with an optional note. A keyed toggle
+ * Mark a check-in done / not done, or write its note. A keyed toggle
  * (`${week}:checkin:${checkinId}`): updated in place, never deleted. Throws
  * if the note is over LIFE_CAPS.checkinNote characters (the UI caps the
  * input with maxLength, so this is a backstop). Returns the saved entry.
  */
 export async function setCheckin(week: string, checkinId: string, input: CheckinInput): Promise<LifeCheckinEntry> {
-  const note = (input.note ?? '').trim()
-  if (note.length > LIFE_CAPS.checkinNote) {
-    throw new Error(`Keep the note under ${LIFE_CAPS.checkinNote} characters`)
-  }
   const id = entryId(week, 'checkin', checkinId)
-  const prev = await existing<LifeCheckinEntry>(id)
-  const now = Date.now()
-  const value: LifeCheckinEntry['value'] = { done: input.done === true }
-  if (note) value.note = note
-  const entry: LifeCheckinEntry = {
-    id,
-    week,
-    kind: 'checkin',
-    ref: checkinId,
-    day: dayKey(new Date()),
-    value,
-    createdAt: prev?.createdAt ?? now,
-    updatedAt: now,
-  }
-  await engine.upsert('life_entries', entry)
-  return entry
+  // One transaction: a note saved on leaving the field and the tick tapped to leave it must both stay.
+  return db.transaction('rw', db.lifeEntries, db.outbox, async () => {
+    const prev = await existing<LifeCheckinEntry>(id)
+    const note = (input.note === undefined ? (prev?.value.note ?? '') : (input.note ?? '')).trim()
+    if (note.length > LIFE_CAPS.checkinNote) {
+      throw new Error(`Keep the note under ${LIFE_CAPS.checkinNote} characters`)
+    }
+    const now = Date.now()
+    const value: LifeCheckinEntry['value'] = { done: input.done ?? prev?.value.done ?? false }
+    if (note) value.note = note
+    const entry: LifeCheckinEntry = {
+      id,
+      week,
+      kind: 'checkin',
+      ref: checkinId,
+      day: dayKey(new Date()),
+      value,
+      createdAt: prev?.createdAt ?? now,
+      updatedAt: now,
+    }
+    await engine.upsert('life_entries', entry)
+    return entry
+  })
 }
 
 /**

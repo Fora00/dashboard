@@ -1,8 +1,7 @@
 import { db, type LifeDayFocus } from './db'
 import { planDayFocusLines } from '../projects/life/dayFocusPlan'
-import { LIFE_CAPS, dayFocusId, weekKey, type DayFocusPlan } from '../projects/life/model'
+import { LIFE_CAPS, dayFocusId, type DayFocusPlan } from '../projects/life/model'
 import { planTicks, type Tick } from '../projects/life/model/ticks'
-import { importChores } from './lifeSync.entries'
 import { sync as engine } from './lifeSync'
 
 // Life sync: writes to life_day_focus. Re-exported by lifeSync.ts.
@@ -43,12 +42,10 @@ export async function addDayFocus(day: string, titles: string[]): Promise<number
 
 /**
  * Save an "Oggi" link (/life/oggi and the import hub): its lines are APPENDED to
- * the day (addDayFocus), and its chores snapshot, when present, replaces the
- * chores (importChores).
+ * the day (addDayFocus).
  */
 export async function applyDayFocusImport(plan: DayFocusPlan): Promise<void> {
-  if (plan.lines.length > 0) await addDayFocus(plan.day, plan.lines)
-  if (plan.chores) await importChores(weekKey(), plan.chores)
+  await addDayFocus(plan.day, plan.lines)
 }
 
 /**

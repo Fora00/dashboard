@@ -3,10 +3,11 @@ import { readJSON, writeJSON } from '../../lib/safeStorage'
 import { addDays, dayKey, daysBetween, isDateKey, parseDayKey } from './model'
 import { todayInfo, useToday } from '../../lib/useToday'
 
-// Late answers for last week's Sunday check and check-ins (ROADMAP LF5).
+// Late answers for last week's Sunday check and check-ins (ROADMAP LF5), and its
+// focus ticks (RV11).
 //
 // The Sunday check is often filled in on Monday. So the previous week stays
-// answerable (Sunday questions and check-ins only, nothing else) until the
+// answerable (those three only, nothing else) until the
 // end of Tuesday, local time, or until that week has been exported to
 // ~/life, whichever comes first. Anything older is read-only.
 //

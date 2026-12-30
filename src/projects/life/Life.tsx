@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router-dom'
 import { db } from '../../lib/db'
 import { startQuickWeek, sync } from '../../lib/lifeSync'
+import { isQuickWeek } from '../../lib/lifeSync.weekMerge'
 import { runSafe } from '../../lib/runSafe'
 import { parseDayKey, weekKey } from './model'
 import { useToday } from '../../lib/useToday'
@@ -13,9 +14,12 @@ import { SkeletonList } from '../../components/Skeleton'
 import { useBudgetSummary } from '../money/moneyStatus'
 import { BudgetRow } from './week/BudgetRow'
 import { LastWeekCard } from './week/LastWeekCard'
+import { NextWeekCard } from './week/NextWeekCard'
+import { NotesWithoutPlan } from './week/NotesWithoutPlan'
 import { PastWeek } from './week/PastWeek'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { TodayTab } from './week/TodayTab'
+import { YesterdayTab, useOpenYesterday } from './week/YesterdayTab'
 import { WeekGlance } from './week/WeekGlance'
 import { WeekBody } from './week/WeekBody'
 import { MoreMenu } from '../../components/MoreMenu'
@@ -25,17 +29,13 @@ import { MoreMenu } from '../../components/MoreMenu'
 // offline and signed out. Mutations go through src/lib/lifeSync.ts only. The
 // page shell lives here; everything below it is in ./week/.
 //
-// Two tabs (UR1): Oggi (the day's focus, habits, mini habit, meals) and Settimana (the
-// week body). The tab is in the URL (?vista=settimana), so Back returns to it.
+// Three tabs: Ieri (yesterday's, to close what was left), Oggi (the day's focus,
+// habits, mini habit, meals; the default) and Settimana (the week body). The tab is in the URL (?vista=ieri|settimana), so Back returns to it.
 // Past weeks, months and the month review live in the Timeline (/life/timeline).
 
 const TAB_ROW = 'mb-4 flex gap-1 rounded-xl bg-slate-100 p-1 lg:max-w-sm dark:bg-slate-800'
 
-type Tab = 'oggi' | 'settimana'
-const TABS = [
-  { id: 'oggi', label: 'Oggi' },
-  { id: 'settimana', label: 'Settimana' },
-] as const
+type Tab = 'ieri' | 'oggi' | 'settimana'
 
 export function Life() {
   const today = useToday()
@@ -43,7 +43,14 @@ export function Life() {
   const [past, setPast] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab: Tab = searchParams.get('vista') === 'settimana' ? 'settimana' : 'oggi'
+  const vista = searchParams.get('vista')
+  const tab: Tab = vista === 'settimana' || vista === 'ieri' ? vista : 'oggi'
+  const left = useOpenYesterday(today)
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'ieri', label: left > 0 ? `Ieri · ${left}` : 'Ieri' },
+    { id: 'oggi', label: 'Oggi' },
+    { id: 'settimana', label: 'Settimana' },
+  ]
   const showTab = (next: Tab) => {
     setEditing(false)
     setSearchParams(next === 'oggi' ? {} : { vista: next }, { replace: true })
@@ -111,8 +118,11 @@ export function Life() {
     <div>
       {header}
       <LastWeekCard week={week} onOpen={setPast} />
-      <SegmentedTabs label="Vista" options={TABS} value={tab} onChange={showTab} className={TAB_ROW} />
-      {tab === 'oggi' ? (
+      <NextWeekCard today={today} week={week} />
+      <SegmentedTabs label="Vista" options={tabs} value={tab} onChange={showTab} className={TAB_ROW} />
+      {tab === 'ieri' ? (
+        <YesterdayTab today={today} />
+      ) : tab === 'oggi' ? (
         <TodayTab today={today} week={week} plan={weekRow?.plan ?? null} entries={entries} />
       ) : (
         <>
@@ -123,6 +133,7 @@ export function Life() {
               plan={weekRow.plan}
               entries={entries}
               readOnly={false}
+              quick={isQuickWeek(weekRow)}
               editing={editing}
               onEditingDone={() => setEditing(false)}
             />
@@ -131,7 +142,7 @@ export function Life() {
               <EmptyState
                 emoji="🧭"
                 title="Nessun piano per questa settimana"
-                hint="Importa il piano della settimana per iniziare: incolla il JSON o apri un link di import dal Mac."
+                hint="Tocca «Inizia la settimana»: riparte dalle regole e dalle domande dell’ultimo piano. Se ne hai uno pronto, importalo."
               />
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button onClick={() => void runSafe(startQuickWeek, 'Salvataggio non riuscito')(week)}>
@@ -145,6 +156,7 @@ export function Life() {
                 </Link>
               </div>
               <div className="mt-6">
+                <NotesWithoutPlan week={week} />
                 <BudgetRow budget={budget} />
               </div>
             </>

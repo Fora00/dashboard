@@ -101,7 +101,7 @@ export async function seedDemoData(): Promise<void> {
   await seedDemoMoney()
   await seedDemoBalances()
 
-  // Life: this week's plan, today's focus, Streaks and chores
+  // Life: this week's plan, today's focus, Streaks
   const week = mondayOf(new Date())
   const plan: LifePlan = {
     version: 1,
@@ -173,24 +173,6 @@ export async function seedDemoData(): Promise<void> {
       days: 'd-d-d-dmd-d-d-dmd-d-d-d-d-d-',
       streak: 4,
       best: 9,
-      asOf: today,
-    }),
-    entry('chore', 'demo-chore-1', {
-      name: 'Take out the bins',
-      repeat: true,
-      done: false,
-      count: 14,
-      last: ago(3),
-      wk: '111011110111',
-      asOf: today,
-    }),
-    entry('chore', 'demo-chore-2', {
-      name: 'Clean the bathroom',
-      repeat: true,
-      done: true,
-      count: 6,
-      last: today,
-      wk: '010101010111',
       asOf: today,
     }),
     entry('idea', 'demo-idea-1', { text: 'Try a no-phone Sunday morning', status: 'open' }),

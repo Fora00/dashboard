@@ -1,6 +1,6 @@
-import type { LifeChoreEntry, LifeDayFocus, LifeEntry, LifeWeek } from '../../../lib/db'
+import type { LifeDayFocus, LifeEntry, LifeWeek } from '../../../lib/db'
 import { isFocusLine } from '../model/dayFocus.ts'
-import { addDays, choresByWeek, daysBetween, summarizeWeek, weekDays, weekKey, parseDayKey } from '../model'
+import { daysBetween, summarizeWeek, weekDays } from '../model'
 
 export interface ChartPoint {
   week: string
@@ -11,8 +11,6 @@ export interface ChartPoint {
   habits: number | null
   /** Share of the week's focus lines of Oggi (isFocusLine: slots 0-2) marked done; null when none were set. */
   oggi: number | null
-  /** Share of the household chores (Things project Casa catia) done in the week; null without a history. */
-  casa: number | null
 }
 
 const pct = (done: number, total: number) => (total > 0 ? Math.round((done / total) * 100) : null)
@@ -47,11 +45,6 @@ export function buildChartPoints(
     .slice(0, max)
     .reverse()
   if (shown.length === 0) return []
-  const casa = choresByWeek(
-    entries.filter((e): e is LifeChoreEntry => e.kind === 'chore'),
-    (d) => weekKey(parseDayKey(d)),
-    addDays,
-  )
   const first = shown[0]!.week
   const span = daysBetween(first, shown[shown.length - 1]!.week)
   return shown.map((w) => {
@@ -65,7 +58,6 @@ export function buildChartPoints(
       focus: pct(s.focusDone.size, s.focusTotal),
       habits: habitsPct(liveHabits.get(w.week) ?? []),
       oggi: pct(lines.filter((f) => f.done).length, lines.length),
-      casa: casa.get(w.week) ?? null,
     }
   })
 }

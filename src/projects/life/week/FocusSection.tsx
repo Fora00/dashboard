@@ -1,6 +1,8 @@
 import type { LifeFocus } from '../../../lib/db'
 import { AddLine } from './AddLine'
-import { addFocus, toggleFocus, toggleFocusCancelled } from '../../../lib/lifeSync'
+import { addFocusLine } from './addFocusLine'
+import { CarryFocus } from './CarryFocus'
+import { toggleFocus, toggleFocusCancelled } from '../../../lib/lifeSync'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { LIFE_CAPS } from '../model'
 import { runSafe } from '../../../lib/runSafe'
@@ -14,6 +16,8 @@ export function FocusSection({
   open,
   onToggle,
   readOnly,
+  canTick = !readOnly,
+  carry = false,
 }: {
   week: string
   focus: LifeFocus[]
@@ -23,6 +27,10 @@ export function FocusSection({
   open: boolean
   onToggle: () => void
   readOnly: boolean
+  /** Lines can be ticked or cancelled. Defaults to !readOnly; true on last week inside its late window (lateEdit.ts). */
+  canTick?: boolean
+  /** Offer the unfinished lines of the last week with a plan (a week started in the app). */
+  carry?: boolean
 }) {
   return (
     <CollapsibleSection
@@ -40,11 +48,11 @@ export function FocusSection({
             <li key={f.id} className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={readOnly || cancelled}
+                disabled={!canTick || cancelled}
                 aria-pressed={done}
                 onClick={() => void runSafe(toggleFocus, 'Salvataggio non riuscito')(week, f.id)}
                 className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left text-base font-medium transition-colors ${
-                  readOnly ? '' : 'active:bg-slate-100 dark:active:bg-slate-800'
+                  !canTick ? '' : 'active:bg-slate-100 dark:active:bg-slate-800'
                 } ${
                   cancelled
                     ? 'border-slate-300/60 bg-transparent opacity-60 dark:border-slate-700'
@@ -68,7 +76,7 @@ export function FocusSection({
                   {f.title}
                 </span>
               </button>
-              {!readOnly && (
+              {canTick && (
                 <button
                   type="button"
                   aria-label={cancelled ? `Ripristina focus: ${f.title}` : `Annulla focus: ${f.title}`}
@@ -85,12 +93,13 @@ export function FocusSection({
       {!readOnly && focus.length < LIFE_CAPS.focus && (
         <div className={focus.length > 0 ? 'mt-2' : ''}>
           <AddLine
-            onAdd={(t) => addFocus(week, t)}
+            onAdd={(t) => addFocusLine(week, t)}
             placeholder="Aggiungi focus settimanale"
             maxLength={LIFE_CAPS.focusTitle}
           />
         </div>
       )}
+      {!readOnly && carry && <CarryFocus week={week} focus={focus} />}
     </CollapsibleSection>
   )
 }

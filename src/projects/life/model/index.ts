@@ -30,7 +30,7 @@ export {
 export { weekExportFileName, monthExportFileName } from './exportFiles.ts'
 export { monthProposals, proposalsMarkdown, VERDICT_IT, type MonthProposal } from './monthProposals.ts'
 export { dayKey, isDateKey, parseDayKey, isMondayKey, addDays, weekKey, weekDays, daysBetween } from './dates.ts'
-export { parseWeekJson, parseChoresJson, validatePlan, type ParseResult } from './validate.ts'
+export { parseWeekJson, validatePlan, type ParseResult } from './validate.ts'
 export { SCREEN_IDS, SCREEN_QUESTIONS } from './screenTime.ts'
 export { MAX_APPS, MAX_APP_ROWS, missingApps, parseApps, serializeApps, type AppUsage } from '../../../lib/appUsage.ts'
 export { derivedCheckinId, withCheckinIds } from './checkinIds.ts'
@@ -96,22 +96,6 @@ export {
 } from './dayFocus.ts'
 export { isNote, openNotes, notesMarkdown } from './notes.ts'
 export { summarizeUpgrades, upgradesForExport, isUpgrade, type UpgradeSummary } from './upgrades.ts'
-export {
-  choreEntryId,
-  choreRef,
-  choresByWeek,
-  isChore,
-  planChoreImport,
-  sortChores,
-  cancelChoreValue,
-  cancelledLast,
-  isCancelled,
-  summarizeChores,
-  visibleChores,
-  toggleChoreValue,
-  type ChoreImportPlan,
-  type ChoresSummary,
-} from './chores.ts'
 export { fenceFor, extractJsonFence } from './fence.ts'
 export { summarizeMealsWeek, type MealsWeek, type MealsDay } from './meals.ts'
 export {

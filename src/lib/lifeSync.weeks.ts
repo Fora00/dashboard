@@ -1,5 +1,5 @@
 import { db, type LifePlan, type LifeWeek } from './db'
-import { LIFE_CAPS, addDays, validatePlan } from '../projects/life/model'
+import { LIFE_CAPS, validatePlan } from '../projects/life/model'
 import { sync as engine } from './lifeSync'
 import { moveTicks } from './lifeSync.weekDelivery'
 import { appendQuick, isQuickWeek, type MergedPlan } from './lifeSync.weekMerge'
@@ -70,18 +70,37 @@ export async function editWeek(plan: LifePlan): Promise<void> {
   deliverSoon()
 }
 
+/** The latest week before `week` that has a plan, however long ago. */
+export async function lastWeekBefore(week: string): Promise<LifeWeek | undefined> {
+  return db.lifeWeeks.where('id').below(week).last()
+}
+
+/**
+ * The plan a new week starts from: the latest earlier one with rules or Sunday
+ * questions. One with neither is a week started after a gap, before RV11.
+ */
+export async function templateBefore(week: string): Promise<LifePlan | undefined> {
+  const row = await db.lifeWeeks
+    .where('id')
+    .below(week)
+    .reverse()
+    .filter((w) => w.plan.rules.length > 0 || w.plan.sundayCheck.length > 0)
+    .first()
+  return row?.plan
+}
+
 /**
  * "Start the week" from the phone: a minimal plan for `week` (no Mac, no
- * /settimana). Keeps the previous week's rules and Sunday questions (their
- * tracker links dropped); no focus, tasks, trackers or check-ins. Does nothing
+ * /settimana). Keeps the rules, the Sunday questions (their tracker links
+ * dropped) and the mini habit of the latest plan (templateBefore); no focus
+ * (CarryFocus offers the unfinished ones), tasks, trackers or check-ins. Does nothing
  * when the week already has a plan. This device may not know of a plan imported
  * elsewhere: the week is marked as quick, so that plan wins when they meet, with
  * the lines typed here appended (lifeSync.weekMerge.ts).
  */
 export async function startQuickWeek(week: string): Promise<boolean> {
   if (await db.lifeWeeks.get(week)) return false
-  const prev = await db.lifeWeeks.get(addDays(week, -7))
-  const plan = prev?.plan
+  const plan = await templateBefore(week)
   const quick: LifePlan = {
     version: 1,
     week,
@@ -95,6 +114,7 @@ export async function startQuickWeek(week: string): Promise<boolean> {
       type,
     })),
     checkins: [],
+    ...(plan?.playbook ? { playbook: plan.playbook } : {}),
   }
   const now = Date.now()
   await saveWeek({ id: week, week, plan: quick, importedAt: -now, updatedAt: now })

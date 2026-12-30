@@ -25,7 +25,7 @@ function json<P>(decoded: Text, parse: (text: string) => Decoded<P>): Decoded<P>
   return decoded.text.trim() ? parse(decoded.text) : { ok: false, errors: ['The import link is empty'] }
 }
 
-/** An "Oggi" link's `d` → the day's lines (and optional chores). */
+/** An "Oggi" link's `d` → the day's lines. */
 export function decodeOggiPayload(d: string): Decoded<DayFocusPlan> {
   return json(decodeDayFocusParam(d), (text) => {
     const r = parseDayFocusJson(text)

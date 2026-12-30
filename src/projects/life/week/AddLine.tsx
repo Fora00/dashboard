@@ -2,27 +2,31 @@ import { useState } from 'react'
 import { runSafe } from '../../../lib/runSafe'
 
 // One-line adder for the Daily / Weekly focus, so lines can be added from the
-// phone with no Mac. `onAdd` resolves true when the line was stored.
+// phone with no Mac. `onAdd` resolves true when the line was stored, else the
+// reason it was not, which is shown (the text stays).
 export function AddLine({
   onAdd,
   placeholder,
   maxLength,
 }: {
-  onAdd: (title: string) => Promise<boolean | number>
+  onAdd: (title: string) => Promise<true | string>
   placeholder: string
   maxLength: number
 }) {
   const [text, setText] = useState('')
+  const [refused, setRefused] = useState<string | null>(null)
   const submit = () => {
     const t = text.trim()
     if (t.length === 0) return
     void runSafe(async () => {
-      if (await onAdd(t)) setText('')
+      const res = await onAdd(t)
+      setRefused(res === true ? null : res)
+      if (res === true) setText('')
     }, 'Salvataggio non riuscito')()
   }
   return (
     <form
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
@@ -30,7 +34,10 @@ export function AddLine({
     >
       <input
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value)
+          setRefused(null)
+        }}
         maxLength={maxLength}
         placeholder={placeholder}
         enterKeyHint="done"
@@ -44,6 +51,11 @@ export function AddLine({
       >
         +
       </button>
+      {refused && (
+        <p role="status" className="w-full text-sm text-amber-800 dark:text-amber-300">
+          {refused}
+        </p>
+      )}
     </form>
   )
 }

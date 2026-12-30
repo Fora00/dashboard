@@ -9,7 +9,6 @@ import { HabitsTodayCard } from './HabitsLiveSection'
 import { MealsTodayRow } from './MealsTodayRow'
 import { PlaybookSection } from './PlaybookSection'
 import { useSections } from './useSections'
-import { YesterdaySection } from './YesterdaySection'
 
 /** Life → Oggi: the day's focus with the week's mini habit under it, the habits and today's meals. Works without a week plan. */
 export function TodayTab({
@@ -31,7 +30,6 @@ export function TodayTab({
       <div>
         <DayFocusSection day={today} className="mb-4" />
         <GoingTodayRow day={today} />
-        <YesterdaySection today={today} />
         {plan?.playbook && playbook && (
           <PlaybookSection
             week={week}

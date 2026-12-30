@@ -1,6 +1,6 @@
 import type { DayFocusImportPlan, FocusLinePlan } from './dayFocusPlan'
 
-// The preview of an "Oggi" link (day, lines, chores), shared by /life/oggi
+// The preview of an "Oggi" link (day, lines), shared by /life/oggi
 // (LifeToday.tsx) and the import hub (/import). Renders only: planning and
 // writing stay with the page. Saving appends, so a line already on the day is
 // shown as skipped, never as a replacement.
@@ -48,19 +48,6 @@ export function DayFocusImportPreview({ plan }: { plan: DayFocusImportPlan }) {
             )
           })}
         </ul>
-      )}
-      {plan.chores && (
-        <div className="space-y-1 text-sm">
-          <p>🏠 Casa: {plan.chores.length} faccende</p>
-          <ul className="space-y-1 text-slate-600 dark:text-slate-300">
-            {plan.chores.map((c) => (
-              <li key={c.name}>
-                {c.done ? '✓' : '○'} {c.name}
-                {c.repeat ? ` · 🔁 ${c.count}×` : ''}
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
       {plan.lines.length > 0 && plan.existing > 0 && (
         <p className="text-xs text-slate-500 dark:text-slate-400">

@@ -73,9 +73,10 @@ test('Life: Oggi and Settimana, closed rows, Riordina in the menu', async ({ pag
   await expect(page.getByTestId('week-glance')).toHaveAccessibleName(/engine nessun dato; lente Mind/)
 })
 
-test('Oggi: yesterday’s open focus lines can be closed the day after, and only then', async ({ page }) => {
+test('Oggi: yesterday’s focus lines can be closed the day after, in the Ieri tab', async ({ page }) => {
   const main = page.getByRole('main')
-  const yesterday = main.getByRole('region', { name: 'Ieri' })
+  const tab = main.getByRole('tab', { name: /^Ieri/ })
+  const yesterday = main.getByRole('region', { name: 'Focus di ieri' })
   const add = async (text: string) => {
     const field = main.getByPlaceholder(/Aggiungi \(! = urgente/)
     await field.fill(text)
@@ -87,20 +88,69 @@ test('Oggi: yesterday’s open focus lines can be closed the day after, and only
   for (const line of ['Open one', 'Done one', 'Again today', '~Late one']) await add(line)
   await main.getByRole('button', { name: 'Done one', exact: true }).click()
   await expect(main.getByText('1/3')).toBeVisible()
-  await expect(yesterday).toHaveCount(0)
+  await expect(tab).toHaveText('Ieri')
 
   await page.clock.setFixedTime(new Date(2026, 9, 7, 10))
   await page.reload()
-  await expect(yesterday.getByRole('button', { name: /2 da segnare/ })).toBeVisible()
+  await expect(tab).toHaveText('Ieri · 2')
   await add('Again today')
-  await yesterday.getByRole('button', { name: /1 da segnare/ }).click()
-  await expect(yesterday.getByRole('listitem')).toHaveCount(1)
-  await yesterday.getByRole('button', { name: 'Open one' }).first().click()
+  await expect(tab).toHaveText('Ieri · 1')
+  await tab.click()
+  await expect(page).toHaveURL(/vista=ieri$/)
+  await expect(yesterday.getByRole('listitem')).toHaveCount(4)
+  await yesterday.getByRole('button', { name: 'Open one', exact: true }).click()
+  await expect(tab).toHaveText('Ieri')
 
-  // Closed, but still there to undo a wrong tap; gone once the page is left.
-  await expect(yesterday.getByText('tutto segnato')).toBeVisible()
-  await expect(yesterday.getByRole('listitem')).toHaveCount(1)
+  // Still there after a reload, so a wrong tap can be undone.
   await page.reload()
-  await expect(main.getByRole('button', { name: 'Annulla: Again today', exact: true })).toBeVisible()
-  await expect(yesterday).toHaveCount(0)
+  await yesterday.getByRole('button', { name: '✓ Open one', exact: true }).click()
+  await expect(tab).toHaveText('Ieri · 1')
+})
+
+test('a week is prepared on Sunday and closed on Monday, with yesterday’s mini habit', async ({ page }) => {
+  const main = page.getByRole('main')
+  await page.clock.setFixedTime(new Date(2026, 9, 11, 10)) // a Sunday
+  await page.goto('#/life/import')
+  await page.getByLabel('JSON della settimana').fill(
+    JSON.stringify({
+      version: 1,
+      week: '2026-10-05',
+      focus: [{ id: 'f1', title: 'Left open' }],
+      rules: ['Kept rule'],
+      tasks: [],
+      trackers: [],
+      sundayCheck: [],
+      checkins: [],
+      playbook: { section: 'S', practice: 'Practice', minimo: 'little', pieno: 'full' },
+    }),
+  )
+  await page.getByRole('button', { name: /^Salva/ }).click()
+  await expect(page).toHaveURL(/vista=settimana$/)
+
+  // Next week from the phone, on the weekend: the unfinished focus comes with one tap.
+  await main.getByRole('button', { name: 'Prepara', exact: true }).click()
+  await main.getByRole('button', { name: 'Riporta: Left open' }).click()
+  await expect(main.getByText(/1\/3 focus/)).toBeVisible()
+
+  await page.clock.setFixedTime(new Date(2026, 9, 12, 10)) // Monday
+  await page.goto('#/life?vista=ieri')
+  await page.reload()
+  await main.getByRole('button', { name: /Mini abitudine/ }).click()
+  await main.getByRole('button', { name: /Minimo/ }).click()
+  await expect(main.getByRole('button', { name: '2026-10-11: minimo' })).toBeVisible()
+  // A note typed after the tick saves itself, with no blur.
+  await main.getByText('Perché e note').click()
+  await main.getByLabel('Nota della mini abitudine').pressSequentially('evening note')
+  await expect(main.getByText('2026-10-11: evening note')).toBeVisible()
+
+  // The prepared week is the current one, with the carried line and the rules.
+  await main.getByRole('tab', { name: 'Settimana' }).click()
+  await expect(main.getByRole('button', { name: 'Left open', exact: true })).toBeVisible()
+  await expect(main.getByRole('button', { name: /Regole/ })).toBeVisible()
+
+  // Last week's focus can still be ticked on Monday.
+  await main.getByRole('button', { name: 'Chiudi la settimana scorsa' }).click()
+  const old = main.getByRole('button', { name: /^(✓ )?Left open$/ })
+  await old.click()
+  await expect(old).toHaveAttribute('aria-pressed', 'true')
 })

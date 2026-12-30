@@ -1,25 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeDayFocus } from '../../../lib/db'
 import { AddLine } from './AddLine'
-import { addDayFocus, toggleDayFocus, toggleDayFocusCancelled } from '../../../lib/lifeSync'
+import { addDayLine } from './addFocusLine'
+import { toggleDayFocus, toggleDayFocusCancelled } from '../../../lib/lifeSync'
 import { runSafe } from '../../../lib/runSafe'
 import { LIFE_CAPS, focusStreaks, isLateSlot, isUrgentSlot } from '../model'
 
 // "Oggi": the current day's lines (up to 3), filled by the /oggi command, here
 // only ticked or cancelled (Things-style: kept, struck through, restorable). Shows only `day`'s list; yesterday's lines are never
-// carried over (the open ones can still be closed below, YesterdaySection). Amber, so it reads apart from the weekly Focus.
+// carried over (they can still be closed in the Ieri tab). Amber, so it reads apart from the weekly Focus.
 // Local-first via Dexie; writes go through lifeSync.ts.
 
-/** One line: tap to tick, ✕ to cancel or restore. `onTouch` runs before either. */
-export function DayFocusRow({
-  item,
-  age,
-  onTouch,
-}: {
-  item: LifeDayFocus
-  age?: number | undefined
-  onTouch?: () => void
-}) {
+/** One line: tap to tick, ✕ to cancel or restore. */
+export function DayFocusRow({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
   const { done, title, cancelled } = item
 
   return (
@@ -29,7 +22,6 @@ export function DayFocusRow({
         aria-pressed={done}
         disabled={cancelled}
         onClick={() => {
-          onTouch?.()
           void runSafe(toggleDayFocus, 'Salvataggio non riuscito')(item.id)
         }}
         className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left text-base font-medium transition-colors active:bg-amber-100 dark:active:bg-amber-400/20 ${
@@ -72,7 +64,6 @@ export function DayFocusRow({
         type="button"
         aria-label={cancelled ? `Ripristina: ${title}` : `Annulla: ${title}`}
         onClick={() => {
-          onTouch?.()
           void runSafe(toggleDayFocusCancelled, 'Salvataggio non riuscito')(item.id)
         }}
         className="flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
@@ -156,7 +147,7 @@ export function DayFocusSection({ day, className = 'mb-6' }: { day: string; clas
             </div>
           )}
           <AddLine
-            onAdd={(t) => addDayFocus(day, [t])}
+            onAdd={(t) => addDayLine(day, t)}
             placeholder="Aggiungi (! = urgente, ~ = in ritardo)"
             maxLength={LIFE_CAPS.dayFocusTitle + 1}
           />

@@ -5,6 +5,7 @@ import { describeAnswer } from '../format'
 import { MAX_APPS, parseApps, serializeApps, validateAnswer, type AppUsage } from '../model'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../lib/db'
+import { useAutosave } from '../../../lib/useAutosave'
 import { Button } from '../../../components/Button'
 import { EnergyScale } from './EnergyScale'
 
@@ -36,6 +37,8 @@ export function SundayQuestion({ week, question, value }: { week: string; questi
     setError(null)
     await setSundayAnswer(week, question.id, next)
   }
+  // Typed answers are saved while writing; the tapped ones (yes / no, scale) at once.
+  const typed = useAutosave(save)
 
   return (
     <div>
@@ -46,10 +49,11 @@ export function SundayQuestion({ week, question, value }: { week: string; questi
           inputMode="decimal"
           aria-label={question.label}
           defaultValue={typeof value === 'number' ? value : ''}
-          onBlur={(e) => {
+          onChange={(e) => {
             const raw = e.target.value.trim()
-            void save(raw === '' ? null : Number(raw))
+            typed.push(raw === '' ? null : Number(raw))
           }}
+          onBlur={typed.flush}
           className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800"
         />
       )}
@@ -69,13 +73,14 @@ export function SundayQuestion({ week, question, value }: { week: string; questi
           </Button>
         </div>
       )}
-      {question.type === 'apps' && <AppsInput label={question.label} value={value} onSave={save} />}
-      {question.type === 'duration' && <DurationInput label={question.label} value={value} onSave={save} />}
+      {question.type === 'apps' && <AppsInput label={question.label} value={value} onSave={save} whileTyping />}
+      {question.type === 'duration' && <DurationInput label={question.label} value={value} onSave={save} whileTyping />}
       {question.type === 'text' && (
         <textarea
           defaultValue={typeof value === 'string' ? value : ''}
           aria-label={question.label}
-          onBlur={(e) => void save(e.target.value)}
+          onChange={(e) => typed.push(e.target.value)}
+          onBlur={typed.flush}
           rows={2}
           maxLength={2000}
           className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800"
@@ -98,24 +103,29 @@ export function DurationInput({
   label,
   value,
   onSave,
+  whileTyping = false,
 }: {
   label: string
   value: LifeAnswer
   onSave: (next: LifeAnswer) => Promise<void>
+  /** Save during the typing too, not only on leaving. Not where a save remounts the boxes (ScreenTimeSection). */
+  whileTyping?: boolean
 }) {
+  const saver = useAutosave(onSave, whileTyping ? 600 : null)
   const total = typeof value === 'number' ? value : null
   const box =
     'min-h-10 w-20 rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800'
-  function commit(form: HTMLElement) {
+  function changed(form: HTMLElement) {
     const h = form.querySelector<HTMLInputElement>('[data-part=h]')?.value.trim() ?? ''
     const m = form.querySelector<HTMLInputElement>('[data-part=m]')?.value.trim() ?? ''
-    void onSave(h === '' && m === '' ? null : Number(h || 0) * 60 + Number(m || 0))
+    saver.push(h === '' && m === '' ? null : Number(h || 0) * 60 + Number(m || 0))
   }
   return (
     <div
       className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400"
+      onInput={(e) => changed(e.currentTarget)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(e.currentTarget)
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) saver.flush()
       }}
     >
       <input
@@ -162,20 +172,23 @@ function useKnownApps(): string[] {
 
 /** Up to 7 rows of app + hours/minutes, plus one locked row per `required`
  *  app (the limits of the app-limits habits: always asked, 0 allowed). Saved
- *  on leaving the group; a required row left blank stays out of the answer
+ *  on leaving the group, and with `whileTyping` as DurationInput does; a required row left blank stays out of the answer
  *  (the section then shows it as still to fill). */
 export function AppsInput({
   label,
   value,
   onSave,
   required = [],
+  whileTyping = false,
 }: {
   label: string
   value: LifeAnswer
   onSave: (next: LifeAnswer) => Promise<void>
   required?: readonly string[]
+  whileTyping?: boolean
 }) {
   const known = useKnownApps()
+  const saver = useAutosave(onSave, whileTyping ? 600 : null)
   const initial = parseApps(value)
   const toRow = (app: string, minutes: number | undefined, locked: boolean) => ({
     app,
@@ -198,24 +211,23 @@ export function AppsInput({
   const box =
     'min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800'
   function patch(i: number, p: Partial<(typeof rows)[number]>) {
-    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)))
-  }
-  function commit() {
-    const usage: AppUsage[] = rows
+    const next = rows.map((r, j) => (j === i ? { ...r, ...p } : r))
+    setRows(next)
+    const usage: AppUsage[] = next
       // A limited app with nothing typed is not an answer of 0: leave it out (still to fill).
       .filter((r) => !r.locked || r.h.trim() !== '' || r.m.trim() !== '')
       .map((r) => ({
         app: r.app,
         minutes: Number(r.h || 0) * 60 + Number(r.m || 0),
       }))
-    void onSave(serializeApps(usage, known))
+    saver.push(serializeApps(usage, known))
   }
   const freeCount = rows.filter((r) => !r.locked).length
   return (
     <div
       className="space-y-2"
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit()
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) saver.flush()
       }}
     >
       <datalist id={listId}>

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { LifeChoreValue } from '../../lib/db'
 import { dayFocusImportWrites, planDayFocusImport, planDayFocusLines } from './dayFocusPlan'
 
 // The "Oggi" save, pure part (IM3): appends, skips titles already on the day,
@@ -37,24 +36,10 @@ describe('planDayFocusLines', () => {
 
 describe('planDayFocusImport', () => {
   it('counts the lines it adds and keeps the existing count', () => {
-    const p = planDayFocusImport(
-      { day: '2026-12-02', lines: ['A', 'B'] },
-      [row(0, 'A')],
-      [],
-      '2026-11-30',
-      '2026-12-02',
-    )
+    const p = planDayFocusImport({ day: '2026-12-02', lines: ['A', 'B'] }, [row(0, 'A')])
     expect(p.existing).toBe(1)
-    expect(p.chores).toBeUndefined()
     expect(dayFocusImportWrites(p)).toBe(1)
-    const same = planDayFocusImport({ day: '2026-12-02', lines: ['A'] }, [row(0, 'A')], [], '2026-11-30', '2026-12-02')
+    const same = planDayFocusImport({ day: '2026-12-02', lines: ['A'] }, [row(0, 'A')])
     expect(dayFocusImportWrites(same)).toBe(0)
-  })
-
-  it('counts the chore rows a new snapshot writes', () => {
-    const chore: LifeChoreValue = { name: 'Faccenda test', repeat: false, done: false, count: 0, asOf: '2026-12-02' }
-    const p = planDayFocusImport({ day: '2026-12-02', lines: [], chores: [chore] }, [], [], '2026-11-30', '2026-12-02')
-    expect(p.chores).toHaveLength(1)
-    expect(dayFocusImportWrites(p)).toBe(1)
   })
 })

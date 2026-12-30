@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type LifePlan } from '../../lib/db'
-import { editWeek } from '../../lib/lifeSync'
+import { editWeek, templateBefore } from '../../lib/lifeSync'
 import { useAuth } from '../../lib/useAuth'
-import { addDays, dayKey, isMondayKey, validatePlan, weekKey, withCheckinIds } from './model'
+import { dayKey, isMondayKey, validatePlan, weekKey, withCheckinIds } from './model'
 import { PlanPreview } from './PlanPreview'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -45,7 +45,6 @@ export function LifeEditor() {
   const weekParam = searchParams.get('week')
   const week = weekParam ?? weekKey()
   const validWeek = isMondayKey(week)
-  const prevWeek = addDays(week, -7)
 
   const existing = useLiveQuery(
     () => (validWeek ? db.lifeWeeks.get(week).then((w) => w ?? null) : null),
@@ -53,8 +52,8 @@ export function LifeEditor() {
   )
   // Only worth loading once we know this week is blank.
   const previous = useLiveQuery(
-    () => (validWeek && existing === null ? db.lifeWeeks.get(prevWeek).then((w) => w ?? null) : null),
-    [prevWeek, validWeek, existing],
+    () => (validWeek && existing === null ? templateBefore(week).then((p) => p ?? null) : null),
+    [week, validWeek, existing],
   )
 
   const [initialized, setInitialized] = useState(false)
@@ -95,14 +94,14 @@ export function LifeEditor() {
       return
     }
     // existing === null: blank start. Still wait for `previous` to resolve
-    // so the "Copy last week" offer doesn't flash in after the form renders.
+    // so the "Copy the last plan" offer doesn't flash in after the form renders.
     if (previous === undefined) return
     setInitialized(true)
   }, [validWeek, initialized, existing, previous])
 
   function copyLastWeek() {
     if (!previous) return
-    const plan = previous.plan
+    const plan = previous
     setRules(plan.rules.map((r) => ({ key: newKey(), text: r })))
     setSundayCheck(plan.sundayCheck.map(questionToRow))
     const today = dayKey(new Date())
@@ -141,8 +140,8 @@ export function LifeEditor() {
       })),
       // Not editable by hand: an edit keeps the imported recap.
       ...(existing?.plan.recap ? { recap: existing.plan.recap } : {}),
-      // Same for the playbook practice.
-      ...(existing?.plan.playbook ? { playbook: existing.plan.playbook } : {}),
+      // Same for the mini habit; a new week keeps the one of the last plan, as startQuickWeek does.
+      ...((existing?.plan ?? previous)?.playbook ? { playbook: (existing?.plan ?? previous)?.playbook } : {}),
       ...(existing?.plan.engines ? { engines: existing.plan.engines } : {}),
     }
   }
@@ -225,10 +224,10 @@ export function LifeEditor() {
           {!existing && previous && (
             <Card className="mb-4 space-y-2 text-sm">
               <p className="text-slate-600 dark:text-slate-300">
-                Il piano della settimana scorsa ha regole e domande della domenica da cui partire.
+                Il piano della settimana del {previous.week} ha regole e domande della domenica da cui partire.
               </p>
               <Button variant="ghost" onClick={copyLastWeek}>
-                Copia la settimana scorsa
+                Copia l’ultimo piano
               </Button>
             </Card>
           )}

@@ -2708,6 +2708,13 @@ From round 3, Life (owner, 2026-12-27):
       on trial until the end of January 2027.
       **Who owns what** (owner, 2026-12-30): dashboard = ⭐, ticks, Sunday answers, the month's numbers and verdicts; `~/life` =
       Vision, feedback, decisions, people, long plans; Things = anything with a date or an action.
+      **All but the month DONE 2026-12-30** (not yet tried on real devices): `NextWeekCard` on Saturday and Sunday; a new week copies
+      rules, questions and mini habit of the latest plan that has any (`templateBefore`), `CarryFocus` offers the unfinished focus;
+      last week's focus is tickable on Monday and Tuesday; typed answers and notes save while typing (`useAutosave.ts`; the screen
+      time boxes only on leaving); notes without a plan; a refused Oggi line says why; chores out (stored rows stay, ignored).
+      **Tab "Ieri"** (owner, 2026-12-30, replaces the closed row in Oggi): yesterday's focus, habits (`HabitsYesterday.tsx`), mini
+      habit and meals; the number on the tab = focus lines still open.
+      **Left: the guided month close and the year by months, after RV8**; the mini habit choice at the end of January.
 
 From round 4, Soldi (owner, 2026-12-27):
 

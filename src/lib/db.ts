@@ -1107,33 +1107,11 @@ export interface LifeStreakEntry extends LifeEntryBase {
   value: LifeStreakValue
 }
 
-/**
- * A household chore (Things project "Casa catia", read by the Mac). `repeat` =
- * a recurring Things to-do: `count` is how many times it was completed in all,
- * `last` the day of the latest one. `done` = done today (recurring) or
- * completed (one-off). Ticking here flips `done` and, for a recurring chore,
- * `count` too; the next Mac import sets both from Things again.
- */
-export interface LifeChoreValue {
-  name: string
-  repeat: boolean
-  done: boolean
-  count: number
-  last?: string
-  /** Weeks the chore was done in, 12 chars oldest → newest ending on the snapshot's week: '1' done at least once, '0' not. */
-  wk?: string
-  /** Day key of the Mac snapshot (or of the last tick here). */
-  asOf: string
-  /** Day the chore was cancelled here (Things-style, for that day only: it is back tomorrow if still open). */
-  cancelledOn?: string
-}
-
-// A chore. Id `chore:${ref}`, ref = a slug of the name (same as streaks). Not
-// tied to a week (`week` = the week first imported); replaced in place by each
-// import that carries `chores`, deleted when it leaves the snapshot.
+// A household chore: retired (RV11, 2026-12-30). Nothing writes or shows them
+// any more; the rows already stored stay where they are and are skipped.
 export interface LifeChoreEntry extends LifeEntryBase {
   kind: 'chore'
-  value: LifeChoreValue
+  value: { name: string }
 }
 
 // One row per logged thing. Keyed toggles (focus/sunday/sent/checkin) are

@@ -3,20 +3,17 @@ import { setCheckin } from '../../../lib/lifeSync'
 import { relativeCheckinDate } from '../format'
 import { LIFE_CAPS, type CheckinStatus } from '../model'
 import { runSafe } from '../../../lib/runSafe'
+import { useAutosave } from '../../../lib/useAutosave'
 
 export function CheckinRow({ week, status, readOnly }: { week: string; status: CheckinStatus; readOnly: boolean }) {
   const { checkin, done, note, daysLeft, overdue } = status
   const [expanded, setExpanded] = useState(false)
 
   async function toggleDone() {
-    await setCheckin(week, checkin.id, { done: !done, note })
+    await setCheckin(week, checkin.id, { done: !done })
   }
 
-  async function saveNote(value: string) {
-    const trimmed = value.trim()
-    if (trimmed === (note ?? '')) return
-    await setCheckin(week, checkin.id, { done, note: trimmed })
-  }
+  const noteSaver = useAutosave((value: string) => setCheckin(week, checkin.id, { note: value }))
 
   const dateClass = overdue && !done ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'
 
@@ -75,7 +72,8 @@ export function CheckinRow({ week, status, readOnly }: { week: string; status: C
           placeholder="Nota (facoltativa)"
           aria-label={`Nota per ${checkin.label}`}
           autoFocus
-          onBlur={(e) => void runSafe(saveNote, 'Nota non salvata')(e.target.value)}
+          onChange={(e) => noteSaver.push(e.target.value)}
+          onBlur={noteSaver.flush}
           className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800"
         />
       )}

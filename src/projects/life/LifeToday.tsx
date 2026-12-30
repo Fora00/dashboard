@@ -2,11 +2,10 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../../lib/db'
-import type { LifeChoreEntry } from '../../lib/db'
 import { applyDayFocusImport } from '../../lib/lifeSync'
 import { useAuth } from '../../lib/useAuth'
 import { useLinkImport } from '../../lib/useLinkImport'
-import { dayKey, decodeDayFocusParam, parseDayFocusJson, weekKey } from './model'
+import { decodeDayFocusParam, parseDayFocusJson } from './model'
 import { planDayFocusImport } from './dayFocusPlan'
 import { DayFocusImportPreview } from './DayFocusImportPreview'
 import { DAY_FOCUS_LINK_MAX_PARAM } from './linkLimits'
@@ -33,22 +32,9 @@ export function LifeToday() {
 
   const result = useMemo(() => (text.trim() ? parseDayFocusJson(text) : null), [text])
   const day = result?.ok ? result.plan.day : null
-  const hasChores = result?.ok === true && result.plan.chores !== undefined
-  const stored = useLiveQuery(
-    async () => ({
-      dayRows: day ? await db.lifeDayFocus.where('day').equals(day).toArray() : [],
-      chores: hasChores ? ((await db.lifeEntries.filter((e) => e.kind === 'chore').toArray()) as LifeChoreEntry[]) : [],
-      // Read with the rows (not during render): the chore plan needs this week and today.
-      week: weekKey(),
-      today: dayKey(new Date()),
-    }),
-    [day, hasChores],
-  )
+  const stored = useLiveQuery(async () => (day ? await db.lifeDayFocus.where('day').equals(day).toArray() : []), [day])
   const preview = useMemo(
-    () =>
-      result?.ok && stored
-        ? planDayFocusImport(result.plan, stored.dayRows, stored.chores, stored.week, stored.today)
-        : null,
+    () => (result?.ok && stored ? planDayFocusImport(result.plan, stored) : null),
     [result, stored],
   )
 
@@ -70,7 +56,7 @@ export function LifeToday() {
 
   return (
     <div>
-      <PageHeader emoji="☀️" title="Oggi" subtitle="Focus del giorno e faccende (da /oggi)." />
+      <PageHeader emoji="☀️" title="Oggi" subtitle="Focus del giorno (da /oggi)." />
       {session === null && (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
           Non hai fatto l'accesso: resta solo su questo dispositivo, il telefono non lo vedrà.

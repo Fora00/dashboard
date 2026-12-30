@@ -40,9 +40,11 @@ interface WeekBodyProps {
   plan: LifePlan
   entries: LifeEntry[]
   readOnly: boolean
-  /** On a read-only past week: the Sunday check and check-ins still take
-   *  answers (last week, until Tuesday — see lateEdit.ts). */
+  /** On a read-only past week: the focus ticks, the Sunday check and check-ins
+   *  still take answers (last week, until Tuesday — see lateEdit.ts). */
   lateEdit?: boolean
+  /** The week was started in the app, not imported: its focus offers the unfinished lines of the last one. */
+  quick?: boolean
   /** The live week's "Riordina" mode, opened from Life's ⋯ menu. */
   editing?: boolean
   onEditingDone?: () => void
@@ -98,6 +100,7 @@ export function WeekBody({
   entries,
   readOnly,
   lateEdit = false,
+  quick = false,
   editing = false,
   onEditingDone,
 }: WeekBodyProps) {
@@ -114,7 +117,7 @@ export function WeekBody({
     answered: summary.answers.size,
     questions: plan.sundayCheck.length,
   })
-  // Sunday answers and check-ins: editable on the live week, or late.
+  // Focus ticks, Sunday answers and check-ins: editable on the live week, or late.
   const answersReadOnly = readOnly && !lateEdit
   const sentCount = plan.tasks.filter((t) => summary.sentTaskIds.has(t.id)).length
 
@@ -148,6 +151,8 @@ export function WeekBody({
         open={sections.focus}
         onToggle={() => toggleSection('focus')}
         readOnly={readOnly}
+        canTick={!answersReadOnly}
+        carry={quick}
       />
     )
   // The live week: the Habits project, live (the weekly trackers and Streaks are

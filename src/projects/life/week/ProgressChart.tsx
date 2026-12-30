@@ -19,7 +19,6 @@ const SERIES = [
   { key: 'focus', label: 'Focus', stroke: 'stroke-sky-400', fill: 'fill-sky-400', text: 'text-sky-500' },
   { key: 'habits', label: 'Abitudini', stroke: 'stroke-violet-400', fill: 'fill-violet-400', text: 'text-violet-500' },
   { key: 'oggi', label: 'Oggi', stroke: 'stroke-amber-400', fill: 'fill-amber-400', text: 'text-amber-500' },
-  { key: 'casa', label: 'Casa', stroke: 'stroke-emerald-400', fill: 'fill-emerald-400', text: 'text-emerald-500' },
 ] as const
 
 /** Percent of focus and habits done per week, one line each, oldest to newest. The current week is the hollow dotted end point. Plain SVG. */
@@ -75,7 +74,7 @@ export function ProgressChart({
         viewBox={`0 0 ${W} ${H + 14}`}
         className="w-full"
         role="img"
-        aria-label={`Percentuale fatta di focus, abitudini, Oggi e casa nelle ultime ${points.length} settimane`}
+        aria-label={`Percentuale fatta di focus, abitudini e Oggi nelle ultime ${points.length} settimane`}
       >
         {[0, 50, 100].map((v) => (
           <g key={v}>

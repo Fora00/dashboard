@@ -2,7 +2,7 @@
 // pages (/life/oggi, /life/import), the import hub (src/projects/import/hubLink.ts)
 // and the Mac scripts that queue them. Pure: no imports, runs under native Node.
 
-/** "Oggi" link (#/life/oggi?d=…): 0-15 short lines and an optional chores snapshot. */
+/** "Oggi" link (#/life/oggi?d=…): 1-15 short lines. */
 export const DAY_FOCUS_LINK_MAX_PARAM = 20_000
 
 /** Week link (#/life/import?d=…), also the cap on a pasted week JSON. */

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { db, type LifeChoreEntry } from '../../lib/db'
+import { db } from '../../lib/db'
 import {
   applyAutoDaysImport,
   applyDayFocusImport,
@@ -25,7 +25,7 @@ import { decodeTicksParam, planTicks } from '../life/model/ticks'
 import { TicksImportPreview } from '../life/TicksImportPreview'
 import { dayFocusImportWrites, planDayFocusImport } from '../life/dayFocusPlan'
 import { EngineHistoryImportPreview } from '../life/EngineHistoryImportPreview'
-import { dayKey, diffPlans, planEngineHistoryImport, weekKey } from '../life/model'
+import { diffPlans, planEngineHistoryImport } from '../life/model'
 import { WeekImportPreview } from '../life/WeekImportPreview'
 import { applySitesImport } from '../../lib/sitiSync'
 import { decodeBalancesParam } from '../money/balancesLink'
@@ -76,18 +76,12 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     title: 'Oggi',
     to: '/life',
     decode: async (d) => decodeOggiPayload(d),
-    // Every day's lines (planned against the link's day) and the chore rows (only read when it carries chores).
-    load: async () => ({
-      focus: await db.lifeDayFocus.toArray(),
-      chores: (await db.lifeEntries.filter((e) => e.kind === 'chore').toArray()) as LifeChoreEntry[],
-    }),
+    // Every day's lines (planned against the link's day).
+    load: () => db.lifeDayFocus.toArray(),
     plan: (p, stored) =>
       planDayFocusImport(
         p,
-        stored.focus.filter((r) => r.day === p.day),
-        stored.chores,
-        weekKey(),
-        dayKey(new Date()),
+        stored.filter((r) => r.day === p.day),
       ),
     writes: dayFocusImportWrites,
     Preview: DayFocusImportPreview,

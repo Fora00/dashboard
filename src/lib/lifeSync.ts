@@ -47,7 +47,7 @@ import { deliverWeeks } from './lifeSync.weekDelivery'
 //   lifeSync.weeks.ts     life_weeks writers (import, quick week, weekly focus)
 //   lifeSync.weekMerge.ts    quick week + imported plan = one plan (pure)
 //   lifeSync.weekDelivery.ts life_weeks to the server: read, merge, write if unchanged
-//   lifeSync.entries.ts   life_entries writers (chores, trackers, playbook,
+//   lifeSync.entries.ts   life_entries writers (trackers, playbook,
 //                         focus done, Sunday, whys, check-ins, tasks sent)
 //   lifeSync.lists.ts     life_entries free lists (habit ideas, upgrades)
 //   lifeSync.dayFocus.ts  life_day_focus writers ("Focus di oggi")

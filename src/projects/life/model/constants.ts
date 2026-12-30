@@ -85,12 +85,6 @@ export const LIFE_CAPS = {
   streakName: 60,
   streakDays: 28,
   streakMax: 100_000,
-  /** Chores snapshot (SQL: life_entries_chore_value): chores per import, name length, max counter. */
-  chores: 40,
-  choreName: 100,
-  choreMax: 100_000,
-  /** Length of a chore's weekly history strip (SQL: life_entries_chore_value). */
-  choreWeeks: 12,
   /** Life Engines iceberg (SQL: life_engines, 20261101120000_life_engines.sql):
    *  each free-text layer, one why, how many whys, the lever (one sentence) and
    *  the free-text link to a habit or experiment by name. */

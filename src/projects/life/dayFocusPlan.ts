@@ -1,10 +1,9 @@
-import type { LifeChoreEntry, LifeChoreValue, LifeDayFocus } from '../../lib/db'
+import type { LifeDayFocus } from '../../lib/db'
 import {
   LIFE_CAPS,
   freeLateSlots,
   freeSlots,
   freeUrgentSlots,
-  planChoreImport,
   splitLate,
   splitUrgent,
   type DayFocusPlan,
@@ -59,36 +58,26 @@ export function planDayFocusLines(
   return out
 }
 
-/** The preview of an "Oggi" link: its lines against the day, plus the chores snapshot when present. */
+/** The preview of an "Oggi" link: its lines against the day. */
 export interface DayFocusImportPlan {
   day: string
   lines: FocusLinePlan[]
   /** Lines already on that day (kept: saving appends). */
   existing: number
-  chores?: LifeChoreValue[]
-  /** Chore rows saving would write (0 = the snapshot is already on the device). */
-  choreWrites: number
 }
 
 export function planDayFocusImport(
   plan: DayFocusPlan,
   dayRows: readonly Pick<LifeDayFocus, 'slot' | 'title'>[],
-  choreEntries: readonly LifeChoreEntry[],
-  week: string,
-  today: string,
 ): DayFocusImportPlan {
-  const chores = plan.chores
-  const c = chores ? planChoreImport(choreEntries, chores, week, today, 0) : null
   return {
     day: plan.day,
     lines: planDayFocusLines(dayRows, plan.lines),
     existing: dayRows.length,
-    ...(chores ? { chores } : {}),
-    choreWrites: c ? c.upserts.length + c.deletes.length : 0,
   }
 }
 
 /** Rows saving would write; 0 = nothing new. */
 export function dayFocusImportWrites(p: DayFocusImportPlan): number {
-  return p.lines.filter((l) => l.status === 'add').length + p.choreWrites
+  return p.lines.filter((l) => l.status === 'add').length
 }

@@ -62,7 +62,6 @@ const LINES = [
   { key: 'focus', label: 'Focus', it: 'Focus' },
   { key: 'habits', label: 'Habits', it: 'Abitudini' },
   { key: 'oggi', label: 'Oggi', it: 'Oggi' },
-  { key: 'casa', label: 'Casa', it: 'Casa' },
 ] as const
 
 /** Mean of a chart line over the weeks starting in the month; null with no value. */

@@ -7,9 +7,9 @@ import { useLateEdit } from '../lateEdit'
 import { addDays, summarizeWeek } from '../model'
 
 /**
- * On Monday and Tuesday, a shortcut to last week while its Sunday check and
- * check-ins still take answers (lateEdit.ts). Hidden once the window closes,
- * when last week has nothing to answer, or when it has no plan here.
+ * On Monday and Tuesday, a shortcut to last week while its focus, Sunday
+ * check and check-ins still take answers (lateEdit.ts). Hidden once the window closes,
+ * when last week has nothing to close, or when it has no plan here.
  */
 export function LastWeekCard({ week, onOpen }: { week: string; onOpen: (week: string) => void }) {
   const prevWeek = addDays(week, -7)
@@ -28,8 +28,10 @@ export function LastWeekCard({ week, onOpen }: { week: string; onOpen: (week: st
   if (!open || !data || !summary) return null
   const questions = data.plan.sundayCheck.length
   const checkins = summary.checkins.length
-  if (questions === 0 && checkins === 0) return null
+  const openFocus = summary.focusTotal - summary.focusDone.size
+  if (questions === 0 && checkins === 0 && openFocus === 0) return null
   const parts: string[] = []
+  if (summary.focusTotal > 0) parts.push(`focus ${summary.focusDone.size}/${summary.focusTotal}`)
   if (questions > 0) parts.push(`check della domenica ${summary.answers.size}/${questions} risposte`)
   if (checkins > 0) parts.push(`check-in ${summary.checkins.filter((c) => c.done).length}/${checkins} fatti`)
 
@@ -40,7 +42,7 @@ export function LastWeekCard({ week, onOpen }: { week: string; onOpen: (week: st
         <p className="text-xs text-slate-500 dark:text-slate-400">{parts.join(' · ')}</p>
       </div>
       <Button variant="ghost" onClick={() => onOpen(prevWeek)}>
-        Rispondi alla settimana scorsa
+        Chiudi la settimana scorsa
       </Button>
     </Card>
   )

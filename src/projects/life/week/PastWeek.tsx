@@ -9,11 +9,11 @@ import { useLateEdit } from '../lateEdit'
 import { WeekBody } from './WeekBody'
 
 const SUBTITLES = {
-  open: 'La settimana scorsa, fino a martedì: il check della domenica, il tempo schermo e i check-in accettano ancora risposte. Il resto è in sola lettura.',
+  open: 'La settimana scorsa, fino a martedì: il focus, il check della domenica, il tempo schermo e i check-in accettano ancora risposte. Il resto è in sola lettura.',
   exported: 'La settimana scorsa. Esportata, quindi in sola lettura.',
   closed: 'Sola lettura.',
   reopened:
-    'Riaperta a mano: il check della domenica, il tempo schermo e i check-in accettano risposte. Il resto è in sola lettura.',
+    'Riaperta a mano: il focus, il check della domenica, il tempo schermo e i check-in accettano risposte. Il resto è in sola lettura.',
 } as const
 
 export function PastWeek({

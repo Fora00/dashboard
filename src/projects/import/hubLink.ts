@@ -23,7 +23,7 @@ import { TICKS_LINK_MAX_PARAM } from '../life/model/ticks.ts'
 // registration in importKinds.tsx (decoder, preview, apply).
 
 export const HUB_KINDS = [
-  // The day's focus picked by /oggi (+ optional chores snapshot), one part per day: after days offline there
+  // The day's focus picked by /oggi, one part per day: after days offline there
   // are several, applied oldest first. A newer run for the same day replaces that day in the queue
   // (its `key`, scripts/importQueue.ts).
   { id: 'oggi', multiple: true, maxChars: DAY_FOCUS_LINK_MAX_PARAM },
