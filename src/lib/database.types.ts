@@ -133,6 +133,7 @@ export type Database = {
           source: string
           steps: string
           updated_at: number
+          versions: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
@@ -156,6 +157,7 @@ export type Database = {
           source?: string
           steps?: string
           updated_at: number
+          versions?: NonNullable<Json>
         }
         Update: {
           carbs_g?: number | null
@@ -178,6 +180,7 @@ export type Database = {
           source?: string
           steps?: string
           updated_at?: number
+          versions?: NonNullable<Json>
         }
         Relationships: []
       }

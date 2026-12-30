@@ -8,8 +8,10 @@ import {
   addRecipe,
   cucinaRecipesTable,
   MAX_RECIPE_NAME,
+  MAX_VERSIONS,
   putInMenu,
   removeCook,
+  restoreVersion,
   saveRecipe,
   setCooked,
   takeOffMenu,
@@ -87,5 +89,37 @@ describe('votes and numbers', () => {
     const id = await dish('Torta', 'dolce')
     await saveRecipe(id, { ...(await get(id)), difficulty: 9, servings: 0, kcal: 312.6, fatG: Number.NaN })
     expect(await get(id)).toMatchObject({ difficulty: 5, servings: 1, kcal: 313, fatG: null })
+  })
+})
+
+describe('earlier versions', () => {
+  const edit = async (id: string, change: object, why?: string) =>
+    saveRecipe(id, { ...(await get(id)), ...change }, why)
+
+  it('keeps the text an edit replaces, with the reason; the first text and other fields make none', async () => {
+    const id = await dish('Torta', 'dolce')
+    await edit(id, { steps: 'Forno a 200' })
+    await edit(id, { servings: 6 })
+    expect((await get(id)).versions).toEqual([])
+    await edit(id, { steps: 'Forno a 180' }, ' bruciata ')
+    expect((await get(id)).versions).toMatchObject([{ steps: 'Forno a 200', why: 'bruciata' }])
+  })
+  it('restores one and keeps what it replaced', async () => {
+    const id = await dish('Torta', 'dolce')
+    await edit(id, { steps: 'uno' })
+    await edit(id, { steps: 'due' })
+    await restoreVersion(id, (await get(id)).versions![0]!.id)
+    const r = await get(id)
+    expect(r.steps).toBe('uno')
+    expect(r.versions!.map((v) => v.steps)).toEqual(['uno', 'due'])
+  })
+  it('works on a row stored before versions existed, and caps them', async () => {
+    const id = await dish('Torta', 'dolce')
+    const { versions: _, ...old } = await get(id)
+    await db.cucinaRecipes.put(old)
+    for (let i = 0; i < MAX_VERSIONS + 5; i++) await edit(id, { steps: `passo ${i}` })
+    const r = await get(id)
+    expect(r.versions).toHaveLength(MAX_VERSIONS)
+    expect(r.versions!.at(-1)!.steps).toBe(`passo ${MAX_VERSIONS + 3}`)
   })
 })

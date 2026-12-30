@@ -1,4 +1,4 @@
-import { db, type CourseId, type CucinaRecipe, type RecipeCook } from './db'
+import { db, type CourseId, type CucinaRecipe, type RecipeCook, type RecipeVersion } from './db'
 import { inMenu } from './cucinaMenu'
 import { createCloudSync, type TableSync } from './cloudSync'
 
@@ -20,6 +20,8 @@ export const MAX_RECIPE_NOTE = 2000
 export const MAX_SOURCE = 200
 export const MAX_SERVINGS = 50
 const MAX_COOKS = 400
+export const MAX_VERSIONS = 20
+export const MAX_WHY = 200
 
 interface CucinaRecipeRow {
   id: string
@@ -38,6 +40,7 @@ interface CucinaRecipeRow {
   carbs_g: number | null
   fat_g: number | null
   cooks: RecipeCook[]
+  versions: RecipeVersion[]
   menu_from: number | null
   menu_to: number | null
   created_at: number
@@ -50,7 +53,7 @@ export const cucinaRecipesTable: TableSync<CucinaRecipe, CucinaRecipeRow> = {
   remote: 'cucina_recipes',
   table: () => db.cucinaRecipes,
   columns:
-    'id, name, course, ingredients, steps, note, source, cooked, maybe, difficulty, servings, kcal, protein_g, carbs_g, fat_g, cooks, menu_from, menu_to, created_at, updated_at',
+    'id, name, course, ingredients, steps, note, source, cooked, maybe, difficulty, servings, kcal, protein_g, carbs_g, fat_g, cooks, versions, menu_from, menu_to, created_at, updated_at',
   realtime: true,
   updatedAt: (r) => r.updatedAt,
   toRow: (r) => ({
@@ -70,6 +73,7 @@ export const cucinaRecipesTable: TableSync<CucinaRecipe, CucinaRecipeRow> = {
     carbs_g: r.carbsG,
     fat_g: r.fatG,
     cooks: r.cooks,
+    versions: r.versions ?? [],
     menu_from: r.menuFrom,
     menu_to: r.menuTo,
     created_at: r.createdAt,
@@ -92,6 +96,7 @@ export const cucinaRecipesTable: TableSync<CucinaRecipe, CucinaRecipeRow> = {
     carbsG: r.carbs_g,
     fatG: r.fat_g,
     cooks: r.cooks ?? [],
+    versions: r.versions ?? [],
     menuFrom: ms(r.menu_from),
     menuTo: ms(r.menu_to),
     createdAt: Number(r.created_at),
@@ -125,6 +130,7 @@ export async function addRecipe(rawName: string, course: CourseId): Promise<stri
     carbsG: null,
     fatG: null,
     cooks: [],
+    versions: [],
     menuFrom: null,
     menuTo: null,
     createdAt: now,
@@ -162,14 +168,46 @@ export type RecipeForm = Pick<
 const whole = (n: number | null, min: number, max: number) =>
   n === null || !Number.isFinite(n) ? null : Math.min(max, Math.max(min, Math.round(n)))
 
+type RecipeText = Pick<CucinaRecipe, 'ingredients' | 'steps' | 'note'>
+
+/** The versions after an edit: the text being replaced joins them, unless nothing changed or it was empty. */
+function versionsAfter(r: CucinaRecipe, next: RecipeText, why: string): RecipeVersion[] {
+  const before = r.versions ?? []
+  const same = r.ingredients === next.ingredients && r.steps === next.steps && r.note === next.note
+  if (same || !(r.ingredients + r.steps + r.note).trim()) return before
+  const old: RecipeVersion = {
+    id: crypto.randomUUID(),
+    savedAt: Date.now(),
+    why: why.trim().slice(0, MAX_WHY),
+    ingredients: r.ingredients,
+    steps: r.steps,
+    note: r.note,
+  }
+  return [...before, old].slice(-MAX_VERSIONS)
+}
+
+/** Bring back an earlier version; the text it replaces becomes a version too, so nothing is lost. */
+export async function restoreVersion(id: string, versionId: string): Promise<void> {
+  await patchRecipe(id, (r) => {
+    const v = r.versions?.find((x) => x.id === versionId)
+    if (!v) return null
+    const text = { ingredients: v.ingredients, steps: v.steps, note: v.note }
+    return { ...text, versions: versionsAfter(r, text, 'prima di un ripristino') }
+  })
+}
+
 /** Save the form. A dish moved to another course leaves the place it had. */
-export async function saveRecipe(id: string, form: RecipeForm): Promise<void> {
-  await patchRecipe(id, (r) => ({
-    name: form.name.trim().slice(0, MAX_RECIPE_NAME) || r.name,
-    course: form.course,
+export async function saveRecipe(id: string, form: RecipeForm, why = ''): Promise<void> {
+  const text = {
     ingredients: form.ingredients.slice(0, MAX_INGREDIENTS),
     steps: form.steps.slice(0, MAX_STEPS),
     note: form.note.slice(0, MAX_RECIPE_NOTE),
+  }
+  await patchRecipe(id, (r) => ({
+    name: form.name.trim().slice(0, MAX_RECIPE_NAME) || r.name,
+    course: form.course,
+    ...text,
+    versions: versionsAfter(r, text, why),
     source: form.source.trim().slice(0, MAX_SOURCE),
     difficulty: whole(form.difficulty, 1, 5),
     servings: whole(form.servings, 1, MAX_SERVINGS) ?? r.servings,

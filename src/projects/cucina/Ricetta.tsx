@@ -18,8 +18,10 @@ import {
   MAX_SERVINGS,
   MAX_SOURCE,
   MAX_STEPS,
+  MAX_WHY,
   putInMenu,
   removeCook,
+  restoreVersion,
   saveRecipe,
   setCooked,
   setMaybe,
@@ -257,6 +259,56 @@ function Ingredients({ text }: { text: string }) {
   )
 }
 
+/** What the recipe said before each edit, latest first. */
+function VersionsCard({ recipe }: { recipe: CucinaRecipe }) {
+  const versions = [...(recipe.versions ?? [])].reverse()
+  if (versions.length === 0) return null
+
+  async function restore(versionId: string, when: string) {
+    if (
+      await confirm({
+        title: `Tornare alla versione del ${when}?`,
+        body: 'Cambiano ingredienti, preparazione e note. Quella di adesso resta tra le versioni precedenti.',
+        confirmLabel: 'Ripristina',
+      })
+    )
+      await restoreVersion(recipe.id, versionId)
+  }
+
+  return (
+    <Card className="mb-3" data-testid="recipe-versions">
+      <h2 className="mb-2 text-sm font-semibold">Versioni precedenti</h2>
+      {versions.map((v) => (
+        <details key={v.id} className="text-sm" data-testid="recipe-version">
+          <summary className={`min-h-10 cursor-pointer rounded-lg py-2 ${FOCUS_RING}`}>
+            Fino al {day(v.savedAt)}
+            {v.why && ` · ${v.why}`}
+          </summary>
+          <div className="space-y-2 pb-3">
+            {(
+              [
+                ['Ingredienti', v.ingredients],
+                ['Preparazione', v.steps],
+                ['Note', v.note],
+              ] as const
+            )
+              .filter(([, text]) => text.trim())
+              .map(([label, text]) => (
+                <div key={label}>
+                  <h3 className="font-medium">{label}</h3>
+                  <p className="whitespace-pre-line">{text}</p>
+                </div>
+              ))}
+            <Button variant="ghost" onClick={() => void restore(v.id, day(v.savedAt))}>
+              Ripristina
+            </Button>
+          </div>
+        </details>
+      ))}
+    </Card>
+  )
+}
+
 function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => void }) {
   const [form, setForm] = useState<RecipeForm>({
     name: recipe.name,
@@ -272,6 +324,7 @@ function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => vo
     carbsG: recipe.carbsG,
     fatG: recipe.fatG,
   })
+  const [why, setWhy] = useState('')
   const area = (key: 'ingredients' | 'steps' | 'note', label: string, max: number, rows: number, hint: string) => (
     <label className="block text-sm font-medium">
       {label}
@@ -304,7 +357,7 @@ function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => vo
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault()
-        void saveRecipe(recipe.id, form).then(onClose)
+        void saveRecipe(recipe.id, form, why).then(onClose)
       }}
     >
       <label className="block text-sm font-medium">
@@ -388,6 +441,17 @@ function EditForm({ recipe, onClose }: { recipe: CucinaRecipe; onClose: () => vo
         3,
         'A chi lo cucini, cosa cambiare… Una riga «Estate: pesche» diventa una variante di stagione, «Cucina: giapponese» il tipo di cucina',
       )}
+      <label className="block text-sm font-medium">
+        Perché la cambi (facoltativo)
+        <input
+          value={why}
+          onChange={(e) => setWhy(e.target.value)}
+          maxLength={MAX_WHY}
+          placeholder="Troppo salata, fuoco più basso…"
+          className={`mt-1 font-normal ${INPUT}`}
+        />
+        <span className={`font-normal ${MUTED}`}>La versione di adesso resta tra le precedenti.</span>
+      </label>
       <div className="flex gap-2">
         <Button type="submit" disabled={!form.name.trim()}>
           Salva
@@ -522,6 +586,7 @@ export function Ricetta() {
               Nel diario pasti: {eaten} {eaten === 1 ? 'volta' : 'volte'}.
             </p>
           )}
+          <VersionsCard recipe={recipe} />
           <div className="flex gap-2">
             <Button onClick={() => setEditing(true)}>Modifica</Button>
             <Button variant="danger" className="ml-auto" onClick={() => void remove(recipe)}>

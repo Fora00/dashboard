@@ -721,6 +721,18 @@ export interface RecipeCook {
   vote: number
 }
 
+/** What a recipe said before an edit. */
+export interface RecipeVersion {
+  id: string
+  /** When it was replaced. */
+  savedAt: number
+  /** Why it changed, optional. */
+  why: string
+  ingredients: string
+  steps: string
+  note: string
+}
+
 export interface CucinaRecipe {
   id: string
   name: string
@@ -742,6 +754,8 @@ export interface CucinaRecipe {
   carbsG: number | null
   fatG: number | null
   cooks: RecipeCook[]
+  /** Oldest first. Missing on rows stored before versions existed. */
+  versions?: RecipeVersion[]
   /** A "maybe" for its place in the Menu. */
   maybe: boolean
   menuFrom: number | null
