@@ -1,6 +1,7 @@
 import { addEl, duplicate, removeSel, swapPage, addPages, removePages } from './pages'
 import { addImageFiles } from './images'
-import { blankOf, type ZineDoc, loadDoc } from './doc'
+import { confirm } from '../../lib/confirm'
+import { blankOf, type ZineDoc, loadDoc, isUntouched } from './doc'
 import { dom, ed, findEl, selNode, nextZ, on } from './state'
 import { kindOf, MINI_PAGES, type ZineKind } from './kind'
 import { newPhotoZine } from './photoZine'
@@ -159,10 +160,24 @@ export function bindEvents() {
       if (!f) return
       try {
         const z = JSON.parse(await f.text()) as Partial<ZineDoc>
-        if (!Array.isArray(z.pages) || z.pages.length % 4) throw new Error('file non valido')
+        if (!Array.isArray(z.pages) || !z.pages.length || z.pages.length % 4) throw new Error('file non valido')
         if (kindOf(z) === 'mini' && z.pages.length !== MINI_PAGES) throw new Error('mini zine non di 8 pagine')
+        // Read in full before touching anything: a file that fails leaves the current zine as it is.
+        const next = loadDoc(z)
+        const me = ed
+        if (
+          !isUntouched(me.zine) &&
+          !(await confirm({
+            title: 'Sostituire la zine di adesso?',
+            body: 'Il file prende il suo posto. Se ti serve tenerla, annulla e usa prima Salva .json.',
+            confirmLabel: 'Sostituisci',
+            danger: true,
+          }))
+        )
+          return
+        if (me.disposed) return
         pushHistory()
-        ed.zine = loadDoc(z)
+        ed.zine = next
         ed.cur = 0
         ed.sel = null
         afterLoad()

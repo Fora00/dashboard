@@ -16,7 +16,12 @@ export function renderNavSoon() {
 
 export function renderNav() {
   if (ed.disposed) return
+  // A rebuild must not throw the keyboard off the thumbnail it is on.
+  const thumbs = () => [...dom.nav.querySelectorAll<HTMLElement>('button.thumb')]
+  const focused = thumbs().indexOf(document.activeElement as HTMLElement)
   dom.nav.innerHTML = ''
+  // Compact with the Pagine sheet closed: no thumbnails to draw (setSheet draws them when it opens).
+  if (compact() && ed.sheet !== 'nav') return
   renderNavHead()
   if (compact()) return renderNavSheet()
   dom.nav.append(
@@ -42,9 +47,12 @@ export function renderNav() {
     renderSpreadInto(sp, i, false)
     dom.nav.append(
       h(
-        'div',
+        'button',
         {
+          type: 'button',
           class: ui.thumb(i === ed.cur),
+          'aria-label': spreadLabel(i),
+          'aria-current': i === ed.cur && 'page',
           onclick: () => {
             ed.cur = i
             ed.sel = null
@@ -57,6 +65,7 @@ export function renderNav() {
     )
   })
   layoutEffects(dom.nav)
+  thumbs()[focused]?.focus({ preventScroll: true })
 }
 
 export const pagesHint = () =>
@@ -147,7 +156,7 @@ export function renderNavSheet() {
           { class: 'z-thumbwrap', 'data-pi': pi },
           h(
             'button',
-            { class: ui.thumb(pi === ed.selPage), onclick: pick(pi, 0) },
+            { class: ui.thumb(pi === ed.selPage), 'aria-current': pi === ed.selPage && 'page', onclick: pick(pi, 0) },
             h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH() * MM * s + 'px' } }, sp),
             h('div', { class: 'thumb-label' }, pi === 0 ? 'Copertina' : pi === N() - 1 ? 'Retro' : String(pi + 1)),
           ),
@@ -168,7 +177,7 @@ export function renderNavSheet() {
       grid.append(
         h(
           'button',
-          { class: ui.thumb(i === ed.cur), onclick: pick(0, i) },
+          { class: ui.thumb(i === ed.cur), 'aria-current': i === ed.cur && 'page', onclick: pick(0, i) },
           h('div', { class: 'thumb-box', style: { width: tw + 'px', height: PH() * MM * s + 'px' } }, sp),
           h('div', { class: 'thumb-label' }, spreadLabel(i)),
         ),

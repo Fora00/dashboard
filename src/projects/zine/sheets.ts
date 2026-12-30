@@ -1,6 +1,7 @@
 import { animateView, ensureSelVisible } from './view'
 import { ed, compact, dom, on } from './state'
 import { layoutEffects } from './effects'
+import { renderNav } from './navPanel'
 import { syncQuick } from './selection'
 
 // Bottom sheets of the compact modes, menus, and peeking at the page while a slider moves.
@@ -12,6 +13,7 @@ export function setSheet(s: typeof ed.sheet, size: typeof ed.sheetSize = 'half')
   ed.sheetSize = size
   dom.root.dataset.sheet = s
   dom.root.dataset.sheetSize = size
+  if (s === 'nav' && was !== 'nav') renderNav()
   if (s === 'none' && was !== 'none' && ed.vz === 1 && !ed.editing) {
     ed.vy = 0
     animateView()
@@ -23,7 +25,7 @@ export function setSheet(s: typeof ed.sheet, size: typeof ed.sheetSize = 'half')
   syncQuick()
   clearTimeout(ed.quickTimer)
   ed.quickTimer = setTimeout(syncQuick, 260)
-  // Thumbnails rendered while the sheet was hidden could not measure their curved texts.
+  // Curved texts are measured once the sheet is on screen.
   if (s === 'nav') requestAnimationFrame(() => layoutEffects(dom.nav))
 }
 

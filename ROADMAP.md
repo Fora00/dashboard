@@ -2761,8 +2761,9 @@ From round 8, Zine (owner, 2026-12-27):
       the share sheet, a question before "Apri .json" replaces; one line: only on this device, not in the backup. A photo added to a
       photo zine is full page and in colour; a zine-wide "foto intere" switch, **full page stays the default** (owner). **One zine
       in the app, no shelf** (owner). Then the paper test, and no new features.
-      **The four saving points DONE 2026-12-30** (`saving.ts`; a real iPhone lock still to be tried). Next: `.json` through the share
-      sheet, because the "Non salvata" bar now sends people to that button.
+      **All points DONE 2026-12-30** except the owner's paper test (saving in `saving.ts`, a real iPhone lock still to be tried;
+      `.json` through the share sheet, a question before it replaces, photos full page and in colour, "foto intere", lighter
+      photocopies, thumbnails from the keyboard). Left: several photos added at once land on one page.
 
 From round 9, the small projects (owner, 2026-12-27):
 

@@ -3,34 +3,16 @@ import { closeBtn, progress as showProgress } from './exportZine'
 import { afterLoad, change, cloneDoc, pushHistory } from './history'
 import { importImage, UnreadableFile } from './imageFiles'
 import { processImage } from './images'
-import { type ZineKind, pageSizeOf } from './kind'
-import { fitBox, fullPage, maxPhotos, photoPageCount } from './photoLayout'
+import { type ZineKind } from './kind'
+import { MAX_PX, maxPhotos, photoBox, photoEl, photoPageCount } from './photoLayout'
 import { dom, ed } from './state'
-import { loadImg, uid } from './util'
+import { loadImg } from './util'
 import { resetView } from './view'
 
 // Photos-only zine (T19): pick the photos, get the zine laid out, one photo a page to the edges, in the order
 // picked, in colour. The result is a normal zine: every photo can still be moved, changed or written over.
 
-/** Longest side kept, in px: a full page at about 300 dpi on a mini, 200 on a booklet. */
-const MAX_PX: Record<ZineKind, number> = { mini: 1300, booklet: 1800 }
-
 const progress = (msg: string, value: number, actions: HTMLElement[] = []) => showProgress(msg, value, actions, 'Foto')
-
-const photoEl = (orig: string, ar: number, z: ZineDoc): ImageEl => ({
-  id: uid(),
-  type: 'image',
-  ...fitBox(ar, fullPage(pageSizeOf(z)), 'cover'),
-  rot: 0,
-  z: 1,
-  orig,
-  src: orig,
-  mode: 'orig',
-  contrast: 30,
-  invert: false,
-  multiply: false,
-  tint: 'ink',
-})
 
 /** Replaces the zine with one made of `files` (one undo step). Files that cannot be read are skipped and named;
  *  no readable photo at all leaves the current zine as it is. */
@@ -87,6 +69,14 @@ export async function newPhotoZine(kind: ZineKind, files: readonly File[]) {
 
 const allPhotos = (z: ZineDoc) => z.pages.flatMap((p) => p.els.filter((e): e is ImageEl => e.type === 'image'))
 
+/** Every photo whole on its page, or filling it again (one undo step). */
+export function setWholePhotos(on: boolean) {
+  change(() => {
+    ed.zine.wholePhotos = on
+    for (const el of allPhotos(ed.zine)) Object.assign(el, photoBox(el.h / el.w, ed.zine), { rot: 0 })
+  })
+}
+
 /** True when every photo has the black and white photocopy look. */
 export const allCopied = (z: ZineDoc) => {
   const photos = allPhotos(z)
@@ -104,7 +94,7 @@ export async function setAllCopied(on: boolean) {
     for (const [i, el] of photos.entries()) {
       progress(`Foto ${i + 1} di ${photos.length}…`, i / photos.length)
       el.mode = on ? 'xerox' : 'orig'
-      await processImage(el, 'image/jpeg')
+      await processImage(el)
       if (me.disposed) return
     }
     change(() => {

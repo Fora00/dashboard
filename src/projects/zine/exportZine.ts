@@ -1,3 +1,4 @@
+import { saveTextFile } from '../../lib/share'
 import { FALLBACK_DPI } from './pdfRetry'
 import { FONT_FACES } from './looks'
 import { flushSave, markEdited } from './history'
@@ -329,6 +330,12 @@ export function deliverPdf(blob: Blob, name: string, lowered = 0) {
   )
 }
 
-export function exportJson() {
-  downloadBlob(slug(ed.zine.title) + '.zine.json', new Blob([JSON.stringify(ed.zine)], { type: 'application/json' }))
+// iPhone/iPad: the share sheet (Salva su File, AirDrop), a download only where files cannot be shared; a dismissed
+// sheet does nothing. Called straight from the tap: the share needs it.
+export async function exportJson() {
+  const name = slug(ed.zine.title) + '.zine.json',
+    text = JSON.stringify(ed.zine),
+    type = 'application/json'
+  if (isTouchDevice()) await saveTextFile(text, name, { type })
+  else downloadBlob(name, new Blob([text], { type }))
 }

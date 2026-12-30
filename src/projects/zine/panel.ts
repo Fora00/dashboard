@@ -1,4 +1,4 @@
-import { COLORS } from './looks'
+import { COLORS, COLOR_NAMES } from './looks'
 import { KIND_LABEL, kindOf, pageSizeOf } from './kind'
 import { elementPanel } from './elementPanel'
 import { h, target } from './util'
@@ -8,7 +8,7 @@ import { renderLayers, layersSection } from './layersPanel'
 import { save, change, liveChange } from './history'
 import { snapOn } from './selection'
 import { swapPage } from './pages'
-import { allCopied, setAllCopied } from './photoZine'
+import { allCopied, setAllCopied, setWholePhotos } from './photoZine'
 import { type El, isCleanWhite, WHITE_PAPER } from './doc'
 import { type PanelTab, type TabKind, ed, dom, pageLabel, compact, saveLastTab, findEl, pageAt } from './state'
 import { ui } from './ui'
@@ -71,8 +71,8 @@ export const swatches = (v: string, keys: string[], fn: (v: string) => void) =>
     keys.map((k) =>
       h('button', {
         class: ui.swatch(k === v),
-        title: k,
-        'aria-label': k,
+        title: COLOR_NAMES[k],
+        'aria-label': COLOR_NAMES[k],
         style: { background: k === 'ink' ? ed.zine.ink : k === 'paper' ? ed.zine.paper : COLORS[k] },
         onclick: () => fn(k),
       }),
@@ -194,6 +194,11 @@ export function renderPanel() {
       h('b', {}, KIND_LABEL[kindOf(ed.zine)]),
       ' · si sceglie con Nuova',
     ),
+    h(
+      'p',
+      { class: ui.hint, style: { marginBottom: '8px' } },
+      'La zine è salvata solo su questo dispositivo e non entra nel backup della dashboard: per una copia usa Salva .json.',
+    ),
     field(
       'Titolo',
       h('input', {
@@ -206,6 +211,7 @@ export function renderPanel() {
         },
       }),
     ),
+    ed.zine.photos && check('foto intere (senza tagli)', !!ed.zine.wholePhotos, setWholePhotos),
     ed.zine.photos &&
       check('tutte le foto in fotocopia (bianco e nero)', allCopied(ed.zine), (v) => void setAllCopied(v)),
     check('numeri di pagina', ed.zine.pageNumbers, (v) =>

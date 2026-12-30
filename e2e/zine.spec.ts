@@ -92,11 +92,14 @@ test('zine: photos only lays out one photo a page, in colour, and undoes in one 
   ).setFiles(Array.from({ length: 5 }, (_, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: photo })))
 
   // Five photos: an 8-page booklet, five pages with a photo and nothing else.
+  await expect(page.locator('dialog.z-progress')).toBeHidden()
+  // Phone: thumbnails are drawn when the Pagine sheet opens.
+  if (phone()) await page.getByRole('button', { name: 'Pagine', exact: true }).click()
   const pages = page.locator('.z-nav-body .page')
   await expect(pages).toHaveCount(8)
   await expect(page.locator('.z-nav-body .el-image')).toHaveCount(5)
   await expect(page.locator('.z-nav-body .el-text')).toHaveCount(0)
-  await expect(page.locator('dialog.z-progress')).toBeHidden()
+  if (phone()) await page.locator('.z-nav').getByRole('button', { name: 'Chiudi' }).click()
   // To the edges: the photo covers its page.
   const covers = await page
     .locator('.z-stage .el-image')
@@ -125,6 +128,24 @@ test('zine: photos only lays out one photo a page, in colour, and undoes in one 
   await expect(page.locator('dialog.z-progress')).toBeHidden()
   await expect(copied).not.toBeChecked()
 
-  for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+z')
+  // A photo added later is like the others: full page, in colour. "Foto intere" shows them all uncut.
+  await page.locator('input.z-file-img').setInputFiles('e2e/fixtures/sideways-exif6.jpg')
+  await expect(page.locator('.z-stage .page[data-pi="0"] .el-image')).toHaveCount(2)
+  const widths = () =>
+    page
+      .locator('.z-stage .page[data-pi="0"] .el-image')
+      .evaluateAll((els) => els.map((e) => (e as HTMLElement).style.width))
+  expect(new Set(await widths()).size).toBe(1)
+  // Back from the new photo to the zine settings.
+  await page.keyboard.press('Escape')
+  await expect(copied).not.toBeChecked()
+  const full = await widths()
+  await page
+    .locator('.z-panel-body')
+    .getByLabel(/foto intere/)
+    .check()
+  await expect.poll(widths).not.toEqual(full)
+
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ControlOrMeta+z')
   await expect(page.locator('.z-stage .el-text').first()).toBeVisible()
 })

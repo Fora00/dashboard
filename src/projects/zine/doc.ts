@@ -72,6 +72,8 @@ export interface ZineDoc {
   kind?: ZineKind
   /** Made from photos only, one a page (T19): the panel offers the look of all of them at once. */
   photos?: boolean
+  /** Photos-only zine: photos shown whole, not cut to fill the page. Absent = full page. */
+  wholePhotos?: boolean
   title: string
   ink: string
   paper: string
@@ -204,6 +206,18 @@ export function blankMini(): ZineDoc {
 }
 
 export const blankOf = (kind: ZineKind) => (kind === 'mini' ? blankMini() : blankZine())
+
+/** Still as Nuova makes it (ids, letter seeds and print options aside): replacing it loses nothing. */
+export function isUntouched(z: ZineDoc) {
+  const work = (d: ZineDoc) =>
+    JSON.stringify({ ...d, kind: kindOf(d) }, (k, v: unknown) => {
+      if (k === 'id' || k === 'seed' || k === 'print') return undefined
+      return v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
+        : v
+    })
+  return work(z) === work(blankOf(kindOf(z)))
+}
 
 /** A saved or opened doc on top of the defaults; docs from before per-side margins carry `margin`/`gutter`. */
 export function loadDoc(z: Partial<ZineDoc> & { margin?: number; gutter?: number }): ZineDoc {

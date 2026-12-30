@@ -1,14 +1,16 @@
 import type { ImageEl } from './doc'
 import { colorHex, ed, pk, PW, PH, nextZ, pageAt, compact } from './state'
 import { importImage, UnreadableFile } from './imageFiles'
+import { kindOf } from './kind'
+import { MAX_PX, photoEl } from './photoLayout'
 import { loadImg, ctx2d, clamp, mulberry32, hex2rgb, uid, r1 } from './util'
 import { pushHistory, save, markEdited, cloneDoc } from './history'
 import { render, ensureSelVisible } from './view'
 
 // Photos on the page: photocopy effects, and adding files.
 
-/** `type`: JPEG when many photos are done at once (the photocopy noise makes a PNG several times heavier). */
-export async function processImage(el: ImageEl, type: 'image/png' | 'image/jpeg' = 'image/png') {
+/** The photocopy look is stored as JPEG (its noise makes a PNG several times heavier), the 1-bit looks as PNG. */
+export async function processImage(el: ImageEl) {
   if (el.mode === 'orig' && !el.invert) {
     el.src = el.orig
     return
@@ -107,7 +109,7 @@ export async function processImage(el: ImageEl, type: 'image/png' | 'image/jpeg'
     d[p + 3] = 255
   }
   ctx.putImageData(id, 0, 0)
-  el.src = c.toDataURL(type, 0.88)
+  el.src = c.toDataURL(el.mode === 'xerox' ? 'image/jpeg' : 'image/png', 0.88)
 }
 
 export async function addImageFiles(files: Iterable<File | null>, pi = ed.selPage) {
@@ -122,7 +124,7 @@ export async function addImageFiles(files: Iterable<File | null>, pi = ed.selPag
   for (const f of list) {
     let orig: string, img: HTMLImageElement
     try {
-      orig = await importImage(f, 1800)
+      orig = await importImage(f, ed.zine.photos ? MAX_PX[kindOf(ed.zine)] : 1800)
       img = await loadImg(orig)
     } catch (err) {
       ;(err instanceof UnreadableFile ? unreadable : failed).push(f.name || 'immagine')
@@ -131,6 +133,14 @@ export async function addImageFiles(files: Iterable<File | null>, pi = ed.selPag
     if (me.disposed) return
     added++
     const ar = img.naturalHeight / img.naturalWidth
+    // Photos-only zine: like the others in it, full page (or whole) and in colour.
+    if (ed.zine.photos) {
+      const el: ImageEl = { ...photoEl(orig, ar, ed.zine), z: nextZ(pi) }
+      pageAt(pi).els.push(el)
+      ed.sel = el.id
+      markEdited()
+      continue
+    }
     const k = pk()
     let w = 110 * k
     if (w * ar > 170 * k) w = (170 * k) / ar
