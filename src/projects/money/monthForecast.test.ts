@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MoneyKind, MoneyTransaction } from '../../lib/db'
-import { forecastShown, monthForecast, roughEuro } from './monthForecast'
+import { enteredLater, forecastShown, monthForecast, roughEuro } from './monthForecast'
 import type { Recurring } from './recurring'
 
 // MO27: the month-end forecast, on invented data only.
@@ -101,4 +101,31 @@ it.each([
   [-1000, 0],
 ])('roughEuro %i → %i', (cents, want) => {
   expect(roughEuro(cents)).toBe(want)
+})
+
+it('a recurring payment already entered for a later day this month is not due again', () => {
+  const entered = enteredLater(
+    [
+      tx('2026-12-20', 'Affitto test 12/2026', -60000),
+      tx('2026-12-05', 'Palestra test', -4000), // already paid: the detector knows it
+      tx('2027-01-20', 'Streaming test', -1000), // next month's
+      tx('2026-12-22', 'Rimborso test', 2000), // money in
+    ],
+    '2026-12',
+    '2026-12-10',
+  )
+  expect([...entered]).toEqual(['affitto test'])
+  const f = monthForecast({
+    month: '2026-12',
+    asOf: '2026-12-10',
+    spent: 64000,
+    incomeSoFar: 0,
+    pastIncome: [],
+    spend: [],
+    recurring: [rec('affitto test', '2026-12-20', 60000), rec('streaming test', '2026-12-25', 1000)],
+    kinds: new Map(),
+    entered,
+  })
+  expect(f.due.map((d) => d.key)).toEqual(['streaming test'])
+  expect(f.spendEnd).toBe(65000)
 })

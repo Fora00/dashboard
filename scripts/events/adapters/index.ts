@@ -81,8 +81,8 @@ export const ADAPTERS: Adapter[] = [
     classes: '[event]',
     city: 'Verona',
     area: 'verona-garda',
-    // About 0.23 MB per day: a 30-day chunk exceeds the 5 MB response cap.
-    chunkDays: 15,
+    // 0.2 MB per day in a quiet month, but 15 days went over the 5 MB response cap in November 2026.
+    chunkDays: 7,
     // Owner, 2026-10-14: Verona is far; only games, comics, making and courses, 30 days ahead.
     ring: 'near',
     ringInterests: FAR_INTERESTS,

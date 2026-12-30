@@ -2,6 +2,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { FOCUS_RING } from '../../components/focus'
 import { formatDate } from '../../lib/dates'
 import { relativeTime } from './model'
+import { STUCK_DAYS, stuckSources } from './stuckSources'
 import type { EventsFile } from './types'
 import type { View } from './useEventFilters'
 import type { FetchState } from './useEventsFile'
@@ -27,6 +28,7 @@ export function EventsNotices({
   onShowCalledOff: () => void
 }) {
   const failed = file?.sources.filter((s) => !s.ok) ?? []
+  const stuck = file ? stuckSources(file) : []
   return (
     <>
       {file && offline && (
@@ -43,6 +45,11 @@ export function EventsNotices({
           ⚠️ {calledOff === 1 ? '1 evento segnato è annullato' : `${calledOff} eventi segnati sono annullati`} o non più
           in elenco · Mostra
         </button>
+      )}
+      {!showSources && stuck.length > 0 && (
+        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400" data-testid="events-stuck-sources">
+          Da più di {STUCK_DAYS} giorni senza aggiornamenti: {stuck.map((s) => s.name).join(', ')}.
+        </p>
       )}
       {showSources && failed.length > 0 && (
         <div className="mb-3 text-xs text-slate-500 dark:text-slate-400" data-testid="events-failed-sources">

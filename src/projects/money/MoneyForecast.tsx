@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { dateKey, findRecurring, spendOf } from './findRecurring'
-import { FORECAST_MONTHS, forecastShown, monthForecast, roughEuro } from './monthForecast'
+import { FORECAST_MONTHS, enteredLater, forecastShown, monthForecast, roughEuro } from './monthForecast'
 import { MONTHS_IT, addMonths } from './moneyPeriod'
 import { euro, totalsOf, type Line } from './moneyStats'
 import { kindIndex } from './yearView'
@@ -54,6 +54,7 @@ export function ForecastRow({
       spend: spendOf(tx, totals, today),
       recurring,
       kinds: kindIndex(totals),
+      entered: enteredLater(tx, month, today),
     })
   }, [tx, totals, choices, lines, month, asOf, today])
   if (tx === undefined || !forecastShown(today)) return null

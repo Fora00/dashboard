@@ -16,7 +16,9 @@ const MUNICIPALITIES = [
   '418E5CC913764648802DD2BE30AD91AC', // Merano/Meran
   '2B2B22E275734BB990DE4A3FC98C6A18', // Bressanone/Brixen
 ]
-const PAGE_SIZE = 200
+// About 30 KB per event: 200 per page went over the 5 MB response cap (2026-12-26), 50 is about 1.7 MB.
+const PAGE_SIZE = 50
+const MAX_PAGES = 20
 
 interface Detail {
   Title?: string
@@ -74,7 +76,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
   const today = romeDate(ctx.now)
   const until = addDays(today, ctx.horizonDays)
   const out: RawEvent[] = []
-  for (let page = 1; page <= 10; page++) {
+  for (let page = 1; page <= MAX_PAGES; page++) {
     const url =
       `${API}?pagesize=${PAGE_SIZE}&pagenumber=${page}&begindate=${today}&enddate=${until}` +
       `&locfilter=${MUNICIPALITIES.map((m) => `mun${m}`).join(',')}&active=true&removenullvalues=true`

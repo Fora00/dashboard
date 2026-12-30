@@ -70,6 +70,22 @@ export interface ForecastInput {
   /** The recurring payments not hidden by the owner. */
   recurring: readonly Recurring[]
   kinds: ReadonlyMap<string, MoneyKind>
+  /** Keys (normalizeTitle) with a payment already entered for a later day of this month (enteredLater). */
+  entered?: ReadonlySet<string>
+}
+
+/**
+ * The payees already entered with a day after today in this month: `spent` (the month's totals) has them, while
+ * the recurring detector leaves out future payments and would still expect them, so they would count twice.
+ */
+export function enteredLater(
+  tx: readonly Pick<MoneyTransaction, 'date' | 'month' | 'title' | 'amount'>[],
+  month: string,
+  today: string,
+): Set<string> {
+  return new Set(
+    tx.filter((t) => t.month === month && t.date > today && t.amount < 0).map((t) => normalizeTitle(t.title)),
+  )
 }
 
 export function monthForecast(input: ForecastInput): Forecast {
@@ -77,7 +93,7 @@ export function monthForecast(input: ForecastInput): Forecast {
   const { covered: day, days: len } = coveredDays(input.asOf, month)
 
   const due = recurring
-    .filter((r) => r.status !== 'sparito' && r.next.startsWith(`${month}-`))
+    .filter((r) => r.status !== 'sparito' && r.next.startsWith(`${month}-`) && !input.entered?.has(r.key))
     .map((r) => ({ key: r.key, name: r.name, next: r.next, amount: r.amount }))
     .sort((a, b) => a.next.localeCompare(b.next) || a.key.localeCompare(b.key))
   const dueTotal = due.reduce((s, d) => s + d.amount, 0)
