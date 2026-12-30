@@ -2704,13 +2704,18 @@ From round 3, Life (owner, 2026-12-27):
 
 From round 4, Soldi (owner, 2026-12-27):
 
-- [ ] RV12 **Soldi: right numbers** [opus] [M]: one shared "up to this month" cut for every page (owner: scheduled future months are
+- [ ] RV12 **Soldi: right numbers** [opus] [M] (**code DONE 2026-12-30**, see the end): one shared "up to this month" cut for every page (owner: scheduled future months are
       hidden), `dataEnd` in `findRecurring.ts` and the budget sheet's default month included; "dati al …", and the forecast and
       per-day figures count from that date; forecast on the median, none in the last days; pace alerts only for categories usually
       paid twice a month or more; a last month deleted in GreenBooks goes here too (`monthLink.ts` `chunk`); `sync.ts` shows the
       Transazioni line and the error texts; a skipped import is offered again (same fix as RV10). Year projection: label only, the
       "closed months only" method was no better on real data. **Before 2027-01-01 the owner checks the 2027 budgets in GreenBooks**
       (none in the 2026-12-27 backup). **February 2027: one source of budgets or two** (owner; dashboard budgets have 0 rows).
+      **DONE 2026-12-30** (not yet tried on real devices): every page reads its rows in `useMoneyRows.ts`, the data's day is in
+      `dataDate.ts`, Life reads `moneyStatus.ts`, a deleted last month is `goneMonths.ts` (only from a file that is clearly whole,
+      else nothing is sent; `--until YYYY-MM` confirms by hand). Forecast rounded to 50 €, none in the last 5 days. Left: a skipped
+      import offered again (with RV10); a recurring payment already entered with a later date this month counts twice in the
+      forecast (`monthForecast.ts`, small); the two owner points above.
 - [ ] RV13 **Soldi: daily use** [sonnet] [M]: "restano N €" for every budgeted category, search by amount and date, back keeps the
       month and place, one import page (the three old routes redirect), plain texts instead of Mac commands, the line that joins
       Messo da parte, loans and Patrimonio, readable Need/Want chart. **Nothing is removed** (owner): savings goal, "Nel tempo" and
