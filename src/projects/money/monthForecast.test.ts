@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MoneyKind, MoneyTransaction } from '../../lib/db'
-import { monthForecast } from './monthForecast'
+import { forecastShown, monthForecast, roughEuro } from './monthForecast'
 import type { Recurring } from './recurring'
 
 // MO27: the month-end forecast, on invented data only.
@@ -33,7 +33,8 @@ describe('monthForecast', () => {
   ]
   const kinds = new Map<string, MoneyKind>([['Viaggi test', 'oneoff']])
   const f = monthForecast({
-    today: '2026-12-10',
+    month: '2026-12',
+    asOf: '2026-12-10',
     spent: 30000,
     incomeSoFar: 0,
     pastIncome: [200000, 210000, 190000],
@@ -50,7 +51,7 @@ describe('monthForecast', () => {
     expect(f.due.map((d) => d.key)).toEqual(['affitto test', 'streaming test'])
     expect(f.dueTotal).toBe(61000)
   })
-  it('the usual rest: the mean after today’s day, no recurring, no one-off', () => {
+  it('the usual rest: the median after the data’s day, no recurring, no one-off', () => {
     expect(f.restMonths).toBe(2)
     expect(f.usualRest).toBe(15000)
   })
@@ -59,4 +60,45 @@ describe('monthForecast', () => {
     expect(f.incomeUsual).toBe(200000)
     expect(f.keptEnd).toBe(200000 - 106000)
   })
+})
+
+describe('the usual rest', () => {
+  // On the 5th and the 20th of each of the six months: 100 € and 40 €; in October a 3.000 € payment too.
+  const spend = ['06', '07', '08', '09', '10', '11']
+    .flatMap((m) => [tx(`2026-${m}-05`, 'Negozio test', -10000), tx(`2026-${m}-20`, 'Negozio test', -4000)])
+    .concat(tx('2026-10-28', 'Mobile test', -300000))
+  it.each([
+    ['one big payment does not move it', '2026-12-10', '2026-12', 10, 4000],
+    ['data older than today: the days since are still to come', '2026-12-03', '2026-12', 3, 14000],
+    ['data from last month: the whole month is to come', '2026-11-28', '2026-12', 0, 14000],
+  ])('%s', (_name, asOf, month, day, rest) => {
+    const f = monthForecast({
+      month,
+      asOf,
+      spent: 0,
+      incomeSoFar: 0,
+      pastIncome: [],
+      spend,
+      recurring: [],
+      kinds: new Map(),
+    })
+    expect([f.day, f.daysLeft, f.usualRest]).toEqual([day, 31 - day, rest])
+  })
+})
+
+it.each([
+  ['2026-12-25', true],
+  ['2026-12-26', false],
+  ['2027-02-22', true],
+  ['2027-02-23', false],
+])('forecast shown on %s: %s (none in the last five days)', (today, want) => {
+  expect(forecastShown(today)).toBe(want)
+})
+
+it.each([
+  [123456, 125000],
+  [-7600, -10000],
+  [-1000, 0],
+])('roughEuro %i → %i', (cents, want) => {
+  expect(roughEuro(cents)).toBe(want)
 })

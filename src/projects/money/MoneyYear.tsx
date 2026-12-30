@@ -1,8 +1,6 @@
 import { CategoryName } from './CategoryName'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../lib/db'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
@@ -17,6 +15,7 @@ import { MoneyMonthChart } from './MoneyMonthChart'
 import { SpendCalendar } from './MoneyYearExtras'
 import { MONTHS_IT, addMonths } from './moneyPeriod'
 import { spendTx } from './recurring'
+import { useMoneyTransactions } from './useMoneyRows'
 import {
   budgetMonthsLabel,
   categoryRows,
@@ -86,10 +85,7 @@ export function MoneyYear(props: Props) {
     }),
     [yLines],
   )
-  const yearTx = useLiveQuery(
-    () => db.moneyTransactions.where('month').between(`${year}-01`, `${year}-12`, true, true).toArray(),
-    [year],
-  )
+  const yearTx = useMoneyTransactions(`${year}-01`, `${year}-12`)
   const kinds = useMemo(() => kindIndex(lines), [lines])
   const top = useMemo(
     () =>

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifePlan } from '../../../lib/db'
 import { useToday } from '../../../lib/useToday'
 import { pastTrackers, summarizeLearningWeek, summarizeMealsWeek, summarizeWeek } from '../model'
-import { useBudgetAlerts } from '../../money/useBudgetAlerts'
+import { useBudgetSummary } from '../../money/moneyStatus'
 import { courseMetas, loadedCourse } from '../../learning/courses/registry'
 import { useLoadCourses } from '../../learning/home/useLoadCourses'
 import type { Course } from '../../learning/engine/types'
@@ -148,7 +148,7 @@ export function WeekBody({
   )
   const today = useToday()
   const food = useMemo(() => summarizeMealsWeek(meals ?? [], week, today), [meals, week, today])
-  const budget = useBudgetAlerts()
+  const budget = useBudgetSummary()
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   const { sections, sundayOpen, toggleSection, toggleSunday } = useSections(week, readOnly, {
     answered: summary.answers.size,
@@ -288,7 +288,7 @@ export function WeekBody({
     )
   // On the live week the meals are in Life → Oggi, the budget here (this month's, so never on a past week).
   if (readOnly && food.days.length > 0) blocks.food = <FoodSection week={week} food={food} />
-  if (!readOnly && budget && budget.length > 0) blocks.budget = <BudgetRow alerts={budget} />
+  if (!readOnly && budget) blocks.budget = <BudgetRow budget={budget} />
   if (learning && learning.courses.length > 0)
     blocks.learning = <LearningSection learning={learning} readOnly={readOnly} />
   blocks.screen = (

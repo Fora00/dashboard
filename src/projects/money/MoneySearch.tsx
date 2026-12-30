@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../lib/db'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
@@ -9,6 +7,7 @@ import { INPUT } from '../../components/field'
 import { TX_CAP, TxRows } from './MoneyTxList'
 import { euroCents } from './moneyStats'
 import { MIN_QUERY, searchTx } from './txSearch'
+import { useMoneyTransactions } from './useMoneyRows'
 import { MUTED } from '../../components/text'
 
 // Soldi search (/soldi/cerca, MO26): one field over all the imported
@@ -20,7 +19,7 @@ import { MUTED } from '../../components/text'
 const signed = (c: number) => `${c > 0 ? '+' : c < 0 ? '−' : ''}${euroCents(Math.abs(c))}`
 
 export function MoneySearch() {
-  const tx = useLiveQuery(() => db.moneyTransactions.toArray())
+  const tx = useMoneyTransactions()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const result = useMemo(() => (tx ? searchTx(tx, q) : null), [tx, q])

@@ -12,6 +12,7 @@ import { Stat } from '../../components/Stat'
 import { clearRecurringChoice, setRecurringChoice, sync } from '../../lib/moneySync'
 import { TX_CAP, TxRows } from './MoneyTxList'
 import { MONTHS_IT, monthLabel } from './moneyPeriod'
+import { useMoneyTotals, useMoneyTransactions } from './useMoneyRows'
 import { euro, euroCents } from './moneyStats'
 import { dateKey, findRecurring } from './findRecurring'
 import { CADENCE_LABEL, recurringSections, type PriceChange, type RecurringRow } from './recurring'
@@ -30,8 +31,8 @@ import { MUTED } from '../../components/text'
 // ?categoria=<name> (linked from the MO14 category page) shows one category.
 
 export function MoneyRecurring() {
-  const tx = useLiveQuery(() => db.moneyTransactions.toArray())
-  const lines = useLiveQuery(() => db.moneyTotals.toArray())
+  const tx = useMoneyTransactions()
+  const lines = useMoneyTotals()
   const choices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
   return (
     <div>

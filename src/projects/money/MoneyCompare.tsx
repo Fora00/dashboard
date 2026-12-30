@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
-import { currentMonth } from './moneyPeriod'
 import { MoneyPeriods } from './MoneyPeriods'
 import { PALETTE } from './moneyStyle'
+import { useMoneyTotals } from './useMoneyRows'
 
 // Confronta periodi (/soldi/confronta, UR1 2026-12-23). Owner: comparisons stay apart from the default pages, which
 // show the current period only. So everything set against another period is here: the period views (filters,
@@ -13,21 +12,17 @@ import { PALETTE } from './moneyStyle'
 // per category and payee (MoneyYearVersus.tsx). Local-first: Dexie only.
 
 export function MoneyCompare() {
-  const all = useLiveQuery(() => db.moneyTotals.toArray())
+  const lines = useMoneyTotals()
   const rules = useLiveQuery(() => db.moneyBudgets.toArray())
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
   const goals = useLiveQuery(() => db.moneyGoals.toArray())
-  // Scheduled future rows (a loan instalment in GreenBooks) would open the page on next year, all zeros.
-  const lines = useMemo(() => {
-    const cur = currentMonth()
-    const past = (all ?? []).filter((l) => l.month <= cur)
-    return past.length ? past : (all ?? [])
-  }, [all])
   return (
     <div>
       <PageHeader emoji="⚖️" title="Confronta periodi" back={{ to: '/soldi', label: 'Soldi' }} />
-      {all === undefined || rules === undefined || choices === undefined || goals === undefined ? null : all.length ===
-        0 ? (
+      {lines === undefined ||
+      rules === undefined ||
+      choices === undefined ||
+      goals === undefined ? null : lines.length === 0 ? (
         <EmptyState
           emoji="⚖️"
           title="Ancora nessun dato"

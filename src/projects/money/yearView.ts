@@ -1,5 +1,6 @@
 import type { MoneyKind, MoneyTransaction } from '../../lib/db'
 import type { Group } from './moneyGroups'
+import { coveredDays } from './dataDate'
 import { addMonths, currentMonth, monthsIn } from './moneyPeriod'
 import { ADJUST_CATEGORY, categoryRows, isAdjust, totalsOf, type Line, type Totals } from './moneyStats'
 
@@ -24,7 +25,7 @@ export interface YearSpan {
   to: string
   /** The calendar year today. */
   inProgress: boolean
-  /** Today's day of month when `to` is the calendar month (the month still filling up), else null. */
+  /** The data's day of month (dataDate.ts; today without it) when `to` is the calendar month (still filling up), else null. */
   day: number | null
 }
 
@@ -32,16 +33,17 @@ export interface YearSpan {
  * The span of `year` shown in the year view. `months` are the navigation months
  * (up to the calendar month). A past year is January → December. The year in
  * progress is January → its newest month with data; when that is the calendar
- * month, `day` is today's day of month.
+ * month, `day` is the day the data (`asOf`) reaches.
  */
-export function yearSpan(year: number, months: readonly string[], now: Date): YearSpan {
+export function yearSpan(year: number, months: readonly string[], now: Date, asOf?: string | null): YearSpan {
   const from = `${year}-01`
   const inProgress = year === now.getFullYear()
   if (!inProgress) return { year, from, to: `${year}-12`, inProgress, day: null }
   const cur = currentMonth(now)
   const own = months.filter((m) => m.startsWith(`${year}-`) && m <= cur)
   const to = own.length ? own[own.length - 1]! : cur
-  return { year, from, to, inProgress, day: to === cur ? now.getDate() : null }
+  const day = asOf ? Math.max(1, coveredDays(asOf, cur).covered) : now.getDate()
+  return { year, from, to, inProgress, day: to === cur ? day : null }
 }
 
 /** The lines from `from` to `to` (months, inclusive). */

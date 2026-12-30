@@ -81,6 +81,13 @@ export function projectYear(lines: readonly Line[], year: number, n: number): Ye
   return { year, through: newest, remaining, done, ahead, total, method }
 }
 
+/**
+ * RV12: the projection takes the newest month as finished (leaving it out was no closer on real months), so in
+ * January, when that is all there is, a few days would stand for the year: not shown.
+ */
+export const projectionShown = (newest: string, thisMonth: string) =>
+  !(newest === thisMonth && thisMonth.endsWith('-01'))
+
 export const projectedKept = (p: YearProjection) => keptOf(p.total)
 
 export type BudgetForecast =

@@ -1,17 +1,33 @@
 import type { MoneyKind, MoneyTransaction } from '../../lib/db'
+import { coveredDays } from './dataDate'
 import { addMonths } from './moneyPeriod'
+import { median } from './moneyStats'
 import { normalizeTitle, type Recurring } from './recurring'
 
 // MO27: the month in progress at its end. Spend = spent so far (the month's
 // totals, as the Uscite tile) + the recurring payments (MO22) whose next
-// payment falls in this month and has not come yet + the usual rest: the mean
-// spend of the last FORECAST_MONTHS months on the days after today's day,
+// payment falls in this month and has not come yet + the usual rest: the median
+// spend of the last FORECAST_MONTHS months on the days after the data's day,
 // leaving out recurring payments (already counted) and one-off categories.
 // Income = so far, or the median of the same months when that is more (the
 // salary may not have come yet). Kept = income − spend. Pure; cents.
+// RV12: the days count from the data's date, not today (what happened since the last import is unknown, so it is
+// still estimated); the median, because one big payment months ago pulled the mean up; shown rounded (roughEuro) and
+// not at all in the month's last days, when "already spent" alone is closer (replayed on 14 months, 2026-12-27).
 
 /** Past months the usual rest and income come from (owner's choice, 2026-12-14). */
 export const FORECAST_MONTHS = 6
+
+/** No forecast when this many days or fewer are left after today. */
+export const FORECAST_LAST_DAYS = 5
+
+export function forecastShown(today: string): boolean {
+  const { covered, days } = coveredDays(today, today.slice(0, 7))
+  return days - covered > FORECAST_LAST_DAYS
+}
+
+/** An estimate to the nearest 50 €, in cents: it is not known to the euro. */
+export const roughEuro = (cents: number) => Math.round(cents / 5000) * 5000 || 0
 
 export interface ForecastDue {
   key: string
@@ -22,7 +38,7 @@ export interface ForecastDue {
 }
 
 export interface Forecast {
-  /** Today's day of month and the days after it in the month. */
+  /** Days of the month the data covers (0 = it stops before the month) and the days after them. */
   day: number
   daysLeft: number
   spent: number
@@ -40,8 +56,10 @@ export interface Forecast {
 }
 
 export interface ForecastInput {
-  /** 'YYYY-MM-DD', in the month forecast. */
-  today: string
+  /** The month forecast, 'YYYY-MM'. */
+  month: string
+  /** The day the data is known up to (dataDate.ts). */
+  asOf: string
   /** Money out so far this month (spend + one-off, the Uscite tile), cents positive. */
   spent: number
   incomeSoFar: number
@@ -54,17 +72,9 @@ export interface ForecastInput {
   kinds: ReadonlyMap<string, MoneyKind>
 }
 
-const median = (v: readonly number[]) => {
-  const s = [...v].sort((a, b) => a - b)
-  const m = Math.floor(s.length / 2)
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2
-}
-
 export function monthForecast(input: ForecastInput): Forecast {
-  const { today, spend, recurring, kinds } = input
-  const month = today.slice(0, 7)
-  const day = Number(today.slice(8, 10))
-  const len = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
+  const { month, spend, recurring, kinds } = input
+  const { covered: day, days: len } = coveredDays(input.asOf, month)
 
   const due = recurring
     .filter((r) => r.status !== 'sparito' && r.next.startsWith(`${month}-`))
@@ -84,7 +94,7 @@ export function monthForecast(input: ForecastInput): Forecast {
     rest.set(t.month, (rest.get(t.month) ?? 0) - t.amount)
   }
   const restMonths = seen.size
-  const usualRest = restMonths ? Math.round([...seen].reduce((s, m) => s + (rest.get(m) ?? 0), 0) / restMonths) : 0
+  const usualRest = Math.round(median([...seen].map((m) => rest.get(m) ?? 0)))
 
   const spendEnd = input.spent + dueTotal + usualRest
   const incomeUsual = input.pastIncome.length ? Math.round(median(input.pastIncome)) : null

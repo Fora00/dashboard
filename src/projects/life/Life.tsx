@@ -10,7 +10,7 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { SkeletonList } from '../../components/Skeleton'
-import { useBudgetAlerts } from '../money/useBudgetAlerts'
+import { useBudgetSummary } from '../money/moneyStatus'
 import { BudgetRow } from './week/BudgetRow'
 import { LastWeekCard } from './week/LastWeekCard'
 import { PastWeek } from './week/PastWeek'
@@ -65,7 +65,7 @@ export function Life() {
   const weekRow = useLiveQuery(() => db.lifeWeeks.get(week).then((w) => w ?? null), [week])
   const entries = useLiveQuery(() => db.lifeEntries.where('week').equals(week).toArray(), [week])
 
-  const budget = useBudgetAlerts()
+  const budget = useBudgetSummary()
 
   if (past) {
     return <PastWeek weekKeyValue={past} onBack={() => setPast(null)} backLabel="← Questa settimana" />
@@ -145,7 +145,7 @@ export function Life() {
                 </Link>
               </div>
               <div className="mt-6">
-                <BudgetRow alerts={budget} />
+                <BudgetRow budget={budget} />
               </div>
             </>
           )}

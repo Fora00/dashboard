@@ -17,7 +17,8 @@ export function findRecurring(
   choices: readonly MoneyRecurringChoice[],
   today: string,
 ): Recurring[] {
-  const dataEnd = tx.reduce((m, t) => (t.date > m ? t.date : m), '')
+  // A scheduled payment says nothing on how far the data goes: counting it would turn an old import into "sparito".
+  const dataEnd = tx.reduce((m, t) => (t.date <= today && t.date > m ? t.date : m), '')
   return detectRecurring(spendOf(tx, lines, today), today, {
     confirmed: confirmedKeys(choices),
     dataEnd,

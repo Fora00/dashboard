@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MoneyKind, MoneyTransaction, MoneyUber } from '../../lib/db'
+import { findRecurring } from './findRecurring'
 import {
   confirmedKeys,
   detectRecurring,
@@ -251,4 +252,11 @@ describe('recurringSections', () => {
     expect(later.gone.map((r) => r.key)).toEqual([])
     expect(later.oldGone.map((r) => r.key)).toEqual(['vecchio test'])
   })
+})
+
+it('a scheduled payment does not hide an old import (RV12)', () => {
+  // Last data on 5 October; with a scheduled row in February the data would look up to date, and this one gone.
+  const rows = [...monthly('Streaming test', 2026, 3, 8, 5, () => -999), tx('2027-02-01', 'Rata test', -5000)]
+  const [r] = findRecurring(rows, [], [], TODAY)
+  expect([r!.last, r!.status]).toEqual(['2026-10-05', 'attivo'])
 })

@@ -109,3 +109,17 @@ test('a damaged link and a monthly-totals link are refused, nothing written', as
   await page.goto('#/soldi/patrimonio')
   await expect(page.getByText('Ancora nessun saldo')).toBeVisible()
 })
+
+test('scheduled months to come stay hidden, and the data says how old it is (RV12)', async ({ page }) => {
+  await page.goto(
+    link('2026-02', '2099-02', [
+      ['2026-02', 'Conto test', 'liquidita', 170000],
+      ['2099-02', 'Conto test', 'liquidita', 999900],
+    ]),
+  )
+  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await expect(page).toHaveURL(/#\/soldi\/patrimonio$/)
+  await expect(page.getByLabel('Mese', { exact: true }).locator('option')).toHaveText(['feb 2026'])
+  await expect(page.getByRole('region', { name: 'Totali' })).toContainText(/1\.?700\s€/)
+  await expect(page.getByTestId('balances-data-date')).toHaveText(/^dati al \d+ [a-z]{3}$/)
+})

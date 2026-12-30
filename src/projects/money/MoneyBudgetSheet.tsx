@@ -6,7 +6,7 @@ import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { INPUT, SELECT } from '../../components/field'
 import { MAX_ABS_CENTS, parseCents } from './moneyCsv'
-import { addMonths, monthLabel } from './moneyPeriod'
+import { addMonths, currentMonth, monthLabel } from './moneyPeriod'
 import { centsText, type BudgetConflict } from './moneyBudgets'
 import { euro, type Line } from './moneyStats'
 import { MUTED } from '../../components/text'
@@ -62,7 +62,8 @@ function SheetBody({ category, periodLabel, gbLines, rules, conflicts, months }:
   const newest = months[months.length - 1]!
   const options = [...months, ...Array.from({ length: 12 }, (_, i) => addMonths(newest, i + 1))]
   const [amount, setAmount] = useState('')
-  const [from, setFrom] = useState(newest)
+  // Starts now, whatever months the page shows (RV12: it offered a scheduled month to come).
+  const [from, setFrom] = useState(() => (options.includes(currentMonth()) ? currentMonth() : newest))
   const [to, setTo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

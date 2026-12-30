@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type MoneyBalance } from '../../lib/db'
+import type { MoneyBalance } from '../../lib/db'
+import { useToday } from '../../lib/useToday'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
@@ -21,6 +21,9 @@ import {
 } from './balancesStats'
 import { monthLabel } from './moneyPeriod'
 import { euro } from './moneyStats'
+import { dataDate, dataLabel } from './dataDate'
+import { useMoneyBalances } from './useMoneyRows'
+import { MUTED } from '../../components/text'
 
 // Soldi Patrimonio (/soldi/patrimonio, MO17): month-end balances per
 // GreenBooks account, mirrored from ~/life/money/data/account-balances.csv by
@@ -29,7 +32,7 @@ import { euro } from './moneyStats'
 // works offline and signed out.
 
 export function MoneyBalances() {
-  const rows = useLiveQuery(() => db.moneyBalances.toArray())
+  const rows = useMoneyBalances()
   return (
     <div>
       <PageHeader
@@ -55,6 +58,8 @@ export function MoneyBalances() {
 }
 
 function BalancesBody({ rows }: { rows: MoneyBalance[] }) {
+  const today = useToday()
+  const asOf = useMemo(() => dataDate([], rows, today), [rows, today])
   const history = useMemo(() => balanceHistory(rows), [rows])
   const withData = useMemo(() => history.filter((h) => h.totals).map((h) => h.month), [history])
   const newest = withData[withData.length - 1]!
@@ -86,6 +91,11 @@ function BalancesBody({ rows }: { rows: MoneyBalance[] }) {
             </option>
           ))}
         </select>
+        {asOf && (
+          <span className={MUTED} data-testid="balances-data-date">
+            {dataLabel(asOf, today)}
+          </span>
+        )}
       </label>
 
       <section aria-label="Totali" className="grid grid-cols-2 gap-2 sm:grid-cols-4">

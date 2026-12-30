@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { dateKey, findRecurring, spendOf } from './findRecurring'
-import { FORECAST_MONTHS, monthForecast } from './monthForecast'
+import { FORECAST_MONTHS, forecastShown, monthForecast, roughEuro } from './monthForecast'
 import { MONTHS_IT, addMonths } from './moneyPeriod'
 import { euro, totalsOf, type Line } from './moneyStats'
 import { kindIndex } from './yearView'
 import { FoldRow } from './MoneyParts'
+import { useMoneyTotals, useMoneyTransactions } from './useMoneyRows'
 import { MUTED } from '../../components/text'
 
 // MO27: "A fine mese", the month view's row for the month in progress (only
@@ -14,13 +15,23 @@ import { MUTED } from '../../components/text'
 // the breakdown (spent so far, the recurring still due with their day, the
 // usual rest of the remaining days) and the income it assumes. Needs the
 // transactions for the recurring and the usual rest; without them it says so.
+// RV12: counted from the data's date, rounded, hidden in the month's last days.
 // Local-first: Dexie only.
 
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS_IT[Number(date.slice(5, 7)) - 1]}`
 
-export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: string }) {
-  const tx = useLiveQuery(() => db.moneyTransactions.toArray())
-  const totals = useLiveQuery(() => db.moneyTotals.toArray())
+export function ForecastRow({
+  lines,
+  month,
+  asOf,
+}: {
+  lines: readonly Line[]
+  month: string
+  /** The day the data is known up to (dataDate.ts): the usual rest starts after it. */
+  asOf: string
+}) {
+  const tx = useMoneyTransactions()
+  const totals = useMoneyTotals()
   const choices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
   const [today] = useState(() => dateKey(new Date()))
   const [open, setOpen] = useState(false)
@@ -35,7 +46,8 @@ export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: s
       if (ls.length) pastIncome.push(totalsOf(ls).income)
     }
     return monthForecast({
-      today,
+      month,
+      asOf,
       spent: t.spend + t.oneoff,
       incomeSoFar: t.income,
       pastIncome,
@@ -43,8 +55,8 @@ export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: s
       recurring,
       kinds: kindIndex(totals),
     })
-  }, [tx, totals, choices, lines, month, today])
-  if (tx === undefined) return null
+  }, [tx, totals, choices, lines, month, asOf, today])
+  if (tx === undefined || !forecastShown(today)) return null
   if (f === null)
     return (
       <FoldRow title="A fine mese" testId="money-forecast" summary="servono le transazioni">
@@ -58,13 +70,13 @@ export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: s
       title="A fine mese"
       testId="money-forecast"
       tone={f.keptEnd < 0 ? 'bad' : undefined}
-      summary={`${euro(f.keptEnd)} da parte`}
+      summary={`≈ ${euro(roughEuro(f.keptEnd))} da parte`}
     >
       <div className="mt-1 grid grid-cols-2 gap-2">
         <div>
           <div className={MUTED}>Uscite previste</div>
           <div className="text-lg font-semibold tabular-nums" data-testid="money-forecast-spend">
-            {euro(f.spendEnd)}
+            ≈ {euro(roughEuro(f.spendEnd))}
           </div>
         </div>
         <div>
@@ -73,7 +85,7 @@ export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: s
             className={`text-lg font-semibold tabular-nums ${f.keptEnd < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}`}
             data-testid="money-forecast-kept"
           >
-            {euro(f.keptEnd)}
+            ≈ {euro(roughEuro(f.keptEnd))}
           </div>
         </div>
       </div>
@@ -102,7 +114,7 @@ export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: s
             </ul>
           )}
           <Row
-            label={`Il resto solito dei giorni rimasti (media di ${f.restMonths} ${f.restMonths === 1 ? 'mese' : 'mesi'})`}
+            label={`Il resto solito dei giorni ${f.day === 0 ? 'del mese' : `dopo il ${f.day}`} (mediana di ${f.restMonths} ${f.restMonths === 1 ? 'mese' : 'mesi'})`}
             value={f.usualRest}
           />
           <Row
@@ -114,8 +126,8 @@ export function ForecastRow({ lines, month }: { lines: readonly Line[]; month: s
             value={f.incomeEnd}
           />
           <p className={MUTED}>
-            Il resto solito esclude ricorrenti e una tantum; viene dagli ultimi {FORECAST_MONTHS} mesi; le entrate
-            solite sono la mediana degli stessi mesi.
+            Una stima, arrotondata a 50 €. Il resto solito esclude ricorrenti e una tantum; viene dagli ultimi{' '}
+            {FORECAST_MONTHS} mesi; le entrate solite sono la mediana degli stessi mesi.
           </p>
         </dl>
       )}

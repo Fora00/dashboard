@@ -23,14 +23,16 @@ const flavours = [
     lines: rows((month, i) => ({ month, category: word(), kind: 'spend' as const, amount: -i - 1, budget: null })),
     encode: (p: never) => encodeMoneyParam(p),
     decode: (d: string) => decodeMoneyParam(d),
-    chunk: (l: never, o?: { since?: string; maxParam?: number }): Promise<Chunks> => chunkPayloads(l, o),
+    chunk: (l: never, o?: { since?: string; until?: string; maxParam?: number }): Promise<Chunks> =>
+      chunkPayloads(l, o),
   },
   {
     name: 'balances',
     lines: rows((month, i) => ({ month, account: word(), group: 'risparmi' as const, balance: (i + 1) * 101 })),
     encode: (p: never) => encodeBalancesParam(p),
     decode: (d: string) => decodeBalancesParam(d),
-    chunk: (l: never, o?: { since?: string; maxParam?: number }): Promise<Chunks> => chunkBalancesPayloads(l, o),
+    chunk: (l: never, o?: { since?: string; until?: string; maxParam?: number }): Promise<Chunks> =>
+      chunkBalancesPayloads(l, o),
   },
   {
     name: 'transactions',
@@ -44,7 +46,8 @@ const flavours = [
     })),
     encode: (p: never) => encodeTxParam(p),
     decode: (d: string) => decodeTxParam(d),
-    chunk: (l: never, o?: { since?: string; maxParam?: number }): Promise<Chunks> => chunkTxPayloads(l, o),
+    chunk: (l: never, o?: { since?: string; until?: string; maxParam?: number }): Promise<Chunks> =>
+      chunkTxPayloads(l, o),
   },
 ]
 
@@ -72,6 +75,25 @@ describe.each(flavours)('$name link', ({ lines, encode, decode, chunk }) => {
     expect([one.length, one[0]!.payload.from, one[0]!.payload.to]).toEqual([1, '2023-01', '2025-01'])
     expect((await chunk(L, { since: '2025-01' }))[0]!.payload.from).toBe('2025-01')
     await expect(chunk(L, { since: '2030-01' })).rejects.toThrow('No rows')
+  })
+
+  // RV12: the last months deleted in GreenBooks go out empty, so the import removes them.
+  it.each([
+    ['whole history', { until: '2026-03' }, '2023-01', '2026-03', 100],
+    ['only the months gone', { since: '2025-02', until: '2025-04' }, '2025-02', '2025-04', 0],
+    ['until inside the file changes nothing', { until: '2024-05' }, '2023-01', '2025-01', 100],
+  ])('until, %s', async (_name, opts, from, to, count) => {
+    const out = await chunk(L, opts)
+    const r = await decode(out[0]!.param)
+    expect(r.ok && [out.length, r.payload.from, r.payload.to, r.payload.lines.length]).toEqual([1, from, to, count])
+  })
+
+  it('until with a split history: the last link reaches it; an empty file never empties anything', async () => {
+    const whole = (await chunk(L))[0]!.param.length
+    const split = await chunk(L, { until: '2027-02', maxParam: Math.ceil(whole * 0.6) })
+    expect(split.length).toBeGreaterThan(1)
+    expect(split.at(-1)!.payload.to).toBe('2027-02')
+    await expect(chunk([] as never, { since: '2025-01', until: '2025-04' })).rejects.toThrow('No rows')
   })
 
   it('splits a too-long link into contiguous ranges, and throws when one unit alone is too large', async () => {

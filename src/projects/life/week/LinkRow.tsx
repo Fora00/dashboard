@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { FOCUS_RING } from '../../../components/focus'
 import { projects } from '../../../lib/projects'
 
 /** One line about another project (its number that matters now): a tap opens that project (UR1). */
-export function LinkRow({ project, title, summary }: { project: string; title: string; summary: string }) {
+export function LinkRow({ project, title, summary }: { project: string; title: string; summary: ReactNode }) {
   const to = projects.find((p) => p.id === project)?.path
   if (!to) return null
   return (

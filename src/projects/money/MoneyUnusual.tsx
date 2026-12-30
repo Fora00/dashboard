@@ -9,6 +9,7 @@ import { MONTHS_IT, monthLabel } from './moneyPeriod'
 import { euro, euroCents } from './moneyStats'
 import { QUIET_MONTHS, UNUSUAL_FACTOR, findUnusual, type Unusual } from './unusual'
 import { FoldRow } from './MoneyParts'
+import { useMoneyTotals, useMoneyTransactions } from './useMoneyRows'
 import { MUTED } from '../../components/text'
 
 // MO28: "Spese insolite", the month view's row for the shown month: the
@@ -20,8 +21,8 @@ import { MUTED } from '../../components/text'
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS_IT[Number(date.slice(5, 7)) - 1]}`
 
 export function UnusualRow({ month }: { month: string }) {
-  const tx = useLiveQuery(() => db.moneyTransactions.toArray())
-  const totals = useLiveQuery(() => db.moneyTotals.toArray())
+  const tx = useMoneyTransactions()
+  const totals = useMoneyTotals()
   const dismissed = useLiveQuery(() => db.moneyUnusualDismissals.toArray())
   const [today] = useState(() => dateKey(new Date()))
   const [showHidden, setShowHidden] = useState(false)

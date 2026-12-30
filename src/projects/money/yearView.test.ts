@@ -57,6 +57,8 @@ describe('navYears and yearSpan', () => {
     expect(yearSpan(2025, ['2025-01', '2026-12'], NOW)).toMatchObject({ to: '2025-12', inProgress: false, day: null })
     expect(yearSpan(2026, ['2026-01', '2026-12'], NOW)).toMatchObject({ to: '2026-12', inProgress: true, day: 13 })
     expect(yearSpan(2026, ['2026-01', '2026-10', '2026-11'], NOW)).toMatchObject({ to: '2026-11', day: null })
+    // RV12: counted to the day the data reaches, not to today.
+    expect(yearSpan(2026, ['2026-01', '2026-12'], NOW, '2026-12-05')).toMatchObject({ to: '2026-12', day: 5 })
   })
 })
 

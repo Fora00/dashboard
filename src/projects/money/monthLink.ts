@@ -104,17 +104,21 @@ export function monthLink<L>(spec: MonthLinkSpec<L>) {
    * The payloads to print for `lines`, from `since` (default: the first month) to the last month. One
    * payload when it fits in `maxParam`, else whole years (or months) packed greedily, oldest first;
    * ranges are contiguous, so no month falls between two links (linkChunks.ts chunkMonthRange). Throws
-   * when a single unit alone is too large.
+   * when a single unit alone is too large. `until` (goneMonths.ts) reaches past the last month with rows:
+   * those months go out empty, so the import removes them; then `since` may leave no rows at all.
    */
   async function chunk(
     lines: readonly L[],
-    opts: { since?: string; maxParam?: number } = {},
+    opts: { since?: string | undefined; until?: string | null; maxParam?: number } = {},
   ): Promise<Chunk<MonthPayload<L>>[]> {
-    const { since, maxParam = MONTH_LINK_MAX_PARAM } = opts
+    const { since, until, maxParam = MONTH_LINK_MAX_PARAM } = opts
     const chosen = spec.sort(lines.filter((l) => !since || monthOf(l) >= since))
-    if (chosen.length === 0) throw new Error(since ? `No rows from ${since} on` : 'No rows')
+    // An empty file never empties anything, whatever `until` says.
+    const emptied = lines.length > 0 && since && until && since <= until
+    if (chosen.length === 0 && !emptied) throw new Error(since ? `No rows from ${since} on` : 'No rows')
     const from = since ?? monthOf(chosen[0]!)
-    const to = monthOf(chosen[chosen.length - 1]!)
+    const last = chosen.length ? monthOf(chosen[chosen.length - 1]!) : from
+    const to = until && until > last ? until : last
     return chunkMonthRange({
       from,
       to,
@@ -123,7 +127,7 @@ export function monthLink<L>(spec: MonthLinkSpec<L>) {
         const payload = { from: f, to: t, lines: chosen.filter((l) => monthOf(l) >= f && monthOf(l) <= t) }
         return { payload, param: await encode(payload) }
       },
-      units: () => (spec.split === 'years' ? yearUnits(chosen.map(monthOf), from, to) : monthUnits(from, to)),
+      units: () => (spec.split === 'years' ? yearUnits([...chosen.map(monthOf), to], from, to) : monthUnits(from, to)),
     })
   }
 

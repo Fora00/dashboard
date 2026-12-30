@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type MoneyTransaction } from '../../lib/db'
+import type { MoneyTransaction } from '../../lib/db'
 import { MONTHS_IT } from './moneyPeriod'
 import { euroCents } from './moneyStats'
+import { useMoneyTransactions } from './useMoneyRows'
 import { categoryTx, scopeLabel, type TxScope } from './txView'
 import { MUTED } from '../../components/text'
 
@@ -21,12 +21,9 @@ export const TX_CAP = 20
 
 export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScope; category: string }) {
   const key = 'month' in scope ? scope.month : String(scope.year)
-  const monthTx = useLiveQuery(
-    () =>
-      'month' in scope
-        ? db.moneyTransactions.where('month').equals(scope.month).toArray()
-        : db.moneyTransactions.where('month').between(`${scope.year}-01`, `${scope.year}-12`, true, true).toArray(),
-    [key],
+  const monthTx = useMoneyTransactions(
+    'month' in scope ? scope.month : `${key}-01`,
+    'month' in scope ? scope.month : `${key}-12`,
   )
   const label = scopeLabel(scope)
   const [showAll, setShowAll] = useState(false)

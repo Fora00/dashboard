@@ -15,7 +15,8 @@ import type { MonthTab } from './MoneyParts'
 import { MoneyYear } from './MoneyYear'
 import { navYears } from './yearView'
 import { groupIndex } from './moneyGroups'
-import { availableMonths, currentMonth, monthLabel } from './moneyPeriod'
+import { useMoneyBalances, useMoneyTotals } from './useMoneyRows'
+import { availableMonths, monthLabel } from './moneyPeriod'
 
 // Soldi (/soldi): monthly totals per GreenBooks category, mirrored from
 // ~/life/money/data/monthly-totals.csv by the import link (npm run
@@ -37,10 +38,10 @@ import { availableMonths, currentMonth, monthLabel } from './moneyPeriod'
 // UR1 (2026-12-23): Cerca and the other pages are in the header (⋯).
 
 export function Money() {
-  const lines = useLiveQuery(() => db.moneyTotals.toArray())
+  const lines = useMoneyTotals()
   const rules = useLiveQuery(() => db.moneyBudgets.toArray())
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
-  const balances = useLiveQuery(() => db.moneyBalances.toArray())
+  const balances = useMoneyBalances()
   return (
     <div>
       <PageHeader sync={sync} emoji="💶" title="Soldi">
@@ -93,13 +94,7 @@ function MoneyMonthBody(props: {
   const applied = appliedAll.lines
   // MO25: the budget sheet opened from the month view, for the shown month.
   const [budgetCat, setBudgetCat] = useState<string | null>(null)
-  // Months to page through: up to this month (the CSV can hold scheduled future rows).
-  const navMonths = useMemo(() => {
-    const all = availableMonths(applied)
-    const cur = currentMonth()
-    const upToNow = all.filter((m) => m <= cur)
-    return upToNow.length ? upToNow : all
-  }, [applied])
+  const navMonths = useMemo(() => availableMonths(applied), [applied])
   const [tab, setTab] = useState<MonthTab>('spese')
   const [params, setParams] = useSearchParams()
   // MO31: the month shown in Mese mode lives in the URL (?mese=YYYY-MM), so a reload keeps it.

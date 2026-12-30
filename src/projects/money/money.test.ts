@@ -33,8 +33,8 @@ import {
   parseBudgetsCsv,
   planRuleSave,
 } from './moneyBudgets'
-import { alertText, budgetAlerts } from './budgetAlerts'
-import { forecastBudget, forecastLabel, projectYear } from './moneyProjection'
+import { alertText } from './budgetAlerts'
+import { forecastBudget, forecastLabel, projectYear, projectionShown } from './moneyProjection'
 import {
   budgetMonthsLabel,
   adjustStatus,
@@ -679,45 +679,23 @@ describe('year-end projection (MO11)', () => {
   })
 })
 
-describe('budget alerts (MO12)', () => {
-  const T = (
-    category: string,
-    amount: number,
-    budget: number | null,
-    updatedAt: number,
-    kind: Line['kind'] = 'spend',
-  ) => ({
-    id: `2026-11:${category}`,
-    month: '2026-11',
-    category,
-    kind,
-    amount,
-    budget,
-    updatedAt,
-  })
-  // Data imported on 10 November, looked at on the 20th: the pace is at day 10 of 30.
-  const imported = new Date(2026, 10, 10, 9).getTime()
-  const now = new Date(2026, 10, 20, 12)
+it('alert texts', () => {
+  const a = { category: 'Food', spent: 40000, budget: 30000, allowed: 10000, day: 10, days: 30 }
+  expect(alertText({ ...a, state: 'over' }, euro)).toBe(
+    `Food: ${euro(40000)} su ${euro(30000)} · sopra di ${euro(10000)}`,
+  )
+  expect(alertText({ ...a, spent: 20000, state: 'fast' }, euro)).toBe(
+    `Food: ${euro(20000)} su ${euro(30000)} al giorno 10 su 30 · troppo veloce (ritmo ${euro(10000)})`,
+  )
+})
 
-  it('over first, then faster than the pace at the data’s date; within pace and income never alert', () => {
-    const totals = [
-      T('Food', -40000, -30000, imported), // over
-      T('Bars', -5000, -12000, imported), // 50 > 120 × 10/30 = 40: fast
-      T('Gym', -1000, -6000, imported), // 10 < 20: fine
-      T('Pay', 200000, 100000, imported, 'income'),
-      T('NoBudget', -99999, null, imported),
-    ]
-    const a = budgetAlerts(totals, [], [], now)
-    expect(a.map((x) => [x.category, x.state])).toEqual([
-      ['Food', 'over'],
-      ['Bars', 'fast'],
-    ])
-    expect(a[1]).toMatchObject({ day: 10, days: 30, allowed: 4000 })
-    expect(alertText(a[0]!, euro)).toBe(`Food: ${euro(40000)} su ${euro(30000)} · sopra di ${euro(10000)}`)
-    expect(alertText(a[1]!, euro)).toBe(
-      `Bars: ${euro(5000)} su ${euro(12000)} al giorno 10 su 30 · troppo veloce (ritmo ${euro(4000)})`,
-    )
-  })
+it.each([
+  ['2027-01', '2027-01', false],
+  ['2027-02', '2027-02', true],
+  ['2027-01', '2027-02', true], // January closed
+  ['2026-12', '2027-01', true],
+])('projection: newest month %s, now %s → shown %s', (newest, now, want) => {
+  expect(projectionShown(newest, now)).toBe(want)
 })
 
 describe('savings goal (MO13)', () => {

@@ -1,5 +1,5 @@
 import { Stat } from '../../components/Stat'
-import { MONTHS_IT } from './moneyPeriod'
+import { MONTHS_IT, currentMonth } from './moneyPeriod'
 import { projectedKept, type YearProjection } from './moneyProjection'
 import { euro, keptOf, outOf } from './moneyStats'
 import { goalProjectionText, type YearGoal } from './moneyGoals'
@@ -37,7 +37,8 @@ export function ProjectionCard({
   goal?: YearGoal | null
 }) {
   const through = MONTHS_IT[Number(p.through.slice(5, 7)) - 1]
-  const how = `Dati fino a ${through}, ${p.remaining} ${p.remaining === 1 ? 'mese stimato' : 'mesi stimati'} (${METHOD[p.method]}, finestra ${window} mesi), senza nuove una tantum.`
+  const label = p.through === currentMonth() ? 'Stima, conta il mese in corso come finito.' : 'Stima.'
+  const how = `${label} Dati fino a ${through}, ${p.remaining} ${p.remaining === 1 ? 'mese stimato' : 'mesi stimati'} (${METHOD[p.method]}, finestra ${window} mesi), senza nuove una tantum.`
   if (compact) {
     return (
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300" data-testid="money-projection">

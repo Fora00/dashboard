@@ -1,5 +1,5 @@
 import { CategoryName } from './CategoryName'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { MoneyBalance } from '../../lib/db'
 import { Card } from '../../components/Card'
@@ -11,8 +11,10 @@ import { addMonths, currentMonth, monthLabel } from './moneyPeriod'
 import { categoryRows, euro, keptOf, monthlyTotals, outOf, totalsOf, type CategoryRow } from './moneyStats'
 import { MoneyMonthAdjust } from './MoneyAdjust'
 import { MoneyMonthChart } from './MoneyMonthChart'
-import { alertText } from './budgetAlerts'
-import { useBudgetAlerts } from './useBudgetAlerts'
+import { alertText, type MoneyStatus } from './budgetAlerts'
+import { coveredDays, dataLabel, dayText } from './dataDate'
+import { useMoneyStatus } from './moneyStatus'
+import { useToday } from '../../lib/useToday'
 import { ForecastRow } from './MoneyForecast'
 import { UnusualRow } from './MoneyUnusual'
 import { MUTED } from '../../components/text'
@@ -59,6 +61,9 @@ interface Props {
 
 export function MoneyMonth(props: Props) {
   const { lines, groups, balances, months, month, setMonth, tab, setTab } = props
+  const today = useToday()
+  const status = useMoneyStatus()
+  const asOf = status?.asOf ?? null
   const i = months.indexOf(month)
   const monthLines = useMemo(() => lines.filter((l) => l.month === month), [lines, month])
   const t = useMemo(() => totalsOf(monthLines), [monthLines])
@@ -94,6 +99,12 @@ export function MoneyMonth(props: Props) {
               {monthLabel(month)}
             </div>
             <div className={MUTED}>{month === currentMonth() ? 'mese in corso' : 'mese chiuso'}</div>
+            {/* A closed month imported before its end is not complete either. */}
+            {asOf !== null && asOf.slice(0, 7) <= month && (
+              <div className={MUTED} data-testid="money-data-date">
+                {dataLabel(asOf, today)}
+              </div>
+            )}
           </div>
           <NavButton label="Mese successivo" disabled={i >= months.length - 1} onClick={() => setMonth(months[i + 1]!)}>
             ›
@@ -143,8 +154,8 @@ export function MoneyMonth(props: Props) {
       )}
 
       <Card className="divide-y divide-slate-200 !p-0 dark:divide-slate-700" data-testid="money-month-more">
-        <LeftRow rows={[...rows.spend, ...rows.oneoff]} month={month} onBudget={props.onBudget} />
-        {month === currentMonth() && <ForecastRow lines={lines} month={month} />}
+        <LeftRow rows={[...rows.spend, ...rows.oneoff]} month={month} status={status} onBudget={props.onBudget} />
+        {month === currentMonth() && asOf !== null && <ForecastRow lines={lines} month={month} asOf={asOf} />}
         <UnusualRow key={month} month={month} />
         <MoneyMonthAdjust month={month} t={t} ytd={ytdT} />
       </Card>
@@ -189,30 +200,48 @@ function Tiles(props: { t: ReturnType<typeof totalsOf>; bal: ReturnType<typeof m
 function LeftRow({
   rows,
   month,
+  status,
   onBudget,
 }: {
   rows: readonly CategoryRow[]
   month: string
+  status: MoneyStatus | undefined
   onBudget?: ((category: string) => void) | undefined
 }) {
-  const [today] = useState(() => new Date().getDate())
-  const alerts = useBudgetAlerts()
+  const today = useToday()
   const budgeted = rows.filter((r) => r.budget !== null && r.budget > 0)
+  const isCur = month === currentMonth()
+  // This month has no budgets and an earlier one had: "no alerts" would look like "all fine".
+  const lastBudgeted = isCur ? status?.lastBudgeted : null
   if (budgeted.length === 0)
     return (
-      <FoldRow title="Budget" summary="nessuno">
-        <p className={MUTED}>Nessun budget per {monthLabel(month)}.</p>
+      <FoldRow
+        title="Budget"
+        testId="money-left"
+        tone={lastBudgeted ? 'warn' : undefined}
+        summary={lastBudgeted ? 'mancano questo mese' : 'nessuno'}
+      >
+        <p className={MUTED}>
+          Nessun budget per {monthLabel(month)}.
+          {lastBudgeted &&
+            ` L'ultimo mese con i budget è ${monthLabel(lastBudgeted)}: finché mancano, qui non arrivano avvisi. Si mettono in GreenBooks.`}
+        </p>
       </FoldRow>
     )
   const B = budgeted.reduce((a, r) => a + r.budget!, 0)
   const S = budgeted.reduce((a, r) => a + r.value, 0)
   const R = B - S
-  const isCur = month === currentMonth()
-  const dim = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
-  const daysLeft = isCur ? dim - today + 1 : 0
+  // What is left is known at the data's date: the days to spread it on start there, that day included.
+  const asOf = status?.asOf ?? today
+  const { covered, days } = coveredDays(asOf, month)
+  const daysLeft = days - Math.max(1, covered) + 1
+  const span =
+    asOf === today
+      ? 'alla fine del mese, oggi compreso'
+      : `dal ${dayText(covered ? asOf : `${month}-01`, today)} alla fine del mese`
   const over = budgeted.filter((r) => r.value > r.budget!).sort((a, b) => b.value - b.budget! - (a.value - a.budget!))
   // Spending faster than the month's pace (budgetAlerts.ts): only the month in progress has a pace.
-  const fast = isCur ? (alerts ?? []).filter((a) => a.state === 'fast') : []
+  const fast = isCur ? (status?.alerts ?? []).filter((a) => a.state === 'fast') : []
   const near = budgeted
     .filter((r) => !fast.some((a) => a.category === r.category))
     .filter((r) => r.value <= r.budget! && r.value >= r.budget! * 0.8)
@@ -242,7 +271,7 @@ function LeftRow({
       </div>
       <p className={`mt-1.5 ${MUTED}`}>
         {isCur
-          ? `${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'} alla fine del mese, oggi compreso${R > 0 && daysLeft > 0 ? ` · ${euro(R / daysLeft)} al giorno` : ''}`
+          ? `${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'} ${span}${R > 0 ? ` · ${euro(R / daysLeft)} al giorno` : ''}`
           : `${budgeted.length} categorie con budget`}
       </p>
       {(over.length > 0 || near.length > 0) && (

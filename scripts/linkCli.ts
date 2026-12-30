@@ -53,12 +53,15 @@ export function fail(errors: readonly string[]): never {
   process.exit(1)
 }
 
-/** Runs the chunking; a thrown error (a day or month too big for a link) exits 1. */
-export async function chunksOrFail<T>(make: () => Promise<T>): Promise<T> {
+/** Runs the chunking; a thrown error (a day or month too big for a link) exits 1 (through `onFail`). */
+export async function chunksOrFail<T>(
+  make: () => Promise<T>,
+  onFail: (errors: readonly string[]) => never = fail,
+): Promise<T> {
   try {
     return await make()
   } catch (err) {
-    fail([err instanceof Error ? err.message : String(err)])
+    onFail([err instanceof Error ? err.message : String(err)])
   }
 }
 

@@ -16,7 +16,7 @@
 //            cut short by pull.sh's `| head -1`, hence the next step
 //   soldi    ~/life/_sync/greenbooks-sync.sh --live with IMPORT_HOLD=1: the
 //            CSVs, then Soldi + Patrimonio + Transazioni queued only when they
-//            changed. Its output (per-account sums) is hidden: only the queue lines show
+//            changed. Its output (per-account sums) is hidden: only the queue lines and the errors show
 //   engines  ~/life/_sync/engines-history.py, then sync:engines:link --queue
 //   sites    sync:sites:link --queue (GitHub Pages repos via gh)
 //   things   open Things to-dos tagged 🚨 / 🎯 / 🐌 → today's Oggi lines
@@ -45,6 +45,7 @@ import { join } from 'node:path'
 import { DAY_FOCUS_LINK_MAX_PARAM } from '../src/projects/life/linkLimits.ts'
 import { encodeDayFocusLink, parseDayFocusJson } from '../src/projects/life/model/index.ts'
 import { queuePart } from './importQueue.ts'
+import { moneyOutput } from './moneyCli.ts'
 import { oggiLines, parseTagged, THINGS_TAGS } from './syncThings.ts'
 
 const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things', 'ticks', 'spesa', 'screen', 'auto', 'check'] as const
@@ -155,16 +156,15 @@ function quiet(label: string, cmd: string, cmdArgs: string[]): boolean {
   return false
 }
 
-/** GreenBooks with its figures hidden: prints only the Soldi/Patrimonio queue lines and failures. */
+/** GreenBooks with its figures hidden: prints only the Soldi / Patrimonio / Transazioni lines and the errors (moneyCli.ts). */
 function greenbooks(): boolean {
   const r = spawnSync(join(LIFE, '_sync/greenbooks-sync.sh'), ['--live'], {
     cwd: LIFE,
     encoding: 'utf8',
     env: { ...process.env, IMPORT_HOLD: '1' },
   })
-  const keep = /^(Soldi|Patrimonio):|failed/
-  for (const line of `${r.stdout ?? ''}\n${r.stderr ?? ''}`.split('\n')) if (keep.test(line)) console.log(line)
-  if (r.status !== 0) console.error(`greenbooks-sync.sh: uscito con ${r.status ?? r.signal}`)
+  for (const line of moneyOutput(r.stdout ?? '', r.stderr ?? '', r.status !== 0)) console.log(line)
+  if (r.status !== 0) console.error(`greenbooks-sync.sh: uscito con ${r.status ?? r.signal ?? String(r.error)}`)
   return r.status === 0
 }
 

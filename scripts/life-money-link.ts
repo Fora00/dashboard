@@ -1,7 +1,7 @@
 // Prints the Soldi import link(s) (#/soldi/import?d=…) for the monthly totals
 // CSV that ~/life/_sync/money-totals.py writes at every GreenBooks sync.
 //
-//   npm run sync:soldi:link -- [monthly-totals.csv] [--since YYYY-MM] [--changed] [--open | --queue]
+//   npm run sync:soldi:link -- [monthly-totals.csv] [--since YYYY-MM] [--until YYYY-MM] [--changed] [--open | --queue]
 //
 // Default CSV: ~/life/money/data/monthly-totals.csv. Default range: the whole
 // history (it compresses to one link; years are split into several links,
@@ -23,6 +23,9 @@
 // ~/life (category-macros.tsv and category-groups.tsv next to the CSV; the map
 // never enters the repo). With --changed, a change in the map sends the whole
 // history (its copy is saved as `.money-groups.last-link.tsv`).
+// RV12: when the CSV ends earlier than the last link's copy, the link also covers the months gone and the import
+// empties them, but only when the file is clearly whole (goneMonths.ts); otherwise nothing is sent and the error
+// says so. --until YYYY-MM = "the file is right, empty everything after its last month up to there".
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -30,28 +33,36 @@ import { changedMonths } from '../src/projects/money/moneyChanged.ts'
 import { isMonthKey, parseMoneyCsv } from '../src/projects/money/moneyCsv.ts'
 import { parseEmojiMap, parseGroupMap, withEmojis, withGroups } from '../src/projects/money/moneyGroups.ts'
 import { chunkPayloads, encodeMoneyLink } from '../src/projects/money/moneyLink.ts'
-import { changedMonthsNote, chunksOrFail, emitParts, fail, linkArgs } from './linkCli.ts'
+import { changedMonthsNote, chunksOrFail, emitParts, linkArgs } from './linkCli.ts'
+import { MONEY_LABELS, emptyUntil, failMoney, readWholeCsv } from './moneyCli.ts'
 
-const args = linkArgs(join(homedir(), 'life/money/data/monthly-totals.csv'), isMonthKey, 'YYYY-MM')
-const result = parseMoneyCsv(readFileSync(args.file, 'utf8'))
-if (!result.ok) fail(result.errors)
+const args = linkArgs(join(homedir(), 'life/money/data/monthly-totals.csv'), isMonthKey, 'YYYY-MM', ['--until'])
+const label = MONEY_LABELS.totals
+const result = parseMoneyCsv(readWholeCsv(label, args.file))
+if (!result.ok) failMoney(label, result.errors)
 const macrosFile = join(dirname(args.file), 'category-macros.tsv')
 const ubersFile = join(dirname(args.file), 'category-groups.tsv')
 if (!existsSync(macrosFile) || !existsSync(ubersFile))
-  fail([`Missing ${macrosFile} or ${ubersFile} (the category map)`])
+  failMoney(label, [`Missing ${macrosFile} or ${ubersFile} (the category map)`])
 // 19/12/2026: the GreenBooks emoji of each category, from category-emoji.tsv (optional).
 const emojiFile = join(dirname(args.file), 'category-emoji.tsv')
 const emojiText = existsSync(emojiFile) ? readFileSync(emojiFile, 'utf8') : ''
 const groupsText = [readFileSync(macrosFile, 'utf8'), readFileSync(ubersFile, 'utf8'), emojiText].join('\n\u0000\n')
 const groups = parseGroupMap(readFileSync(macrosFile, 'utf8'), readFileSync(ubersFile, 'utf8'))
-if (!groups.ok) fail(groups.errors)
+if (!groups.ok) failMoney(label, groups.errors)
 const lines = withEmojis(withGroups(result.lines, groups.map), parseEmojiMap(emojiText))
 let since = args.since
 let note: string | null = null
 const snapshot = join(dirname(args.file), '.monthly-totals.last-link.csv')
 const groupsSnapshot = join(dirname(args.file), '.money-groups.last-link.tsv')
+const before = existsSync(snapshot) ? parseMoneyCsv(readFileSync(snapshot, 'utf8')) : null
+const until = emptyUntil(
+  label,
+  args.valueOf('--until'),
+  before?.ok ? before.lines.map((l) => l.month) : null,
+  result.lines.map((l) => l.month),
+)
 if (args.onlyChanged) {
-  const before = existsSync(snapshot) ? parseMoneyCsv(readFileSync(snapshot, 'utf8')) : null
   const mapChanged = !existsSync(groupsSnapshot) || readFileSync(groupsSnapshot, 'utf8') !== groupsText
   const changed = mapChanged
     ? [...new Set(lines.map((l) => l.month))].sort()
@@ -63,14 +74,17 @@ if (args.onlyChanged) {
   note = mapChanged ? 'mappa o emoji delle categorie cambiate, tutto lo storico' : changedMonthsNote(changed)
   if (!since || changed[0]! > since) since = changed[0]
 }
-const chunks = await chunksOrFail(() => chunkPayloads(lines, since ? { since } : {}))
+const chunks = await chunksOrFail(
+  () => chunkPayloads(lines, { since, until }),
+  (e) => failMoney(label, e),
+)
 const parts = chunks.map((c) => ({
   param: c.param,
   from: c.payload.from,
   to: c.payload.to,
   url: () => encodeMoneyLink(c.payload),
 }))
-await emitParts('Soldi', 'money', parts, args, note)
+await emitParts(label, 'money', parts, args, note)
 if (args.onlyChanged) {
   copyFileSync(args.file, snapshot)
   writeFileSync(groupsSnapshot, groupsText)

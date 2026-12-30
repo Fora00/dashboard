@@ -16,6 +16,7 @@ import { applyBudgets, budgetChanges } from './moneyBudgets'
 import { categoryHistory } from './moneyCategory'
 import { MONTHS_IT, availableMonths, monthLabel, periodLabel, periodLines } from './moneyPeriod'
 import { euro } from './moneyStats'
+import { useMoneyTotals, useMoneyTransactions } from './useMoneyRows'
 import { WINDOWS, movingAverage, pctLabel, type Window } from './moneyTrends'
 
 // Soldi → one category (MO14), /soldi/categoria/:name: the whole history of
@@ -35,13 +36,13 @@ const short = (m: string) => `${MONTHS_IT[Number(m.slice(5, 7)) - 1]} ${m.slice(
 export function MoneyCategoryPage() {
   const { name = '' } = useParams()
   const category = name
-  const totals = useLiveQuery(() => db.moneyTotals.toArray())
+  const totals = useMoneyTotals()
   const rules = useLiveQuery(() => db.moneyBudgets.toArray())
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
   const [win, setWin] = useState<Window>(3)
   const [editing, setEditing] = useState(false)
   const [txYear, setTxYear] = useState<number | null>(null)
-  const tx = useLiveQuery(() => db.moneyTransactions.toArray())
+  const tx = useMoneyTransactions()
   const recurringChoices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
   const [today] = useState(() => dateKey(new Date()))
   const recurring = useMemo(() => {

@@ -6,9 +6,9 @@ import { Stat } from '../../components/Stat'
 import { SELECT } from '../../components/field'
 import { MoneyTrendChart } from './MoneyTrendChart'
 import { ProjectionCard } from './ProjectionCard'
-import { projectYear } from './moneyProjection'
+import { projectYear, projectionShown } from './moneyProjection'
 import { seasonality, type SeasonMonth } from './moneySeason'
-import { MONTHS_IT, periodLabel } from './moneyPeriod'
+import { MONTHS_IT, currentMonth, periodLabel } from './moneyPeriod'
 import { euro, keptOf, monthlyTotals, outOf, type Line } from './moneyStats'
 import { goalFor, pctText, ratePct, yearRates, type GoalRow, type YearRate } from './moneyGoals'
 import {
@@ -108,7 +108,7 @@ export function MoneyTrends({ lines, months, goals }: { lines: Line[]; months: s
         <YearRates rows={years} />
       </section>
 
-      {projection && projection.remaining > 0 && (
+      {projection && projection.remaining > 0 && projectionShown(projection.through, currentMonth()) && (
         <section aria-label="Proiezione a fine anno">
           <SectionTitle>Proiezione a fine {newestYear}</SectionTitle>
           <ProjectionCard p={projection} window={win} goal={goalFor(goals, newestYear)} />

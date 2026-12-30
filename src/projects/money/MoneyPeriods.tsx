@@ -15,7 +15,7 @@ import { applyBudgets, type BudgetConflict, type BudgetedLine } from './moneyBud
 import { MoneyMonthChart, type ChartCompare } from './MoneyMonthChart'
 import { MoneyTrends } from './MoneyTrendView'
 import { ProjectionCard } from './ProjectionCard'
-import { forecastBudget, forecastLabel, projectYear } from './moneyProjection'
+import { forecastBudget, forecastLabel, projectYear, projectionShown } from './moneyProjection'
 import {
   availableMonths,
   currentMonth,
@@ -179,7 +179,12 @@ function MoneyView(props: {
   const cLabel = c?.short ?? null
   // MO11: the current year to date gets a year-end projection and per-category budget forecasts.
   const newest = months[months.length - 1]!
-  const ytd = sel.mode === 'year' && period.from.endsWith('-01') && period.to === newest && !newest.endsWith('-12')
+  const ytd =
+    sel.mode === 'year' &&
+    period.from.endsWith('-01') &&
+    period.to === newest &&
+    !newest.endsWith('-12') &&
+    projectionShown(newest, currentMonth())
   const year = Number(newest.slice(0, 4))
   const projection = useMemo(() => (ytd ? projectYear(lines, year, PROJECTION_WINDOW) : null), [ytd, lines, year])
   const forecasts = useMemo(() => {
