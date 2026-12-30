@@ -1,6 +1,7 @@
 ---
 description: Update the Cucina pantry (Dispensa) from what the meal diary says was eaten and from what the owner says they bought or finished, as a diff, write back after confirmation
 argument-hint: [days, default 7] [what was bought / finished, in plain words]
+model: sonnet
 ---
 
 Reconcile the owner's pantry (`public.cucina_pantry`, owner-only, synced to

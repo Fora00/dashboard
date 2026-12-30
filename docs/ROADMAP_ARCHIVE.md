@@ -164,7 +164,7 @@ config + one page component, no bespoke sync code. Concretely:
         pushed, whitelist trigger verified live via the auth API.
         To re-apply after changes: `npx supabase db push` (migrations) and
         `SMTP_PASS=<gmail app password> npx supabase config push` (config).
-  - [x] Sign-in emails via **Gmail SMTP** (franzmito@gmail.com, app password —
+  - [x] Sign-in emails via **Gmail SMTP** (app password —
         revocable at myaccount.google.com/apppasswords). Needed because the
         free tier can't customize email templates with the default mailer, and
         the OTP-code flow needs `{{ .Token }}` in the template

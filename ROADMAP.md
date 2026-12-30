@@ -13,7 +13,7 @@ A personal dashboard (PWA) published on GitHub Pages, entry point for
 subprojects. Local-first: all data lives in IndexedDB on each device and works
 offline; cloud sync (Supabase) will make it cross-device.
 
-Owner: franzmito@gmail.com. Access model: **email whitelist** — the owner plus
+Access model: **email whitelist** — the owner plus
 guest emails invitable per project (e.g. share shop-list with one guest).
 GitHub Pages itself is public but holds no data; auth protects the synced data.
 

@@ -1,6 +1,7 @@
 ---
 description: Estimate calories and macros for meal-diary entries (from text and/or photos), merge with existing estimates as a diff with an average, write back after confirmation
 argument-hint: [days, default 14] [photo paths…]
+model: sonnet
 ---
 
 Reconcile the owner's meal diary (`public.meal_entries`, owner-only, synced to
