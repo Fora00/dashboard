@@ -2701,7 +2701,7 @@ From round 3, Life (owner, 2026-12-27):
       export; `useWeekExport` prepares the whole week export and the buttons wait for it (the month's too); study counts without course
       content, unknown progress is said; "dati al …" on screen, engines and the sessions / chats habits; Anno in pixel: rest day apart.
       Left for RV8: the month's lines cover the weeks by Monday, the page says 1–31.
-- [ ] RV11 **Life: open and close week and month on the phone** [opus] [L]: next week from Saturday, copied from the latest plan
+- [x] RV11 **Life: open and close week and month on the phone** [opus] [L]: next week from Saturday, copied from the latest plan
       with unfinished focus to carry; **guided month close** (owner: verdict per habit, engine scores, note; then a year view by
       months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (**DONE 2026-12-30**: only
       yesterday's open focus lines, closed row in Oggi, nothing older; import kind `ticks` DONE 2026-12-30: `npm run sync:ticks`). Chores go (owner; closes the question in RV4). **Stay** (owner): tasks to Things, check-ins, iceberg. Mini habit
@@ -2714,7 +2714,9 @@ From round 3, Life (owner, 2026-12-27):
       time boxes only on leaving); notes without a plan; a refused Oggi line says why; chores out (stored rows stay, ignored).
       **Tab "Ieri"** (owner, 2026-12-30, replaces the closed row in Oggi): yesterday's focus, habits (`HabitsYesterday.tsx`), mini
       habit and meals; the number on the tab = focus lines still open.
-      **Left: the guided month close and the year by months, after RV8**; the mini habit choice at the end of January.
+      **Closed 2026-12-30** (owner). Not built: the guided month close and the year by months. `/month` already gives verdicts,
+      engine scores and note; the owner decides at the closing of December (2027-01-01) if the app needs its own, after RV8.
+      The mini habit choice is a Things to-do for 2027-01-31.
 
 From round 4, Soldi (owner, 2026-12-27):
 
