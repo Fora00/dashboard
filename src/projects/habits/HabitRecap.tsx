@@ -24,6 +24,7 @@ import {
   slipLimit,
   STATE_CELL,
   STATE_ICON,
+  stateWord,
 } from './habitStates'
 
 interface Props {
@@ -56,7 +57,7 @@ const PICK: readonly (readonly [HabitDayState | null, string])[] = [
   ['floor', '🌱 Minimo'],
   ['over', '⚡ Over'],
   ['skip', `${STATE_ICON.skip} Riposo`],
-  ['fail', '✕ Saltato'],
+  ['fail', `${STATE_ICON.fail} Saltato`],
   [null, 'Cancella'],
 ]
 
@@ -346,7 +347,7 @@ export function HabitRecap({
                       <button
                         type="button"
                         title={title}
-                        aria-label={`${r.habit.name}, ${c.day}${st === 'missed' ? ' (saltato, non segnato)' : ''}: scegli lo stato`}
+                        aria-label={`${r.habit.name}, ${c.day}: ${stateWord(r.habit, st ?? 'empty')}. Scegli lo stato`}
                         onClick={() =>
                           setPicked(
                             picked?.id === r.habit.id && picked.day === c.day ? null : { id: r.habit.id, day: c.day },
@@ -357,7 +358,12 @@ export function HabitRecap({
                         {icon}
                       </button>
                     ) : (
-                      <span title={title} className={cls}>
+                      <span
+                        role="img"
+                        aria-label={`${c.day}: ${stateWord(r.habit, st ?? 'empty')}`}
+                        title={title}
+                        className={cls}
+                      >
                         {icon}
                       </span>
                     )}
@@ -561,7 +567,7 @@ function pickOptions(
       { label: '🌱 Minimo', run: set('floor') },
       { label: '⚡ Over', run: set('over') },
       rest,
-      { label: '✕ Saltato', run: set('fail'), reasonFor: 'fail' },
+      { label: `${STATE_ICON.fail} Saltato`, run: set('fail'), reasonFor: 'fail' },
       { label: 'Cancella', run: set(null) },
     ]
   }

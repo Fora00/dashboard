@@ -24,13 +24,13 @@ import {
   mondaysOf,
   notesMarkdown,
   proposalsMarkdown,
-  VERDICT_IT,
   type MonthHabit,
   type MonthHabitWeek,
 } from '../model'
 import { saveTextFile } from '../../../lib/share'
 import { useUndoSnackbar } from '../../../lib/useUndoSnackbar'
 import { Snackbar } from '../../../components/Snackbar'
+import { MonthVerdicts } from './MonthVerdicts'
 import { NotesForLater } from './NotesForLater'
 import { loadInsieme } from '../insieme/loadInsieme'
 import { insiemeMarkdown } from '../insieme/insiemeData'
@@ -102,9 +102,8 @@ function HabitsMonthCard({ month, today, data }: { month: string; today: string;
 /** Month check ("Rivedi il mese", opened from the Timeline): what the month
  * said per habit (the Habits page), the progress lines against last month,
  * screen time, the Life Engines audit and the monthly question. Read-only
- * except the Engines (scores, lead, iceberg: lifeEngines); the go up / stay /
- * go down decision is not stored here (it lives in ~/life and Things, taken
- * with `/month`). The month's attention bars are in the Timeline itself. */
+ * except the Engines (scores, lead, iceberg: lifeEngines) and the go up / stay /
+ * go down verdict, saved on the habit (MonthVerdicts). The month's attention bars are in the Timeline itself. */
 export function MonthView({
   weeks,
   today,
@@ -336,26 +335,19 @@ export function MonthView({
             <p className="font-medium text-slate-800 dark:text-slate-100">Salire, restare o scendere?</p>
             <p className="text-slate-600 dark:text-slate-300">
               {criteria.length > 0 ? 'Guarda i criteri qui sopra, poi decidi.' : 'Nessun criterio scritto questo mese.'}{' '}
-              Lancia <span className="font-medium">/month</span> in Claude Code per passare ogni abitudine con i numeri.
-              La decisione non si salva qui.
+              Un tocco salva il verdetto sull’abitudine e nel suo storico. «Chiudere» chiude un esperimento finito;
+              un’abitudine per sempre si toglie archiviandola dalla sua pagina.
             </p>
             {proposals.length > 0 && (
               <div className="space-y-1 pt-1">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Bozza, decidi tu</p>
-                <ul className="space-y-1">
-                  {proposals.map((p) => (
-                    <li key={p.key} className="text-slate-700 dark:text-slate-200">
-                      <span>
-                        {p.emoji} {p.name}:{' '}
-                      </span>
-                      <span className="font-medium">
-                        {VERDICT_IT[p.verdict]}
-                        {p.hint ? ' (indizio)' : ''}
-                      </span>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400">{p.why}</span>
-                    </li>
-                  ))}
-                </ul>
+                <MonthVerdicts
+                  month={month}
+                  proposals={proposals}
+                  habits={habitData?.habits ?? []}
+                  today={today}
+                  trigger={trigger}
+                />
               </div>
             )}
             <p className="text-xs text-slate-500 dark:text-slate-400">

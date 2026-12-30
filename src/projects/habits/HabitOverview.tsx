@@ -1,14 +1,24 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { SectionTitle } from '../../components/SectionTitle'
 import { Stat } from '../../components/Stat'
+import type { WeekVerdict } from './habitJudge'
 import { habitStats } from './habitStats'
 import { daysCountText } from './habitLevels'
 import { progressSplit } from './habitProgressSplit'
 import { HabitProgress } from './HabitProgress'
-import { HabitCalendar } from './HabitCalendar'
-import { chipText, weekChip } from './habitCalendarData'
+import { HabitCalendar, type DayDetails } from './HabitCalendar'
+import { chipLabel, chipText, weekChip } from './habitCalendarData'
 import { isAppLimits, type AppsByWeek } from './habitMeasure'
 import { measuredOverview, type SummaryInput } from './habitSummary'
+
+const WEEK_WORD: Record<WeekVerdict, string> = {
+  hit: 'rispettata',
+  minimo: 'tenuta al minimo',
+  miss: 'mancata',
+  progress: 'in corso',
+  unverified: 'da verificare',
+  none: 'niente da fare',
+}
 
 interface Props {
   habit: Habit
@@ -17,6 +27,8 @@ interface Props {
   storedDays: ReadonlySet<string>
   slips?: ReadonlyMap<string, number> | undefined
   apps?: AppsByWeek | undefined
+  /** What a tapped day of the calendar shows. */
+  day?: DayDetails
   /** Lifetime wins of this habit (habitDaysData.ts winsOn). */
   wins: number
   today: string
@@ -26,7 +38,7 @@ interface Props {
  *  the numbers, the last weeks' bars and the month calendar. A measured habit
  *  shows its measured weeks instead of tick-only numbers (habitSummary.ts). */
 export function HabitOverview(props: Props) {
-  const { habit, states, storedDays, slips, apps, today } = props
+  const { habit, states, storedDays, slips, apps, today, day } = props
   return (
     <div className="space-y-6">
       {isAppLimits(habit) ? (
@@ -34,7 +46,15 @@ export function HabitOverview(props: Props) {
       ) : (
         <PlainNumbers {...props} />
       )}
-      <HabitCalendar habit={habit} states={states} storedDays={storedDays} slips={slips} apps={apps} today={today} />
+      <HabitCalendar
+        habit={habit}
+        states={states}
+        storedDays={storedDays}
+        slips={slips}
+        apps={apps}
+        today={today}
+        details={day}
+      />
     </div>
   )
 }
@@ -65,6 +85,8 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
               <div
                 key={w.start}
                 className="flex flex-1 flex-col items-center gap-1"
+                role="img"
+                aria-label={`Settimana del ${w.start}: ${daysCountText(w.done)} su ${w.expected}, ${WEEK_WORD[w.status]}`}
                 title={`${w.start}: ${daysCountText(w.done)}/${w.expected}${w.status === 'unverified' ? ' · da verificare' : w.atMinimo ? ' · tenuta al minimo' : ''}`}
               >
                 <div className="flex h-14 w-full items-end rounded bg-slate-100 dark:bg-slate-800">
@@ -113,6 +135,8 @@ function MeasuredNumbers(input: SummaryInput) {
                 <div
                   key={w.week}
                   className="flex flex-1 flex-col items-center gap-1"
+                  role="img"
+                  aria-label={c ? `${w.week}. ${chipLabel(c)}` : w.week}
                   title={`${w.week}: ${c ? chipText(c) : ''}`}
                 >
                   <div

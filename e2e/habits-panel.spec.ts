@@ -40,7 +40,7 @@ async function sameFlow(page: Page, root: Locator, openWeek?: () => Promise<void
   await pick.getByRole('button', { name: /Riposo/ }).click()
   await pick.getByRole('button', { name: /Vacanza/ }).click()
   await expect(pick).toBeHidden()
-  await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: riposo`))
+  await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: oggi riposo`))
 
   // ⋯ opens the sheet in place: quick state, the calendar, a link to the page.
   await root.getByRole('button', { name: `Scheda rapida per ${NAME}` }).click()
@@ -54,7 +54,7 @@ async function sameFlow(page: Page, root: Locator, openWeek?: () => Promise<void
   // Week tab: re-picking Rest for today keeps the reason.
   await root.getByRole('tab', { name: 'Settimana' }).click()
   await openWeek?.()
-  await root.getByRole('button', { name: `${NAME}, ${dayKey()}: scegli lo stato` }).click()
+  await root.getByRole('button', { name: new RegExp(`^${NAME}, ${dayKey()}: `) }).click()
   await root
     .getByRole('group', { name: `Stato del ${dayKey()}` })
     .getByRole('button', { name: '😴 Riposo' })
@@ -72,15 +72,29 @@ async function sameFlow(page: Page, root: Locator, openWeek?: () => Promise<void
     .getByRole('button', { name: 'Cancella oggi' })
     .click()
   await expect(tile).toHaveAttribute('aria-pressed', 'false')
+
+  // RV9: "Annulla" puts the cleared day back with its reason; the calendar shows it first, then changes it.
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click()
+  await expect(tile).toHaveAccessibleName(new RegExp(`^${NAME}: oggi riposo`))
+  await root.getByRole('button', { name: `Scheda rapida per ${NAME}` }).click()
+  await detail.getByRole('button', { name: `${dayKey()}: Riposo` }).click()
+  const day = detail.getByTestId('calendar-day')
+  await expect(day).toContainText(/Riposo · motivo: .*Vacanza/i)
+  await day.getByRole('button', { name: /Togli/ }).click()
+  await expect(day).toContainText('Non segnato')
+  await detail.getByRole('button', { name: 'Chiudi', exact: true }).click()
+  await expect(tile).toHaveAttribute('aria-pressed', 'false')
 }
 
 test('the Habits page and Life → Habits run the same flow in place', async ({ page }) => {
   await page.goto('#/habits')
   await page.getByRole('button', { name: /Nuova/ }).click()
   const form = page.getByRole('dialog', { name: 'Nuova abitudine' })
+  await expect(form.getByTestId('form-missing')).toContainText('il nome')
   await form.getByLabel('Nome').fill(NAME)
   await fillLevels(form)
   await form.getByRole('group', { name: 'Engine' }).getByRole('button', { name: 'Mind' }).click()
+  await expect(form.getByTestId('form-missing')).toBeHidden()
   await form.getByRole('button', { name: 'Crea abitudine' }).click()
   await expect(form).toBeHidden()
 

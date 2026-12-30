@@ -62,6 +62,8 @@ export function HabitPage() {
             openCount={data.active.length}
             wins={data.wins.get(habit.id) ?? 0}
             slips={data.slips.get(habit.id)}
+            counts={data.counts.get(habit.id)}
+            autoDays={data.autoDays}
             apps={data.appsByWeek}
             amounts={data.amounts.get(habit.id)}
             others={others}

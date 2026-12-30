@@ -12,7 +12,7 @@ import type {
 } from '../../lib/db'
 import type { EngineKey } from '../../lib/lifeEngines'
 import { shiftDayKey } from './habitStats'
-import { CHAT_REACH_PIENO, cleanLevelTarget } from '../../lib/habitCaps'
+import { CHAT_REACH_PIENO, cleanLevelTarget, cleanLimits } from '../../lib/habitCaps'
 import { countUnit, habitLevelKind, type HabitLevelKind } from './habitLevels'
 
 /** Everything the habit form edits, as plain strings and numbers. */
@@ -635,3 +635,14 @@ export const PRESETS: { label: string; values: Partial<HabitFormValues> }[] = [
     },
   },
 ]
+
+/** What the form still needs before it can be saved, in words, in the order of its sections; [] = ready. */
+export function formMissing(v: HabitFormValues): string[] {
+  const out: string[] = []
+  if (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0)
+    out.push('almeno un’app con il suo limite')
+  if (!v.name.trim()) out.push('il nome')
+  if (v.engine === undefined) out.push('l’engine')
+  if (levelsProblem(v) !== null) out.push('i livelli')
+  return out
+}

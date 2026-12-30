@@ -15,7 +15,7 @@
 
 import type { Habit, HabitCheck, LifeAutoDayData, LifeScreenDayData } from '../../lib/db'
 import { addDays } from '../../lib/dates'
-import { autoDaysChecks, dataDay, isAutoDaysMeasure } from './habitAutoDays'
+import { autoDaysChecks, dataDay, isAutoDaysMeasure, isProvisionalDay } from './habitAutoDays'
 import { automaticFrom, everAutomatic, isAutomaticOn } from './habitAutomatic'
 import { everHad, habitOn } from './habitVersions'
 import { withMealDiaryChecks } from './habitMealDiary'
@@ -117,9 +117,15 @@ export function withAutomaticChecks(
   // A pause (owner, 18/12/2026): a stored rest day ('skip', set from 🏖 Pausa) is the one hand mark an
   // automatic day keeps, and it wins over the data of that day (a slip or a session do not count).
   const rest = new Set<string>()
+  const provisional = new Set<string>()
   const kept = stored.filter((c) => {
     const h = automatic.get(c.habitId)
     if (!h || !isAutomaticOn(h, c.day)) return true
+    // A session ticked by hand counts until Notion's data covers that day.
+    if (c.status === undefined && isProvisionalDay(h, c.day, data.autoDays, today)) {
+      provisional.add(`${c.habitId}|${c.day}`)
+      return true
+    }
     if (c.status !== 'skip') return false
     rest.add(`${c.habitId}|${c.day}`)
     return true
@@ -129,7 +135,7 @@ export function withAutomaticChecks(
     ...(data.screen ? appLimitsDayChecks(habits, data.screen, today) : []),
     ...(data.autoDays ? autoDaysChecks(habits, data.autoDays, today) : []),
   ]
-  const marked = new Set(marks.map((c) => `${c.habitId}|${c.day}`))
+  const marked = new Set([...provisional, ...marks.map((c) => `${c.habitId}|${c.day}`)])
   marks.push(...unverifiedChecks(habits, data, today).filter((c) => !marked.has(`${c.habitId}|${c.day}`)))
   const shown = marks.filter((c) => !rest.has(`${c.habitId}|${c.day}`))
   return shown.length ? [...withMeals, ...shown] : withMeals

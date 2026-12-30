@@ -1,33 +1,16 @@
-import type { Habit, HabitDayState } from '../../lib/db'
+import type { HabitDayState } from '../../lib/db'
 import { runSafe } from '../../lib/runSafe'
 import { HabitSheets } from './HabitSheets'
 import { isAutomaticOn } from './habitAutomatic'
 import { displayCell, habitBounds } from './habitDayStates'
 import type { HabitDaysData } from './habitDaysData'
 import { isDoneState } from './habitLevels'
-import { STATE_ICON } from './habitStates'
+import { STATE_ICON, stateWord } from './habitStates'
 import { shiftDayKey } from './habitStats'
 import { tapHabit } from './habitTap'
+import { isProvisionalDay } from './habitAutoDays'
+import { useClearUndo } from './useClearUndo'
 import { useHabitSheets } from './useHabitSheets'
-
-function stateText(habit: Habit, state: HabitDayState | undefined, automatic: boolean): string {
-  switch (state) {
-    case 'done':
-      return 'Pieno'
-    case 'floor':
-      return 'Minimo'
-    case 'over':
-      return 'Over'
-    case 'skip':
-      return 'Riposo'
-    case 'unverified':
-      return 'dati non arrivati'
-    case 'fail':
-      return habit.direction === 'avoid' ? 'Scivolone' : 'Saltata'
-    default:
-      return automatic ? 'nessun dato' : habit.direction === 'avoid' ? 'nessuno scivolone' : 'non segnata'
-  }
-}
 
 /**
  * Yesterday's habits, one row each (Life → Ieri): a tap marks or clears Pieno, ⋯
@@ -36,6 +19,7 @@ function stateText(habit: Habit, state: HabitDayState | undefined, automatic: bo
  */
 export function HabitsYesterday({ data, today }: { data: HabitDaysData; today: string }) {
   const [sheet, dispatch] = useHabitSheets()
+  const { withUndo, undoBar } = useClearUndo()
   const day = shiftDayKey(today, -1)
   const rows = data.active.flatMap((habit) => {
     const states = data.states.get(habit.id) ?? new Map<string, HabitDayState>()
@@ -54,14 +38,23 @@ export function HabitsYesterday({ data, today }: { data: HabitDaysData; today: s
       </h2>
       <ul className="space-y-2">
         {rows.map(({ habit, state }) => {
-          const automatic = isAutomaticOn(habit, day)
+          const automatic = isAutomaticOn(habit, day) && !isProvisionalDay(habit, day, data.autoDays, today)
           const count = data.counts.get(habit.id)?.get(day) ?? 0
           const perDay = habit.perDay ?? 1
-          const text = perDay > 1 && count > 0 ? `${count}/${perDay}` : stateText(habit, state, automatic)
+          const text = perDay > 1 && count > 0 ? `${count}/${perDay}` : stateWord(habit, state)
           const open = () => dispatch({ kind: 'detail', id: habit.id })
           const tap = () =>
             void runSafe(async () => {
-              await tapHabit(habit, { state: state ?? 'open', count, slips: 0, today: day })
+              await withUndo(habit, day, () =>
+                tapHabit(habit, {
+                  state: state ?? 'open',
+                  count,
+                  slips: 0,
+                  today: day,
+                  autoDays: data.autoDays,
+                  now: today,
+                }),
+              )
             }, 'Salvataggio non riuscito')()
           return (
             <li key={habit.id} className="flex items-center gap-2">
@@ -94,6 +87,7 @@ export function HabitsYesterday({ data, today }: { data: HabitDaysData; today: s
           )
         })}
       </ul>
+      {undoBar}
       <HabitSheets data={data} today={today} sheet={sheet} dispatch={dispatch} />
     </section>
   )

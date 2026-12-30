@@ -269,6 +269,14 @@ export function habitLevels(h: LevelFields): HabitLevels {
   return { minimo: levelOf(h.minimo, h.floor), pieno: levelOf(h.pieno, h.normal) }
 }
 
+/** Why an Over amount is refused: it is the day's total, so it must be more than Pieno. Null when it is fine, not
+ *  given, or the habit has no Pieno amount for a day. */
+export function overAmountError(h: LevelFields, amount: number | undefined): string | null {
+  const pieno = overUnit(h) === undefined ? undefined : habitLevels(h).pieno
+  if (amount === undefined || pieno?.value === undefined || amount > pieno.value) return null
+  return `Over è più del Pieno (${formatQty(pieno.value, pieno.unit)}).`
+}
+
 /** The unit of an Over amount: Pieno's ("min", "tocchi"); none for a weekly habit, whose Pieno is days a week. */
 export function overUnit(h: LevelFields): string | undefined {
   return habitLevelKind(h) === 'week' ? undefined : habitLevels(h).pieno?.unit

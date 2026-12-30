@@ -17,7 +17,7 @@ const RULES: [string, string][] = [
   ['Il mese', 'È la somma delle sue settimane: quelle che iniziano di lunedì in quel mese.'],
   [
     'Dati mancanti',
-    'Le abitudini automatiche (📵 🧗 🏃 💬) leggono i dati dal Mac. Se i dati di un giorno non sono arrivati, il giorno e la settimana sono «da verificare»: non contano come mancati e non spezzano la serie.',
+    'Le abitudini automatiche (📵 🧗 🏃 💬) leggono i dati dal Mac. Se i dati di un giorno non sono arrivati, il giorno e la settimana sono «da verificare»: non contano come mancati e non spezzano la serie. 🧗 e 🏃 intanto puoi segnarle tu: la tua spunta vale finché arrivano i dati di quel giorno, poi vincono i dati.',
   ],
   [
     'Riposo e pausa',
@@ -33,7 +33,7 @@ const RULES: [string, string][] = [
   ],
   [
     'Mai saltare due volte',
-    'Dopo un giorno vuoto il riquadro diventa ambra: oggi basta il minimo. Un vuoto dice qualcosa dell’impostazione, non di te.',
+    'Dopo un giorno vuoto il riquadro diventa ambra: oggi basta il minimo, tieni premuto per 🌱. Un vuoto dice qualcosa dell’impostazione, non di te.',
   ],
   ['Da quando', 'Queste regole valgono da lunedì 4 gennaio 2027. Le settimane prima tengono il giudizio che avevano.'],
 ]

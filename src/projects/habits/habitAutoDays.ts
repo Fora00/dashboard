@@ -50,6 +50,19 @@ export function dataDay(
   return last
 }
 
+/** True on a day of a sessions habit (🧗 🏃) Notion has said nothing about yet: a hand tick counts there until the
+ *  Mac's data arrives, then the data wins (RV9, owner 2026-12-27). Never ahead of today. */
+export function isProvisionalDay(
+  habit: Pick<Habit, 'measure' | 'measureSport'>,
+  day: string,
+  days: ReadonlyMap<string, LifeAutoDayData> | undefined,
+  today: string,
+): boolean {
+  if (day > today || !isAutomaticOn(habit, day)) return false
+  const rules = habitOn(habit, day)
+  return rules.measure === 'sessions' && day >= dataDay(rules, days, today) && autoDayCount(rules, days?.get(day)) === 0
+}
+
 /** One synthetic check per sessions / chat-reach habit and automatic day whose count reaches its Minimo. */
 export function autoDaysChecks(
   habits: readonly Habit[],

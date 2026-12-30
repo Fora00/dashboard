@@ -7,6 +7,7 @@ import { addExtraTap, setDayState, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { HabitLevelChoices } from './HabitLevelChoices'
 import { extraTapLabel } from './habitLevelOptions'
+import { useClearUndo } from './useClearUndo'
 import { HabitQuickSheet } from './HabitQuickSheet'
 import { NO_SHEET, type HabitSheet, type HabitSheetAction } from './useHabitSheets'
 import type { HabitDaysData } from './habitDaysData'
@@ -35,6 +36,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
   const pickHabit = hand(find('pick'))
   const reasonFor = sheet.kind === 'pick' ? sheet.reasonFor : null
   const close = () => dispatch(NO_SHEET)
+  const { withUndo, undoBar } = useClearUndo()
   const save = runSafe(setDayState, 'Salvataggio non riuscito')
   const statesOf = (id: string) => data.states.get(id) ?? noStates
   const slipsToday = (id: string) => data.slips.get(id)?.get(today) ?? 0
@@ -100,6 +102,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
         )}
       </Sheet>
 
+      {undoBar}
       <HabitQuickSheet habit={openHabit} data={data} today={today} onClose={close} />
 
       <Sheet open={pickHabit !== null} onClose={close} title={pickHabit ? `${pickHabit.emoji} ${pickHabit.name}` : ''}>
@@ -248,7 +251,10 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                   type="button"
                   className="min-h-10 px-3 text-sm text-rose-600 underline-offset-2 hover:underline dark:text-rose-400"
                   onClick={() => {
-                    void save(pickHabit.id, today, null)
+                    void runSafe(
+                      () => withUndo(pickHabit, today, () => setDayState(pickHabit.id, today, null)),
+                      'Salvataggio non riuscito',
+                    )()
                     close()
                   }}
                 >

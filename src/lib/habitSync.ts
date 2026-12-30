@@ -17,6 +17,8 @@ import { uuidV5 } from './uuidV5'
 import { dayKey } from './dates'
 import { isEngineKey } from './lifeEngines'
 import { AUTOMATIC_WRITE_ERROR, isAutomaticOn } from '../projects/habits/habitAutomatic'
+import { isProvisionalDay } from '../projects/habits/habitAutoDays'
+import { overAmountError } from '../projects/habits/habitLevels'
 import {
   MAX_VERSION_CHANGES,
   MAX_VERSION_NOTE_LENGTH,
@@ -498,6 +500,17 @@ export async function updateHabit(
   await recordVersion(habit.id, 'edit', rulesOf(current), rulesOf(updated), opts)
 }
 
+/** Save (or clear) a habit's verdict, everything else as stored; `note` goes in its history. */
+export async function setVerdict(habitId: string, verdict: HabitVerdict | undefined, note: string): Promise<void> {
+  const current = await db.habits.get(habitId)
+  if (!current) throw new Error('Habit not found')
+  const updated = stored(current)
+  if (verdict) updated.verdict = verdict
+  else delete updated.verdict
+  await engine.upsert('habits', updated)
+  await recordVersion(habitId, 'edit', rulesOf(current), rulesOf(updated), { note })
+}
+
 export async function setArchived(habit: Habit, archived: boolean, opts: HabitChangeOptions = {}): Promise<void> {
   const current = (await db.habits.get(habit.id)) ?? stored(habit)
   const updated: Habit = { ...stored(current), archivedAt: archived ? Date.now() : undefined }
@@ -523,12 +536,19 @@ export async function deleteHabit(habit: Habit): Promise<void> {
 
 /** Refuses (throws) a hand mark on a day an automatic habit is marked by data only (habitAutomatic.ts).
  *  The views hide those controls; this keeps every other path (sheets, old tabs, other devices) honest. */
-async function assertHandWrite(habitId: string, ...days: string[]): Promise<void> {
+async function assertHandWrite(habitId: string, day: string, tick = false): Promise<void> {
+  const days = [day]
   const row = await db.habits.get(habitId)
   if (!row) return
   // The measure valid on each day (habitVersions.ts): a habit made automatic today keeps its hand past.
   const habit = withHistory(row, await db.habitVersions.where('habitId').equals(habitId).toArray())
-  if (days.some((d) => isAutomaticOn(habit, d))) throw new Error(AUTOMATIC_WRITE_ERROR)
+  const automatic = days.filter((d) => isAutomaticOn(habit, d))
+  if (automatic.length === 0) return
+  // A session can be ticked by hand until Notion's data covers its day (habits/habitAutoDays.ts).
+  const autoDays = new Map((await db.lifeAutoDays.toArray()).map((r) => [r.id, r.data]))
+  const today = dayKey(new Date())
+  if (tick && automatic.every((d) => isProvisionalDay(habit, d, autoDays, today))) return
+  throw new Error(AUTOMATIC_WRITE_ERROR)
 }
 
 // Flip a habit's done state for one day (used for today's check-off).
@@ -563,7 +583,7 @@ export async function setDayState(
   amount?: number,
   keepTaps = true,
 ): Promise<void> {
-  await assertHandWrite(habitId, day)
+  await assertHandWrite(habitId, day, state === 'done' || state === null)
   const existing = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
   // Picking the same state again keeps the day's reason (a 🏖 Vacation day stays one);
   // a new reason replaces it, '' clears it, and a different state starts without one.
@@ -594,6 +614,18 @@ export async function setDayState(
   await engine.upsert('habit_checks', check)
 }
 
+/** A day's stored rows, to put back with restoreDay ("Annulla" after a tap that cleared the day). */
+export async function dayRows(habitId: string, day: string): Promise<HabitCheck[]> {
+  return db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
+}
+
+/** Put a day back as it was (dayRows): its taps, amount and reason included. */
+export async function restoreDay(habitId: string, day: string, rows: readonly HabitCheck[]): Promise<void> {
+  const now = (await dayRows(habitId, day)).map((c) => c.id)
+  if (now.length > 0) await engine.removeMany('habit_checks', now)
+  if (rows.length > 0) await engine.upsertMany('habit_checks', [...rows])
+}
+
 /** What a day can be set to: a level (Minimo / Pieno / Over), a rest day, a missed day, or null to clear it. */
 export type DayLevel = 'minimo' | 'pieno' | 'over' | 'skip' | 'fail' | null
 
@@ -604,12 +636,16 @@ export type DayLevel = 'minimo' | 'pieno' | 'over' | 'skip' | 'fail' | null
  * or Over). Pure.
  */
 export function dayLevelError(
-  habit: Pick<Habit, 'direction' | 'perDay'>,
+  habit: Pick<Habit, 'direction' | 'perDay'> & Partial<Pick<Habit, 'target' | 'pieno'>>,
   level: DayLevel,
   dayChecks: readonly Pick<HabitCheck, 'status' | 'count'>[],
+  /** The amount typed for an Over: it must be past Pieno. */
+  amount?: number,
 ): string | null {
   if (level !== 'over') return null
   if (habit.direction === 'avoid') return 'Over does not apply to a "don\'t" habit'
+  const low = overAmountError(habit, amount)
+  if (low) return low
   const perDay = habit.perDay ?? 1
   if (perDay <= 1) return null
   const done = dayChecks.some(
@@ -636,7 +672,7 @@ export async function setDayLevel(
     const habit = await db.habits.get(habitId)
     if (!habit) throw new Error('Habit not found')
     const dayChecks = await db.habitChecks.where('[habitId+day]').equals([habitId, day]).toArray()
-    const err = dayLevelError(habit, level, dayChecks)
+    const err = dayLevelError(habit, level, dayChecks, amount)
     if (err) throw new Error(err)
   }
   const state: HabitDayState | null =

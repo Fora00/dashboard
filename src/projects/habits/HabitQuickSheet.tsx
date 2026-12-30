@@ -14,6 +14,8 @@ import { automaticTodayLine } from './habitAutomaticLines'
 import { habitBounds } from './habitDayStates'
 import { habitStats, shiftDayKey } from './habitStats'
 import { habitPath, storedDaysOf } from './habitRoute'
+import { isProvisionalDay } from './habitAutoDays'
+import { useClearUndo } from './useClearUndo'
 import { HabitRestRanges } from './HabitRestRanges'
 import { HabitOverview } from './HabitOverview'
 import { experimentLines, targetLine } from './habitSummary'
@@ -48,6 +50,7 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
   const showYesterday = yesterday >= habitBounds(habit, states).start
   const avoid = habit.direction === 'avoid'
   const weekDone = habitStats(habit, states, today).week.done
+  const { withUndo, undoBar } = useClearUndo()
   const experiment = experimentLines({
     habit,
     states,
@@ -77,6 +80,31 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
       )}
 
       {isAutomatic(habit) && <AutomaticNote habit={habit} extra={automaticTodayLine(habit, data, today)} />}
+
+      {(
+        [
+          ['Oggi', today],
+          ['Ieri', yesterday],
+        ] as const
+      )
+        .filter(([, day]) => (day === today || showYesterday) && isProvisionalDay(habit, day, data.autoDays, today))
+        .map(([label, day]) => (
+          <button
+            key={day}
+            type="button"
+            aria-pressed={states.get(day) === 'done'}
+            onClick={() =>
+              void runSafe(
+                () =>
+                  withUndo(habit, day, () => setDayLevel(habit.id, day, states.get(day) === 'done' ? null : 'pieno')),
+                'Salvataggio non riuscito',
+              )()
+            }
+            className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm aria-pressed:border-(color:--accent-ring) aria-pressed:bg-(color:--accent)/15 dark:border-slate-700"
+          >
+            {label}: {states.get(day) === 'done' ? '✋ segnata da te, vale finché arriva Notion' : 'fatta, la segno io'}
+          </button>
+        ))}
 
       {!isAutomatic(habit) &&
         [['Oggi', today] as const, ...(showYesterday ? ([['Ieri', yesterday]] as const) : [])].map(([label, day]) => {
@@ -120,7 +148,12 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
                 {set && (
                   <button
                     type="button"
-                    onClick={() => void runSafe(setDayLevel, 'Salvataggio non riuscito')(habit.id, day, null)}
+                    onClick={() =>
+                      void runSafe(
+                        () => withUndo(habit, day, () => setDayLevel(habit.id, day, null)),
+                        'Salvataggio non riuscito',
+                      )()
+                    }
                     className="min-h-11 rounded-lg px-3 text-sm text-slate-600 underline decoration-dotted dark:text-slate-300"
                   >
                     Cancella {label.toLowerCase()}
@@ -140,6 +173,12 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
         slips={data.slips.get(habit.id)}
         apps={data.appsByWeek}
         wins={data.wins.get(habit.id) ?? 0}
+        day={{
+          notes: data.notes.get(habit.id),
+          counts: data.counts.get(habit.id),
+          amounts: data.amounts.get(habit.id),
+          autoDays: data.autoDays,
+        }}
         today={today}
       />
 
@@ -150,6 +189,7 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
       >
         Apri dettaglio →
       </Link>
+      {undoBar}
     </div>
   )
 }

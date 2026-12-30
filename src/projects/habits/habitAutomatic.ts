@@ -15,7 +15,9 @@
 // gets its own day). Before it, everything
 // stays as it was recorded (hand checks win, as they always did); from it,
 // stored hand checks of these habits are ignored everywhere (kept in Dexie and
-// Supabase, never deleted), and the hand controls are gone. Pure, light: no
+// Supabase, never deleted), and the hand controls are gone. One exception (RV9):
+// a 🧗 🏃 day Notion has not sent yet takes a hand tick, until its data arrives
+// (habitAutoDays.ts isProvisionalDay). Pure, light: no
 // React, no Dexie, so lib/habitSync.ts can import it for its write guard.
 
 // HB-AUTO B: a habit's measure can change over time (habitVersions.ts), so
@@ -70,6 +72,13 @@ export function automaticLine(h: Pick<Habit, 'measure'>): string {
   if (h.measure === 'sessions') return 'Si segna da sola dalle sessioni in Notion'
   if (h.measure === 'chat-reach') return 'Si segna da sola dalle chat (persone che cerchi tu)'
   return "Si segna da sola dai minuti misurati sull'iPhone"
+}
+
+/** What the hand can still do on an automatic habit. */
+export function handLine(h: Pick<Habit, 'measure'>): string {
+  return h.measure === 'sessions'
+    ? 'finché i dati di un giorno non arrivano puoi segnarlo tu, poi vincono i dati'
+    : 'niente spunte a mano'
 }
 
 /** The first day `h` is marked by data alone (its earliest automatic version day), as 'YYYY-MM-DD'; null when

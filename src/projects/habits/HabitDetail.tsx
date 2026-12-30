@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type Habit, type HabitDayState } from '../../lib/db'
+import type { Habit, HabitDayState, LifeAutoDayData } from '../../lib/db'
 import { updateHabit } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { habitStats } from './habitStats'
@@ -40,6 +40,9 @@ interface Props {
   today: string
   /** Measured habits: this habit's slips per day and the Sunday apps answers by week. */
   slips?: ReadonlyMap<string, number> | undefined
+  /** Taps per day, and Notion's sessions: for the calendar's day. */
+  counts?: ReadonlyMap<string, number> | undefined
+  autoDays?: ReadonlyMap<string, LifeAutoDayData> | undefined
   apps?: AppsByWeek | undefined
   /** This habit's Over amounts by day, for the level suggestions. */
   amounts?: ReadonlyMap<string, number> | undefined
@@ -61,6 +64,8 @@ export function HabitDetail({
   today,
   slips,
   apps,
+  counts,
+  autoDays,
   amounts,
   others,
 }: Props) {
@@ -145,6 +150,7 @@ export function HabitDetail({
         slips={slips}
         apps={apps}
         wins={wins}
+        day={{ notes, counts, amounts, autoDays }}
         today={today}
       />
 

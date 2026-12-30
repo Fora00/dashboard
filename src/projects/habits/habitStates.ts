@@ -31,6 +31,26 @@ export const STATE_CELL: Record<HabitDayState | 'missed' | 'empty', string> = {
   empty: 'bg-slate-100 dark:bg-slate-800',
 }
 
+/** One word per day state, the same in every view and for VoiceOver (RV9). */
+export type DayWordState = HabitDayState | 'missed' | 'empty'
+const WORD: Record<DayWordState, string> = {
+  done: 'Pieno',
+  floor: 'Minimo',
+  over: 'Over',
+  skip: 'Riposo',
+  fail: 'Saltato',
+  missed: 'Saltato, non segnato',
+  unverified: 'Da verificare',
+  empty: 'Non segnato',
+}
+/** A "don't" habit's own words: the day is kept, within its limit, or slipped. */
+const AVOID_WORD: Partial<Record<DayWordState, string>> = { done: 'Tenuto', floor: 'Nel limite', fail: 'Scivolone' }
+
+export function stateWord(habit: Pick<Habit, 'direction'>, state: DayWordState | 'open' | undefined): string {
+  const s = state === undefined || state === 'open' ? 'empty' : state
+  return (habit.direction === 'avoid' && AVOID_WORD[s]) || WORD[s]
+}
+
 /** The week chip at the end of a calendar row (habitCalendarData.ts chipTone): shape and tones, shared with the legend. */
 export const CHIP_BASE =
   'flex min-h-8 items-center justify-center self-center rounded-full px-1 text-[11px] font-medium whitespace-nowrap tabular-nums'

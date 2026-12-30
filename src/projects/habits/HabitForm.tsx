@@ -1,10 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
-import { cleanLimits } from '../../lib/habitSync'
 import { BasicsSection, PresetsSection } from './HabitFormBasics'
 import { CheckSection, DirectionSection } from './HabitFormCheck'
 import { ChangeNoteSection, CycleSection, VerdictSection } from './HabitFormCycle'
-import { formLevelKind, levelsProblem, withLevels, type HabitFormValues } from './habitFormDefaults'
+import { formLevelKind, formMissing, levelsProblem, withLevels, type HabitFormValues } from './habitFormDefaults'
 import { FrequencySection, LevelsSection, ToleranceSection } from './HabitFormLevels'
 import type { SectionProps } from './HabitFormParts'
 
@@ -30,6 +29,8 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
   const [v, setV] = useState(initial)
   const avoid = v.direction === 'avoid'
   const problem = levelsProblem(v)
+  const missing = formMissing(v)
+  const missingId = useId()
   const set: SectionProps['set'] = (key, value) => setV((prev) => ({ ...prev, [key]: value }))
   const section: SectionProps = {
     v,
@@ -47,7 +48,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!v.name.trim() || problem) return
+    if (missing.length > 0) return
     await onSubmit(withLevels(v))
     // The reason belongs to this change only: the next save starts without one.
     if (changeNote && v.changeNote) set('changeNote', '')
@@ -66,16 +67,22 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
       {verdict && <VerdictSection {...section} />}
       {changeNote && <ChangeNoteSection {...section} />}
 
+      {missing.length > 0 && (
+        <p
+          id={missingId}
+          role="status"
+          data-testid="form-missing"
+          className="text-sm font-medium text-amber-700 dark:text-amber-300"
+        >
+          Manca ancora: {missing.join(', ')}.{problem ? ` ${problem}` : ''}
+        </p>
+      )}
       <div className="flex gap-2">
         <Button
           type="submit"
           className="flex-1"
-          disabled={
-            !v.name.trim() ||
-            v.engine === undefined ||
-            problem !== null ||
-            (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0)
-          }
+          disabled={missing.length > 0}
+          aria-describedby={missing.length > 0 ? missingId : undefined}
         >
           {submitLabel}
         </Button>

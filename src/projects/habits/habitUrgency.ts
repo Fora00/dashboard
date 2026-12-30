@@ -34,6 +34,6 @@ export function habitUrgency(
     return `serie di ${stats.streak}: finisce stasera`
   // gap = empty or missed days in a row up to yesterday; a rest day or a done day resets it.
   if (stats.target === 7 && stats.gap >= 1)
-    return stats.gap === 1 ? 'ieri saltata: mai due volte' : `${days(stats.gap)} senza: riprendi oggi`
+    return stats.gap === 1 ? 'ieri saltata: tieni premuto per 🌱' : `${days(stats.gap)} senza: tieni premuto per 🌱`
   return undefined
 }

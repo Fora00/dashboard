@@ -1,13 +1,13 @@
 import { CHIP_BASE, CHIP_TONE, STATE_CELL, STATE_ICON, UNVERIFIED_CELL } from './habitStates'
 
 const DAYS = [
-  ['done', 'Pieno: la versione piena (conta come fatto)'],
-  ['floor', 'Minimo: il valore minimo (conta come fatto)'],
-  ['over', 'Over: oltre il pieno, con la quantità se la segni; i tocchi in più contano come Over (un bonus)'],
-  ['skip', 'Riposo: voluto, mai un mancato'],
-  ['fail', 'Mancato (può avere il motivo del vuoto)'],
-  ['missed', 'Mancato, non segnato: un giorno passato di un’abitudine quotidiana lasciato vuoto'],
-  ['empty', 'Vuoto: niente segnato (oggi, o un’abitudine non quotidiana)'],
+  ['done', 'Pieno: la versione normale'],
+  ['floor', 'Minimo: la versione più piccola, conta come fatto'],
+  ['over', 'Over: più del Pieno, con la quantità se la segni'],
+  ['skip', 'Riposo: voluto, mai una mancanza'],
+  ['fail', 'Saltato, o Scivolone per le abitudini da evitare; può avere un motivo'],
+  ['missed', 'Saltato, non segnato: un giorno passato di un’abitudine quotidiana lasciato vuoto'],
+  ['empty', 'Non segnato: oggi, o un’abitudine non quotidiana'],
 ] as const
 
 /** The week chips at the end of a calendar row (same look as habitCalendarData's chips). */

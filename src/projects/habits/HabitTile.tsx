@@ -1,7 +1,7 @@
 import { useLongPress } from '../../lib/useLongPress'
 import type { Habit, HabitDayState } from '../../lib/db'
 import { LEVEL_ICON, formatQty, isDoneState, levelOfState, overUnit } from './habitLevels'
-import { slipLimit, STATE_ICON } from './habitStates'
+import { slipLimit, STATE_ICON, stateWord } from './habitStates'
 import type { HabitStats } from './habitStats'
 import type { DisplayCell } from './habitDayStates'
 import { automaticLine, isAutomaticOn } from './habitAutomatic'
@@ -10,7 +10,7 @@ export type WeekCell = DisplayCell
 const CELL_STROKE: Record<WeekCell, string> = {
   done: 'stroke-emerald-400',
   floor: 'stroke-lime-300',
-  over: 'stroke-amber-300',
+  over: 'stroke-violet-400',
   skip: 'stroke-sky-400',
   fail: 'stroke-rose-400',
   missed: 'stroke-rose-300/60 dark:stroke-rose-400/40',
@@ -19,15 +19,6 @@ const CELL_STROKE: Record<WeekCell, string> = {
   future: 'stroke-slate-100 dark:stroke-slate-800',
   before: 'stroke-slate-100 dark:stroke-slate-800',
   after: 'stroke-slate-100 dark:stroke-slate-800',
-}
-const STATE_LABEL: Record<HabitDayState | 'open', string> = {
-  done: 'fatta oggi',
-  floor: 'al minimo oggi',
-  over: 'over oggi',
-  skip: 'riposo',
-  fail: 'saltata',
-  unverified: 'da verificare',
-  open: 'da fare',
 }
 const keptDays = (n: number) => `${n} ${n === 1 ? 'giorno tenuto' : 'giorni tenuti'}`
 const R = 26
@@ -57,6 +48,8 @@ interface Props {
   risk?: string | undefined
   /** An automatic habit whose last days have not come from the Mac: "dati fino al 3 gen". */
   dataUntil?: string | undefined
+  /** 🧗 🏃 on a day Notion has not sent yet: a tap ticks it by hand, until the data arrives. */
+  provisional?: boolean
 }
 
 /** A big tappable tile: tap = done today, long-press = rest day (skip), the
@@ -77,11 +70,13 @@ export function HabitTile({
   todayIndex = -1,
   risk,
   dataUntil,
+  provisional = false,
 }: Props) {
   const { week } = stats
   // An automatic habit (habitAutomatic.ts): the data marks the day; a tap opens the sheet, nothing else.
   const auto = isAutomaticOn(habit, today)
   const avoid = habit.direction === 'avoid'
+  const word = `oggi ${stateWord(habit, state).toLowerCase()}`
   const perDay = avoid ? 1 : (habit.perDay ?? 1)
   // Two-day rule: after an empty or missed day the tile turns amber.
   const floorMode = !auto && !avoid && state === 'open' && stats.gap >= 1
@@ -97,7 +92,16 @@ export function HabitTile({
         : avoid && slips > 0
           ? { text: `${slips} ${slips === 1 ? 'scivolone' : 'scivoloni'} oggi`, warn: slips > slipLimit(habit) }
           : auto
-            ? { text: dataUntil ? `🤖 ${dataUntil}` : '🤖 si segna da sola' }
+            ? provisional
+              ? {
+                  text:
+                    state === 'done'
+                      ? '✋ segnata da te, in attesa di Notion'
+                      : dataUntil
+                        ? `tocca se l’hai fatta · ${dataUntil}`
+                        : 'tocca se l’hai fatta',
+                }
+              : { text: dataUntil ? `🤖 ${dataUntil}` : '🤖 si segna da sola' }
             : avoid
               ? { text: keptDays(stats.streak) }
               : perDay > 1
@@ -110,7 +114,7 @@ export function HabitTile({
     state === 'done'
       ? 'border-emerald-400/60 bg-emerald-400/10'
       : state === 'over'
-        ? 'border-amber-400/60 bg-amber-400/10'
+        ? 'border-violet-400/60 bg-violet-400/10'
         : state === 'floor'
           ? 'border-lime-400/60 bg-lime-400/10'
           : state === 'skip'
@@ -129,15 +133,15 @@ export function HabitTile({
         type="button"
         {...(auto ? {} : bind)}
         onClick={() => {
-          if (auto) return onOpen()
+          if (auto && !provisional) return onOpen()
           if (consumeLongPress()) return
           onToggle()
         }}
-        aria-pressed={auto ? undefined : isDoneState(state)}
+        aria-pressed={auto && !provisional ? undefined : isDoneState(state)}
         aria-label={
           auto
-            ? `${habit.name}: ${STATE_LABEL[state]}. ${automaticLine(habit)}. Tocca per i dettagli.`
-            : `${habit.name}: ${STATE_LABEL[state]}. Tieni premuto per Minimo, Over, riposo o saltata.`
+            ? `${habit.name}: ${word}. ${automaticLine(habit)}. ${provisional ? 'Notion non ha ancora questo giorno: tocca per segnarla tu.' : 'Tocca per i dettagli.'}`
+            : `${habit.name}: ${word}. Tieni premuto per Minimo, Over, riposo o saltata.`
         }
         className={`flex h-44 gap-2 p-3 w-full touch-manipulation flex-col items-center justify-center rounded-2xl border text-center transition-colors select-none active:scale-[0.98] ${tone}`}
       >

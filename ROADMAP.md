@@ -2684,9 +2684,15 @@ From round 2, Habits (owner, 2026-12-27):
       turn it weekly at every save. The menu and "fatte oggi" share one count (no "don't", no rest, no ended habits).
       Note, for whoever moves code: `~/life/_sync` (`dash-read.ts`, `habit-weeks.ts`, `week-export.ts`, `month-export.ts`) imports
       from the last commit of `src/projects/{habits,life,events}` and `src/lib`: look at the imports of all four.
-- [ ] RV9 **Habits: daily use and cleanup** [sonnet, opus for the provisional tick] [M]: dead full layout, Board and money habits out
+- [x] RV9 **Habits: daily use and cleanup** [sonnet, opus for the provisional tick] [M]: dead full layout, Board and money habits out
       (owner; **DONE 2026-12-30**, no habit was on money; the DB column `measure_money` stays, unused); Categorie and the plan / history imports stay (owner). Calendar tap shows
       first. 🧗 🏃 can be ticked by hand until Notion's data arrives, which wins (owner: changes HB-AUTO).
+      **The rest DONE 2026-12-30** (not yet tried on real devices): `isProvisionalDay` (`habitAutoDays.ts`) is the one rule for the
+      hand tick (views, write guard, judging): from the last day the data carries, plain ticks only; `useClearUndo.tsx` = «Annulla»
+      after any tap that empties a day; the calendar opens the day, then its choices; an Over up to Pieno is refused
+      (`overAmountError`); the form says what is missing (`formMissing`); `stateWord` = one word per state, Over violet and Minimo
+      lime everywhere; the Mese draft saves the verdict on the habit (`MonthVerdicts.tsx`, month in the history note; a running
+      experiment waits for its end). The guided month close stays an open choice, see RV11.
 - RV6 note: the 2026-12-20 backup has no Habits guest; check again right before the migration.
 
 From round 3, Life (owner, 2026-12-27):
@@ -2807,7 +2813,7 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
 - [ ] RV22 **Order of the fixes** [orchestrator]:
       **A nothing is lost**: RV10 (first three), RV2, RV20 (first four), RV14 (first three), RV7 check. **B wrong or broken**: RV12, RV16,
       RV18, RV9's removals then RV8, the rest of RV10 and RV14. **C daily on the phone**: RV3, RV15, RV13, RV17, RV19, RV5, RV11.
-      **D order in the house**: RV4, RV6, RV21, the rest of RV9 and RV20. Constraints: RV9 removals before RV8; RV14 (first three) before
+      **D order in the house**: RV4, RV6, RV21, the rest of RV9 (done) and RV20. Constraints: RV9 removals before RV8; RV14 (first three) before
       RV5; RV8 before the month close of RV11; RV18 before L25; one migration at a time.
 - Rules that come back in several projects, to follow in every fix: each project exports **one tested reader** and Life only calls it;
   **missing data is never zero** and Mac-fed numbers say "dati al …"; "sent" is recorded only once imported; a write touches **only the

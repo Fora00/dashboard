@@ -12,6 +12,7 @@ import { HabitLegend } from './HabitLegend'
 import { HabitRecap } from './HabitRecap'
 import { HabitSheets } from './HabitSheets'
 import { habitPath } from './habitRoute'
+import { useClearUndo } from './useClearUndo'
 import { useHabitSheets } from './useHabitSheets'
 import { MAX_OPEN } from './habitStates'
 import { tapHabit } from './habitTap'
@@ -44,16 +45,20 @@ export function HabitsPanel({ data, today, view, onView, empty, recapOpens = 'sh
   const [sheet, dispatch] = useHabitSheets()
   const location = useLocation()
   const navigate = useNavigate()
+  const { withUndo, undoBar } = useClearUndo()
 
   const tap = (habit: Habit) =>
     void runSafe(async () => {
       if (!data) return
-      const next = await tapHabit(habit, {
-        state: data.states.get(habit.id)?.get(today) ?? 'open',
-        count: data.counts.get(habit.id)?.get(today) ?? 0,
-        slips: data.slips.get(habit.id)?.get(today) ?? 0,
-        today,
-      })
+      const next = await withUndo(habit, today, () =>
+        tapHabit(habit, {
+          state: data.states.get(habit.id)?.get(today) ?? 'open',
+          count: data.counts.get(habit.id)?.get(today) ?? 0,
+          slips: data.slips.get(habit.id)?.get(today) ?? 0,
+          today,
+          autoDays: data.autoDays,
+        }),
+      )
       if (next === 'sheet') dispatch({ kind: 'slip', id: habit.id }) // a slip needs its reason
       if (next === 'detail') dispatch({ kind: 'detail', id: habit.id }) // automatic: nothing to tap
     }, 'Salvataggio non riuscito')()
@@ -149,13 +154,10 @@ export function HabitsPanel({ data, today, view, onView, empty, recapOpens = 'sh
           onSetCount={(habit, day, n) => void runSafe(setDayCount, 'Salvataggio non riuscito')(habit.id, day, n)}
           onSetSlips={(habit, day, n) => void runSafe(setSlipCount, 'Salvataggio non riuscito')(habit.id, day, n)}
           onSetDay={(habit, day, state, reason) =>
-            void runSafe(setDayLevel, 'Salvataggio non riuscito')(
-              habit.id,
-              day,
-              dayLevelOfState(state),
-              undefined,
-              reason,
-            )
+            void runSafe(
+              () => withUndo(habit, day, () => setDayLevel(habit.id, day, dayLevelOfState(state), undefined, reason)),
+              'Salvataggio non riuscito',
+            )()
           }
         />
       ) : active.length === 0 && archived.length === 0 ? (
@@ -221,6 +223,7 @@ export function HabitsPanel({ data, today, view, onView, empty, recapOpens = 'sh
         </div>
       )}
 
+      {undoBar}
       {data && <HabitSheets data={data} today={today} sheet={sheet} dispatch={dispatch} />}
     </div>
   )

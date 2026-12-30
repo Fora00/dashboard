@@ -214,7 +214,7 @@ describe('urgency', () => {
       expect(habitUrgency(h(), stats({ streak: 2 }), 'open', WED)).toBeUndefined()
     })
     it('2-day rule: empty or missed yesterday; not after a rest day or a done day', () => {
-      expect(habitUrgency(h(), stats({ gap: 1 }), 'open', WED)).toBe('ieri saltata: mai due volte')
+      expect(habitUrgency(h(), stats({ gap: 1 }), 'open', WED)).toBe('ieri saltata: tieni premuto per 🌱')
       expect(habitUrgency(h(), stats({ gap: 0 }), 'open', WED)).toBeUndefined()
     })
     it('a weekly habit is not flagged by the daily rules', () => {

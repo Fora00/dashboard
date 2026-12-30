@@ -13,6 +13,9 @@ import {
   dedupeChecks,
   MAX_REST_RANGE,
   dayLevelError,
+  dayRows,
+  restoreDay,
+  setVerdict,
   addExtraTap,
   setDayCount,
   setDayLevel,
@@ -25,6 +28,7 @@ import {
   updateHabit,
   deleteHabit,
 } from './habitSync'
+import { dayKey } from './dates'
 import type { HabitCheck, LifeEngineKey } from './db'
 
 const fake = await vi.hoisted(async () => {
@@ -531,5 +535,47 @@ describe('habit history (HB-AUTO B2)', () => {
   it('the habits import writes its rows with source import', async () => {
     const h = await addHabit('Habit B', '🅱️', {}, { source: 'import' })
     expect((await versionsOf(h.id))[0]).toMatchObject({ kind: 'create', source: 'import' })
+  })
+})
+
+describe('RV9: daily use', () => {
+  it('restoreDay puts a cleared day back with its amount and reason, here and in the cloud', async () => {
+    const h = await addHabit('Habit A', '•', { direction: 'do', pieno: { value: 30, unit: 'min' } })
+    await setDayLevel(h.id, DAY, 'over', 45, 'plan')
+    const rows = await dayRows(h.id, DAY)
+    await setDayState(h.id, DAY, null)
+    await settle()
+    expect(await dayRows(h.id, DAY)).toEqual([])
+    await restoreDay(h.id, DAY, rows)
+    await settle()
+    expect(await dayRows(h.id, DAY)).toEqual(rows)
+    expect(fake.remote.habit_checks).toHaveLength(1)
+    expect(fake.remote.habit_checks?.[0]).toMatchObject({ status: 'over', amount: 45, note: 'plan' })
+  })
+
+  it('setDayLevel refuses an Over that is not more than Pieno, and writes nothing', async () => {
+    const h = await addHabit('Habit A', '•', { direction: 'do', pieno: { value: 30, unit: 'min' } })
+    await expect(setDayLevel(h.id, DAY, 'over', 20)).rejects.toThrow('più del Pieno')
+    expect(await dayRows(h.id, DAY)).toEqual([])
+  })
+
+  it('setVerdict changes only the verdict, with its note in the history; undefined clears it', async () => {
+    const h = await addHabit('Habit A', '•', { direction: 'do', target: 3, why: 'x' })
+    await setVerdict(h.id, 'down', 'Month 1')
+    expect(await db.habits.get(h.id)).toMatchObject({ target: 3, why: 'x', verdict: 'down' })
+    await setVerdict(h.id, undefined, 'Month 1')
+    expect((await db.habits.get(h.id))?.verdict).toBeUndefined()
+    const notes = (await db.habitVersions.where('habitId').equals(h.id).toArray()).filter((v) => v.note === 'Month 1')
+    expect(notes.map((v) => v.rules.verdict)).toEqual(expect.arrayContaining(['down', undefined]))
+  })
+
+  it('a sessions day takes a plain tick only while Notion has not sent it', async () => {
+    const today = dayKey(new Date())
+    const h = await addHabit('Habit A', '•', { direction: 'do', target: 3, measure: 'sessions', measureSport: 'climb' })
+    await setDayState(h.id, today, 'done')
+    expect(await dayRows(h.id, today)).toHaveLength(1)
+    await expect(setDayState(h.id, today, 'fail')).rejects.toThrow()
+    await db.lifeAutoDays.put({ id: today, data: { climb: 1 } } as never)
+    await expect(setDayState(h.id, today, null)).rejects.toThrow()
   })
 })

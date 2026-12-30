@@ -2,7 +2,7 @@
 // Invented fixtures only ("Habit A", "Habit B", invented counts).
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, HabitRules, HabitVersion, LifeAutoDayData } from '../../lib/db'
-import { autoDayCount, autoDaysChecks, autoDaysLine, reachTotal } from './habitAutoDays'
+import { autoDayCount, autoDaysChecks, autoDaysLine, isProvisionalDay, reachTotal } from './habitAutoDays'
 import { withAutomaticChecks } from './habitAppLimitsDays'
 import { automaticSince, isAutomaticOn } from './habitAutomatic'
 import { automaticTodayLine } from './habitAutomaticLines'
@@ -123,10 +123,10 @@ describe('day marks', () => {
     expect(states.states.get('2026-12-17')).toBe('over')
   })
 
-  it('hand checks are ignored on automatic days, except a rest day (pause), which wins over the sessions', () => {
+  it('of the hand checks a rest day (pause) stays and wins over the sessions, and so does a tick today, not in Notion yet', () => {
     const hand = [check('a', '2026-12-17'), check('a', '2026-12-16', { status: 'skip' })]
     const out = withAutomaticChecks([climb()], hand, { autoDays: days }, TODAY)
-    expect(out.filter((c) => !c.auto).map((c) => c.day)).toEqual(['2026-12-16'])
+    expect(out.filter((c) => !c.auto).map((c) => c.day)).toEqual(['2026-12-17', '2026-12-16'])
     expect(out.filter((c) => c.day === '2026-12-16')).toEqual([hand[1]])
   })
 })
@@ -143,10 +143,10 @@ describe('forward only: a habit switched to sessions on 16/12 keeps its hand pas
     expect(automaticSince(habit, TODAY)).toBe('2026-12-16')
   })
 
-  it('keeps the hand checks before it, ignores them after, marks only from it', () => {
+  it('keeps the hand checks before it, then only the tick of today, and marks only from it', () => {
     const hand = [check('a', '2026-12-14'), check('a', '2026-12-15', { status: 'fail' }), check('a', '2026-12-17')]
     const out = withAutomaticChecks([habit], hand, { autoDays: days }, TODAY)
-    expect(out.filter((c) => !c.auto).map((c) => c.day)).toEqual(['2026-12-14', '2026-12-15'])
+    expect(out.filter((c) => !c.auto).map((c) => c.day)).toEqual(['2026-12-14', '2026-12-15', '2026-12-17'])
     // 15/12 had a session in Notion, but it was before the switch: no mark.
     expect(out.filter((c) => c.auto).map((c) => [c.day, c.status ?? 'done'])).toEqual([['2026-12-16', 'over']])
   })
@@ -179,5 +179,43 @@ describe('the form', () => {
     expect(withLevels(s).minimo).toBeUndefined()
     expect(toForm(chats({ measureMealMin: undefined }))).toMatchObject({ measureMealMin: 4, minimoMeal: 2 })
     expect(toForm(climb({ measureSport: 'run' })).measureSport).toBe('run')
+  })
+})
+
+describe('a session ticked by hand before Notion sends its day (RV9)', () => {
+  const NOW = '2027-01-08'
+  const days = (d: Record<string, LifeAutoDayData>) => new Map(Object.entries(d))
+  const run = (autoDays: ReadonlyMap<string, LifeAutoDayData>, checks: HabitCheck[]) =>
+    withAutomaticChecks([climb()], checks, { autoDays }, NOW)
+      .filter((c) => c.day >= '2027-01-04')
+      .map((c) => `${c.day} ${c.status ?? 'done'}`)
+      .sort()
+  const old = days({ '2027-01-05': { climb: 0 } })
+
+  it('counts from the last day the data carries, and today', () => {
+    expect(isProvisionalDay(climb(), '2027-01-04', old, NOW)).toBe(false)
+    expect(isProvisionalDay(climb(), '2027-01-05', old, NOW)).toBe(true)
+    expect(isProvisionalDay(climb(), NOW, old, NOW)).toBe(true)
+    expect(isProvisionalDay(climb(), '2027-01-09', old, NOW)).toBe(false)
+    expect(isProvisionalDay(climb(), NOW, undefined, NOW)).toBe(true)
+    expect(isProvisionalDay(chats(), NOW, undefined, NOW)).toBe(false)
+  })
+  it('the tick replaces "da verificare" on its day only', () => {
+    expect(run(old, [check('a', '2027-01-06')])).toEqual([
+      '2027-01-05 unverified',
+      '2027-01-06 done',
+      '2027-01-07 unverified',
+    ])
+  })
+  it('the data wins once it covers the day: no session = no tick, a session = one mark', () => {
+    const later = days({ '2027-01-07': { climb: 1 }, '2027-01-08': { climb: 0 } })
+    expect(run(later, [check('a', '2027-01-06'), check('a', '2027-01-07')])).toEqual(['2027-01-07 done'])
+  })
+  it('only a plain tick: a hand "missed" is still ignored', () => {
+    expect(run(old, [check('a', NOW, { status: 'fail' })])).toEqual([
+      '2027-01-05 unverified',
+      '2027-01-06 unverified',
+      '2027-01-07 unverified',
+    ])
   })
 })

@@ -5,7 +5,7 @@ import { Button } from '../../components/Button'
 import { FOCUS_RING } from '../../components/focus'
 import { setDayLevel } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
-import { levelOfState, overUnit, type HabitLevelKey } from './habitLevels'
+import { levelOfState, overAmountError, overUnit, type HabitLevelKey } from './habitLevels'
 import { dataLevelNote, levelOptions, parseAmount, weekProgress } from './habitLevelOptions'
 import { habitPath } from './habitRoute'
 
@@ -23,11 +23,11 @@ interface Props {
   showNotes?: boolean
 }
 
-/** Selected-card tint per level: Minimo sky, Pieno emerald, Over amber. */
+/** Selected-card tint per level: Minimo lime, Pieno emerald, Over violet, as in every view. */
 const TONE: Record<HabitLevelKey, string> = {
-  minimo: 'aria-pressed:border-sky-500 aria-pressed:bg-sky-500/10',
+  minimo: 'aria-pressed:border-lime-500 aria-pressed:bg-lime-500/10',
   pieno: 'aria-pressed:border-emerald-500 aria-pressed:bg-emerald-500/10',
-  over: 'aria-pressed:border-amber-500 aria-pressed:bg-amber-500/10',
+  over: 'aria-pressed:border-violet-500 aria-pressed:bg-violet-500/10',
 }
 
 /** The hold sheet's check-in (HB2): Minimo, Pieno and Over as three cards, each
@@ -43,6 +43,7 @@ export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDo
   const week = weekDone === undefined || !showNotes ? null : weekProgress(habit, weekDone)
   const note = showNotes ? dataLevelNote(habit) : null
   const parsed = parseAmount(amount)
+  const low = parsed === 'invalid' ? null : overAmountError(habit, parsed)
   const options = levelOptions(habit, dayChecks)
   const missing = options.filter((o) => o.needsValue && o.level !== 'over')
   const refused = options.filter((o) => o.error)
@@ -86,7 +87,7 @@ export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDo
       </div>
 
       {overOpen && (
-        <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 p-2">
+        <div className="flex items-center gap-2 flex-wrap rounded-xl bg-violet-500/10 p-2">
           <input
             type="text"
             inputMode="decimal"
@@ -95,17 +96,22 @@ export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDo
             onChange={(e) => setAmount(e.target.value)}
             placeholder="quanto?"
             aria-label={`Quantità Over${unit ? ` (${unit})` : ''}`}
-            aria-invalid={parsed === 'invalid'}
+            aria-invalid={parsed === 'invalid' || low !== null}
             className="min-h-10 w-24 rounded-lg border border-slate-300 bg-white px-2 text-sm aria-invalid:border-rose-500 dark:border-slate-700 dark:bg-slate-900"
           />
           {unit && <span className="text-sm text-slate-600 dark:text-slate-300">{unit}</span>}
           <Button
             className="ml-auto"
-            disabled={parsed === 'invalid'}
+            disabled={parsed === 'invalid' || low !== null}
             onClick={() => save('over', parsed === 'invalid' ? undefined : parsed)}
           >
             Salva Over
           </Button>
+          {low && (
+            <p role="status" className="w-full text-xs text-amber-700 dark:text-amber-300">
+              {low} Se è meno, scegli Pieno o Minimo.
+            </p>
+          )}
         </div>
       )}
 
