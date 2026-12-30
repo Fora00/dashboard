@@ -14,8 +14,9 @@ const DAYS = [
 const CHIPS = [
   ['hit', '✓', 'Settimana verificata e rispettata'],
   ['miss', '≥2 ✕', 'Settimana mancata: almeno N estensioni dimostrate dai dati'],
+  ['progress', '2/5', 'Settimana in corso: il giudizio arriva quando finisce'],
   ['minimo', '1/3 🌱', 'Settimana tenuta al minimo: sotto l’obiettivo, ma almeno i giorni del Minimo'],
-  ['unverified', '?', 'Settimana da verificare: manca la risposta “App più usate”'],
+  ['unverified', '?', 'Settimana da verificare: mancano i dati, non è una mancanza'],
 ] as const
 
 const TILE = [
@@ -26,7 +27,7 @@ const TILE = [
   ['bg-emerald-400', 'Abitudini settimanali, anello verde: l’obiettivo della settimana è raggiunto'],
   ['bg-lime-400', 'Abitudini settimanali, anello lime: la settimana è tenuta al minimo (i giorni del Minimo)'],
   ['bg-amber-400', 'Abitudini settimanali, anello ambra: la settimana è ancora in corso'],
-  ['bg-amber-300/40', 'Riquadro ambra: dopo un giorno vuoto viene offerto il minimo; un tocco lo segna'],
+  ['bg-amber-300/40', 'Riquadro ambra: ieri è rimasta vuota, oggi basta il minimo (tieni premuto)'],
 ] as const
 
 /** Cosa significano colori e icone. Usata under the tiles and the calendar. */
@@ -48,8 +49,7 @@ export function HabitLegend() {
             data-testid="legend-unverified"
             className={`flex size-6 shrink-0 items-center justify-center rounded-full ${UNVERIFIED_CELL}`}
           />
-          Da verificare: abitudine complessa, giorno “tenuto” non provato finché la domenica non arrivano le “App più
-          usate”
+          Da verificare: i dati di quel giorno non sono ancora arrivati dal Mac; né fatto né mancato
         </li>
         {CHIPS.map(([tone, text, label]) => (
           <li key={tone} className="flex items-center gap-2">

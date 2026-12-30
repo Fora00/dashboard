@@ -7,7 +7,7 @@ import { progressSplit } from './habitProgressSplit'
 import { HabitProgress } from './HabitProgress'
 import { HabitCalendar } from './HabitCalendar'
 import { chipText, weekChip } from './habitCalendarData'
-import { isMeasured, type AppsByWeek } from './habitMeasure'
+import { isAppLimits, type AppsByWeek } from './habitMeasure'
 import { measuredOverview, type SummaryInput } from './habitSummary'
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
   storedDays: ReadonlySet<string>
   slips?: ReadonlyMap<string, number> | undefined
   apps?: AppsByWeek | undefined
-  /** Lifetime wins of this habit: its boxes on the lifeboard. */
+  /** Lifetime wins of this habit (habitDaysData.ts winsOn). */
   wins: number
   today: string
 }
@@ -29,7 +29,7 @@ export function HabitOverview(props: Props) {
   const { habit, states, storedDays, slips, apps, today } = props
   return (
     <div className="space-y-6">
-      {isMeasured(habit) ? (
+      {isAppLimits(habit) ? (
         <MeasuredNumbers habit={habit} states={states} slips={slips} apps={apps} today={today} />
       ) : (
         <PlainNumbers {...props} />
@@ -46,7 +46,7 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
   return (
     <>
       <section aria-label="Numeri" className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
-        <Stat label="vittorie per sempre" value={String(wins)} sub="caselle sulla Board" />
+        <Stat label="vittorie per sempre" value={String(wins)} sub="non calano mai" />
         <Stat label="giorni fatti" value={String(s.doneTotal)} />
         <Stat label="questa settimana" value={`${daysCountText(s.week.done)}/${s.week.expected || s.target}`} />
         <Stat label="serie attuale" value={`${s.streak}${unit}`} />
@@ -65,11 +65,11 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
               <div
                 key={w.start}
                 className="flex flex-1 flex-col items-center gap-1"
-                title={`${w.start}: ${daysCountText(w.done)}/${w.expected}${w.atMinimo ? ' · tenuta al minimo' : ''}`}
+                title={`${w.start}: ${daysCountText(w.done)}/${w.expected}${w.status === 'unverified' ? ' · da verificare' : w.atMinimo ? ' · tenuta al minimo' : ''}`}
               >
                 <div className="flex h-14 w-full items-end rounded bg-slate-100 dark:bg-slate-800">
                   <div
-                    className={`w-full rounded ${w.atMinimo ? 'bg-lime-400' : w.hit ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                    className={`w-full rounded ${w.status === 'unverified' ? 'bg-slate-300 dark:bg-slate-600' : w.atMinimo ? 'bg-lime-400' : w.hit ? 'bg-emerald-400' : 'bg-amber-400'}`}
                     style={{ height: `${Math.min(100, (w.done / Math.max(1, s.target)) * 100)}%` }}
                   />
                 </div>
@@ -84,12 +84,11 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
 }
 
 /** A measured habit: weeks judged on the Sunday apps answer. No day streak,
- *  no lifeboard wins, no "came back": those count ticks alone. */
+ *  no lifetime wins, no "came back": those count ticks alone. */
 function MeasuredNumbers(input: SummaryInput) {
   const o = measuredOverview(input)
   const cycle = habitStats(input.habit, input.states, input.today).cycle
   const chip = weekChip(o.current)
-  const money = input.habit.measure === 'money'
   return (
     <>
       <section aria-label="Numeri" className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
@@ -98,17 +97,9 @@ function MeasuredNumbers(input: SummaryInput) {
           value={`${o.hitWeeks}/${o.verifiedWeeks}`}
           sub={`delle verificate, ultime ${o.weeks.length}`}
         />
-        <Stat
-          label="da verificare"
-          value={String(o.unverifiedWeeks)}
-          sub={money ? 'senza import recente in Soldi' : 'senza “App più usate”'}
-        />
-        <Stat label="questa settimana" value={chip ? chipText(chip) : '—'} sub="verifica domenica" />
-        {money ? (
-          <Stat label="sforamenti" value={String(o.verified)} sub={`categorie oltre la quota · spuntate ${o.manual}`} />
-        ) : (
-          <Stat label="estensioni dimostrate" value={`≥${o.verified}`} sub={`spuntate ${o.manual}`} />
-        )}
+        <Stat label="da verificare" value={String(o.unverifiedWeeks)} sub="senza dati" />
+        <Stat label="questa settimana" value={chip ? chipText(chip) : '—'} sub="dai minuti misurati" />
+        <Stat label="estensioni dimostrate" value={`≥${o.verified}`} sub={`spuntate ${o.manual}`} />
         {cycle && <Stat label="giorno del ciclo" value={`${cycle.day}/${cycle.length}`} />}
       </section>
 
@@ -135,7 +126,7 @@ function MeasuredNumbers(input: SummaryInput) {
                             : 'bg-rose-400/60 text-rose-900 dark:text-rose-100'
                     }`}
                   >
-                    {w.hit === null ? '?' : w.atMinimo ? '🌱' : w.hit ? '✓' : '✕'}
+                    {w.status === 'progress' ? '…' : w.hit === null ? '?' : w.atMinimo ? '🌱' : w.hit ? '✓' : '✕'}
                   </div>
                   <span className="text-[10px] text-slate-500">{w.week.slice(8)}</span>
                 </div>

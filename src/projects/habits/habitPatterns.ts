@@ -6,7 +6,7 @@
 // (skip) = left out; an empty past day = no for a habit to do, left out for a "don't" habit (an empty
 // day there means the app was not used, not a clean day). Today is left out (still open).
 // "Don't" habits: done = a clean or within-limit day, so every part reads the same; measured habits
-// (app limits, money, meal diary) have their states derived from the data and read the same way.
+// (app limits, meal diary) have their states derived from the data and read the same way.
 // Weekly habits: an empty day counts as "no", so a weekday's rate is the share of that weekday done,
 // proportional to the share of the done days.
 //
@@ -25,6 +25,7 @@ import { addDays, daysBetween, parseDayKey } from '../../lib/dates'
 import { habitStartDay } from './habitStore'
 import { isDoneState } from './habitLevels'
 import { reasonLabel } from './habitStates'
+import { isJudged } from './habitJudge'
 import type { HabitStats } from './habitStats'
 
 export const TOGETHER_DAYS = 60
@@ -115,7 +116,7 @@ interface Input {
 export function scoreOf(habit: Pick<Habit, 'direction'>, states: States, day: string): boolean | null {
   const st = states.get(day)
   if (isDoneState(st)) return true
-  if (st === 'skip') return null
+  if (st === 'skip' || st === 'unverified') return null
   if (st === 'fail') return false
   return habit.direction === 'avoid' ? null : false
 }
@@ -210,7 +211,7 @@ const direction = (diff: number): TrendDirection =>
 /** The last complete weeks' done rate with a direction (first half vs second half), plus the 🌱 share moving. */
 export function trendPart(states: States, stats: Pick<HabitStats, 'lastWeeks'>): TrendPart | null {
   const weeks = stats.lastWeeks.slice(-8)
-  const rates = weeks.map((w) => (w.expected > 0 ? Math.min(1, w.done / w.expected) : null))
+  const rates = weeks.map((w) => (isJudged(w.status) && w.expected > 0 ? Math.min(1, w.done / w.expected) : null))
   if (rates.filter((r) => r !== null).length < TREND_MIN_WEEKS) return null
   const half = Math.floor(weeks.length / 2)
   const firstR = rates.slice(0, half).filter((r): r is number => r !== null)

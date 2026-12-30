@@ -4,7 +4,6 @@ import { extensionsFor, measuredHit, weekEvidence, weeklyAllowance } from './hab
 import { buildRecap, recapPeriod } from './habitRecapData'
 import { appsByWeek } from './habitMeasure'
 import { evidenceLine } from './habitMeasure'
-import { latestEvidence } from './habitMeasure'
 import { limitedApps } from './habitMeasure'
 import { weekSlips } from './habitMeasure'
 
@@ -163,14 +162,6 @@ describe('restored: lists each limited app once', () => {
     })
     const archived = measured({ id: 'o', archivedAt: 1, measureLimits: [{ app: 'App D', minutes: 5 }] })
     expect(limitedApps([measured(), other, archived])).toEqual(['App A', 'App B', 'App C'])
-  })
-})
-
-describe('restored: prefers this week, then last week', () => {
-  it('prefers this week, then last week, else null', () => {
-    const apps = new Map([['2026-11-09', [{ app: 'App A', minutes: 300 }]]])
-    expect(latestEvidence(measured(), apps, '2026-11-16', '2026-11-09')?.week).toBe('2026-11-09')
-    expect(latestEvidence(measured(), new Map(), '2026-11-16', '2026-11-09')).toBeNull()
   })
 })
 

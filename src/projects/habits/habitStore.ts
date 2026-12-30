@@ -33,17 +33,24 @@ export function streak(doneDays: ReadonlySet<string>, today = new Date()): numbe
   return count
 }
 
+/** The first Monday judged by the rules of RV8 (owner, 2026-12-30): see habitJudge.ts. */
+export const NEW_RULES_FROM = '2027-01-04'
+
 /** The first day a habit counts from: the earliest of its creation day, its
  *  cycle start and its first marked day (history imported from before). One
  *  definition for the day states, the recap and the stats. The start of a
  *  forever habit is its first use, maybe months before the check-offs kept
- *  here: shown, never counted (those months would read as missed). */
+ *  here: shown, never counted (those months would read as missed). An experiment
+ *  planned ahead (cycle start after its creation, from 4/1/2027) starts at its
+ *  cycle, unless a day before it is marked. */
 export function habitStartDay(
   habit: Pick<Habit, 'createdAt' | 'cycleStart'> & Partial<Pick<Habit, 'kind'>>,
   markedDays: Iterable<string> = [],
 ): string {
   let start = dayKey(new Date(habit.createdAt))
   if (habit.kind !== 'forever' && habit.cycleStart && habit.cycleStart < start) start = habit.cycleStart
+  if (habit.kind === 'experiment' && habit.cycleStart && habit.cycleStart > start && habit.cycleStart >= NEW_RULES_FROM)
+    start = habit.cycleStart
   for (const d of markedDays) if (d < start) start = d
   return start
 }

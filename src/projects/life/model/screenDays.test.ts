@@ -13,7 +13,7 @@ import {
   type ScreenFileDay,
 } from './screenDays'
 import { appsEvidence } from '../../habits/habitMeasure'
-import { withMoney } from '../../habits/habitMeasure'
+import { withScreen } from '../../habits/habitMeasure'
 import { categoryMoves } from './screenDays'
 import { chunkScreenDays } from './screenDays'
 import { normalizeScreenDay } from './screenDays'
@@ -304,7 +304,7 @@ describe('app limits from measured days', () => {
   })
 
   it('a week with no measured day falls back to the Sunday answer', () => {
-    const apps = withMoney(new Map([['2030-01-14', [{ app: 'Fotogram', minutes: 7 * 30 + 16 }]]]), undefined, screen)
+    const apps = withScreen(new Map([['2030-01-14', [{ app: 'Fotogram', minutes: 7 * 30 + 16 }]]]), screen)
     expect(appsEvidence(limits, apps, '2030-01-14')!.verified).toBe(2)
     expect(appsEvidence(limits, apps, '2030-01-14')!.days).toBeUndefined()
     expect(appsEvidence(limits, apps, '2030-01-07')!.days).toBeDefined()

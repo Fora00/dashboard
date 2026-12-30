@@ -1,7 +1,7 @@
 // Pure text and numbers for the habit's overview (M2): the measured version of
 // the stat tiles and week bars, the quick sheet's experiment recap, the
 // app-limits summary row and the target line. A measured habit is judged on
-// its measured weeks only: no day streak, no lifeboard wins, no "came back"
+// its measured weeks only: no day streak, no lifetime wins, no "came back"
 // (they count ticks alone, and a forgotten slip would read as kept there).
 
 import type { Habit, HabitDayState, HabitVerdict } from '../../lib/db'
@@ -50,7 +50,7 @@ export function measuredOverview({ habit, states, slips, apps, today }: SummaryI
     current: weeks.at(-1)?.week === monday ? weeks.at(-1)! : null,
     hitWeeks: verified.filter((w) => w.hit).length,
     verifiedWeeks: verified.length,
-    unverifiedWeeks: weeks.length - verified.length,
+    unverifiedWeeks: weeks.filter((w) => w.hit === null && w.status !== 'progress').length,
     verified: verified.reduce((n, w) => n + (w.evidence?.verified ?? 0), 0),
     manual: weeks.reduce((n, w) => n + w.manual, 0),
   }
@@ -116,8 +116,8 @@ export function experimentLines({ habit, states, slips, apps, today }: SummaryIn
   return [head, sofar]
 }
 
-/** The closed row of the app-limits (or spending-limits) section: "4 app · ultima sett. ok ✓". `weeks` newest first. */
-export function limitsSummary(appCount: number, weeks: readonly MeasuredWeek[], unit = 'app'): string {
+/** The closed row of the app-limits section: "4 app · ultima sett. ok ✓". `weeks` newest first. */
+export function limitsSummary(appCount: number, weeks: readonly MeasuredWeek[]): string {
   const last = weeks.find((w) => w.hit !== null)
   const verdict = !last
     ? 'da verificare'
@@ -126,7 +126,7 @@ export function limitsSummary(appCount: number, weeks: readonly MeasuredWeek[], 
       : last.hit
         ? 'ultima sett. ok ✓'
         : `ultima sett. mancata ≥${last.slips ?? last.manual}`
-  return `${appCount} ${unit} · ${verdict}`
+  return `${appCount} app · ${verdict}`
 }
 
 /** "Ogni giorno", "3 volte a settimana", "Tolleranza: 1 a settimana". */

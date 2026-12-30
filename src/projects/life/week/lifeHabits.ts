@@ -27,7 +27,7 @@ export function lifeHabitsFor(data: HabitDaysData | undefined, period: RecapPeri
     // Marked by data alone in (part of) this period: the export says so (habitAutomatic.ts).
     const m = judgedRules(r).measure
     const from = automaticFrom(m)
-    if (from === null || period.to < from || !m || m === 'money') return withChanges
+    if (from === null || period.to < from || !m) return withChanges
     // HB-AUTO2: a chat-reach habit carries the people reached over the period.
     if (m === 'chat-reach')
       return { ...withChanges, automatic: m, reachPeople: reachTotal(data.autoDays, period.from, period.to) }

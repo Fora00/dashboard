@@ -1,7 +1,7 @@
 // The words of an automatic habit (habitAutomatic.ts) for today: what the data
 // says so far, in place of the tap hints. Pure.
 
-import type { Habit } from '../../lib/db'
+import type { Habit, HabitDayState } from '../../lib/db'
 import type { HabitDaysData } from './habitDaysData'
 import { isAutomaticOn } from './habitAutomatic'
 import { partialDayExtensions } from './habitMeasure'
@@ -9,9 +9,17 @@ import { mealMinOf } from './habitMealDiary'
 import { autoDayCount } from './habitAutoDays'
 import { countUnit, mealPieno, minimoMeal } from './habitLevels'
 import { shiftDayKey } from './habitStats'
-import { dataLabel } from '../money/dataDate'
+import { dataLabel, dayText } from '../money/dataDate'
 
 const ext = (n: number) => `${n} estension${n === 1 ? 'e' : 'i'}`
+
+/** "dati fino al 3 gen" when yesterday's data is still missing ('unverified' days, habitAppLimitsDays.ts); else undefined. */
+export function dataUntilText(states: ReadonlyMap<string, HabitDayState>, today: string): string | undefined {
+  let day = shiftDayKey(today, -1)
+  if (states.get(day) !== 'unverified') return undefined
+  while (states.get(day) === 'unverified') day = shiftDayKey(day, -1)
+  return `dati fino al ${dayText(day, today)}`
+}
 
 /** Today's counts have not come from the Mac yet: said as such, never as 0. Null when they have. The days file
  *  carries today as soon as it is made (chats: every day, 0 included). */
@@ -30,6 +38,7 @@ export function automaticTodayLine(
 ): string {
   if (!isAutomaticOn(habit, today)) return ''
   const states = data.states.get(habit.id)
+  const until = states && dataUntilText(states, today)
   if (habit.measure === 'meal-diary') {
     const st = states?.get(today)
     return st ? 'Oggi: segnata dal diario.' : `Oggi: ancora meno di ${mealMinOf(habit)} voci nel diario.`
@@ -58,7 +67,11 @@ export function automaticTodayLine(
     const st = states?.get(yesterday)
     const n = data.slips.get(habit.id)?.get(yesterday) ?? 0
     parts.push(
-      st === undefined ? 'Ieri: non ancora misurato.' : n > 0 ? `Ieri ${ext(n)}.` : 'Ieri: nessuna estensione.',
+      st === undefined || st === 'unverified'
+        ? `Ieri: non ancora misurato${until ? ` (${until})` : ''}.`
+        : n > 0
+          ? `Ieri ${ext(n)}.`
+          : 'Ieri: nessuna estensione.',
     )
   }
   return parts.join(' ')

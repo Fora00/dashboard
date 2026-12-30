@@ -5,7 +5,10 @@
 import type { Habit, HabitCheck, LifeDayFocus, LifeQuestion } from '../../../lib/db'
 import { addDays } from '../../../lib/dates'
 import { isFocusLine } from '../model/dayFocus.ts'
-import { habitBounds } from '../../habits/habitDayStates'
+import { habitBounds, habitDaysMaps } from '../../habits/habitDayStates'
+import { inArchiveGap, NEW_RULES_FROM } from '../../habits/habitJudge'
+import { isDoneState } from '../../habits/habitLevels'
+import { habitOn } from '../../habits/habitVersions'
 import { habitTarget } from '../../habits/habitStats'
 
 export const MIN_SIDE = 8
@@ -60,12 +63,15 @@ export function insiemeDays(
   const body = new Set(doHabits.filter((h) => h.engine === 'physical-health').map((h) => h.id))
   const doIds = new Set(doHabits.map((h) => h.id))
   const bounds = new Map(doHabits.map((h) => [h.id, habitBounds(h)]))
+  const { states } = habitDaysMaps(doHabits, checks, to)
   const done = new Map<string, Set<string>>()
   const logged = new Set<string>()
   for (const c of checks) {
-    if (c.day < from || c.day > to) continue
+    if (c.day < from || c.day > to || c.status === 'unverified') continue
     logged.add(c.day)
-    if (doIds.has(c.habitId) && DONE.has(c.status)) {
+    // From 4/1/2027 the Habits page's own reading of the day (taps short of the goal are not done).
+    const isDone = c.day < NEW_RULES_FROM ? DONE.has(c.status) : isDoneState(states.get(c.habitId)?.get(c.day))
+    if (doIds.has(c.habitId) && isDone) {
       const s = done.get(c.day) ?? new Set<string>()
       s.add(c.habitId)
       done.set(c.day, s)
@@ -92,7 +98,10 @@ export function insiemeDays(
     let asked = 0
     for (const h of doHabits) {
       const b = bounds.get(h.id)!
-      if (b.start <= day && (!b.end || day <= b.end)) asked += habitTarget(h) / 7
+      if (b.start > day || (b.end && day > b.end) || inArchiveGap(h, day)) continue
+      // A rest day, or one without data, asks nothing (from 4/1/2027).
+      const st = day < NEW_RULES_FROM ? undefined : states.get(h.id)?.get(day)
+      if (st !== 'skip' && st !== 'unverified') asked += habitTarget(day < NEW_RULES_FROM ? h : habitOn(h, day)) / 7
     }
     return {
       day,

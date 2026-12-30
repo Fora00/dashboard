@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck } from '../../lib/db'
-import { deriveHabitDays } from './habitDaysData'
-import { buildLifeboard } from './lifeboardData'
+import { deriveHabitDays, winsOn } from './habitDaysData'
 import { habitSheetReducer, NO_SHEET } from './useHabitSheets'
 
 const created = new Date('2026-10-20T12:00:00').getTime()
@@ -36,12 +35,14 @@ describe('deriveHabitDays', () => {
   it('splits active, archived and not-yet-started habits, and counts today', () => {
     expect(data.active.map((h) => h.id)).toEqual(['c', 'a', 'b']) // alphabetical: No phone, Read, Steps
     expect(data.archived.map((h) => h.id)).toEqual(['d'])
-    expect(data.doneToday).toBe(3) // a done, b 3/3, c kept (avoid, no slip today)
+    expect(data.doneToday).toBe(2) // a done, b 3/3; c is a "don't" habit: nothing to do today
   })
 
-  it('wins match the lifeboard built from the same data', () => {
-    const board = buildLifeboard(habits, data.boardData)
-    for (const l of board.legend) expect(data.wins.get(l.habit.id)).toBe(l.total)
+  it('wins: done days and taps, partial ones too; rest days, misses and slips never', () => {
+    expect(Object.fromEntries(data.wins)).toMatchObject({ a: 2, b: 5, d: 1 })
+    expect([winsOn('done', undefined), winsOn('floor', undefined), winsOn('over', undefined)]).toEqual([1, 1, 1])
+    expect([winsOn('skip', undefined), winsOn('fail', undefined), winsOn(undefined, undefined)]).toEqual([0, 0, 0])
+    expect([winsOn('done', 4), winsOn(undefined, 2)]).toEqual([4, 2])
   })
 })
 

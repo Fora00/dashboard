@@ -9,8 +9,14 @@ export const STATE_ICON: Record<HabitDayState | 'open' | 'missed', string | unde
   fail: '❌',
   // A past empty day of a daily habit: drawn as a miss, lighter than a marked one.
   missed: '✕',
+  // The Mac's data for that day has not arrived: neither done nor missed.
+  unverified: '?',
   open: undefined,
 }
+
+/** "Da verificare": a neutral dashed day cell, never the kept green. Shared by the calendar and the legend. */
+export const UNVERIFIED_CELL =
+  'border border-dashed border-slate-400 text-slate-500 dark:border-slate-500 dark:text-slate-400'
 
 /** Day-cell colours, shared by the month calendar and the legend. */
 export const STATE_CELL: Record<HabitDayState | 'missed' | 'empty', string> = {
@@ -21,12 +27,9 @@ export const STATE_CELL: Record<HabitDayState | 'missed' | 'empty', string> = {
   skip: 'bg-sky-400/40',
   fail: 'bg-rose-400/50',
   missed: 'bg-rose-400/20 text-rose-700 dark:text-rose-300',
+  unverified: UNVERIFIED_CELL,
   empty: 'bg-slate-100 dark:bg-slate-800',
 }
-
-/** "Da verificare": a neutral dashed day cell, never the kept green. Shared by the calendar and the legend. */
-export const UNVERIFIED_CELL =
-  'border border-dashed border-slate-400 text-slate-500 dark:border-slate-500 dark:text-slate-400'
 
 /** The week chip at the end of a calendar row (habitCalendarData.ts chipTone): shape and tones, shared with the legend. */
 export const CHIP_BASE =

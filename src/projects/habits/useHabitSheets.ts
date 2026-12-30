@@ -9,8 +9,6 @@ export type HabitSheet =
   | { kind: 'slip'; id: string }
   /** Hold on a tile: today's state; `reasonFor` = the rest / missed reasons step. */
   | { kind: 'pick'; id: string; reasonFor: 'skip' | 'fail' | null }
-  /** Two or more empty days: reset the setup. */
-  | { kind: 'reset'; id: string }
 
 export type HabitSheetAction = HabitSheet | { kind: 'reason'; reasonFor: 'skip' | 'fail' | null }
 

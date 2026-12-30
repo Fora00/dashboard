@@ -6,7 +6,6 @@ import {
   type HabitDayState,
   type HabitKind,
   type HabitLevelTarget,
-  type HabitMoneyLimit,
   type HabitRules,
   type HabitVerdict,
   type HabitVersion,
@@ -42,7 +41,6 @@ import {
   cleanLevelValue,
   cleanLimits,
   cleanMealMin,
-  cleanMoneyLimits,
   clipEmoji,
   hasCycleEnd,
 } from './habitCaps'
@@ -56,13 +54,11 @@ export {
   MAX_MEASURE_LIMITS,
   MAX_LIMIT_APP_LENGTH,
   MAX_LIMIT_MINUTES,
-  MAX_MONEY_LIMITS,
   MAX_LEVEL_VALUE,
   MAX_LEVEL_UNIT_LENGTH,
   cleanLevelTarget,
   cleanLevelValue,
   cleanLimits,
-  cleanMoneyLimits,
   clipEmoji,
 } from './habitCaps'
 
@@ -96,7 +92,6 @@ interface HabitRow {
   engine: string | null
   measure: string | null
   measure_limits: HabitAppLimit[] | null
-  measure_money: HabitMoneyLimit[] | null
   measure_meal_min: number | null
   measure_sport: string | null
   minimo: HabitLevelTarget | null
@@ -118,7 +113,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
   remote: 'habits',
   table: () => db.habits,
   columns:
-    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_money, measure_meal_min, measure_sport, minimo, pieno',
+    'id, name, emoji, created_at, archived_at, anchor, why, social, direction, per_day, grace, grace_scope, normal, floor, target, kind, cycle_start, cycle_end, verdict, engine, measure, measure_limits, measure_meal_min, measure_sport, minimo, pieno',
   realtime: true,
   toRow: (h) => ({
     id: h.id,
@@ -143,7 +138,6 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     engine: h.engine ?? null,
     measure: h.measure ?? null,
     measure_limits: h.measureLimits ?? null,
-    measure_money: h.measureMoney ?? null,
     measure_meal_min: h.measureMealMin ?? null,
     measure_sport: h.measureSport ?? null,
     minimo: h.minimo ?? null,
@@ -170,7 +164,7 @@ const habitsTable: TableSync<Habit, HabitRow> = {
     cycleEnd: r.cycle_end ?? undefined,
     verdict: (r.verdict as HabitVerdict | null) ?? undefined,
     engine: isEngineKey(r.engine) ? r.engine : undefined,
-    ...measureOf(r.measure, r.measure_limits, r.measure_money, r.measure_meal_min, r.measure_sport),
+    ...measureOf(r.measure, r.measure_limits, r.measure_meal_min, r.measure_sport),
     minimo: cleanLevelTarget(r.minimo),
     pieno: cleanLevelTarget(r.pieno),
   }),
@@ -348,7 +342,6 @@ export type HabitDetails = Partial<
     | 'engine'
     | 'measure'
     | 'measureLimits'
-    | 'measureMoney'
     | 'measureMealMin'
     | 'measureSport'
     | 'minimo'
@@ -356,20 +349,18 @@ export type HabitDetails = Partial<
   >
 >
 
-/** A habit's measure fields, cleaned: 'app-limits' only with at least one valid app limit, 'money' only with
- *  at least one valid category, 'meal-diary' with its daily minimum (1..10), else none. Only the fields of the
+/** A habit's measure fields, cleaned: 'app-limits' only with at least one valid app limit,
+ *  'meal-diary' with its daily minimum (1..10), else none. Only the fields of the
  *  chosen kind are kept. */
 function measureOf(
   measure: unknown,
   limits: unknown,
-  money?: unknown,
   mealMin?: unknown,
   sport?: unknown,
-): Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney' | 'measureMealMin' | 'measureSport'> {
+): Pick<Habit, 'measure' | 'measureLimits' | 'measureMealMin' | 'measureSport'> {
   const none = {
     measure: undefined,
     measureLimits: undefined,
-    measureMoney: undefined,
     measureMealMin: undefined,
     measureSport: undefined,
   }
@@ -387,15 +378,11 @@ function measureOf(
     const clean = cleanLimits(limits)
     return clean.length > 0 ? { ...none, measure: 'app-limits', measureLimits: clean } : none
   }
-  if (measure === 'money') {
-    const clean = cleanMoneyLimits(money)
-    return clean.length > 0 ? { ...none, measure: 'money', measureMoney: clean } : none
-  }
   return none
 }
 
 function cleanDetails(d: HabitDetails): HabitDetails {
-  const measured = measureOf(d.measure, d.measureLimits, d.measureMoney, d.measureMealMin, d.measureSport)
+  const measured = measureOf(d.measure, d.measureLimits, d.measureMealMin, d.measureSport)
   const text = (v: string | undefined) => v?.trim().slice(0, MAX_TEXT_LENGTH) || undefined
   return {
     anchor: text(d.anchor),
@@ -418,7 +405,7 @@ function cleanDetails(d: HabitDetails): HabitDetails {
     minimo: cleanLevelTarget(d.minimo),
     pieno: cleanLevelTarget(d.pieno),
     ...measured,
-    // A habit measured by slips (app limits, money) is always a "don't" habit;
+    // A habit measured by slips (app limits) is always a "don't" habit;
     // a meal-diary one is always a habit to do (any weekly target).
     ...(measured.measure === 'meal-diary' || measured.measure === 'sessions' || measured.measure === 'chat-reach'
       ? { direction: 'do' as const }

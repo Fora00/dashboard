@@ -12,12 +12,10 @@ import {
   habitLevelKind,
   habitLevels,
   isDoneState,
-  levelDetail,
   levelOfState,
   levelText,
   levelsBreakdown,
   minimoDays,
-  minimoPct,
   minimoTaps,
   overUnit,
   daysCountText,
@@ -25,9 +23,6 @@ import {
   weekDayWeight,
   weekMinimoText,
 } from './habitLevels'
-import { measuredAtMinimo, measuredHit } from './habitMeasure'
-import { overPctOf } from './habitMoney'
-import { buildLifeboard, winsOn } from './lifeboardData'
 import { deriveHabitDays } from './habitDaysData'
 import { buildRecap, recapPeriod } from './habitRecapData'
 import { habitStats, weekStat } from './habitStats'
@@ -116,7 +111,6 @@ describe('habitLevelKind', () => {
   it.each([
     [{ measure: 'meal-diary', target: 3 }, 'count'],
     [{ measure: 'app-limits', direction: 'avoid' }, 'apps'],
-    [{ measure: 'money', direction: 'avoid' }, 'money'],
     [{ direction: 'avoid' }, 'slips-week'],
     [{ direction: 'avoid', graceScope: 'day', grace: 0 }, 'slips-day'],
     [{ direction: 'avoid', grace: 2 }, 'slips-week'],
@@ -246,7 +240,7 @@ describe('day states with Over', () => {
     expect(avoid.amounts.size).toBe(0)
   })
 
-  it('Over counts as done in streaks and is a bonus in over30; it wins a box on the board', () => {
+  it('Over counts as done in streaks and is a bonus in over30; it is a win', () => {
     const h = levelled()
     const checks = [
       check('2026-11-01'),
@@ -258,10 +252,7 @@ describe('day states with Over', () => {
     expect([s.streak, s.done30, s.floor30, s.over30]).toEqual([4, 4, 1, 2])
     const data = deriveHabitDays([h], [check('2026-11-04', { status: 'over', amount: 45 })], '2026-11-04')
     expect(data.doneToday).toBe(1)
-    expect(winsOn('over', undefined)).toBe(1)
-    expect(buildLifeboard([h], data.boardData).boxes).toEqual([
-      { day: '2026-11-04', habitId: 'h', n: 1, level: 'Over (45 min)' },
-    ])
+    expect(data.wins.get('h')).toBe(1)
   })
 
   it('multi-tap: taps >= Minimo and < perDay = Minimo; = perDay = Pieno; > perDay = Over', () => {
@@ -498,28 +489,6 @@ describe('measured habits: levels from the data', () => {
     expect(line).toContain('al minimo (≤2)')
     expect(levelOptions(yt, [])).toEqual([])
   })
-
-  it('money: within the share ✅, within +X% 🌱, more ❌', () => {
-    expect([overPctOf({ over: 0, allowed: 1000 }), overPctOf({ over: 60, allowed: 1000 })]).toEqual([0, 6])
-    const ev = (overPct: number) => ({
-      kind: 'money' as const,
-      month: '2026-11',
-      asOf: '2026-11-29',
-      day: 29,
-      days: 30,
-      verified: overPct ? 1 : 0,
-      cats: [],
-      missing: [],
-      overPct,
-    })
-    expect(measuredHit(true, 0, ev(6), 0, 10)).toBe(true)
-    expect(measuredAtMinimo(true, 1, ev(6))).toBe(true)
-    expect(measuredHit(true, 0, ev(12), 0, 10)).toBe(false)
-    expect(measuredAtMinimo(true, 0, ev(0))).toBe(false)
-    const soldi = habit({ direction: 'avoid', measure: 'money', minimo: { value: 10, unit: '%', scope: 'pct' } })
-    expect([minimoPct(soldi), weekMinimoText(soldi)]).toEqual([10, '≤10%'])
-    expect(levelDetail(habitLevels(soldi).minimo)).toBe('10% sul budget')
-  })
 })
 
 describe('recaps and the Life exports carry level + value', () => {
@@ -749,18 +718,14 @@ describe('levelsProblem (precise levels are required)', () => {
     expect(amount).toMatchObject({ graceScope: 'week', grace: 0, minimo: { value: 1, unit: 'caffè' } })
     const back = (v: typeof amount) => toForm({ ...v, id: 'h', createdAt: 0 } as unknown as Habit).avoidLimit
     expect([back(day), back(amount)]).toEqual(['day', 'amount'])
-    expect(withLevels({ ...f, measure: 'money', minimoPct: 10 }).minimo).toEqual({ value: 10, unit: '%', scope: 'pct' })
     const meal = withLevels({ ...f, direction: 'do', measure: 'meal-diary', measureMealMin: 3, minimoMeal: 2 })
     expect(meal.minimo).toEqual({ value: 2, unit: 'voci', scope: 'taps' })
   })
 
-  it('"don\'t" and measured habits: app limits, money and meal diary each need their own Minimo', () => {
+  it('"don\'t" and measured habits: app limits and meal diary each need their own Minimo', () => {
     const apps = { ...blank, direction: 'avoid' as const, measure: 'app-limits' as const }
     expect(levelsProblem(apps)).toMatch(/estensioni/)
     expect(levelsProblem({ ...apps, grace: 2 })).toBeNull()
-    const money = { ...blank, direction: 'avoid' as const, measure: 'money' as const }
-    expect(levelsProblem(money)).toMatch(/budget/)
-    expect(levelsProblem({ ...money, minimoPct: 10 })).toBeNull()
     const meal = { ...blank, measure: 'meal-diary' as const, measureMealMin: 3 }
     expect(levelsProblem(meal)).toMatch(/voci al giorno.*da 1 a 2/)
     expect(levelsProblem({ ...meal, minimoMeal: 2 })).toBeNull()

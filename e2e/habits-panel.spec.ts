@@ -103,7 +103,7 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
   // M3: the legend explains the neutral "da verificare" day and the week chips.
   await page.getByText('Legenda: colori e icone').click()
   await expect(page.getByTestId('legend-unverified')).toBeVisible()
-  await expect(page.getByTestId('legend-chip')).toHaveCount(4)
+  await expect(page.getByTestId('legend-chip')).toHaveCount(5)
   await page.getByRole('link', { name: /← Habits/ }).click()
   await expect(page).toHaveURL(/#\/habits$/)
 
@@ -112,8 +112,8 @@ test('the Habits page and Life → Habits run the same flow in place', async ({ 
     .getByRole('main')
     .getByRole('button', { name: /^Altro/ })
     .click()
-  await page.getByRole('menuitem', { name: 'Board' }).click()
-  await expect(page.getByRole('heading', { name: 'Board' })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Categorie' }).click()
+  await expect(page.getByRole('heading', { name: 'Categorie' })).toBeVisible()
   await page.getByRole('button', { name: '← Oggi' }).click()
   await expect(page.getByRole('tab', { name: 'Oggi' })).toHaveAttribute('aria-selected', 'true')
 

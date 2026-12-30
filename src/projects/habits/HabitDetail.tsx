@@ -12,7 +12,6 @@ import { CollapsibleSection } from '../../components/CollapsibleSection'
 import { levelsProblem, toForm } from './habitFormDefaults'
 import { engineLabel } from '../../lib/lifeEngines'
 import { AppLimitsView } from './AppLimitsView'
-import { MoneyLimitsView } from './MoneyLimitsView'
 import { MeasureBadge } from './MeasureBadge'
 import { AutomaticNote } from './AutomaticNote'
 import { isAutomatic } from './habitAutomatic'
@@ -36,7 +35,7 @@ interface Props {
   /** Days with a stored check (the rest of `states` is derived). */
   storedDays: ReadonlySet<string>
   openCount: number
-  /** Lifetime wins of this habit: its boxes on the lifeboard. */
+  /** Lifetime wins of this habit (habitDaysData.ts winsOn). */
   wins: number
   today: string
   /** Measured habits: this habit's slips per day and the Sunday apps answers by week. */
@@ -65,7 +64,7 @@ export function HabitDetail({
   amounts,
   others,
 }: Props) {
-  const s = habitStats(habit, states, today)
+  const s = habitStats(habit, states, today, { slips, apps })
   const archived = habit.archivedAt !== undefined
   const archiveOn = closedArchiveSunday(habit)
 
@@ -137,9 +136,6 @@ export function HabitDetail({
         <p data-testid="habit-auto-days" className="text-sm text-slate-600 dark:text-slate-300">
           {autoDaysLine(habit)}
         </p>
-      )}
-      {habit.measure === 'money' && (
-        <MoneyLimitsView habit={habit} states={states} slips={slips ?? noSlips} apps={apps ?? noApps} today={today} />
       )}
 
       <HabitOverview

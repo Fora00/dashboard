@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
-import { cleanLimits, cleanMoneyLimits } from '../../lib/habitSync'
+import { cleanLimits } from '../../lib/habitSync'
 import { BasicsSection, PresetsSection } from './HabitFormBasics'
 import { CheckSection, DirectionSection } from './HabitFormCheck'
 import { ChangeNoteSection, CycleSection, VerdictSection } from './HabitFormCycle'
@@ -74,10 +74,7 @@ export function HabitForm({ initial, submitLabel, onSubmit, presets, verdict, ex
             !v.name.trim() ||
             v.engine === undefined ||
             problem !== null ||
-            (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0) ||
-            (v.measure === 'money' &&
-              (cleanMoneyLimits(v.measureMoney).length === 0 ||
-                v.measureMoney.some((r) => r.category.trim() !== '' && r.monthly !== null && r.monthly < 1)))
+            (v.measure === 'app-limits' && cleanLimits(v.measureLimits).length === 0)
           }
         >
           {submitLabel}

@@ -54,10 +54,8 @@
 //   grace 0, a quantity minimo { value, unit } like "1 caffè"): the day is
 //   marked by hand ("Nel limite"), as before.
 // - measured habits, levels from the data, never picked by hand:
-//   'apps' (app-limits): grace = extensions a week still held (1..), the week:
-//   0 proven ✅, <= grace 🌱, more ❌; 'money': minimo { value: X, unit: '%',
-//   scope: 'pct' }: every category within its pro-rated share ✅, within +X%
-//   🌱, more ❌; 'count' (meal-diary, chat-reach, sessions): Pieno = a count a
+//   'apps' (app-limits): grace = extensions still held (1..), a week or a day (graceScope):
+//   0 proven ✅, <= grace 🌱, more ❌; 'count' (meal-diary, chat-reach, sessions): Pieno = a count a
 //   day (meal entries: measureMealMin, default 1; people reached: measureMealMin,
 //   default 4; sessions: always 1), minimo { value: n, unit: 'voci' | 'persone',
 //   scope: 'taps' } (1..Pieno-1) = 🌱, more than Pieno = ⚡ (habitMealDiary.ts
@@ -98,7 +96,6 @@ export type HabitLevelKind =
   | 'slips-week'
   | 'amount'
   | 'apps'
-  | 'money'
   | 'count'
   | 'taps'
   | 'taps-week'
@@ -121,13 +118,12 @@ export function weekDayWeight(state: string | undefined | null): number {
 /** "2", "2,5": a week's done days, halves included (weekDayWeight). */
 export const daysCountText = (n: number) => (Number.isInteger(n) ? String(n) : String(n).replace('.', ','))
 
-/** The kinds of a "don't" habit marked by hand (measured ones are 'apps' / 'money'). */
+/** The kinds of a "don't" habit marked by hand (a measured one is 'apps'). */
 export const AVOID_KINDS: readonly HabitLevelKind[] = ['slips-day', 'slips-week', 'amount']
 
 export function habitLevelKind(h: KindFields): HabitLevelKind {
   if (h.measure === 'meal-diary' || h.measure === 'chat-reach' || h.measure === 'sessions') return 'count'
   if (h.measure === 'app-limits') return 'apps'
-  if (h.measure === 'money') return 'money'
   if (h.direction === 'avoid') {
     if (h.graceScope === 'day') return 'slips-day'
     if ((h.grace ?? 0) > 0) return 'slips-week'
@@ -183,13 +179,6 @@ export function minimoMeal(h: KindFields): number | null {
   return m.value >= 1 && m.value < mealPieno(h) ? m.value : null
 }
 
-/** A money habit's Minimo: the % over the pro-rated share still held, or null. */
-export function minimoPct(h: KindFields): number | null {
-  const m = h.minimo
-  if (habitLevelKind(h) !== 'money' || m?.scope !== 'pct') return null
-  return m.value >= 1 ? m.value : null
-}
-
 /** The slips a "don't" habit (or the extensions an app-limits one) still holds at: its grace; null without
  *  one (any slip is past the limit) and for every other kind. */
 export function minimoSlips(h: KindFields): number | null {
@@ -200,18 +189,14 @@ export function minimoSlips(h: KindFields): number | null {
 }
 
 /** A WEEK judged against a Minimo (HB1c): a weekly habit, multi-tap or not (≥ days), a "don't" habit counted per week or an
- *  app-limits one (≤ slips / extensions), a money one (≤ %). The text the exports print: "≥1", "≤2", "≤10%";
+ *  app-limits one (≤ slips / extensions). The text the exports print: "≥1", "≤2";
  *  `days` = the period's Minimo in days (weekly habits; pro-rated over a month). Null for other kinds. */
 export function weekMinimoText(h: KindFields, days?: number): string | null {
   const kind = habitLevelKind(h)
   if (isWeekDaysKind(kind)) return days !== undefined ? `≥${days}` : null
   if (kind === 'slips-week' || kind === 'apps') {
     const n = minimoSlips(h)
-    return n === null ? null : `≤${n}`
-  }
-  if (kind === 'money') {
-    const p = minimoPct(h)
-    return p === null ? null : `≤${p}%`
+    return n === null ? null : `≤${n}${kind === 'apps' && h.graceScope === 'day' ? ' al giorno' : ''}`
   }
   return null
 }
@@ -223,7 +208,7 @@ export const daysText = (n: number) => `${n} ${n === 1 ? 'giorno' : 'giorni'}`
 
 function levelOf(target: Habit['minimo'], text: string | undefined): HabitLevel | null {
   const t = text?.trim()
-  // A count (scope taps / week / pct) is not a quantity: it only reads through the kind that fits it.
+  // A count (scope taps / week) is not a quantity: it only reads through the kind that fits it.
   const q = target && !target.scope ? target : undefined
   if (!q && !t) return null
   return { ...(q ? { value: q.value, unit: q.unit } : {}), ...(t ? { text: t } : {}) }
@@ -266,21 +251,14 @@ export function habitLevels(h: LevelFields): HabitLevels {
       pieno: countLevel(p, unit(p), h.normal),
     }
   }
-  if (kind === 'money') {
-    const p = minimoPct(h)
-    return {
-      minimo: p !== null ? countLevel(p, '% sul budget', h.floor) : levelOf(undefined, h.floor),
-      pieno: levelOf(undefined, h.normal),
-    }
-  }
   if (kind === 'slips-day' || kind === 'slips-week' || kind === 'apps') {
     // Pieno is clean (no slip): only its words. Minimo is the limit, in slips (grace).
     const n = minimoSlips(h)
     const unit =
       kind === 'apps'
         ? n === 1
-          ? 'estensione a settimana'
-          : 'estensioni a settimana'
+          ? `estensione ${h.graceScope === 'day' ? 'al giorno' : 'a settimana'}`
+          : `estensioni ${h.graceScope === 'day' ? 'al giorno' : 'a settimana'}`
         : `${n === 1 ? 'scivolone' : 'scivoloni'} ${kind === 'slips-day' ? 'al giorno' : 'a settimana'}`
     return {
       minimo: n !== null ? countLevel(n, unit, h.floor) : levelOf(undefined, h.floor),

@@ -21,10 +21,11 @@
 //    Pieno 20 min: +1 once = 40 min, a bare Over = 40 min, 45 typed + one = 65.
 
 import type { Habit, HabitCheck, HabitDayState } from '../../lib/db'
-import { habitEndDay, habitStartDay } from './habitStore'
+import { habitEndDay, habitStartDay, NEW_RULES_FROM } from './habitStore'
 import { shiftDayKey, weekStart } from './habitStats'
 import { habitLevelKind, habitLevels, minimoTaps } from './habitLevels'
 import { isAutomaticOn } from './habitAutomatic'
+import { inArchiveGap } from './habitJudge'
 import { everHad, habitOn } from './habitVersions'
 
 export { habitEndDay, habitStartDay }
@@ -121,6 +122,7 @@ export function habitDayStates(
     const last = end !== undefined && end < today ? end : today
     for (let day = from; day <= last; day = shiftDayKey(day, 1)) {
       if (states.has(day) || isAutomaticOn(habit, day) || habitOn(habit, day).direction !== 'avoid') continue
+      if (inArchiveGap(habit, day)) continue
       if (activeDays.has(day) || day === today) states.set(day, 'done')
     }
   }
@@ -135,9 +137,13 @@ function overAmount(x: number): number {
 /** Days on which any habit has a check: proof the app was used that day. */
 export function activeDaysOf(checks: readonly HabitCheck[]): Set<string> {
   // The app-limits marks come from the iPhone's screen time, not from using the app: they prove nothing.
-  // So do the HB-AUTO2 marks (Notion sessions, chats): data made on the Mac.
+  // So do the HB-AUTO2 marks (Notion sessions, chats): data made on the Mac. Nor does a rest day, written in
+  // advance: one habit's vacation says nothing about another (S1-6; from 4/1/2027, when a blank day is neutral).
   return new Set(
-    checks.filter((c) => c.auto !== 'app-limits' && c.auto !== 'sessions' && c.auto !== 'chat-reach').map((c) => c.day),
+    checks
+      .filter((c) => c.auto !== 'app-limits' && c.auto !== 'sessions' && c.auto !== 'chat-reach')
+      .filter((c) => c.status !== 'skip' || c.day < NEW_RULES_FROM)
+      .map((c) => c.day),
   )
 }
 
@@ -201,6 +207,7 @@ export function displayCell(
   if (day > today) return 'future'
   if (day < bounds.start) return 'before'
   if (bounds.end !== undefined && day > bounds.end) return 'after'
+  if (inArchiveGap(habit, day)) return 'after'
   if (day === today) return 'empty'
   const h = habitOn(habit, weekStart(day))
   if ((h.target ?? 7) === 7 && h.direction !== 'avoid') return 'missed'

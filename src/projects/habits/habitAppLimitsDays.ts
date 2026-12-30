@@ -14,12 +14,13 @@
 // limits, so a limit changed today marks days from today on. Pure.
 
 import type { Habit, HabitCheck, LifeAutoDayData, LifeScreenDayData } from '../../lib/db'
-import { autoDaysChecks } from './habitAutoDays'
+import { addDays } from '../../lib/dates'
+import { autoDaysChecks, dataDay, isAutoDaysMeasure } from './habitAutoDays'
 import { automaticFrom, everAutomatic, isAutomaticOn } from './habitAutomatic'
 import { everHad, habitOn } from './habitVersions'
 import { withMealDiaryChecks } from './habitMealDiary'
 import { dayExtensions, isAppLimits } from './habitMeasure'
-import { habitEndDay, habitStartDay } from './habitStore'
+import { habitEndDay, habitStartDay, NEW_RULES_FROM } from './habitStore'
 
 /** The id of an automatic app-limits mark (stable, so React keys and dedupes stay calm). */
 export function appLimitsCheckId(habitId: string, day: string): string {
@@ -51,6 +52,44 @@ export function appLimitsDayChecks(
           ? { id, habitId: h.id, day, createdAt: 0, auto: 'app-limits' }
           : { id, habitId: h.id, day, createdAt: 0, auto: 'app-limits', status: 'fail', count: Math.min(99, n) },
       )
+    }
+  }
+  return out
+}
+
+/**
+ * The past days of an automatic habit the Mac has not sent data for (RV8): 'unverified' marks, so no view reads
+ * them as missed. App limits: a day with no whole measured day. Sessions and chats: the days from the last one
+ * the file carries (that one was still growing when the file was made). Never today, never before 4/1/2027. The
+ * meal diary needs none: its data is made here.
+ */
+export function unverifiedChecks(
+  habits: readonly Habit[],
+  data: {
+    screen?: ReadonlyMap<string, LifeScreenDayData> | undefined
+    autoDays?: ReadonlyMap<string, LifeAutoDayData> | undefined
+  },
+  today: string,
+): HabitCheck[] {
+  const out: HabitCheck[] = []
+  if (today <= NEW_RULES_FROM) return out
+  for (const h of habits) {
+    if (!everHad(h, (r) => isAppLimits(r) || isAutoDaysMeasure(r))) continue
+    const startDay = habitStartDay(h)
+    const end = habitEndDay(h)
+    for (let day = startDay > NEW_RULES_FROM ? startDay : NEW_RULES_FROM; day < today; day = addDays(day, 1)) {
+      if (end !== undefined && day > end) break
+      if (!isAutomaticOn(h, day)) continue
+      const rules = habitOn(h, day)
+      let missing: boolean
+      if (isAppLimits(rules)) {
+        const d = data.screen?.get(day)
+        missing = !d || !!d.partial
+      } else if (isAutoDaysMeasure(rules)) missing = day >= dataDay(rules, data.autoDays, today)
+      else continue
+      const auto = rules.measure as NonNullable<HabitCheck['auto']>
+      if (missing)
+        out.push({ id: `auto:none:${h.id}:${day}`, habitId: h.id, day, createdAt: 0, auto, status: 'unverified' })
     }
   }
   return out
@@ -89,6 +128,9 @@ export function withAutomaticChecks(
   const marks = [
     ...(data.screen ? appLimitsDayChecks(habits, data.screen, today) : []),
     ...(data.autoDays ? autoDaysChecks(habits, data.autoDays, today) : []),
-  ].filter((c) => !rest.has(`${c.habitId}|${c.day}`))
-  return marks.length ? [...withMeals, ...marks] : withMeals
+  ]
+  const marked = new Set(marks.map((c) => `${c.habitId}|${c.day}`))
+  marks.push(...unverifiedChecks(habits, data, today).filter((c) => !marked.has(`${c.habitId}|${c.day}`)))
+  const shown = marks.filter((c) => !rest.has(`${c.habitId}|${c.day}`))
+  return shown.length ? [...withMeals, ...shown] : withMeals
 }

@@ -7,7 +7,18 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { addDays, daysBetween, parseDayKey, weekStart } from '../../lib/dates'
 import { dayKey, habitStartDay } from './habitStore'
-import { habitLevelKind, isDoneState, isWeekDaysKind, minimoDays } from './habitLevels'
+import { habitLevelKind, isDoneState, isWeekDaysKind, minimoDays, weekDayWeight } from './habitLevels'
+import {
+  gracedSlips,
+  habitTarget,
+  inArchiveGap,
+  isJudged,
+  isNewRules,
+  judgeWeek,
+  weekGrace,
+  type JudgeInput,
+  type WeekVerdict,
+} from './habitJudge'
 import { habitOn } from './habitVersions'
 
 export interface WeekStat {
@@ -15,6 +26,8 @@ export interface WeekStat {
   done: number
   skipped: number
   expected: number // target, minus skips, never below 0
+  /** The week's verdict (habitJudge.ts judgeWeek): count a week in a share or a streak only when isJudged. */
+  status: WeekVerdict
   /** Done days reached the expected days, or the week was held at the Minimo (see atMinimo). */
   hit: boolean
   /** A weekly habit with a Minimo in days (HB1c): below the expected days but at least its Minimo
@@ -62,10 +75,9 @@ export interface HabitStats {
 // Re-exported under the names the Habits files already use.
 export { addDays as shiftDayKey, daysBetween, weekStart }
 
-export function habitTarget(habit: Pick<Habit, 'target'>): number {
-  return habit.target ?? 7
-}
+export { gracedSlips, habitTarget }
 
+/** The week still running of before 4/1/2027, as the tile showed it: counted against the whole target. */
 export function weekStat(
   start: string,
   done: ReadonlySet<string>,
@@ -88,14 +100,17 @@ export function weekStat(
   const expected = Math.max(0, Math.min(target, 7 - s))
   const full = d >= expected
   const atMinimo = !full && minimo != null && d >= Math.min(minimo, expected)
-  return { start, done: d, skipped: s, expected, hit: full || atMinimo, atMinimo }
+  const status = atMinimo ? 'minimo' : full ? 'hit' : 'progress'
+  return { start, done: d, skipped: s, expected, status, hit: full || atMinimo, atMinimo }
 }
 
 export function habitStats(
   habit: Pick<Habit, 'target' | 'createdAt' | 'cycleStart' | 'cycleEnd' | 'direction' | 'grace' | 'graceScope'> &
-    Partial<Pick<Habit, 'minimo' | 'perDay' | 'measure'>>,
+    Partial<Habit>,
   states: ReadonlyMap<string, HabitDayState>,
   today: string,
+  /** What the judge needs for a "don't" habit: its slips per day and the measured apps. */
+  data: Pick<JudgeInput, 'slips' | 'apps'> = {},
 ): HabitStats {
   const doneDays = new Set<string>()
   const skipDays = new Set<string>()
@@ -109,19 +124,21 @@ export function habitStats(
   // or Minimo changed mid-week counts from the next week. No versions = `habit` for every week.
   const rulesOn = (monday: string) => habitOn(habit, monday)
   // Grace: a "don't" habit tolerates this many slips a week; those count as kept.
-  const graceOf = (h: Pick<Habit, 'direction' | 'grace' | 'graceScope'>) =>
-    h.direction === 'avoid' && h.graceScope !== 'day' ? (h.grace ?? 0) : 0
   const thisWeek = weekStart(today)
   const now = rulesOn(thisWeek)
-  const grace = graceOf(now)
-  const gracedDays = gracedSlips(states, (monday) => graceOf(rulesOn(monday)))
+  const grace = weekGrace(now)
+  const gracedDays = gracedSlips(states, (monday) => weekGrace(rulesOn(monday)))
   for (const day of gracedDays) doneDays.add(day)
   const target = habitTarget(now)
-  const statOf = (start: string) => {
+  const judge: JudgeInput = { habit: habit as Habit, states, today, ...data }
+  const statOf = (start: string): WeekStat => {
     const r = rulesOn(start)
     // A weekly habit's 🌱 day counts half in its week (UP1, owner 2026-12-22); a daily habit judges the day.
     const half = isWeekDaysKind(habitLevelKind(r)) ? floorDays : undefined
-    return weekStat(start, doneDays, skipDays, habitTarget(r), today, minimoDays(r), half)
+    const w = weekStat(start, doneDays, skipDays, habitTarget(r), today, minimoDays(r), half)
+    if (start === thisWeek && !isNewRules(start)) return w
+    const j = judgeWeek(judge, start)
+    return { ...w, expected: j.expected, status: j.status, hit: j.hit === true, atMinimo: j.atMinimo }
   }
   // Same start as the day states and the recap (a slip marked before the first done day counts too).
   const started = habitStartDay(habit, states.keys())
@@ -133,12 +150,19 @@ export function habitStats(
     if (addDays(start, 6) < started) continue // the habit didn't exist yet
     lastWeeks.push(statOf(start))
   }
-  // A "don't" habit counted per week (HB1c): a kept week that used some of its grace is held at the Minimo.
-  if (gracedDays.size > 0)
-    for (const w of [...lastWeeks, week_]) w.atMinimo = w.hit && [...gracedDays].some((d) => weekStart(d) === w.start)
+  // The running week of before 4/1/2027: a "don't" week that used some of its grace is held at the Minimo (HB1c).
+  if (!isNewRules(thisWeek) && [...gracedDays].some((d) => weekStart(d) === thisWeek)) week_.atMinimo = week_.hit
+  const judgedWeeks = lastWeeks.filter((w) => isJudged(w.status))
+  // Days that neither add nor break (from 4/1/2027): data still missing, a "don't" day nobody logged, an archive.
+  const blank = (day: string) =>
+    states.get(day) === 'unverified' ||
+    inArchiveGap(habit, day) ||
+    (isNewRules(day) && !states.has(day) && habitOn(habit, day).direction === 'avoid')
 
   const windowStart = addDays(today, -29) < started ? started : addDays(today, -29)
   let done30 = 0
+  let weight30 = 0 // done30 with a weekly habit's 🌱 days as half, from 4/1/2027
+  let blank30 = 0
   let floor30 = 0
   let over30 = 0
   let skipped30 = 0
@@ -150,6 +174,7 @@ export function habitStats(
     const day = addDays(windowStart, i)
     if (doneDays.has(day)) {
       done30++
+      weight30 += isNewRules(day) && target < 7 ? weekDayWeight(states.get(day)) || 1 : 1
       if (states.get(day) === 'floor') floor30++
       else if (states.get(day) === 'over') over30++
       if (target === 7 && run >= 2) returns++
@@ -157,32 +182,38 @@ export function habitStats(
     } else if (skipDays.has(day)) {
       skipped30++
       run = 0
+    } else if (blank(day)) {
+      if (day < today) blank30++
     } else if (day < today) {
       run++
       longestGap = Math.max(longestGap, run)
     }
   }
   if (target < 7) {
-    for (let i = 1; i < lastWeeks.length; i++) if (lastWeeks[i]!.hit && !lastWeeks[i - 1]!.hit) returns++
+    for (let i = 1; i < judgedWeeks.length; i++) if (judgedWeeks[i]!.hit && !judgedWeeks[i - 1]!.hit) returns++
     longestGap = 0
   }
-  const expected30 = target === 7 ? windowDays - skipped30 : Math.round((windowDays / 7) * target)
-  const rate30 = windowDays >= 7 && expected30 > 0 ? Math.min(1, done30 / expected30) : null
+  const expected30 = target === 7 ? windowDays - skipped30 - blank30 : Math.round(((windowDays - blank30) / 7) * target)
+  const rate30 = windowDays - blank30 >= 7 && expected30 > 0 ? Math.min(1, weight30 / expected30) : null
 
   const daily = target === 7
   let cur = 0
   let best = 0
   if (daily) {
     for (let day = started; day <= today; day = addDays(day, 1)) {
-      if (doneDays.has(day)) best = Math.max(best, ++cur)
-      else if (skipDays.has(day) || day === today) continue
+      // An archive ends the streak: it starts again from the restore (owner, 2026-12-30).
+      if (inArchiveGap(habit, day)) cur = 0
+      else if (doneDays.has(day)) best = Math.max(best, ++cur)
+      else if (skipDays.has(day) || day === today || blank(day)) continue
       else cur = 0
     }
   } else {
     for (let start = weekStart(started); start <= thisWeek; start = addDays(start, 7)) {
       const w = statOf(start)
-      if (w.hit && (w.done > 0 || w.expected === 0)) best = Math.max(best, ++cur)
-      else if (start !== thisWeek) cur = 0
+      if (Array.from({ length: 7 }, (_, i) => addDays(start, i)).some((d) => inArchiveGap(habit, d))) cur = 0
+      if (w.hit && w.done > 0) best = Math.max(best, ++cur)
+      // No verdict (all rest, data missing, still running) neither adds nor breaks.
+      else if (w.status === 'miss') cur = 0
     }
   }
 
@@ -192,8 +223,8 @@ export function habitStats(
   let gap = 0
   if (daily) {
     for (let day = addDays(today, -1); day >= started; day = addDays(day, -1)) {
-      if (doneDays.has(day) || skipDays.has(day)) break
-      gap++
+      if (doneDays.has(day) || skipDays.has(day) || inArchiveGap(habit, day)) break
+      if (!blank(day)) gap++
     }
   }
 
@@ -263,29 +294,4 @@ export function restWarnings(stats: Pick<HabitStats, 'restWeek' | 'restRun' | 'g
   if (out.length > 0)
     out.push('Una pausa, o stai evitando qualcosa? Se è una pausa, prendila. Se stai evitando, basta il minimo.')
   return out
-}
-
-/** The slips that fall inside the weekly grace: in each Monday-based week the
- *  first `grace` marked slips are tolerated, later ones are real. `grace` may be
- *  a function of the week's Monday (HB-AUTO B: the grace valid that Monday). */
-export function gracedSlips(
-  states: ReadonlyMap<string, HabitDayState>,
-  grace: number | ((monday: string) => number),
-): Set<string> {
-  const graced = new Set<string>()
-  const graceOn = typeof grace === 'number' ? () => grace : grace
-  if (typeof grace === 'number' && grace <= 0) return graced
-  const byWeek = new Map<string, string[]>()
-  for (const [day, st] of states) {
-    if (st !== 'fail') continue
-    const w = weekStart(day)
-    const list = byWeek.get(w)
-    if (list) list.push(day)
-    else byWeek.set(w, [day])
-  }
-  for (const [monday, days] of byWeek) {
-    const g = graceOn(monday)
-    if (g > 0) for (const d of days.sort().slice(0, g)) graced.add(d)
-  }
-  return graced
 }

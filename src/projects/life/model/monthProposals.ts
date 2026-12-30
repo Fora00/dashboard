@@ -26,7 +26,8 @@ export const VERDICT_IT: Record<ProposalVerdict, string> = {
 }
 
 const keyOf = (h: Pick<LifeHabit, 'id' | 'name'>) => h.id ?? h.name
-const noLog = (h: LifeHabit) => h.done === 0 && h.fail === 0 && h.skip === 0
+/** A missed week with no mark at all. A week that asked nothing (not born yet) or without data proves nothing. */
+const noLog = (h: LifeHabit) => h.hit === false && h.done === 0 && h.fail === 0 && h.skip === 0
 
 export function monthProposals(
   habits: readonly LifeHabit[],

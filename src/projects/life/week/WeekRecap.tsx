@@ -45,7 +45,7 @@ export function WeekRecap({
       {habits.length > 0 && (
         <ul className="space-y-0.5">
           {habits.map((h) => {
-            const met = h.avoid ? h.hit === true : h.done >= h.target
+            const met = h.avoid ? h.hit === true : h.done >= h.expected && h.expected > 0
             const missed = h.avoid && h.slips > 0
             const toVerify = h.verified === false
             return (
@@ -70,7 +70,7 @@ export function WeekRecap({
                     ? h.slips > 0
                       ? `${h.slips} slip${h.slips === 1 ? '' : 's'}`
                       : ''
-                    : `${daysCountText(h.done)}/${h.target}`}
+                    : `${daysCountText(h.done)}/${h.expected}`}
                   {met && (h.avoid ? '✓' : ' ✓')}
                   {!met && h.atMinimo && ` 🌱 minimo ${h.minimo ?? ''}`}
                 </span>

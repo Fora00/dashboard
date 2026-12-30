@@ -6,8 +6,7 @@ const CHIP =
 
 /** "🔬 complessa": a habit checked against data (Habit.measure set); "🍽 diario pasti" for one ticked by the
  *  meal diary; "🧗 Notion" / "🏃 Notion" for Notion sessions and "💬 chat" for chats reached (HB-AUTO2);
- *  "🤖 automatica" in front for a habit marked by data alone (habitAutomatic.ts; money stays "complessa"
- *  only). Same chip style as the engine tag. */
+ *  "🤖 automatica" in front for a habit marked by data alone (habitAutomatic.ts). Same chip style as the engine tag. */
 export function MeasureBadge({
   habit,
   className = '',
@@ -44,8 +43,6 @@ function badgeOf(habit: Pick<Habit, 'measure' | 'measureSport'>): [string, strin
   switch (habit.measure) {
     case 'meal-diary':
       return ['🍽', 'diario pasti', 'Si segna dai giorni con voci nel diario pasti']
-    case 'money':
-      return ['🔬', 'complessa', 'Abitudine complessa: verificata dai dati (spese)']
     case 'sessions':
       return habit.measureSport === 'run'
         ? ['🏃', 'Notion', 'Si segna dalle sessioni di corsa fatte in Notion']

@@ -74,11 +74,6 @@ export interface Habit {
   measure?: HabitMeasure | undefined
   // Daily limit per app, in minutes (only with measure 'app-limits').
   measureLimits?: HabitAppLimit[] | undefined
-  // M3: 'money' = the habit is checked against the Soldi monthly totals
-  // (moneyTotals): each category's spend so far in the month against the
-  // pro-rated share of its monthly limit. 1-3 categories (only with measure
-  // 'money'). Implies direction 'avoid'. See habits/habitMoney.ts.
-  measureMoney?: HabitMoneyLimit[] | undefined
   // 'meal-diary' (2026-12-01): a habit to DO, ticked by itself on every day
   // the meal diary (meals) has at least measureMealMin entries (default 1).
   // Only counts are read, never meal text. Days without entries stay
@@ -95,15 +90,9 @@ export interface Habit {
   // (habits/habitAutomatic.ts), see habits/habitAutoDays.ts.
   measureSport?: HabitSport | undefined
 }
-export type HabitMeasure = 'app-limits' | 'money' | 'meal-diary' | 'sessions' | 'chat-reach'
+export type HabitMeasure = 'app-limits' | 'meal-diary' | 'sessions' | 'chat-reach'
 /** The sport of a 'sessions' habit (Notion: Arrampicata / Corsa). */
 export type HabitSport = 'climb' | 'run'
-// One spending category of a money habit: its monthly limit in positive cents,
-// or null = the effective Soldi budget of that category and month.
-export interface HabitMoneyLimit {
-  category: string
-  monthly: number | null
-}
 export interface HabitAppLimit {
   app: string
   minutes: number
@@ -112,8 +101,7 @@ export interface HabitAppLimit {
 // (max MAX_LEVEL_UNIT_LENGTH, may be empty). Caps in lib/habitCaps.ts.
 // HB1c (2026-12-02): a Minimo can be a count instead of a quantity. `scope`
 // 'taps' = taps a day on a multi-tap habit (unit 'tocchi'), 'week' = done days
-// a week on a habit with a weekly target below 7 (unit 'giorni'), 'pct' = the
-// percent over the pro-rated budget a money habit still holds at (unit '%');
+// a week on a habit with a weekly target below 7 (unit 'giorni');
 // value is then an integer. A meal-diary habit's Minimo is entries a day with
 // scope 'taps' (unit 'voci'). Absent = a quantity (every HB1 row). Their Pieno
 // is implicit (perDay / target / measureMealMin / clean): habits/habitLevels.ts
@@ -123,7 +111,7 @@ export interface HabitAppLimit {
 // Minimi: the taps a day in value (scope 'taps') and the done days a week in
 // `weekDays` (1..target-1), an extra key of the same jsonb (no migration: the
 // server check ignores extra keys). Old rows without it are unchanged.
-export type HabitLevelScope = 'taps' | 'week' | 'pct'
+export type HabitLevelScope = 'taps' | 'week'
 export interface HabitLevelTarget {
   value: number
   unit: string
@@ -135,7 +123,9 @@ export interface HabitLevelTarget {
 // Levels of a day (HB1): 'floor' = Minimo (◐), 'done' = Pieno (●), 'over' =
 // Over (★, past Pieno: counts as done, a bonus in stats). 'skip' = rest,
 // 'fail' = missed. "Don't" habits have no Over.
-export type HabitDayState = 'done' | 'floor' | 'over' | 'skip' | 'fail'
+// 'unverified' is in memory only, never stored or synced: a past day of an automatic habit whose data has not
+// come from the Mac (habits/habitAppLimitsDays.ts), from 4/1/2027. Neither done nor missed.
+export type HabitDayState = 'done' | 'floor' | 'over' | 'skip' | 'fail' | 'unverified'
 export type HabitGraceScope = 'day' | 'week'
 export type HabitDirection = 'do' | 'avoid'
 export type HabitSocial = 'person' | 'alone'
@@ -191,7 +181,6 @@ export type HabitRules = Partial<
     | 'graceScope'
     | 'measure'
     | 'measureLimits'
-    | 'measureMoney'
     | 'measureMealMin'
     | 'measureSport'
     | 'minimo'

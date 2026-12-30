@@ -71,7 +71,7 @@ export function buildMonthMarkdown(
   const out = [
     `# Life month ${report.month}`,
     '',
-    `Covers ${report.month}-01 to ${report.upTo}${report.partial ? ' (month not over)' : ''}.`,
+    `Covers ${report.month}-01 to ${report.upTo}${report.partial ? ' (month not over)' : ''}.${report.month >= '2027-01' ? ' Habits: the sum of the weeks starting in the month (by Monday).' : ''}`,
     '',
     '## Progress lines (mean over the weeks, vs the previous month)',
     ...lines.map((l) => `- ${l.label}: ${pct(l.now)} (before: ${pct(l.before)})`),

@@ -36,11 +36,11 @@ describe('progressSplit', () => {
       floor30: 0,
       over30: 0,
       lastWeeks: [
-        { start: 'a', done: 2, skipped: 0, expected: 2, hit: true, atMinimo: false },
-        { start: 'b', done: 1, skipped: 0, expected: 2, hit: true, atMinimo: true },
-        { start: 'c', done: 0, skipped: 0, expected: 2, hit: false, atMinimo: false },
-        { start: 'd', done: 2, skipped: 0, expected: 2, hit: true, atMinimo: false },
-        { start: 'e', done: 1, skipped: 0, expected: 2, hit: false, atMinimo: false },
+        { start: 'a', done: 2, skipped: 0, expected: 2, status: 'hit', hit: true, atMinimo: false },
+        { start: 'b', done: 1, skipped: 0, expected: 2, status: 'minimo', hit: true, atMinimo: true },
+        { start: 'c', done: 0, skipped: 0, expected: 2, status: 'miss', hit: false, atMinimo: false },
+        { start: 'd', done: 2, skipped: 0, expected: 2, status: 'hit', hit: true, atMinimo: false },
+        { start: 'e', done: 1, skipped: 0, expected: 2, status: 'miss', hit: false, atMinimo: false },
       ],
     })!
     // only the last four: b c d e

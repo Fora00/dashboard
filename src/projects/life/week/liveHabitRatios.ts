@@ -26,11 +26,17 @@ export function liveHabitRatiosByWeek(
   for (const week of weeks) {
     const ratios = buildRecap(live, states, notes, recapPeriod('week', week), today, undefined, slips, apps)
       // Overshoot (more done days than the week's target) is left out, not counted as a full 100%.
-      .filter((r) => r.expected > 0 && r.done <= r.expected && (!r.measured || r.hit !== null))
+      .filter(
+        (r) =>
+          r.due > 0 &&
+          r.done <= r.expected &&
+          (r.status ? r.status !== 'unverified' && r.status !== 'none' : !r.measured || r.hit !== null),
+      )
       .map((r) => {
         const m = r.measured?.weeks[0]
         const proven = m?.evidence ? Math.max(0, m.evidence.verified - m.manual) : 0
-        return Math.max(0, r.done - proven) / r.expected
+        // A week still running is measured against what it asked so far (`due`).
+        return Math.min(1, Math.max(0, r.done - proven) / r.due)
       })
     if (ratios.length > 0) out.set(week, ratios)
   }
@@ -46,6 +52,8 @@ export interface HabitWeekRow {
   done: number
   /** Times per week the habit asks for (1-7). */
   target: number
+  /** Days the week asks for: the target, less its rest days and the days outside the habit (from 4/1/2027). */
+  expected: number
   /** "Don't" habit: `slips` counts the misses past its grace, `hit` = kept. */
   avoid: boolean
   slips: number
@@ -53,7 +61,7 @@ export interface HabitWeekRow {
   /** A weekly habit held at its Minimo in days (HB1c): below the target, not missed; `minimo` = those days. */
   atMinimo?: boolean
   minimo?: number
-  /** Measured habits: false = no data that week (to verify), true = judged on data (`slips` = max(ticked, proven)). */
+  /** False = no data that week (to verify), true = judged on data (`slips` = max(ticked, proven)). */
   verified?: boolean
 }
 
@@ -90,12 +98,17 @@ export function habitWeekRows(
         name: r.habit.name,
         done: r.done,
         target: habitTarget(judgedRules(r)),
+        expected: r.status ? r.expected : habitTarget(judgedRules(r)),
         avoid: judgedRules(r).direction === 'avoid',
         slips: r.measured?.weeks[0]?.slips ?? Math.max(0, r.fail - r.graceUsed),
         hit: r.hit,
         ...(r.atMinimo ? { atMinimo: true } : {}),
         ...(r.minimo !== undefined ? { minimo: r.minimo } : {}),
-        ...(r.measured ? { verified: r.measured.weeks[0]?.evidence != null } : {}),
+        ...(r.status === 'unverified'
+          ? { verified: false }
+          : r.measured
+            ? { verified: r.status ? true : r.measured.weeks[0]?.evidence != null }
+            : {}),
       }))
     if (rows.length > 0) out.set(week, rows)
   }

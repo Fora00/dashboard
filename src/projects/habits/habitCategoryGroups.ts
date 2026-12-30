@@ -4,6 +4,7 @@
 import type { Habit, HabitDayState, LifeEngineKey } from '../../lib/db'
 import { ENGINES } from '../../lib/lifeEngines'
 import { habitEndDay } from './habitStore'
+import { isJudged } from './habitJudge'
 import { habitStats, shiftDayKey, weekStart } from './habitStats'
 
 export type HabitPhase = 'present' | 'past' | 'future'
@@ -65,7 +66,8 @@ export function cycleWeeks(
   const later = end ? shiftDayKey(end, 7) : today
   const asOf = later < today ? later : today
   const weeks = habitStats(habit, states, asOf).lastWeeks.filter(
-    (w) => (!habit.cycleStart || w.start >= weekStart(habit.cycleStart)) && (!end || w.start <= end),
+    (w) =>
+      isJudged(w.status) && (!habit.cycleStart || w.start >= weekStart(habit.cycleStart)) && (!end || w.start <= end),
   )
   return weeks.length ? { hit: weeks.filter((w) => w.hit).length, total: weeks.length } : null
 }

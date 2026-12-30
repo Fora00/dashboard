@@ -1,18 +1,16 @@
 import type { Dispatch } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import type { Habit, HabitDayState } from '../../lib/db'
 import { isAutomaticOn } from './habitAutomatic'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
-import { addExtraTap, setArchived, setDayState, setSlipCount } from '../../lib/habitSync'
+import { addExtraTap, setDayState, setSlipCount } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
 import { HabitLevelChoices } from './HabitLevelChoices'
 import { extraTapLabel } from './habitLevelOptions'
 import { HabitQuickSheet } from './HabitQuickSheet'
-import { habitPath } from './habitRoute'
 import { NO_SHEET, type HabitSheet, type HabitSheetAction } from './useHabitSheets'
 import type { HabitDaysData } from './habitDaysData'
-import { habitStats, restWarnings, shiftDayKey } from './habitStats'
+import { habitStats, restWarnings } from './habitStats'
 import { MISS_REASONS, NEG_OVERSHOOT_ICON, REST_REASONS, STATE_ICON, slipLimit } from './habitStates'
 
 const noStates = new Map<string, HabitDayState>()
@@ -24,24 +22,19 @@ interface Props {
   dispatch: Dispatch<HabitSheetAction>
 }
 
-/** The Habits sheets (slip, today's state with its reason, reset, the small
+/** The Habits sheets (slip, today's state with its reason, the small
  *  detail sheet), shared by the Habits page and Life: all open in place. The
  *  full detail is the page /habits/:id (HabitPage), linked from the sheets. */
 export function HabitSheets({ data, today, sheet, dispatch }: Props) {
   const find = (kind: HabitSheet['kind']) =>
     sheet.kind === kind && sheet.kind !== 'none' ? (data.habits.find((h) => h.id === sheet.id) ?? null) : null
-  // An automatic habit (habitAutomatic.ts) has no hand sheets today: slip, pick and reset never open for it.
+  // An automatic habit (habitAutomatic.ts) has no hand sheets today: slip and pick never open for it.
   const hand = (h: Habit | null) => (h && isAutomaticOn(h, today) ? null : h)
   const openHabit = find('detail')
   const slipHabit = hand(find('slip'))
   const pickHabit = hand(find('pick'))
-  const resetHabit = hand(find('reset'))
   const reasonFor = sheet.kind === 'pick' ? sheet.reasonFor : null
   const close = () => dispatch(NO_SHEET)
-  const navigate = useNavigate()
-  const location = useLocation()
-  const openPage = (id: string) =>
-    navigate(habitPath(id), { state: { from: `${location.pathname}${location.search}` } })
   const save = runSafe(setDayState, 'Salvataggio non riuscito')
   const statesOf = (id: string) => data.states.get(id) ?? noStates
   const slipsToday = (id: string) => data.slips.get(id)?.get(today) ?? 0
@@ -108,51 +101,6 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
       </Sheet>
 
       <HabitQuickSheet habit={openHabit} data={data} today={today} onClose={close} />
-
-      <Sheet
-        open={resetHabit !== null}
-        onClose={close}
-        title={resetHabit ? `${resetHabit.emoji} ${resetHabit.name}` : ''}
-      >
-        {resetHabit && (
-          <div className="space-y-3">
-            <p className="text-sm text-slate-500">
-              Un vuoto dice qualcosa dell’impostazione, non di te. Cosa si è messo in mezzo? Un tocco: serve solo per la
-              domenica.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {MISS_REASONS.map(([reason, label]) => (
-                <Button
-                  key={reason}
-                  variant="ghost"
-                  onClick={() => {
-                    void save(resetHabit.id, shiftDayKey(today, -1), 'fail', reason)
-                    close()
-                  }}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            <p className="text-sm text-slate-500">
-              È il test di Spock: fatti, non colpe. Ora sistema l’impostazione entro dieci minuti:
-            </p>
-            <Button className="w-full" onClick={() => openPage(resetHabit.id)}>
-              Sposta l’ancora o riduci il minimo
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full"
-              onClick={() => {
-                close()
-                void runSafe(setArchived, 'Archiviazione non riuscita')(resetHabit, true)
-              }}
-            >
-              🗄 Archivia questa abitudine
-            </Button>
-          </div>
-        )}
-      </Sheet>
 
       <Sheet open={pickHabit !== null} onClose={close} title={pickHabit ? `${pickHabit.emoji} ${pickHabit.name}` : ''}>
         {pickHabit && (

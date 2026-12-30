@@ -135,7 +135,7 @@ describe('daily grace for habits to avoid', () => {
     expect(d.states.get('2026-10-22')).toBe('floor')
     expect(d.states.get('2026-10-23')).toBe('fail')
     expect(d.slips.get('2026-10-23')).toBe(3)
-    expect(d.counts.size).toBe(0) // slips are not wins on the lifeboard
+    expect(d.counts.size).toBe(0) // slips are not wins
   })
 
   it('a miss marked by hand (no count) is a full slip, never within the grace', () => {

@@ -39,13 +39,7 @@ export const CHECK_KINDS: readonly HabitCheckKind[] = [
     measure: 'app-limits',
     label: '📱 limiti app',
     direction: 'avoid',
-    hint: 'Si segna da sola: niente spunte a mano. Ogni giorno misurato sull’iPhone (tempo schermo da ~/life) conta le estensioni: una ogni 15 min oltre il limite giornaliero di un’app. 0 = tenuto, 1 o più = scivolone; oggi e i giorni senza dati restano vuoti. La tolleranza vale per le estensioni.',
-  },
-  {
-    measure: 'money',
-    label: '💶 spese',
-    direction: 'avoid',
-    hint: 'Abitudine complessa: la domenica le spese di Soldi per categoria (speso finora nel mese) si confrontano con la quota del limite mensile (limite × giorni passati / giorni del mese). Tutte dentro = ok; una oltre = mancata. Le spunte restano come riserva; senza un import recente la settimana resta da verificare.',
+    hint: 'Si segna da sola: niente spunte a mano. Ogni giorno misurato sull’iPhone (tempo schermo da ~/life) conta le estensioni: una ogni 15 min oltre il limite giornaliero di un’app. 0 = tenuto, 1 o più = scivolone; oggi resta vuoto, i giorni senza dati sono da verificare. La tolleranza vale per le estensioni.',
   },
 ]
 

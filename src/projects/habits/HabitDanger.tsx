@@ -48,8 +48,8 @@ export function HabitDanger({ habit }: { habit: Habit }) {
         </Button>
         <p className="text-xs text-slate-600 dark:text-slate-400">
           {archived
-            ? 'Archiviata: la storia resta sulla Board. Ripristina per rimetterla tra le abitudini di oggi.'
-            : 'La toglie da oggi, la storia resta sulla Board. Si può ripristinare quando vuoi.'}
+            ? 'Archiviata: la storia resta. Ripristina per rimetterla tra le abitudini di oggi.'
+            : 'La toglie da oggi, la storia resta. Si può ripristinare quando vuoi.'}
         </p>
       </div>
 

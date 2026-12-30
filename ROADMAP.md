@@ -2672,16 +2672,20 @@ From the pilot, approved by the owner 2026-12-27 (points in each Things checklis
 
 From round 2, Habits (owner, 2026-12-27):
 
-- [ ] RV8 **Habits: right numbers** [opus] [M-L]: one `judgeWeek` for tile, recap, calendar and exports; missing data is "da
-      verificare", never a miss; 📵 counts extensions; the month is the sum of its weeks (by Monday). **New rules from the day they
-      ship only: past weeks keep today's verdicts** (owner). Order: RV9's removals first; "one habit's vacation proves another"
-      (S1-6) only after missing data is neutral, or it makes streaks worse.
-      Note (2026-12-30), for RV8 and RV9: a script in `~/life` (`_sync/habit-weeks.ts`) imports from the last commit of
-      `src/projects/habits`: `attachHistory`, `withAutomaticChecks`, `mealDayCounts`, `appsByWeek`, `withMoney`, `buildRecap`,
-      `judgedRules`, `recapPeriod`, `habitDaysMaps`, `habitTarget`, `shiftDayKey`, `weekStart`, `isAutomatic`. If one moves or is
-      renamed, or `judgeWeek` replaces `buildRecap`, update that file.
+- [x] RV8 **Habits: right numbers** [opus] [M-L] **DONE 2026-12-30** (not yet tried on real devices): one `judgeWeek`
+      (`habits/habitJudge.ts`) for tile, habit page, recap, calendar, Life and exports. **The new rules count from Monday 4/1/2027**
+      (owner; `NEW_RULES_FROM`): older weeks keep the recap's verdict (`judgeDays`, locked by `habitPastWeeks.test.ts`), so the
+      habit page's past bars and streaks now say what the exports said. New rules: a day whose data has not come from the Mac is
+      'unverified' (in memory only), never a miss; first and last week pro-rated; a running week is in progress, never missed; a week
+      of only rest has no verdict; the month is the sum of its weeks by Monday (from 2027; December stays 1-31, so 1-3 January are
+      in no month); a rest day leaves the 📵 evidence; an experiment planned ahead starts at its cycle; the days between archive
+      and restore are not judged and **the streak restarts from zero** (owner); one habit's vacation no longer proves another (S1-6).
+      📵 **stays "at most 4 a day"** (owner): one day past it misses the week; a weekly tolerance counts extensions. The form used to
+      turn it weekly at every save. The menu and "fatte oggi" share one count (no "don't", no rest, no ended habits).
+      Note, for whoever moves code: `~/life/_sync` (`dash-read.ts`, `habit-weeks.ts`, `week-export.ts`, `month-export.ts`) imports
+      from the last commit of `src/projects/{habits,life,events}` and `src/lib`: look at the imports of all four.
 - [ ] RV9 **Habits: daily use and cleanup** [sonnet, opus for the provisional tick] [M]: dead full layout, Board and money habits out
-      (owner; none active in the 2026-12-20 backup); Categorie and the plan / history imports stay (owner). Calendar tap shows
+      (owner; **DONE 2026-12-30**, no habit was on money; the DB column `measure_money` stays, unused); Categorie and the plan / history imports stay (owner). Calendar tap shows
       first. 🧗 🏃 can be ticked by hand until Notion's data arrives, which wins (owner: changes HB-AUTO).
 - RV6 note: the 2026-12-20 backup has no Habits guest; check again right before the migration.
 
@@ -2700,7 +2704,6 @@ From round 3, Life (owner, 2026-12-27):
       the answers; a partial day never replaces a whole one; `isFocusLine` = the one Oggi rule; open notes of every week in the
       export; `useWeekExport` prepares the whole week export and the buttons wait for it (the month's too); study counts without course
       content, unknown progress is said; "dati al …" on screen, engines and the sessions / chats habits; Anno in pixel: rest day apart.
-      Left for RV8: the month's lines cover the weeks by Monday, the page says 1–31.
 - [x] RV11 **Life: open and close week and month on the phone** [opus] [L]: next week from Saturday, copied from the latest plan
       with unfinished focus to carry; **guided month close** (owner: verdict per habit, engine scores, note; then a year view by
       months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (**DONE 2026-12-30**: only
@@ -2729,9 +2732,9 @@ From round 4, Soldi (owner, 2026-12-27):
       (none in the 2026-12-27 backup). **February 2027: one source of budgets or two** (owner; dashboard budgets have 0 rows).
       **DONE 2026-12-30** (not yet tried on real devices): every page reads its rows in `useMoneyRows.ts`, the data's day is in
       `dataDate.ts`, Life reads `moneyStatus.ts`, a deleted last month is `goneMonths.ts` (only from a file that is clearly whole,
-      else nothing is sent; `--until YYYY-MM` confirms by hand). Forecast rounded to 50 €, none in the last 5 days. Left: a skipped
-      import offered again (with RV10); a recurring payment already entered with a later date this month counts twice in the
-      forecast (`monthForecast.ts`, small); the two owner points above.
+      else nothing is sent; `--until YYYY-MM` confirms by hand). Forecast rounded to 50 €, none in the last 5 days. A skipped
+      import: `sync:open -- --again` (RV10), only the last opened batch. A recurring payment already entered with a later date
+      this month no longer counts twice in the forecast (`enteredLater`). Left: the two owner points above.
 - [ ] RV13 **Soldi: daily use** [sonnet] [M]: "restano N €" for every budgeted category, search by amount and date, back keeps the
       month and place, one import page (the three old routes redirect), plain texts instead of Mac commands, the line that joins
       Messo da parte, loans and Patrimonio, readable Need/Want chart. **Nothing is removed** (owner): savings goal, "Nel tempo" and
@@ -2754,7 +2757,8 @@ From round 5, Cucina + Meal Diary (owner, 2026-12-27):
 From round 6, Events (owner, 2026-12-27; counts from the local file of 2026-11-27, check them again on the live one):
 
 - [x] RV16 **Events: right data** [opus] [M] **DONE 2026-12-30** (not yet tried on real devices; `markState.ts`, `planned.ts`;
-      left, small: `bolzano` over the 5 MB cap, cancelled events still in "Ci sei stato", .ics of timed events over 24 h): "Ci vado" reaches the week export and Oggi (`life/model/events.ts`, `WeekBody.tsx`: first
+      `bolzano` over the 5 MB cap fixed with 50 events per page, `verona` in 7-day chunks, one line on the page for a
+      source failing for over 7 days (`stuckSources.ts`); `arteven` works again, so it stays; left, small: cancelled events still in "Ci sei stato", .ics of timed events over 24 h): "Ci vado" reaches the week export and Oggi (`life/model/events.ts`, `WeekBody.tsx`: first
       of all); a mark whose id is gone matches a future event by title and city; pruning on live dates; folded series keep their real
       `dates`; cancelled and vanished events are told; midnight is all-day; week counts on whole groups; a truncated download is
       "offline"; crawler: source drop warning, stop after repeated timeouts. Far theatre sources: **not repaired, switched off when

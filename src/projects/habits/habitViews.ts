@@ -1,13 +1,12 @@
 import { usePersistedState } from '../../lib/safeStorage'
 
-export const HABIT_VIEWS = ['today', 'week', 'month', 'board', 'expiring', 'categories'] as const
+export const HABIT_VIEWS = ['today', 'week', 'month', 'expiring', 'categories'] as const
 export type HabitView = (typeof HABIT_VIEWS)[number]
 
 export const VIEW_LABEL: Record<HabitView, string> = {
   today: 'Oggi',
   week: 'Settimana',
   month: 'Mese',
-  board: 'Board',
   expiring: 'Scadenze',
   categories: 'Categorie',
 }

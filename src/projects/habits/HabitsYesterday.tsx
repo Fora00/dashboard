@@ -20,6 +20,8 @@ function stateText(habit: Habit, state: HabitDayState | undefined, automatic: bo
       return 'Over'
     case 'skip':
       return 'Riposo'
+    case 'unverified':
+      return 'dati non arrivati'
     case 'fail':
       return habit.direction === 'avoid' ? 'Scivolone' : 'Saltata'
     default:

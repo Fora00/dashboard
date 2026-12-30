@@ -8,7 +8,10 @@
 import type { Habit, HabitCheck, LifeDayFocus } from '../../../lib/db'
 import { addDays, parseDayKey } from '../../../lib/dates'
 import { isFocusLine } from '../model/dayFocus.ts'
-import { habitBounds } from '../../habits/habitDayStates'
+import { habitBounds, habitDaysMaps } from '../../habits/habitDayStates'
+import { inArchiveGap, NEW_RULES_FROM } from '../../habits/habitJudge'
+import { isDoneState } from '../../habits/habitLevels'
+import { habitOn } from '../../habits/habitVersions'
 import { habitTarget } from '../../habits/habitStats'
 
 export interface PixelDay {
@@ -48,8 +51,18 @@ export function yearPixels(
   const loggedDay = new Set<string>()
   const resting = new Map<string, Set<string>>()
   const doIds = new Set(doHabits.map((h) => h.id))
+  // From 4/1/2027 a day is read as the Habits page reads it (taps still short of the goal are not done, a day
+  // without data asks nothing); the days before keep their colour.
+  const { states } = habitDaysMaps(doHabits, checks, today)
+  for (const h of doHabits)
+    for (const [day, st] of states.get(h.id) ?? []) {
+      if (day < NEW_RULES_FROM || !day.startsWith(`${year}-`)) continue
+      if (st === 'skip' || st === 'unverified') resting.set(day, (resting.get(day) ?? new Set()).add(h.id))
+      else loggedDay.add(day)
+      if (isDoneState(st)) doneByDay.set(day, (doneByDay.get(day) ?? 0) + 1)
+    }
   for (const c of checks) {
-    if (!c.day.startsWith(`${year}-`)) continue
+    if (!c.day.startsWith(`${year}-`) || c.day >= NEW_RULES_FROM) continue
     if (!doIds.has(c.habitId)) continue
     if (c.status === 'skip') {
       resting.set(c.day, (resting.get(c.day) ?? new Set()).add(c.habitId))
@@ -76,7 +89,8 @@ export function yearPixels(
       for (const h of doHabits) {
         if (resting.get(day)?.has(h.id)) continue
         const b = bounds.get(h.id)!
-        if (b.start <= day && (!b.end || day <= b.end)) asked += habitTarget(h) / 7
+        if (b.start <= day && (!b.end || day <= b.end) && !inArchiveGap(h, day))
+          asked += habitTarget(day < NEW_RULES_FROM ? h : habitOn(h, day)) / 7
       }
       if (asked > 0) parts.push(Math.min(1, (doneByDay.get(day) ?? 0) / asked))
     }

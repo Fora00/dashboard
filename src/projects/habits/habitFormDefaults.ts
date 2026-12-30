@@ -6,7 +6,6 @@ import type {
   HabitKind,
   HabitLevelTarget,
   HabitMeasure,
-  HabitMoneyLimit,
   HabitSocial,
   HabitSport,
   HabitVerdict,
@@ -44,8 +43,6 @@ export interface HabitFormValues {
   avoidLimit: AvoidLimit
   /** Meal-diary habits: the Minimo in entries a day (1..measureMealMin-1); 0 = not set. */
   minimoMeal: number
-  /** Money habits: the Minimo, % over the pro-rated budget still held (5 / 10 / 20); 0 = not set. */
-  minimoPct: number
   /** Filled from the typed fields on submit (withLevels); what addHabit/updateHabit store. */
   minimo?: HabitLevelTarget | undefined
   pieno?: HabitLevelTarget | undefined
@@ -57,12 +54,10 @@ export interface HabitFormValues {
   /** The Life Engine this habit feeds; undefined = untagged. */
   engine: EngineKey | undefined
   /** How the habit is checked: undefined = by hand; 'app-limits' = against the Sunday apps answer;
-   *  'money' = against the Soldi monthly totals; 'meal-diary' = ticked by the meal diary (a habit to do). */
+   *  'meal-diary' = ticked by the meal diary (a habit to do). */
   measure: HabitMeasure | undefined
   /** Daily minutes per app (measure 'app-limits'); blank rows are dropped on save. */
   measureLimits: HabitAppLimit[]
-  /** Spending categories and monthly limits in cents (measure 'money'; null = the Soldi budget); blank rows dropped. */
-  measureMoney: HabitMoneyLimit[]
   /** Pieno of a count-based measure, a count a day: entries in the meal diary (measure 'meal-diary') or people
    *  reached in the chats (measure 'chat-reach', default 4), 1-10. */
   measureMealMin: number
@@ -76,8 +71,6 @@ export const CYCLE_DAYS = 28
 
 export type AvoidLimit = 'day' | 'week' | 'amount'
 
-/** The Minimo choices of a money habit, in % over the pro-rated budget (owner 2026-12-02). */
-export const MONEY_PCT_CHOICES = [5, 10, 20] as const
 /** The Minimo choices of an app-limits habit, in extensions a week (its grace). */
 export const APPS_MINIMO_CHOICES = [1, 2, 3, 4, 5] as const
 
@@ -109,7 +102,7 @@ export function formLevelKind(v: KindInput): HabitLevelKind {
 }
 
 /** The form values with minimo / pieno (and, for a "don't" habit, grace / graceScope) filled from the fields
- *  that fit the habit's kind (formLevelKind): taps, days, entries or % for counted Minimi (their Pieno is
+ *  that fit the habit's kind (formLevelKind): taps, days or entries for counted Minimi (their Pieno is
  *  implicit: none stored), the limit in grace for slips and app extensions, the typed quantity for an amount
  *  limit or a daily single habit. Pass this to addHabit / updateHabit. */
 export function withLevels(v: HabitFormValues): HabitFormValues {
@@ -169,10 +162,9 @@ export function withLevels(v: HabitFormValues): HabitFormValues {
             }
           : {}),
       }
-    case 'money':
-      return { ...v, ...none, ...(v.minimoPct >= 1 ? { minimo: { value: v.minimoPct, unit: '%', scope: 'pct' } } : {}) }
     case 'apps':
-      return { ...v, ...none, graceScope: 'week' }
+      // The tolerance is a day's or a week's: a save keeps what the habit has.
+      return { ...v, ...none }
     case 'slips-day':
       return { ...v, ...none, graceScope: 'day' }
     case 'slips-week':
@@ -194,7 +186,7 @@ export function withLevels(v: HabitFormValues): HabitFormValues {
  *  (HB1d) both, taps first; a daily single habit Pieno
  *  and Minimo as number + unit, Minimo below Pieno when the unit is the same. "Don't" habits: counted in
  *  slips, the limit is the grace chips (0 = none, always valid); an amount limit needs its quantity.
- *  Measured habits: app limits need the extensions still held (1..), money the % over budget, the meal
+ *  Measured habits: app limits need the extensions still held (1..), the meal
  *  diary its Minimo in entries (1..Pieno-1; none when Pieno is 1). Re-run on every edit, so changing
  *  perDay, target or the meal entries re-validates the Minimo (2 taps with perDay now 2 is refused). Pure. */
 export function levelsProblem(
@@ -206,7 +198,6 @@ export function levelsProblem(
       | 'minimoTaps'
       | 'minimoDays'
       | 'minimoMeal'
-      | 'minimoPct'
       | 'minimoValue'
       | 'minimoUnit'
       | 'pienoValue'
@@ -215,9 +206,7 @@ export function levelsProblem(
 ): string | null {
   const kind = formLevelKind(v)
   if (kind === 'slips-day' || kind === 'slips-week') return null
-  if (kind === 'apps') return v.grace >= 1 ? null : 'Serve il Minimo: quante estensioni a settimana tengono ancora.'
-  if (kind === 'money')
-    return v.minimoPct >= 1 ? null : 'Serve il Minimo: fino a quanto oltre il budget (5%, 10% o 20%).'
+  if (kind === 'apps') return v.grace >= 1 ? null : 'Serve il Minimo: quante estensioni tengono ancora.'
   if (kind === 'count') {
     // Sessions: Pieno is always 1 session, no Minimo.
     const pieno = v.measure === 'sessions' ? 1 : v.measureMealMin
@@ -289,7 +278,6 @@ export function toForm(habit: Habit): HabitFormValues {
       (habit.measure === 'meal-diary' || habit.measure === 'chat-reach') && habit.minimo?.scope === 'taps'
         ? habit.minimo.value
         : 0,
-    minimoPct: habit.minimo?.scope === 'pct' ? habit.minimo.value : 0,
     target: habit.target ?? 7,
     kind: habit.kind ?? 'forever',
     cycleStart: habit.cycleStart ?? '',
@@ -298,7 +286,6 @@ export function toForm(habit: Habit): HabitFormValues {
     engine: habit.engine,
     measure: habit.measure,
     measureLimits: habit.measureLimits ?? [],
-    measureMoney: habit.measureMoney ?? [],
     measureMealMin: habit.measureMealMin ?? (habit.measure === 'chat-reach' ? CHAT_REACH_PIENO : 1),
     measureSport: habit.measureSport ?? 'climb',
   }
@@ -326,7 +313,6 @@ export function newForm(today: string, kind: HabitKind): HabitFormValues {
     minimoDays: 0,
     avoidLimit: 'week',
     minimoMeal: 0,
-    minimoPct: 0,
     target: 7,
     kind,
     cycleStart: today,
@@ -335,7 +321,6 @@ export function newForm(today: string, kind: HabitKind): HabitFormValues {
     engine: undefined,
     measure: undefined,
     measureLimits: [],
-    measureMoney: [],
     measureMealMin: 1,
     measureSport: 'climb',
   }

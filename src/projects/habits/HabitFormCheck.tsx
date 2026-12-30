@@ -2,10 +2,9 @@ import { INPUT } from '../../components/field'
 import { MAX_MEAL_MIN, cleanMealMin } from '../../lib/habitCaps'
 import { AppLimitsEditor } from './AppLimitsEditor'
 import { CHECK_KINDS, checkKind, withDirection, withMeasure } from './habitChecks'
-import { APPS_MINIMO_CHOICES, MONEY_PCT_CHOICES } from './habitFormDefaults'
+import { APPS_MINIMO_CHOICES } from './habitFormDefaults'
 import { ChipRow, ChoiceChips, Group, Hint, MinimoChips, type SectionProps } from './HabitFormParts'
 import { countUnit } from './habitLevels'
-import { MoneyLimitsEditor } from './MoneyLimitsEditor'
 
 /** "Che tipo di abitudine": to do or to avoid. */
 export function DirectionSection({ v, update }: SectionProps) {
@@ -83,30 +82,17 @@ export function CheckSection({ v, set, update, kind, problemNote }: SectionProps
       {v.measure === 'app-limits' && (
         <AppLimitsEditor value={v.measureLimits} onChange={(rows) => set('measureLimits', rows)} />
       )}
-      {v.measure === 'money' && (
-        <MoneyLimitsEditor value={v.measureMoney} onChange={(rows) => set('measureMoney', rows)} />
-      )}
       {kind === 'apps' && (
         <ChoiceChips
-          label="Minimo: estensioni a settimana"
+          label={`Minimo: estensioni ${v.graceScope === 'day' ? 'al giorno' : 'a settimana'}`}
           choices={APPS_MINIMO_CHOICES}
           value={v.grace}
           text={(n) => `${n}×`}
           hint="Nessuna estensione provata = ✅; fino a queste = 🌱 al minimo; di più = ❌."
-          onPick={(n) => update((prev) => ({ ...prev, grace: n, graceScope: 'week' }))}
+          onPick={(n) => update((prev) => ({ ...prev, grace: n }))}
         />
       )}
-      {kind === 'money' && (
-        <ChoiceChips
-          label="Minimo: oltre il budget fino a"
-          choices={MONEY_PCT_CHOICES}
-          value={v.minimoPct}
-          text={(n) => `+${n}%`}
-          hint="Tutte le categorie entro la quota = ✅; la peggiore oltre di non più di questa percentuale = 🌱 al minimo; di più = ❌."
-          onPick={(n) => set('minimoPct', n)}
-        />
-      )}
-      {(kind === 'apps' || kind === 'money' || kind === 'count') && problemNote}
+      {(kind === 'apps' || kind === 'count') && problemNote}
     </Group>
   )
 }

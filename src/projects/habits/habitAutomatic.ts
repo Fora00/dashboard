@@ -9,7 +9,6 @@
 //   (life_auto_days), mark the day (habitAutoDays.ts);
 // - 'chat-reach' (💬, HB-AUTO2): the people reached in 1:1 chats that day
 //   (life_auto_days) mark the day (habitAutoDays.ts).
-// Money stays a measured habit ticked by hand.
 //
 // Forward only: each automatic measure counts from its own start day
 // (automaticFrom: app limits and meal diary from 14/12/2026; a future measure

@@ -2,23 +2,25 @@
 // period expected, whether the target was reached, and the reasons given for
 // rest days and misses. Feeds the Week and Month views and, later, /settimana.
 
-import type { Habit, HabitAppLimit, HabitDayState, HabitMoneyLimit } from '../../lib/db'
+import type { Habit, HabitAppLimit, HabitDayState } from '../../lib/db'
+import { isAppLimits, type AppsByWeek } from './habitMeasure'
 import {
-  evidenceFor,
-  isMeasured,
-  measuredAtMinimo,
-  measuredHit,
-  weeklyAllowance,
-  weekSlips,
-  type AppsByWeek,
-  type Evidence,
-} from './habitMeasure'
+  gracedSlips,
+  isNewRules,
+  judgeDays,
+  judgeWeek,
+  weekGrace,
+  type MeasuredWeek,
+  type WeekVerdict,
+} from './habitJudge'
 import { dayKey } from './habitStore'
 import { overshootOf } from './habitStates'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
-import { habitLevelKind, isDoneState, isWeekDaysKind, minimoDays, minimoPct, weekDayWeight } from './habitLevels'
-import { daysBetween, gracedSlips, habitTarget, shiftDayKey, weekStart } from './habitStats'
+import { habitLevelKind, isDoneState, isWeekDaysKind, weekDayWeight } from './habitLevels'
+import { daysBetween, shiftDayKey, weekStart } from './habitStats'
 import { habitOn } from './habitVersions'
+
+export type { MeasuredWeek }
 
 export type RecapKind = 'week' | 'month'
 
@@ -38,6 +40,13 @@ export function recapPeriod(kind: RecapKind, anchor: string): RecapPeriod {
   const days: string[] = []
   const [y, m] = month.split('-').map(Number) as [number, number]
   for (let d = new Date(y, m - 1, 1); dayKey(d).startsWith(month); d.setDate(d.getDate() + 1)) days.push(dayKey(d))
+  // From 2027 a month is the sum of its weeks: the ones whose Monday falls in it (owner, 2026-12-30).
+  // December 2026 stays 1-31, so 1-3 January 2027 (the week of 28/12) are in no month.
+  if (month >= '2027-01') {
+    const mondays = days.filter((d) => weekStart(d) === d)
+    const whole = mondays.flatMap((m) => Array.from({ length: 7 }, (_, i) => shiftDayKey(m, i)))
+    return { kind, from: whole[0]!, to: whole.at(-1)!, days: whole }
+  }
   return { kind, from: days[0]!, to: days.at(-1)!, days }
 }
 
@@ -73,6 +82,12 @@ export interface RecapRow {
   minimo?: number
   /** Below `expected` but at least `minimo`: "tenuta al minimo". Counts as hit. */
   atMinimo: boolean
+  /** One week from 4/1/2027 on: its verdict (habitJudge.ts). Absent for older weeks and for months. */
+  status?: WeekVerdict
+  /** The part of `expected` due by today (a running week; else the same as `expected`). */
+  due: number
+  /** A period of whole weeks from 4/1/2027 on: how its weeks went. */
+  weeks?: { hit: number; judged: number; unverified: number }
   /** Slips tolerated by the habit's grace in this period (avoid habits). */
   graceUsed: number
   /** reason -> times, over rest days and misses. */
@@ -83,26 +98,10 @@ export interface RecapRow {
   measured?: MeasuredRecap
 }
 
-/** One week of a measured habit. */
-export interface MeasuredWeek {
-  week: string
-  /** Slips ticked by hand that week. */
-  manual: number
-  /** null = no data that week (no apps answer / no fresh Soldi import): unverified. */
-  evidence: Evidence | null
-  /** max(manual, verified); null when unverified. */
-  slips: number | null
-  /** The ticks alone, judged by the normal rule (null = nothing expected yet). */
-  manualHit: boolean | null
-  hit: boolean | null
-  /** Hit, but only at the Minimo (HB1c): some extensions within the allowance, or spend within +X%. */
-  atMinimo: boolean
-}
-
 export interface MeasuredRecap {
-  kind: 'app-limits' | 'money'
-  /** app-limits: daily minutes per app; money: monthly limit per category (null = Soldi budget). */
-  limits: HabitAppLimit[] | HabitMoneyLimit[]
+  kind: 'app-limits'
+  /** Daily minutes per app. */
+  limits: HabitAppLimit[]
   /** Week: the one week. Month: the weeks starting in the month, up to today, while the habit ran. */
   weeks: MeasuredWeek[]
   /** Slips ticked over those weeks, and the minimum proven over the verified ones. */
@@ -110,7 +109,7 @@ export interface MeasuredRecap {
   verified: number
   verifiedWeeks: number
   hitWeeks: number
-  /** Weeks that expected something but have no data (apps answer / fresh Soldi import). */
+  /** Weeks that expected something but have no data (apps answer, measured days). */
   unverifiedWeeks: number
 }
 
@@ -122,7 +121,7 @@ export function buildRecap(
   today: string,
   counts?: ReadonlyMap<string, ReadonlyMap<string, number>>,
   slips?: ReadonlyMap<string, ReadonlyMap<string, number>>,
-  /** Sunday apps answers by week, for app-limits habits, and `.money` for money habits; missing = every week unverified. */
+  /** Sunday apps answers by week, for app-limits habits; missing = every week unverified. */
   apps?: AppsByWeek,
   /** Over amounts per habit and day (habitDayStates `amounts`), for `levels`. */
   amounts?: ReadonlyMap<string, ReadonlyMap<string, number>>,
@@ -143,14 +142,25 @@ export function buildRecap(
     let fail = 0
     let empty = 0
     const reasons: Record<string, number> = {}
+    // Days before 4/1/2027 group by their rules (judgeDays); from it on every week is judged whole (judgeWeek).
     const groups = new Map<Habit, string[]>()
+    const newWeeks = new Set<string>()
+    let judged: Habit = habit
+    let measuredRules: Habit | undefined
     const cells: RecapRow['cells'] = period.days.map((day) => {
       const state = st?.get(day)
       const note = nt?.get(day)
       const rules = weekRules(day)
-      const g = groups.get(rules)
-      if (g) g.push(day)
-      else groups.set(rules, [day])
+      if (isNewRules(day)) {
+        // A month asks nothing yet for its weeks still to come.
+        if (period.kind === 'week' || weekStart(day) <= today) newWeeks.add(weekStart(day))
+      } else {
+        const g = groups.get(rules)
+        if (g) g.push(day)
+        else groups.set(rules, [day])
+      }
+      judged = rules
+      if (isAppLimits(rules)) measuredRules = rules
       if (isDoneState(state)) {
         // A weekly habit's 🌱 day counts half (UP1), by the rules of its week.
         done += isWeekDaysKind(habitLevelKind(rules)) ? weekDayWeight(state) : 1
@@ -168,14 +178,19 @@ export function buildRecap(
     const skip = period.days.filter((d) => d <= today && st?.get(d) === 'skip').length
 
     // Slips inside the weekly grace valid on each week's Monday do not fail the period.
-    const graceOf = (h: Habit) => (h.direction === 'avoid' && h.graceScope !== 'day' ? (h.grace ?? 0) : 0)
-    const gracedAll = st ? gracedSlips(st, (monday) => graceOf(habitOn(habit, monday))) : new Set<string>()
-    const judgedGroups = [...groups].map(([rules, days]) =>
-      judgeDays(rules, days, st, started, bounds.end, today, gracedAll),
-    )
-    const judged = [...groups.keys()].at(-1) ?? habit
+    const gracedAll = st ? gracedSlips(st, (monday) => weekGrace(habitOn(habit, monday))) : new Set<string>()
+    const judgeInput = { habit, states: st, slips: slips?.get(habit.id), apps, today }
+    const weeks = [...newWeeks].map((monday) => judgeWeek(judgeInput, monday))
+    const judgedGroups = [
+      ...[...groups].map(([rules, days]) => {
+        const j = judgeDays(rules, days, st, started, bounds.end, today, gracedAll)
+        return { ...j, due: j.expected }
+      }),
+      ...weeks,
+    ]
     const one = judgedGroups.length === 1 ? judgedGroups[0]! : null
     const expected = judgedGroups.reduce((n, g) => n + g.expected, 0)
+    const due = judgedGroups.reduce((n, g) => n + g.due, 0)
     const graced = judgedGroups.reduce((n, g) => n + g.graced, 0)
     const anyMinimo = judgedGroups.some((g) => g.minimo !== undefined)
     const minimo = one
@@ -206,11 +221,21 @@ export function buildRecap(
       hit,
       ...(minimo !== undefined ? { minimo } : {}),
       atMinimo,
+      due,
+      ...(period.kind === 'week' && weeks[0] ? { status: weeks[0].status } : {}),
+      ...(period.kind === 'month' && groups.size === 0
+        ? {
+            weeks: {
+              hit: weeks.filter((w) => w.hit).length,
+              judged: weeks.filter((w) => w.hit !== null).length,
+              unverified: weeks.filter((w) => w.status === 'unverified').length,
+            },
+          }
+        : {}),
       graceUsed: graced,
       reasons,
       extra,
     }
-    const measuredRules = [...groups.keys()].filter((r) => isMeasured(r)).at(-1)
     if (!measuredRules) return row
     const measured = measuredRecap(
       row,
@@ -218,53 +243,10 @@ export function buildRecap(
       period,
       today,
       bounds,
-      st,
-      slips?.get(habit.id),
-      (week) => buildRecap([habit], states, notes, recapPeriod('week', week), today, counts, slips, apps, amounts)[0]!,
-      apps,
+      (monday) => judgeWeek(judgeInput, monday).measured,
     )
     return { ...row, hit: measured.hit, atMinimo: measured.atMinimo, measured: measured.recap }
   })
-}
-
-/** One stretch of a period judged by the same rules (HB-AUTO B: the weeks whose Monday has these rules). */
-function judgeDays(
-  h: Habit,
-  days: readonly string[],
-  st: ReadonlyMap<string, HabitDayState> | undefined,
-  started: string,
-  end: string | undefined,
-  today: string,
-  gracedAll: ReadonlySet<string>,
-): { expected: number; minimo: number | undefined; graced: number; hit: boolean | null; atMinimo: boolean } {
-  let done = 0
-  let skip = 0
-  let fail = 0
-  // A weekly habit's 🌱 day counts half (UP1, owner 2026-12-22).
-  const weekly = isWeekDaysKind(habitLevelKind(h))
-  for (const day of days) {
-    const state = st?.get(day)
-    if (isDoneState(state)) done += weekly ? weekDayWeight(state) : 1
-    else if (state === 'skip' && day <= today) skip++
-    else if (state === 'fail') fail++
-  }
-  // Days after the habit ended (archived) expect nothing, like days before it started.
-  const elapsed = days.filter((d) => d >= started && d <= today && (end === undefined || d <= end)).length
-  const target = habitTarget(h)
-  const available = Math.max(0, elapsed - skip)
-  const expected = target === 7 ? available : Math.min(available, Math.round((elapsed / 7) * target))
-  // A "don't" habit with grace: slips inside the weekly grace do not fail the period.
-  const avoid = h.direction === 'avoid'
-  const graced = avoid && h.graceScope !== 'day' ? days.filter((d) => gracedAll.has(d)).length : 0
-  // A weekly habit's Minimo in days (HB1c): a period below `expected` but at its Minimo is held, not missed.
-  const minDays = avoid ? null : minimoDays(h)
-  const minimo = minDays === null ? undefined : Math.min(expected, Math.round((elapsed / 7) * minDays))
-  const atMinimo = avoid
-    ? // A "don't" habit counted per week: kept, but some slips were inside the grace (HB1c).
-      expected > 0 && fail - graced <= 0 && graced > 0
-    : minimo !== undefined && expected > 0 && done < expected && done >= minimo && minimo > 0
-  const hit = avoid ? (expected > 0 ? fail - graced <= 0 : null) : expected > 0 ? done >= expected || atMinimo : null
-  return { expected, minimo, graced, hit, atMinimo }
 }
 
 function measuredRecap(
@@ -274,50 +256,32 @@ function measuredRecap(
   period: RecapPeriod,
   today: string,
   bounds: { start: string; end: string | undefined },
-  states: ReadonlyMap<string, HabitDayState> | undefined,
-  daySlips: ReadonlyMap<string, number> | undefined,
-  weekRow: (monday: string) => RecapRow,
-  apps: AppsByWeek | undefined,
+  judge: (monday: string) => MeasuredWeek | undefined,
 ): { hit: boolean | null; recap: MeasuredRecap; atMinimo: boolean } {
-  const limits = habit.measure === 'money' ? (habit.measureMoney ?? []) : (habit.measureLimits ?? [])
-  let weeks: MeasuredWeek[]
-  if (period.kind === 'week') {
-    let manual = 0
-    for (const day of period.days) {
-      if (day > today || day < bounds.start || (bounds.end !== undefined && day > bounds.end)) continue
-      manual += daySlips?.get(day) ?? (states?.get(day) === 'fail' ? 1 : 0)
-    }
-    const evidence = evidenceFor(habit, apps, period.from, today)
-    const slips = evidence ? weekSlips(manual, evidence.verified) : null
-    const hit = measuredHit(row.hit, manual, evidence, weeklyAllowance(habit), minimoPct(habit))
-    weeks = [
-      {
-        week: period.from,
-        manual,
-        evidence,
-        slips,
-        manualHit: row.hit,
-        hit,
-        atMinimo: measuredAtMinimo(hit, slips, evidence),
-      },
-    ]
-  } else {
-    weeks = period.days
-      .filter((d) => weekStart(d) === d && d <= today && shiftDayKey(d, 6) >= bounds.start)
-      .filter((d) => bounds.end === undefined || d <= bounds.end)
-      // A week whose Monday's rules were not measured has no measured verdict (HB-AUTO B).
-      .flatMap((monday) => weekRow(monday).measured?.weeks[0] ?? [])
-  }
-  const verifiedWeeks = weeks.filter((w) => w.evidence !== null && w.manualHit !== null)
+  const mondays =
+    period.kind === 'week'
+      ? [period.from]
+      : period.days.filter(
+          (d) =>
+            weekStart(d) === d &&
+            d <= today &&
+            shiftDayKey(d, 6) >= bounds.start &&
+            (bounds.end === undefined || d <= bounds.end),
+        )
+  // A week whose Monday's rules were not measured has no measured verdict (HB-AUTO B).
+  const weeks = mondays.flatMap((monday) => judge(monday) ?? [])
+  const verifiedWeeks = weeks.filter((w) => (w.status ? w.hit !== null : w.evidence !== null && w.manualHit !== null))
   const recap: MeasuredRecap = {
-    kind: habit.measure === 'money' ? 'money' : 'app-limits',
-    limits,
+    kind: 'app-limits',
+    limits: habit.measureLimits ?? [],
     weeks,
     manual: weeks.reduce((n, w) => n + w.manual, 0),
     verified: verifiedWeeks.reduce((n, w) => n + (w.evidence?.verified ?? 0), 0),
     verifiedWeeks: verifiedWeeks.length,
     hitWeeks: verifiedWeeks.filter((w) => w.hit).length,
-    unverifiedWeeks: weeks.filter((w) => w.evidence === null && w.manualHit !== null).length,
+    unverifiedWeeks: weeks.filter((w) =>
+      w.status ? w.status === 'unverified' : w.evidence === null && w.manualHit !== null,
+    ).length,
   }
   let hit: boolean | null
   if (period.kind === 'week') hit = weeks[0]!.hit

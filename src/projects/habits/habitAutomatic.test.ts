@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Habit, HabitCheck, LifeScreenDayData } from '../../lib/db'
 import { appLimitsDayChecks, withAutomaticChecks } from './habitAppLimitsDays'
 import { habitDaysMaps } from './habitDayStates'
-import { measuredWeekEvidence, partialDayExtensions, withMoney } from './habitMeasure'
+import { measuredWeekEvidence, partialDayExtensions, withScreen } from './habitMeasure'
 import { buildRecap, recapPeriod } from './habitRecapData'
 
 // Invented fixtures: apps "App A" (limit 30) and "App B" (limit 10).
@@ -141,7 +141,7 @@ describe('the phone week verdict reads the marks', () => {
       TODAY,
       m.counts,
       m.slips,
-      withMoney(new Map(), undefined, screen),
+      withScreen(new Map(), screen),
     )[0]!
     const w = row.measured!.weeks[0]!
     expect(w.manual).toBe(4)
@@ -163,7 +163,7 @@ describe('the week export of automatic habits', () => {
       { screen, mealCounts: new Map([['2026-12-15', 1]]) },
       TODAY,
     )
-    const data = deriveHabitDays(habits, checks, TODAY, withMoney(new Map(), undefined, screen))
+    const data = deriveHabitDays(habits, checks, TODAY, withScreen(new Map(), screen))
     const lines = lifeHabitsFor(data, recapPeriod('week', MON), TODAY).map(weekHabitLine)
     const p = lines.find((l) => l.includes('Habit P'))!
     expect(p).toContain('automatic, measured 3/7 days: 1 kept, 2 over (4 extensions)')

@@ -267,7 +267,8 @@ export function MonthView({
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {report.partial ? `1–${shortDay(report.upTo)}, il mese non è finito.` : `Tutto ${monthName(month)}.`} Le
-            abitudini sono quelle della pagina Abitudini.
+            abitudini sono quelle della pagina Abitudini
+            {month >= '2027-01' ? ', e contano le settimane che iniziano di lunedì in questo mese' : ''}.
           </p>
 
           {hasLines && (

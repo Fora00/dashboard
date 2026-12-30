@@ -335,51 +335,6 @@ describe('app-limits measure (M1)', () => {
   })
 })
 
-describe('money measure (M3)', () => {
-  const remoteMoney = (id: string) =>
-    ((fake.remote.habits ?? []) as unknown as { id: string; measure: string | null; measure_money: unknown }[]).find(
-      (r) => r.id === id,
-    )
-
-  it('round-trips measure + categories through the server, cleaned, as a "don\'t" habit', async () => {
-    const h = await addHabit('Test habit Q', '💶', {
-      measure: 'money',
-      measureLimits: [{ app: 'App A', minutes: 10 }], // the other kind's list: dropped
-      measureMoney: [
-        { category: ' Category A ', monthly: 12_345.6 },
-        { category: 'category a', monthly: 1 }, // same category: dropped
-        { category: 'Category B', monthly: null },
-        { category: '', monthly: 5 }, // blank: dropped
-      ],
-    })
-    await settle()
-    expect(remoteMoney(h.id)).toMatchObject({
-      measure: 'money',
-      measure_money: [
-        { category: 'Category A', monthly: 12_346 },
-        { category: 'Category B', monthly: null },
-      ],
-    })
-    expect(remoteMeasure(h.id)).toMatchObject({ measure_limits: null, direction: 'avoid' })
-    await db.habits.clear()
-    await sync.syncNow()
-    await settle()
-    expect(await db.habits.get(h.id)).toMatchObject({
-      measure: 'money',
-      measureMoney: [
-        { category: 'Category A', monthly: 12_346 },
-        { category: 'Category B', monthly: null },
-      ],
-      direction: 'avoid',
-    })
-  })
-
-  it('a money measure without a valid category is dropped', async () => {
-    const h = await addHabit('Test habit R', '💶', { measure: 'money', measureMoney: [{ category: ' ', monthly: 1 }] })
-    expect((await db.habits.get(h.id))?.measure).toBeUndefined()
-  })
-})
-
 describe('meal-diary measure', () => {
   it('round-trips measure + minimum through the server as a habit to do, target kept', async () => {
     const h = await addHabit('Test habit T', '🍽', {
@@ -387,10 +342,10 @@ describe('meal-diary measure', () => {
       measureMealMin: 2.4,
       target: 4,
       direction: 'avoid', // forced back to "do"
-      measureMoney: [{ category: 'Category A', monthly: 1 }], // another kind's list: dropped
+      measureLimits: [{ app: 'App A', minutes: 10 }], // another kind's list: dropped
     })
     await settle()
-    expect(remoteMeasure(h.id)).toMatchObject({ measure: 'meal-diary', direction: 'do', measure_money: null })
+    expect(remoteMeasure(h.id)).toMatchObject({ measure: 'meal-diary', direction: 'do', measure_limits: null })
     expect(
       ((fake.remote.habits ?? []) as unknown as { id: string; measure_meal_min: unknown }[]).find((r) => r.id === h.id),
     ).toMatchObject({ measure_meal_min: 2 })

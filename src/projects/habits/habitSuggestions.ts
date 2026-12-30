@@ -4,6 +4,7 @@
 // back, most useful first. An action is a patch the user can apply with a tap.
 
 import type { Habit, HabitDayState } from '../../lib/db'
+import { isJudged } from './habitJudge'
 import { daysBetween, shiftDayKey, type HabitStats } from './habitStats'
 import { reasonLabel } from './habitStates'
 import { formatQty, habitLevelKind, habitLevels, isDoneState, isWeekDaysKind, minimoDays } from './habitLevels'
@@ -29,7 +30,6 @@ interface Input {
   amounts?: ReadonlyMap<string, number> | undefined
 }
 
-const WEEKDAYS = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
 const MAX = 3
 
 const median = (xs: number[]) => {
@@ -42,7 +42,7 @@ const nice = (n: number) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10)
 
 /**
  * HB5a: tune the levels from the habit's own numbers. At most one suggestion; null when nothing fits.
- * Only habits ticked by hand and to do (no "don't", no measure: money, app limits, meal diary).
+ * Only habits ticked by hand and to do (no "don't", no measure: app limits, meal diary).
  * - Daily (streakUnit 'days', Pieno with a number): Over on >= 50% of >= 8 done days (last 30) -> raise Pieno
  *   to the usual Over amount (median of the Over amounts); amounts unknown, or not above Pieno -> a step of
  *   about 25% (at least +1 unit). Minimo on >= 60% of >= 8 done days -> lower Pieno halfway to Minimo (same
@@ -124,7 +124,7 @@ function tuneLevels(
     return null
   }
   const target = stats.target
-  const weeks = stats.lastWeeks.slice(-4)
+  const weeks = stats.lastWeeks.filter((w) => isJudged(w.status)).slice(-4)
   if (target >= 7 || weeks.length < 3 || !isWeekDaysKind(kind)) return null
   const above = weeks.filter((w) => w.done > target).length
   if (above >= 3 && target < 7)
@@ -135,7 +135,10 @@ function tuneLevels(
     }
   const held = weeks.filter((w) => w.atMinimo)
   if (held.length >= 3) {
-    const next = Math.floor(median(held.map((w) => w.done)))
+    // Days done, not their weight: a 🌱 day counts half in the week, but he did it.
+    const daysDone = (start: string) =>
+      Array.from({ length: 7 }, (_, i) => shiftDayKey(start, i)).filter((d) => isDoneState(states.get(d))).length
+    const next = Math.floor(median(held.map((w) => daysDone(w.start))))
     if (next < 1 || next >= target) return null
     const m = habit.minimo
     const days = minimoDays(habit)
@@ -156,7 +159,7 @@ function tuneLevels(
 export function suggest({ habit, stats, states, notes, today, openCount, amounts }: Input): Suggestion[] {
   const out: Suggestion[] = []
   const avoid = habit.direction === 'avoid'
-  const weeks = stats.lastWeeks.slice(-4)
+  const weeks = stats.lastWeeks.filter((w) => isJudged(w.status)).slice(-4)
   const full = weeks.length >= 3
   const hitRate = weeks.length ? weeks.filter((w) => w.hit).length / weeks.length : null
 
@@ -218,26 +221,6 @@ export function suggest({ habit, stats, states, notes, today, openCount, amounts
   // taps rules below stay quiet so they never advise the opposite or the same twice.
   const tune = tuneLevels(habit, stats, states, amounts, today)
   if (tune) out.push(tune)
-
-  // A weekday that keeps failing.
-  if (!avoid && stats.target === 7) {
-    const miss = [0, 0, 0, 0, 0, 0, 0]
-    const from = shiftDayKey(today, -55)
-    for (let day = from; day < today; day = shiftDayKey(day, 1)) {
-      if (day < (habit.cycleStart ?? from)) continue
-      const st = states.get(day)
-      if (isDoneState(st) || st === 'skip') continue
-      miss[(new Date(`${day}T12:00:00`).getDay() + 6) % 7]!++
-    }
-    const worst = miss.indexOf(Math.max(...miss))
-    const rest = (miss.reduce((a, b) => a + b, 0) - miss[worst]!) / 6
-    if (miss[worst]! >= 3 && miss[worst]! >= rest * 2) {
-      out.push({
-        id: 'weekday',
-        text: `Si interrompe soprattutto di ${WEEKDAYS[worst]} (${miss[worst]} volte in 8 settimane). Dai a quel giorno un’ancora sua o un minimo più leggero.`,
-      })
-    }
-  }
 
   // Too hard: shrink. Too easy: go up.
   if (full && hitRate !== null && hitRate <= 0.25 && !avoid && !tune) {

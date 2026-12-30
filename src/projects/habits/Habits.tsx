@@ -44,7 +44,6 @@ export function Habits() {
           <MoreMenu
             items={[
               { label: 'Scadenze', onSelect: () => setView('expiring'), badge: expiringHabits(active, today).length },
-              { label: 'Board', onSelect: () => setView('board') },
               { label: 'Categorie', onSelect: () => setView('categories') },
               { label: 'Vacanze', to: VACATIONS_PATH },
               { label: 'Storico', to: HISTORY_PATH },
@@ -69,7 +68,6 @@ export function Habits() {
         today={today}
         view={view}
         onView={setView}
-        compact
         recapOpens="page"
         empty={
           <ListEmptyState

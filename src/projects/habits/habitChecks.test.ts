@@ -8,7 +8,7 @@ describe('habit form: check and direction', () => {
   it.each([
     ['meal-diary', { direction: 'do', grace: 0, target: 3, perDay: 2 }],
     ['chat-reach', { direction: 'do', grace: 0, measureMealMin: 4, minimoMeal: 2 }],
-    ['money', { direction: 'avoid', grace: 1, target: 7, perDay: 1 }],
+    ['app-limits', { direction: 'avoid', grace: 1, target: 7, perDay: 1 }],
     [undefined, { direction: form.direction, grace: 1, target: 3, perDay: 2 }],
   ] as const)('picking the check %s sets what it forces', (measure, expected) => {
     expect(withMeasure(form, measure)).toMatchObject({ measure, ...expected })

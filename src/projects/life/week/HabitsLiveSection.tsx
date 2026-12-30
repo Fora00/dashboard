@@ -16,12 +16,12 @@ export function HabitsTodayCard() {
         <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">
           ✅ Abitudini{' '}
           <span className="font-normal text-slate-500 dark:text-slate-400">
-            {data.doneToday}/{data.active.length}
+            {data.doneToday}/{data.totalToday}
           </span>
         </h2>
         <ProjectLink id="habits">Habits</ProjectLink>
       </div>
-      <HabitsPanel data={data} today={today} view="today" compact />
+      <HabitsPanel data={data} today={today} view="today" />
     </section>
   )
 }
@@ -35,12 +35,12 @@ export function HabitsWeekSection({ open, onToggle }: { open: boolean; onToggle:
   return (
     <CollapsibleSection
       title="✅ Abitudini"
-      summary={`oggi ${data.doneToday}/${data.active.length}`}
+      summary={`oggi ${data.doneToday}/${data.totalToday}`}
       open={open}
       onToggle={onToggle}
       readOnly={false}
     >
-      <HabitsPanel data={data} today={today} view="week" compact />
+      <HabitsPanel data={data} today={today} view="week" />
     </CollapsibleSection>
   )
 }

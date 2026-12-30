@@ -9,7 +9,7 @@ import { CHIP_BASE, CHIP_TONE, STATE_CELL, UNVERIFIED_CELL } from './habitStates
 import { HabitLegend } from './HabitLegend'
 import { calendarMonth, chipLabel, chipText, chipTone, type CalendarLook } from './habitCalendarData'
 import { dayLevelOfState } from './habitLevelOptions'
-import { isMeasured, type AppsByWeek } from './habitMeasure'
+import { isAppLimits, type AppsByWeek } from './habitMeasure'
 import { habitStartDay } from './habitStore'
 import { automaticFrom, automaticFromText, automaticLine, automaticSince, isAutomatic } from './habitAutomatic'
 
@@ -26,6 +26,7 @@ const DAY_CHOICES: { state: HabitDayState | null; icon: string; label: string; a
 ]
 
 const DAY_LABEL: Record<HabitDayState | 'empty', string> = {
+  unverified: 'da verificare',
   done: 'fatto',
   floor: 'minimo',
   over: 'over',
@@ -53,7 +54,7 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
   const [month, setMonth] = useState(today.slice(0, 7))
   // The brush: one click on a day applies it (the same state again clears the day).
   const [brush, setBrush] = useState<HabitDayState | null>(habit.direction === 'avoid' ? 'fail' : 'done')
-  const measured = isMeasured(habit)
+  const measured = isAppLimits(habit)
   // An automatic habit (habitAutomatic.ts) is read-only here: no brush, the data marks the days.
   const readOnly = isAutomatic(habit)
   // The first automatic day (its switch day, habitVersions.ts): the days before it stay as marked by hand.
@@ -168,8 +169,8 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
             <span
               key={`${w.week}:chip`}
               role="img"
-              aria-label={`Settimana del ${w.week}: ${chipLabel(w.chip, habit.measure === 'money')}`}
-              title={chipLabel(w.chip, habit.measure === 'money')}
+              aria-label={`Settimana del ${w.week}: ${chipLabel(w.chip)}`}
+              title={chipLabel(w.chip)}
               data-testid="week-chip"
               className={`${CHIP_BASE} ${CHIP_TONE[chipTone(w.chip)]}`}
             >
@@ -196,14 +197,7 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today }:
           (verde rispettata, rosso mancata, ambra in corso). Mesi precedenti con ‹.
         </p>
       )}
-      {measured && habit.measure === 'money' && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          <span className={`mr-1 inline-block size-3 rounded-full align-middle ${UNVERIFIED_CELL}`} /> Giorni non
-          spuntati: da verificare finché Soldi non ha un import recente. A fine riga: ✓ spese entro la quota, ✕
-          categoria oltre la quota (settimana mancata), ? da verificare.
-        </p>
-      )}
-      {measured && habit.measure !== 'money' && (
+      {measured && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           <span className={`mr-1 inline-block size-3 rounded-full align-middle ${UNVERIFIED_CELL}`} /> Giorni non
           spuntati: da verificare finché la settimana non ha le “App più usate” della domenica. A fine riga: ✓ ok, ≥N ✕

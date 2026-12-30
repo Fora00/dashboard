@@ -57,47 +57,6 @@ export function cleanLimits(raw: unknown): AppLimitLike[] {
   return out
 }
 
-// Spending categories of a money habit (Habit.measureMoney, M3). MUST match
-// habits_measure_money_check in supabase/migrations/20261201120000_habit_measure_money.sql.
-export const MAX_MONEY_LIMITS = 3
-export const MAX_MONEY_CATEGORY_LENGTH = 100 // same as a Soldi category (moneyCsv MAX_CATEGORY_LENGTH)
-export const MAX_MONEY_MONTHLY_CENTS = 100_000_000_000 // same as moneyCsv MAX_ABS_CENTS
-
-/** One category and its monthly limit in cents (null = the Soldi budget). Mirrors HabitMoneyLimit in db.ts. */
-export interface MoneyLimitLike {
-  category: string
-  monthly: number | null
-}
-
-/**
- * Clean a stored or typed money-limits list: names trimmed and clipped,
- * monthly rounded to whole cents and capped (null kept = use the Soldi
- * budget; 0, negative or malformed amounts become null too), blank or
- * malformed rows dropped, the same category (case-insensitive) kept once, at
- * most MAX_MONEY_LIMITS rows. Anything that isn't an array gives []. Pure.
- */
-export function cleanMoneyLimits(raw: unknown): MoneyLimitLike[] {
-  if (!Array.isArray(raw)) return []
-  const seen = new Set<string>()
-  const out: MoneyLimitLike[] = []
-  for (const r of raw) {
-    if (!r || typeof r !== 'object') continue
-    const { category, monthly } = r as { category?: unknown; monthly?: unknown }
-    if (typeof category !== 'string') continue
-    const name = category.trim().slice(0, MAX_MONEY_CATEGORY_LENGTH).trim()
-    const key = name.toLowerCase()
-    if (!name || seen.has(key)) continue
-    const cents =
-      typeof monthly === 'number' && Number.isFinite(monthly) && Math.round(monthly) >= 1
-        ? Math.min(MAX_MONEY_MONTHLY_CENTS, Math.round(monthly))
-        : null
-    seen.add(key)
-    out.push({ category: name, monthly: cents })
-    if (out.length === MAX_MONEY_LIMITS) break
-  }
-  return out
-}
-
 // Meal-diary habits (Habit.measureMealMin): entries a day needs to count as
 // done. MUST match habits_measure_meal_min_check in
 // supabase/migrations/20261201140000_habit_measure_meal_diary.sql.
@@ -127,7 +86,7 @@ export const MAX_LEVEL_UNIT_LENGTH = 20
 export interface LevelTargetLike {
   value: number
   unit: string
-  scope?: 'taps' | 'week' | 'pct'
+  scope?: 'taps' | 'week'
   /** HB1d: with scope 'taps', the days-a-week Minimo of a multi-tap habit with a weekly target. */
   weekDays?: number
 }
@@ -142,7 +101,7 @@ export function cleanLevelValue(raw: unknown): number | undefined {
 
 /** A stored or typed level { value, unit, scope? }: value cleaned as cleanLevelValue (none = no level), unit
  *  trimmed and clipped to MAX_LEVEL_UNIT_LENGTH (may be empty: a bare count). A count scope ('taps' / 'week')
- *  (or 'pct') is kept with its value rounded to a whole number (at least 1); any other scope is dropped (a quantity).
+ *  is kept with its value rounded to a whole number (at least 1); any other scope is dropped (a quantity).
  *  With scope 'taps', `weekDays` (HB1d: the days-a-week Minimo of a multi-tap weekly habit) is kept when it is
  *  a whole number 1..6 (rounded), dropped otherwise. Anything else gives undefined. Pure. */
 export function cleanLevelTarget(raw: unknown): LevelTargetLike | undefined {
@@ -160,7 +119,7 @@ export function cleanLevelTarget(raw: unknown): LevelTargetLike | undefined {
     const d = cleanWeekDays(weekDays)
     return { value: Math.max(1, Math.round(v)), unit: u, scope, ...(d !== undefined ? { weekDays: d } : {}) }
   }
-  if (scope === 'week' || scope === 'pct') return { value: Math.max(1, Math.round(v)), unit: u, scope }
+  if (scope === 'week') return { value: Math.max(1, Math.round(v)), unit: u, scope }
   // UP1: a quantity Minimo of a weekly habit carries its days Minimo too ('qty-week').
   const d = cleanWeekDays(weekDays)
   return { value: v, unit: u, ...(d !== undefined ? { weekDays: d } : {}) }

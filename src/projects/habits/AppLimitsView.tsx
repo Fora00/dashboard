@@ -70,7 +70,11 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
         </ul>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           Ogni 15 min oltre il limite = almeno un’estensione (misurato: per giorno; domenica: sulla settimana). Conta il
-          più alto tra le spunte e il minimo verificato{allowance ? `; tollerate ${allowance} a settimana` : ''}.
+          più alto tra le spunte e il minimo verificato
+          {allowance
+            ? `; tollerate ${habit.graceScope === 'day' ? `${habit.grace} al giorno` : `${allowance} a settimana`}`
+            : ''}
+          .
         </p>
         {weeks.length === 0 && <p className="text-sm text-slate-500">Nessuna settimana ancora.</p>}
         <ul className="space-y-2">
@@ -92,14 +96,22 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                           : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
                   }`}
                 >
-                  {w.hit === null ? 'da verificare' : w.atMinimo ? 'al minimo 🌱' : w.hit ? 'ok ✓' : 'mancata'}
+                  {w.status === 'progress'
+                    ? 'in corso'
+                    : w.hit === null
+                      ? 'da verificare'
+                      : w.atMinimo
+                        ? 'al minimo 🌱'
+                        : w.hit
+                          ? 'ok ✓'
+                          : 'mancata'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-600 tabular-nums dark:text-slate-300">
                 spuntate {w.manual} · verificate ≥{w.evidence ? w.evidence.verified : '?'} · contate{' '}
                 {w.slips ?? `${w.manual} (solo spunte)`}
               </p>
-              {w.evidence && w.evidence.kind !== 'money' && w.evidence.days && (
+              {w.evidence?.days && (
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400" data-testid="app-limits-measured">
                   Misurato: {Object.keys(w.evidence.days).length} giorni
                   {Object.entries(w.evidence.days).some(([, n]) => n > 0)
@@ -110,7 +122,7 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                     : ''}
                 </p>
               )}
-              {w.evidence && w.evidence.kind !== 'money' ? (
+              {w.evidence ? (
                 <ul className="mt-2 space-y-0.5 text-xs">
                   {w.evidence.apps.map((a) => (
                     <li key={a.app} className="flex min-h-6 items-center justify-between gap-2">
@@ -126,7 +138,7 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs text-slate-500">Nessuna “App più usate” inserita: da verificare.</p>
+                <p className="mt-1 text-xs text-slate-500">Nessun dato: da verificare.</p>
               )}
             </li>
           ))}

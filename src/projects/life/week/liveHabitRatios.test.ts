@@ -38,7 +38,7 @@ describe('habitWeekRows', () => {
     const checks = ['2026-10-26', '2026-10-28'].map(check)
     const r = habitWeekRows([weekly], checks, ['2026-10-26'], '2026-11-01')
     expect(r.get('2026-10-26')).toEqual([
-      { id: 'h', emoji: '📖', name: 'Read', done: 2, target: 3, avoid: false, slips: 0, hit: false },
+      { id: 'h', emoji: '📖', name: 'Read', done: 2, target: 3, expected: 3, avoid: false, slips: 0, hit: false },
     ])
   })
 })

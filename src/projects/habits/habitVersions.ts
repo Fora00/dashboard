@@ -36,10 +36,9 @@ import {
   cleanLevelTarget,
   cleanLimits,
   cleanMealMin,
-  cleanMoneyLimits,
   clipEmoji,
 } from '../../lib/habitCaps.ts'
-import { dayKey, isDateKey } from '../../lib/dates.ts'
+import { addDays, dayKey, isDateKey } from '../../lib/dates.ts'
 
 /** The fields that judge a habit: a version applies exactly these. */
 export const JUDGED_KEYS = [
@@ -50,7 +49,6 @@ export const JUDGED_KEYS = [
   'graceScope',
   'measure',
   'measureLimits',
-  'measureMoney',
   'measureMealMin',
   'measureSport',
   'minimo',
@@ -129,7 +127,6 @@ export function cleanRules(raw: unknown): HabitRules {
   if (r.graceScope === 'day' || r.graceScope === 'week') out.graceScope = r.graceScope
   if (
     r.measure === 'app-limits' ||
-    r.measure === 'money' ||
     r.measure === 'meal-diary' ||
     r.measure === 'sessions' ||
     r.measure === 'chat-reach'
@@ -139,10 +136,6 @@ export function cleanRules(raw: unknown): HabitRules {
   if (r.measureLimits !== undefined) {
     const l = cleanLimits(r.measureLimits)
     if (l.length) out.measureLimits = l
-  }
-  if (r.measureMoney !== undefined) {
-    const m = cleanMoneyLimits(r.measureMoney)
-    if (m.length) out.measureMoney = m
   }
   if (r.measureMealMin !== undefined && r.measureMealMin !== null) out.measureMealMin = cleanMealMin(r.measureMealMin)
   const minimo = cleanLevelTarget(r.minimo)
@@ -175,7 +168,6 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 function measureText(m: HabitRules['measure']): string {
   if (m === 'app-limits') return 'automatica (minuti misurati)'
   if (m === 'meal-diary') return 'automatica (diario pasti)'
-  if (m === 'money') return 'verificata con Soldi'
   if (m === 'sessions') return 'automatica (sessioni Notion)'
   if (m === 'chat-reach') return 'automatica (chat)'
   return 'a mano'
@@ -186,13 +178,11 @@ function levelValueText(l: HabitRules['minimo']): string {
   if (l.scope === 'taps')
     return `${l.value} ${plural(l.value, 'tocco', 'tocchi')} al giorno${l.weekDays ? `, ${l.weekDays} ${plural(l.weekDays, 'giorno', 'giorni')} a settimana` : ''}`
   if (l.scope === 'week') return `${l.value} ${plural(l.value, 'giorno', 'giorni')} a settimana`
-  if (l.scope === 'pct') return `+${l.value}% sul budget`
   const v = Number.isInteger(l.value) ? String(l.value) : String(Math.round(l.value * 100) / 100)
   const days = l.weekDays ? `, ${l.weekDays} ${plural(l.weekDays, 'giorno', 'giorni')} a settimana` : ''
   return `${l.unit ? `${v} ${l.unit}` : v}${days}`
 }
 
-const euro = (cents: number | null) => (cents === null ? 'budget Soldi' : `€${Math.round(cents) / 100}`)
 const plain = (s: string | undefined) => s?.trim() || DASH
 /** A long text, clipped so that both sides of "prima → dopo" fit in one line (MAX_CHANGE_LENGTH). */
 const clipped = (s: string | undefined) => {
@@ -259,15 +249,6 @@ function changeLines(
     const was = lb.get(k)
     const now = la.get(k)
     line(out, `Limite ${l.app}`, was ? `${was.minutes}'` : DASH, now ? `${now.minutes}'` : 'tolto')
-  }
-  const cats = (r: HabitRules) =>
-    new Map((r.measure === 'money' ? (r.measureMoney ?? []) : []).map((l) => [l.category.toLowerCase(), l]))
-  const ca = cats(a)
-  const cb = cats(b)
-  for (const [k, l] of [...ca, ...[...cb].filter(([k]) => !ca.has(k))]) {
-    const was = cb.get(k)
-    const now = ca.get(k)
-    line(out, `Limite spesa ${l.category}`, was ? euro(was.monthly) : DASH, now ? euro(now.monthly) : 'tolto')
   }
   if (b.measure === 'meal-diary' && a.measure === 'meal-diary')
     line(out, 'Voci nel diario al giorno', String(b.measureMealMin ?? 1), String(a.measureMealMin ?? 1))
@@ -397,6 +378,22 @@ export function habitOn<T extends object>(habit: T, day: string): T {
   if (hit) return hit as T
   const out = habitAsOf(habit, sorted, day)
   cache.set(i, out)
+  return out
+}
+
+/** The days between an archive and its restore ('YYYY-MM-DD', both included), oldest first. The day of the
+ *  archive and the day of the restore still count. Read from the versions: none = no gap known. */
+export function archiveGaps(habit: object): { from: string; to: string }[] {
+  const out: { from: string; to: string }[] = []
+  let since: string | null = null
+  for (const v of historyOf(habit) ?? []) {
+    if (v.kind === 'archive') since ??= v.validFrom
+    else if (v.kind === 'unarchive' && since !== null) {
+      const gap = { from: addDays(since, 1), to: addDays(v.validFrom, -1) }
+      if (gap.from <= gap.to) out.push(gap)
+      since = null
+    }
+  }
   return out
 }
 

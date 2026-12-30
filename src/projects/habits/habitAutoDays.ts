@@ -37,6 +37,19 @@ export function autoDayCount(
   return 0
 }
 
+/** The last day the file carries for a habit's count, up to today: the day it was made (it always sends that day,
+ *  0 included), so the days before it are known and it was still growing. '' without data. */
+export function dataDay(
+  rules: Pick<Habit, 'measure' | 'measureSport'>,
+  days: ReadonlyMap<string, LifeAutoDayData> | undefined,
+  today: string,
+): string {
+  const key = rules.measure === 'chat-reach' ? 'reach' : rules.measureSport
+  let last = ''
+  if (key && days) for (const [day, d] of days) if (day <= today && day > last && d[key] !== undefined) last = day
+  return last
+}
+
 /** One synthetic check per sessions / chat-reach habit and automatic day whose count reaches its Minimo. */
 export function autoDaysChecks(
   habits: readonly Habit[],

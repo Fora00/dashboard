@@ -3,6 +3,7 @@
 // weeks as ✅ hit / 🌱 held at the Minimo / ✕ missed. Pure: no React, no Dexie.
 
 import { LEVEL_ICON } from './habitLevels'
+import { isJudged } from './habitJudge'
 import type { HabitStats } from './habitStats'
 
 export type ProgressKey = 'minimo' | 'pieno' | 'over' | 'missed'
@@ -34,7 +35,8 @@ export function progressSplit(
   s: Pick<HabitStats, 'streakUnit' | 'done30' | 'floor30' | 'over30' | 'lastWeeks'>,
 ): ProgressSplit | null {
   if (s.streakUnit === 'weeks') {
-    const weeks = s.lastWeeks.slice(-SPLIT_WEEKS)
+    // Only weeks with a verdict: a week of rest or without data is neither kept nor missed.
+    const weeks = s.lastWeeks.filter((w) => isJudged(w.status)).slice(-SPLIT_WEEKS)
     if (weeks.length === 0) return null
     const minimo = weeks.filter((w) => w.atMinimo).length
     const pieno = weeks.filter((w) => w.hit && !w.atMinimo).length

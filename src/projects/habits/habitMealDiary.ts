@@ -38,9 +38,9 @@ export function isMealDiary(h: Pick<Habit, 'measure'>): boolean {
   return h.measure === 'meal-diary'
 }
 
-/** True for a habit measured by slips (app limits, money): a "don't" habit checked against data. */
+/** True for a habit measured by slips (app limits): a "don't" habit checked against data. */
 export function isSlipMeasure(h: Pick<Habit, 'measure'>): boolean {
-  return h.measure === 'app-limits' || h.measure === 'money'
+  return h.measure === 'app-limits'
 }
 
 /** Entries a day needs for a meal-diary habit (1 when unset). */

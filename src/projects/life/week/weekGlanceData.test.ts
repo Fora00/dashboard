@@ -9,6 +9,7 @@ const habit = (done: number, target: number, avoid = false): HabitWeekRow => ({
   name: 'h',
   done,
   target,
+  expected: target,
   avoid,
   slips: 0,
   hit: null,

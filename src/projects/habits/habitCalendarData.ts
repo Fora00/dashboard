@@ -16,7 +16,7 @@
 import type { Habit, HabitDayState } from '../../lib/db'
 import { displayCell, habitBounds, type DisplayCell } from './habitDayStates'
 import { daysCountText } from './habitLevels'
-import { isMeasured, weeklyAllowance, type AppsByWeek } from './habitMeasure'
+import { isAppLimits, weeklyAllowance, type AppsByWeek } from './habitMeasure'
 import { buildRecap, recapPeriod, type MeasuredWeek, type RecapRow } from './habitRecapData'
 import { habitTarget, monthGrid, shiftDayKey, weekStart } from './habitStats'
 
@@ -38,10 +38,12 @@ export type WeekStatus = 'hit' | 'miss' | 'progress' | 'minimo'
  *  "≥N ✕" (N = slips counted) or ? (no apps answer). Habits to do: done/target.
  *  Habits to avoid: slips/limit. */
 export type WeekChip =
-  /** `minimo`: held only at the Minimo (HB1c: extensions within the allowance, spend within +X%). */
+  /** `minimo`: held only at the Minimo (HB1c: extensions within the allowance). */
   | { kind: 'hit'; slips: number; verified: number; minimo?: boolean }
   | { kind: 'miss'; slips: number; verified: number | null }
   | { kind: 'unverified'; manual: number }
+  /** A measured week still running (from 4/1/2027): the extensions so far. */
+  | { kind: 'progress'; slips: number }
   | { kind: 'count'; done: number; of: number; status: WeekStatus; minimo?: number }
   /** `perDay`: a daily grace; `slips` then counts the days past it and `limit` is 0. */
   | { kind: 'slips'; slips: number; limit: number; status: WeekStatus; perDay?: boolean }
@@ -125,7 +127,25 @@ export function plainWeekChip(
   slips: ReadonlyMap<string, number> | undefined,
   today: string,
 ): WeekChip | null {
-  if (!row || row.hit === null) return null
+  if (!row) return null
+  if (row.status) {
+    // Weeks from 4/1/2027: the judge's own words (habitJudge.ts).
+    if (row.status === 'none') return null
+    const n = weekSlipCount(row, slips, today)
+    if (row.status === 'unverified') return { kind: 'unverified', manual: n }
+    if (habit.direction !== 'avoid')
+      return {
+        kind: 'count',
+        done: row.done,
+        of: row.expected,
+        status: row.status,
+        ...(row.minimo !== undefined ? { minimo: row.minimo } : {}),
+      }
+    return habit.graceScope === 'day' && (habit.grace ?? 0) > 0
+      ? { kind: 'slips', slips: row.fail, limit: 0, status: row.status, perDay: true }
+      : { kind: 'slips', slips: n, limit: weeklyAllowance(habit), status: row.status }
+  }
+  if (row.hit === null) return null
   const running = shiftDayKey(row.cells[0]!.day, 6) > today
   if (habit.direction === 'avoid') {
     const status: WeekStatus = row.hit === false ? 'miss' : running ? 'progress' : row.atMinimo ? 'minimo' : 'hit'
@@ -143,6 +163,7 @@ export function plainWeekChip(
 /** The chip of a measured week; null when nothing was expected yet. */
 export function weekChip(w: MeasuredWeek | null): WeekChip | null {
   if (!w || w.manualHit === null) return null
+  if (w.status === 'progress') return { kind: 'progress', slips: w.manual }
   if (w.hit === null) return { kind: 'unverified', manual: w.manual }
   const slips = w.slips ?? w.manual
   if (w.hit) return { kind: 'hit', slips, verified: w.evidence?.verified ?? 0, ...(w.atMinimo ? { minimo: true } : {}) }
@@ -158,14 +179,14 @@ function hideDerivedKept(w: MeasuredWeek | null): boolean {
 /** The month as week rows, each with its result chip. Only a measured habit's cells differ (see top). */
 export function calendarMonth({ habit, states, storedDays, slips, apps, month, today }: CalendarInput): CalendarWeek[] {
   const bounds = habitBounds(habit, states)
-  const measured = isMeasured(habit)
+  const measured = isAppLimits(habit)
   return monthGrid(month, today).map((row) => {
     const first = row.find((c) => c !== null)!
     const week = weekStart(first.day)
     const wr = weekRow(habit, states, slips, apps, week, today)
     const mw = measured ? (wr?.measured?.weeks[0] ?? null) : null
     const hide = measured && hideDerivedKept(mw)
-    const perDay = mw?.evidence && mw.evidence.kind !== 'money' ? mw.evidence.days : undefined
+    const perDay = mw?.evidence?.days
     const days = row.map((c): CalendarDay | null => {
       if (c === null) return null
       const stored = states.get(c.day)
@@ -196,11 +217,12 @@ export function chipText(chip: WeekChip): string {
         : '✓'
   if (chip.kind === 'hit') return chip.minimo ? '🌱' : '✓'
   if (chip.kind === 'miss') return `≥${chip.slips} ✕`
+  if (chip.kind === 'progress') return `${chip.slips}…`
   return '?'
 }
 
-/** Spoken / hover text of a chip, Italian like M1's views. `money`: a money habit (M3), worded on Soldi. */
-export function chipLabel(chip: WeekChip, money = false): string {
+/** Spoken / hover text of a chip, Italian like M1's views. */
+export function chipLabel(chip: WeekChip): string {
   if (chip.kind === 'count' || chip.kind === 'slips') {
     const what =
       chip.kind === 'count'
@@ -218,19 +240,10 @@ export function chipLabel(chip: WeekChip, money = false): string {
     return `Settimana ${verdict}: ${what}${min}`
   }
   if (chip.kind === 'hit' && chip.minimo)
-    return money
-      ? 'Settimana al minimo: spese oltre la quota, entro il Minimo'
-      : `Settimana al minimo: ${chip.slips} estension${chip.slips === 1 ? 'e' : 'i'}, entro il Minimo`
-  if (money) {
-    if (chip.kind === 'unverified')
-      return `Settimana da verificare: nessun import recente in Soldi (spuntate ${chip.manual})`
-    if (chip.kind === 'hit') return 'Settimana ok: spese entro la quota del limite'
-    return chip.verified
-      ? `Settimana mancata: ${chip.verified} categori${chip.verified === 1 ? 'a' : 'e'} oltre la quota`
-      : `Settimana mancata: ${chip.slips} sgarr${chip.slips === 1 ? 'o' : 'i'} spuntat${chip.slips === 1 ? 'o' : 'i'}`
-  }
-  if (chip.kind === 'unverified')
-    return `Settimana da verificare: nessuna “App più usate” inserita (spuntate ${chip.manual})`
+    return `Settimana al minimo: ${chip.slips} estension${chip.slips === 1 ? 'e' : 'i'}, entro il Minimo`
+  if (chip.kind === 'progress')
+    return `Settimana in corso: finora ${chip.slips} estension${chip.slips === 1 ? 'e' : 'i'}`
+  if (chip.kind === 'unverified') return 'Settimana da verificare: mancano i dati'
   if (chip.kind === 'hit')
     return chip.verified > 0
       ? `Settimana ok: verificate ≥${chip.verified} estensioni, entro la tolleranza`

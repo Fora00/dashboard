@@ -186,7 +186,7 @@ export function HabitRecap({
                     {kind === 'week'
                       ? r.measured.weeks[0]?.evidence
                         ? evidenceLine(r.measured.weeks[0].evidence)
-                        : 'da verificare domenica (App più usate)'
+                        : 'da verificare: mancano i dati'
                       : `settimane verificate: ${r.measured.hitWeeks}/${r.measured.verifiedWeeks} ok${r.measured.unverifiedWeeks ? ` · ${r.measured.unverifiedWeeks} da verificare` : ''}`}
                   </div>
                 )}
@@ -279,11 +279,27 @@ export function HabitRecap({
                         : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
                 }`}
               >
-                {r.hit === null
-                  ? r.measured
-                    ? `${r.measured.manual} scivoloni · da verificare`
-                    : 'non iniziata'
-                  : `${daysCountText(r.done)}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} tolleranza` : ''}${r.atMinimo ? ` 🌱 minimo ${r.minimo ?? ''}` : r.hit ? ' ✓' : ''}`}
+                {r.status === 'none'
+                  ? 'niente da fare'
+                  : r.status === 'unverified'
+                    ? `${daysCountText(r.done)}/${r.expected} · da verificare`
+                    : r.hit === null && !r.status && !r.weeks
+                      ? r.measured
+                        ? `${r.measured.manual} scivoloni · da verificare`
+                        : 'non iniziata'
+                      : `${daysCountText(r.done)}/${r.expected}${r.graceUsed ? ` +${r.graceUsed} tolleranza` : ''}${
+                          r.weeks
+                            ? r.weeks.judged
+                              ? ` · ${r.weeks.hit} sett. su ${r.weeks.judged}`
+                              : ''
+                            : r.status === 'progress'
+                              ? ' in corso'
+                              : r.atMinimo
+                                ? ` 🌱 minimo ${r.minimo ?? ''}`
+                                : r.hit
+                                  ? ' ✓'
+                                  : ''
+                        }`}
                 {r.hit !== null && r.extra > 0 && (
                   <span
                     className={`ml-1 font-medium ${r.habit.direction === 'avoid' ? NEG_OVERSHOOT_TEXT : OVERSHOOT_TEXT}`}
@@ -428,7 +444,7 @@ export function HabitRecap({
               const hs = states.get(r.habit.id) ?? new Map<string, HabitDayState>()
               const tip = suggest({
                 habit: r.habit,
-                stats: habitStats(r.habit, hs, today),
+                stats: habitStats(r.habit, hs, today, { slips: slips?.get(r.habit.id), apps }),
                 states: hs,
                 notes: notes.get(r.habit.id) ?? new Map<string, string>(),
                 today,

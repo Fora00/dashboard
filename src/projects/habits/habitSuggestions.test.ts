@@ -150,7 +150,7 @@ describe('suggest', () => {
       const { states, amounts } = daily(16, 8, 0)
       for (const h of [
         habit({ direction: 'avoid', pieno: { value: 30, unit: 'min' } }),
-        habit({ measure: 'money', pieno: { value: 30, unit: 'min' } }),
+        habit({ measure: 'meal-diary', pieno: { value: 30, unit: 'min' } }),
       ])
         expect(tune(h, states, amounts).map((x) => x.id)).not.toContain('raise-pieno')
     })

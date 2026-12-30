@@ -1,54 +1,41 @@
 import { HabitLegend } from './HabitLegend'
 
+// What habitJudge.ts does, in words: change the two together.
 const RULES: [string, string][] = [
   [
-    'Minimo, Pieno, Over',
-    'Ogni abitudine ha fino a tre livelli, ognuno con valore e unità precisi (si impostano nel modulo): Minimo (🌱) è la versione più piccola che conta ancora, nel giorno peggiore; Pieno (✅) è il giorno normale, e un tocco semplice sul riquadro; Over (⚡) è più del Pieno, con una quantità facoltativa nella stessa unità (tieni premuto il riquadro, 1,5 va bene). Tutti e tre contano come fatti; il Minimo vale sempre e l’Over è un di più. Un’abitudine da evitare non ha Over. Un’abitudine a più tocchi può andare in Over quando il giorno è completo.',
+    'Il giorno',
+    'Minimo (🌱) è la versione più piccola che conta, Pieno (✅) quella normale, Over (⚡) un di più. Tutti e tre valgono come fatto. In un’abitudine a più tocchi il giorno è fatto all’ultimo tocco, o al Minimo se l’hai impostato.',
   ],
   [
-    'Giorni di riposo: un controllo',
-    'Il riposo è neutro, ma tanto riposo può voler dire evitare. Prima di segnarne uno, l’app ti avvisa al terzo della settimana, a due di fila o subito dopo un giorno vuoto, e propone il minimo. I riepiloghi Settimana e Mese segnalano le abitudini con molti riposi. Chiediti: sto evitando qualcosa, o mi serve una pausa?',
+    'La settimana',
+    'Va da lunedì a domenica e si giudica quando è finita: prima è in corso, mai mancata. È rispettata se arrivi ai giorni chiesti, al minimo se arrivi solo ai giorni del Minimo. Nelle abitudini da N volte a settimana un giorno 🌱 vale mezzo.',
   ],
   [
-    'Più tocchi al giorno',
-    'Un’abitudine da N tocchi al giorno (acqua, pasti) si riempie mentre tocchi: il riquadro mostra a che punto sei e il giorno è fatto a N. Meno tocchi sono un progresso, non uno stato. Il Minimo conta comunque come fatto da solo.',
+    'Prima e ultima settimana',
+    'Se un’abitudine inizia o finisce a metà settimana, chiede in proporzione ai giorni che restano. Un esperimento preparato in anticipo parte dal suo primo giorno.',
+  ],
+  ['Il mese', 'È la somma delle sue settimane: quelle che iniziano di lunedì in quel mese.'],
+  [
+    'Dati mancanti',
+    'Le abitudini automatiche (📵 🧗 🏃 💬) leggono i dati dal Mac. Se i dati di un giorno non sono arrivati, il giorno e la settimana sono «da verificare»: non contano come mancati e non spezzano la serie.',
   ],
   [
-    'La Board delle vittorie',
-    'La Board è un’idea di SpoonFed: un quaderno a quadretti dove ogni volta che fai un’abitudine, anche in piccolo, si colora una casella numerata con il totale di sempre. Può solo crescere: giorni saltati, riposi e giorni vuoti non si disegnano mai, quindi niente viene tolto. Più grande il numero, più grande la casella. Guarda il misto di colori: quali abitudini hai curato e quali hai trascurato.',
-  ],
-  [
-    'Tolleranza',
-    'Un’abitudine da evitare può avere una tolleranza: quanti scivoloni a settimana sono ammessi (per esempio 2 per “non estendere il tempo al telefono”). È lo specchio dell’obiettivo settimanale: un tetto invece di un minimo. Gli scivoloni nella tolleranza non spezzano la serie e non fanno mancare la settimana, e si vedono in ambra; il successivo conta. Si azzera ogni lunedì. Oppure impostala al giorno: ogni tocco è uno scivolone, fino a N al giorno la giornata è tenuta, il successivo è uno scivolone vero.',
+    'Riposo e pausa',
+    'Un giorno di riposo è neutro e vince sui dati di quel giorno. Una settimana tutta di riposo non ha giudizio: non allunga e non spezza la serie. Tanto riposo però può voler dire evitare: per questo l’app ti avvisa.',
   ],
   [
     'Abitudini da evitare',
-    'Un’abitudine da evitare è tenuta ogni giorno, a meno che tu non segni uno scivolone: tocca il riquadro quando succede e di’ perché. Come le altre ha un minimo, che qui è un limite: il massimo che ti concedi in un giorno storto (un caffè, prima di mezzogiorno). Entro il limite è tenuta (🌱), oltre è uno scivolone. Serie = giorni tenuti. Contano solo i giorni in cui hai usato l’app (almeno un’abitudine segnata), così un registro fermo non sembra una serie perfetta. Uno scivolone è un dato; mai due di fila.',
-  ],
-  [
-    'Riposo o saltato',
-    'Un giorno di riposo è voluto (stanchezza, malattia, viaggio, già previsto): è neutro, non è mai una mancanza e non spezza la serie. Saltato vuol dire che non è successo. Tutti e due possono avere un motivo, con un tocco.',
-  ],
-  [
-    'Regola dei due giorni',
-    'Mai saltare due volte. Dopo un giorno vuoto o saltato il riquadro lo ricorda, in ambra (niente rosso, niente contatore): basta il minimo. Solo per le abitudini quotidiane.',
-  ],
-  [
-    'Volte a settimana',
-    'Un’abitudine da N volte a settimana si giudica sulla settimana: contano giorni qualsiasi, l’anello si riempie verso N e la serie conta le settimane riuscite.',
+    'Sono tenute finché non segni uno scivolone. La tolleranza può essere al giorno (basta un giorno oltre il limite e la settimana è mancata) o a settimana. Per le app contano le estensioni, per le altre i giorni con uno scivolone. Un giorno in cui non hai segnato nessuna abitudine non prova niente.',
   ],
   [
     'Serie',
-    'Giorni di fila (settimane per le abitudini da N a settimana). Il numero che conta sono i giorni fatti: una serie di 0 dopo 141 giorni fatti sono sempre 141 giorni. Guarda le serie la domenica, non ogni giorno.',
+    'Giorni di fila, o settimane di fila per le abitudini da N a settimana. Se archivi un’abitudine e poi la ripristini, i giorni in archivio non si giudicano e la serie riparte da zero.',
   ],
   [
-    'Ciclo',
-    'Ogni abitudine è un ciclo: inizio, fine (4 settimane), un verdetto (su, resta, giù, chiusa). Poche abitudini per sempre (2–3), le altre sono esperimenti che puoi chiudere senza sensi di colpa. Con più di 3 aperte non se ne finisce nessuna. Giudica un’abitudine a 8–10 settimane, non alla terza.',
+    'Mai saltare due volte',
+    'Dopo un giorno vuoto il riquadro diventa ambra: oggi basta il minimo. Un vuoto dice qualcosa dell’impostazione, non di te.',
   ],
-  [
-    'Niente recuperi, niente vergogna',
-    'Dopo un vuoto si torna al minimo e si sceglie un solo gesto per questa settimana. Un vuoto dice qualcosa dell’impostazione, non è un giudizio su di te.',
-  ],
+  ['Da quando', 'Queste regole valgono da lunedì 4 gennaio 2027. Le settimane prima tengono il giudizio che avevano.'],
 ]
 
 /** The rules behind the page, the Spock test and the colour legend. */
@@ -100,7 +87,7 @@ export function HabitRules() {
             Spock.
           </li>
           <li>
-            <b>⋯ in alto</b>: Scadenze, Board e Categorie.
+            <b>⋯ in alto</b>: Scadenze, Categorie, Vacanze e Storico.
           </li>
         </ul>
       </section>

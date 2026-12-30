@@ -9,12 +9,6 @@
 // success). Pure: no React, no Dexie. Keyed on Habit.measure so other kinds
 // (steps, weight) can be added next to it.
 //
-// M3 adds 'money' (habitMoney.ts): spend per Soldi category against the
-// pro-rated monthly limit. Its evidence (MoneyEvidence) shares `verified`
-// (= proven slips: categories over) with the apps one, so the generic views
-// (calendar chips, overview, Life ratios) read both; the Soldi snapshot rides
-// on the same AppsByWeek value every view already threads through (`.money`).
-//
 // 12/12/2026: measured days. When the week has measured screen time
 // (life_screen_days, from ~/life, `.screen` on AppsByWeek), the evidence comes
 // from it, per day: a day's extensions = ceil((minutes of the app that day -
@@ -34,53 +28,26 @@ import type { Habit, HabitAppLimit, LifeEntry, LifeScreenDayData, LifeWeek } fro
 import { MAX_MEASURE_LIMITS } from '../../lib/habitCaps'
 import { iphoneAppSeconds, parseApps, type AppUsage } from '../../lib/appUsage'
 import { addDays } from '../../lib/dates'
-import {
-  latestMoneyEvidence,
-  moneyEvidence,
-  moneyEvidenceLine,
-  type MoneyEvidence,
-  type MoneySnapshot,
-} from './habitMoney'
-
 /** Minutes one "extend" on an iOS app limit adds. */
 export const EXTENSION_MINUTES = 15
 
-/** Sunday apps answers by week (Monday key), only weeks with at least one row; `money` = the Soldi
- *  snapshot for money habits (absent = every money week unverified). */
+/** Sunday apps answers by week (Monday key), only weeks with at least one row. */
 export type AppsByWeek = ReadonlyMap<string, readonly AppUsage[]> & {
-  readonly money?: MoneySnapshot | undefined
   /** Measured screen time by day ('YYYY-MM-DD'); absent = no measured day anywhere. */
   readonly screen?: ReadonlyMap<string, LifeScreenDayData> | undefined
 }
 
-/** The apps map with the Soldi snapshot (and the measured days) attached (see AppsByWeek). */
-export function withMoney(
+/** The apps map with the measured days attached (see AppsByWeek). */
+export function withScreen(
   apps: Map<string, AppUsage[]>,
-  money: MoneySnapshot | undefined,
-  screen?: ReadonlyMap<string, LifeScreenDayData>,
+  screen: ReadonlyMap<string, LifeScreenDayData> | undefined,
 ): AppsByWeek {
-  const out: AppsByWeek = money ? Object.assign(apps, { money }) : apps
-  return screen && screen.size ? Object.assign(out, { screen }) : out
+  return screen && screen.size ? Object.assign(apps, { screen }) : apps
 }
 
 /** True for a habit checked against the Sunday apps answer. */
 export function isAppLimits(h: Pick<Habit, 'measure' | 'measureLimits'>): boolean {
   return h.measure === 'app-limits' && (h.measureLimits?.length ?? 0) > 0
-}
-
-/** True for a habit checked against the Soldi monthly totals. */
-export function isMoney(h: Pick<Habit, 'measure' | 'measureMoney'>): boolean {
-  return h.measure === 'money' && (h.measureMoney?.length ?? 0) > 0
-}
-
-/** True for any measured ("complex") habit. */
-export function isMeasured(h: Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney'>): boolean {
-  return isAppLimits(h) || isMoney(h)
-}
-
-/** Short label of a measure kind, for tags: "app limits" / "spending limits". */
-export function measureLabel(h: Pick<Habit, 'measure'>): string | null {
-  return h.measure === 'app-limits' ? 'app limits' : h.measure === 'money' ? 'spending limits' : null
 }
 
 /** Every Life week's apps answer (the Sunday entry `screen-apps`; the latest one wins). */
@@ -149,8 +116,6 @@ export interface AppWeek {
 
 /** What a week's apps answer proves for a habit's limits. */
 export interface WeekEvidence {
-  /** Optional so older fixtures stay valid; MoneyEvidence always says 'money'. */
-  kind?: 'apps'
   /** Minimum extensions over the apps found. */
   verified: number
   apps: AppWeek[]
@@ -165,13 +130,15 @@ export function measuredWeekEvidence(
   limits: readonly HabitAppLimit[],
   screen: ReadonlyMap<string, LifeScreenDayData> | undefined,
   monday: string,
+  /** Days left out: a rest day wins over its data, and so does a day outside the habit (weeks from 4/1/2027). */
+  isOut: (day: string) => boolean = () => false,
 ): WeekEvidence | null {
   if (!screen) return null
   const measured: [string, LifeScreenDayData][] = []
   for (let i = 0; i < 7; i++) {
     const day = addDays(monday, i)
     const data = screen.get(day)
-    if (data && !data.partial) measured.push([day, data])
+    if (data && !data.partial && !isOut(day)) measured.push([day, data])
   }
   if (measured.length === 0) return null
   const days: Record<string, number> = Object.fromEntries(measured.map(([d]) => [d, 0]))
@@ -193,7 +160,7 @@ export function measuredWeekEvidence(
       extensions,
     }
   })
-  return { kind: 'apps', verified: apps.reduce((n, a) => n + a.extensions, 0), apps, missing: [], days }
+  return { verified: apps.reduce((n, a) => n + a.extensions, 0), apps, missing: [], days }
 }
 
 /** Extensions on one measured day: the sum over the limited apps of ceil((minutes - limit) / 15). */
@@ -214,8 +181,13 @@ export function partialDayExtensions(
 }
 
 /** The evidence of one week for an app-limits habit: the measured days first, else the Sunday answer. */
-export function appsEvidence(limits: readonly HabitAppLimit[], apps: AppsByWeek | undefined, monday: string) {
-  return measuredWeekEvidence(limits, apps?.screen, monday) ?? weekEvidence(limits, apps?.get(monday))
+export function appsEvidence(
+  limits: readonly HabitAppLimit[],
+  apps: AppsByWeek | undefined,
+  monday: string,
+  isOut?: (day: string) => boolean,
+) {
+  return measuredWeekEvidence(limits, apps?.screen, monday, isOut) ?? weekEvidence(limits, apps?.get(monday))
 }
 
 /** The evidence of one week; null when the week has no apps answer (unverified). */
@@ -237,26 +209,10 @@ export function weekEvidence(
       : { app: l.app, limit: l.minutes, weekly, allowed, extensions: extensionsFor(weekly, l.minutes) }
   })
   return {
-    kind: 'apps',
     verified: apps.reduce((n, a) => n + a.extensions, 0),
     apps,
     missing: apps.filter((a) => a.weekly === null).map((a) => a.app),
   }
-}
-
-/** What the data proves for one week of a measured habit: apps or money. */
-export type Evidence = WeekEvidence | MoneyEvidence
-
-/** The evidence of one week for any measured habit; null = unverified (or not measured). */
-export function evidenceFor(
-  h: Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney'>,
-  apps: AppsByWeek | undefined,
-  monday: string,
-  today: string,
-): Evidence | null {
-  if (isAppLimits(h)) return appsEvidence(h.measureLimits ?? [], apps, monday)
-  if (isMoney(h)) return moneyEvidence(h.measureMoney ?? [], apps?.money, monday, today)
-  return null
 }
 
 /** The slips a week counts: the higher of what was ticked and what the data proves. */
@@ -280,26 +236,21 @@ export function weeklyAllowance(h: Pick<Habit, 'grace' | 'graceScope'>): number 
 export function measuredHit(
   manualHit: boolean | null,
   manual: number,
-  evidence: Evidence | null,
+  evidence: WeekEvidence | null,
   allowance: number,
-  /** A money habit's Minimo (HB1c): the % over the share still held; null/absent = none. */
-  pct?: number | null,
 ): boolean | null {
   if (manualHit === null || evidence === null) return null
   if (!manualHit) return false
-  // Money: every category within its share (or within its Minimo %), whatever was ticked (the grace covers
-  // the ticks only).
-  if (evidence.kind === 'money') return evidence.verified === 0 || (pct != null && evidence.overPct <= pct)
   return evidence.verified <= manual || evidence.verified <= allowance
 }
 
 /**
- * A measured week held only at its Minimo (HB1c): hit, but not clean. App limits: some slips counted
- * (ticked or proven) within the allowance; money: some category over its share, within the Minimo %.
+ * A measured week held only at its Minimo (HB1c): hit, but not clean. some slips counted
+ * (ticked or proven) within the allowance.
  */
-export function measuredAtMinimo(hit: boolean | null, slips: number | null, evidence: Evidence | null): boolean {
+export function measuredAtMinimo(hit: boolean | null, slips: number | null, evidence: WeekEvidence | null): boolean {
   if (hit !== true || evidence === null) return false
-  return evidence.kind === 'money' ? evidence.verified > 0 : (slips ?? 0) > 0
+  return (slips ?? 0) > 0
 }
 
 /** "2h 05m"-free short minutes: "45 min" / "1h 10". */
@@ -309,29 +260,11 @@ export function shortMinutes(m: number): string {
   return h ? `${h}h${r ? ` ${String(r).padStart(2, '0')}` : ''}` : `${r} min`
 }
 
-/** One line for the tile and the detail: "verificate ≥3 estensioni (YouTube +45 min)". */
-export function evidenceLine(e: Evidence): string {
-  if (e.kind === 'money') return moneyEvidenceLine(e)
+/** One line for the recap: "verificate ≥3 estensioni (YouTube +45 min)". */
+export function evidenceLine(e: WeekEvidence): string {
   const over = e.apps.filter((a) => a.extensions > 0)
   if (e.verified === 0) return 'verificato: nessuna estensione'
   return `verificate ≥${e.verified} estension${e.verified === 1 ? 'e' : 'i'} (${over
     .map((a) => `${a.app} +${shortMinutes((a.weekly ?? 0) - a.allowed)}`)
     .join(', ')})`
-}
-
-/** The newest of this week and last week with an apps answer, for the tile. */
-export function latestEvidence(
-  h: Pick<Habit, 'measure' | 'measureLimits' | 'measureMoney'>,
-  apps: AppsByWeek,
-  thisWeek: string,
-  lastWeek: string,
-  today: string = addDays(thisWeek, 6),
-): { week: string; evidence: Evidence } | null {
-  if (isMoney(h)) return latestMoneyEvidence(h.measureMoney ?? [], apps.money, thisWeek, lastWeek, today)
-  if (!isAppLimits(h)) return null
-  for (const week of [thisWeek, lastWeek]) {
-    const evidence = appsEvidence(h.measureLimits ?? [], apps, week)
-    if (evidence) return { week, evidence }
-  }
-  return null
 }
