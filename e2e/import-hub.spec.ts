@@ -214,3 +214,27 @@ test('one link with oggi + money imports both', async ({ page }) => {
   await expect(page).toHaveURL(/#\/soldi\/confronta$/)
   await expect(page.getByLabel('Confronta con')).toBeVisible()
 })
+
+test('ticks from Things close open Oggi lines only, and a second import finds nothing', async ({ page }) => {
+  const day = dayKey(new Date())
+  await page.goto(`#/import?oggi=${plain({ day, lines: ['Riga uno', 'Riga due', 'Riga tre'] })}`)
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await expect(page.getByTestId('import-result-oggi')).toContainText('importato')
+
+  const ticks = param({
+    version: 1,
+    rows: [
+      { id: `${day}:0`, title: 'Riga uno', state: 'done' },
+      { id: `${day}:1`, title: 'Un altro titolo', state: 'done' },
+      { id: `${day}:2`, title: 'Riga tre', state: 'cancelled' },
+    ],
+  })
+  await page.goto(`#/import?ticks=${ticks}`)
+  await expect(page.getByTestId('ticks-import-summary')).toHaveText('2 righe di Oggi da chiudere')
+  await expect(page.getByTestId('ticks-import-line')).toHaveText([/✓ Riga uno/, /✕ Riga tre/])
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await expect(page.getByTestId('import-result-ticks')).toContainText('✓ Spunte da Things: importato')
+  await expect(page.getByTestId('import-section-ticks').getByTestId('import-section-state')).toHaveText(
+    'già aggiornato',
+  )
+})

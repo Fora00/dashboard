@@ -8,9 +8,10 @@ import { TX_LINK_MAX_PARAM } from '../money/txLink.ts'
 import { SITES_LINK_MAX_PARAM } from '../siti/sitesLink.ts'
 import { SCREEN_LINK_MAX_PARAM } from '../life/model/screenDays.ts'
 import { AUTO_LINK_MAX_PARAM } from '../life/model/autoDays.ts'
+import { TICKS_LINK_MAX_PARAM } from '../life/model/ticks.ts'
 
 // Import hub (IM1-IM5): one page,
-// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>&transactions=<d>&screen=<d>&auto-days=<d>,
+// #/import?oggi=<d>&week=<d>&engines=<d>&habits=<d>&sites=<d>&money=<d>&money=<d>&balances=<d>&transactions=<d>&screen=<d>&auto-days=<d>&ticks=<d>,
 // that previews every queued import at once. Each value is EXACTLY the `d`
 // param of the kind's own page (/life/oggi, /life/import, /habits/import,
 // /siti/import, /soldi/import, /soldi/patrimonio/import, /soldi/transazioni/import): same codec, same
@@ -49,6 +50,8 @@ export const HUB_KINDS = [
   // HB-AUTO2: per-day counts for the automatic habits (Notion sessions, chats reached), split by days, each part
   // upserting the days it carries merged per key.
   { id: 'auto-days', multiple: true, maxChars: AUTO_LINK_MAX_PARAM },
+  // Oggi lines closed in Things (~/life/_sync/things-ticks.py), always the whole recent list: the latest one wins.
+  { id: 'ticks', multiple: false, maxChars: TICKS_LINK_MAX_PARAM },
 ] as const
 
 export type HubKindId = (typeof HUB_KINDS)[number]['id']

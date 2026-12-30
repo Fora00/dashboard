@@ -28,6 +28,7 @@ const LABEL: Record<HubKindId, string> = {
   transactions: 'Transazioni',
   screen: 'Tempo schermo',
   'auto-days': 'Abitudini automatiche',
+  ticks: 'Spunte da Things',
 }
 
 const { parts, files, skipped } = readQueue()

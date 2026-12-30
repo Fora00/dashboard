@@ -5,6 +5,7 @@ import {
   applyDayFocusImport,
   applyEngineHistoryImport,
   applyScreenImport,
+  applyTicksImport,
   importWeek,
   planOverStored,
 } from '../../lib/lifeSync'
@@ -20,6 +21,8 @@ import { decodeHabitHistoryParam, historyWrites, planHistoryImport } from '../ha
 import { applyHabitHistoryImport, historyToday } from '../habits/habitHistoryApply'
 import { HabitHistoryImportPreview } from '../habits/HabitHistoryImportPreview'
 import { DayFocusImportPreview } from '../life/DayFocusImportPreview'
+import { decodeTicksParam, planTicks } from '../life/model/ticks'
+import { TicksImportPreview } from '../life/TicksImportPreview'
 import { dayFocusImportWrites, planDayFocusImport } from '../life/dayFocusPlan'
 import { EngineHistoryImportPreview } from '../life/EngineHistoryImportPreview'
 import { dayKey, diffPlans, planEngineHistoryImport, weekKey } from '../life/model'
@@ -213,5 +216,19 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
     writes: (plan) => plan.upserts.length,
     Preview: AutoDaysImportPreview,
     apply: applyAutoDaysImport,
+  }),
+  ticks: kind({
+    title: 'Spunte da Things',
+    to: '/life',
+    decode: async (d) => {
+      const r = await decodeTicksParam(d)
+      return r.ok ? { ok: true as const, payload: r.ticks } : r
+    },
+    load: () => db.lifeDayFocus.toArray(),
+    plan: (ticks, stored) => planTicks(ticks, stored, 0),
+    // Only lines still open here; 0 = already ticked.
+    writes: (plan) => plan.upserts.length,
+    Preview: TicksImportPreview,
+    apply: applyTicksImport,
   }),
 }

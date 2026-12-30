@@ -8,6 +8,7 @@ import {
   addDayFocus,
   addIdea,
   addUpgrade,
+  applyTicksImport,
   editDayFocus,
   importWeek,
   logPlaybook,
@@ -308,6 +309,26 @@ describe("today's focus (life_day_focus)", () => {
     await addDayFocus(DAY, ['Esempio F'])
     expect((await db.lifeDayFocus.get(`${DAY}:0`))?.title).toBe('Esempio F')
     expect((await ops()).some((o) => o.op === 'delete')).toBe(true)
+  })
+
+  it('applies the ticks made in Things to open lines only, once', async () => {
+    await addDayFocus(DAY, ['Esempio A', 'Esempio B', 'Esempio C'])
+    await toggleDayFocus(`${DAY}:1`)
+    const before = (await ops()).length
+    const ticks = [
+      { id: `${DAY}:0`, title: 'Esempio A', state: 'done' as const },
+      { id: `${DAY}:1`, title: 'Esempio B', state: 'cancelled' as const },
+      { id: `${DAY}:2`, title: 'Esempio C', state: 'cancelled' as const },
+    ]
+    expect(await applyTicksImport(ticks)).toBe(2)
+    expect(await applyTicksImport(ticks)).toBe(0)
+    const rows = await db.lifeDayFocus.where('day').equals(DAY).sortBy('slot')
+    expect(rows.map((r) => [r.done, r.cancelled ?? false])).toEqual([
+      [true, false],
+      [true, false],
+      [false, true],
+    ])
+    expect((await ops()).length).toBe(before + 2)
   })
 
   it('days are independent: nothing is carried over, and the week log is untouched', async () => {

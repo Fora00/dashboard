@@ -1,6 +1,7 @@
 import { db, type LifeDayFocus } from './db'
 import { planDayFocusLines } from '../projects/life/dayFocusPlan'
 import { LIFE_CAPS, dayFocusId, weekKey, type DayFocusPlan } from '../projects/life/model'
+import { planTicks, type Tick } from '../projects/life/model/ticks'
 import { importChores } from './lifeSync.entries'
 import { sync as engine } from './lifeSync'
 
@@ -48,6 +49,16 @@ export async function addDayFocus(day: string, titles: string[]): Promise<number
 export async function applyDayFocusImport(plan: DayFocusPlan): Promise<void> {
   if (plan.lines.length > 0) await addDayFocus(plan.day, plan.lines)
   if (plan.chores) await importChores(weekKey(), plan.chores)
+}
+
+/**
+ * Close the lines closed in Things (import hub, kind `ticks`): only lines still
+ * open with the same title (planTicks). Returns how many were written.
+ */
+export async function applyTicksImport(ticks: readonly Tick[]): Promise<number> {
+  const { upserts } = planTicks(ticks, await db.lifeDayFocus.toArray(), Date.now())
+  if (upserts.length > 0) await engine.upsertMany('life_day_focus', upserts)
+  return upserts.length
 }
 
 /** Tick / untick a day-focus line. Returns the new state (null if it is gone). */
