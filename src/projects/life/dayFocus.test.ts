@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  openYesterday,
   focusStreaks,
   freeLateSlots,
   freeUrgentSlots,
@@ -63,5 +64,18 @@ describe('focusStreaks', () => {
     const s = focusStreaks(rows, '2026-12-13')
     expect(s.get('Esempio A')).toBe(2)
     expect(s.has('esempio a')).toBe(false)
+  })
+})
+
+describe('openYesterday', () => {
+  const row = (slot: number, title: string, more: object = {}) => ({ slot, title, done: false, ...more })
+
+  it('keeps only open focus lines that are not on today again, by slot', () => {
+    const yesterday = [row(2, 'Third'), row(0, 'First'), row(1, 'Again'), row(3, 'Urgent'), row(9, 'Late')]
+    expect(openYesterday(yesterday, [{ title: ' again ' }]).map((r) => r.title)).toEqual(['First', 'Third'])
+  })
+
+  it('is empty when every line was ticked or cancelled', () => {
+    expect(openYesterday([row(0, 'A', { done: true }), row(1, 'B', { cancelled: true })], [])).toEqual([])
   })
 })

@@ -7,10 +7,19 @@ import { LIFE_CAPS, focusStreaks, isLateSlot, isUrgentSlot } from '../model'
 
 // "Oggi": the current day's lines (up to 3), filled by the /oggi command, here
 // only ticked or cancelled (Things-style: kept, struck through, restorable). Shows only `day`'s list; yesterday's lines are never
-// carried over. Amber, so it reads apart from the weekly Focus.
+// carried over (the open ones can still be closed below, YesterdaySection). Amber, so it reads apart from the weekly Focus.
 // Local-first via Dexie; writes go through lifeSync.ts.
 
-function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
+/** One line: tap to tick, ✕ to cancel or restore. `onTouch` runs before either. */
+export function DayFocusRow({
+  item,
+  age,
+  onTouch,
+}: {
+  item: LifeDayFocus
+  age?: number | undefined
+  onTouch?: () => void
+}) {
   const { done, title, cancelled } = item
 
   return (
@@ -19,7 +28,10 @@ function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
         type="button"
         aria-pressed={done}
         disabled={cancelled}
-        onClick={() => void runSafe(toggleDayFocus, 'Salvataggio non riuscito')(item.id)}
+        onClick={() => {
+          onTouch?.()
+          void runSafe(toggleDayFocus, 'Salvataggio non riuscito')(item.id)
+        }}
         className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-2 text-left text-base font-medium transition-colors active:bg-amber-100 dark:active:bg-amber-400/20 ${
           cancelled
             ? 'border-slate-300/60 bg-transparent opacity-60 dark:border-slate-700'
@@ -59,7 +71,10 @@ function Row({ item, age }: { item: LifeDayFocus; age?: number | undefined }) {
       <button
         type="button"
         aria-label={cancelled ? `Ripristina: ${title}` : `Annulla: ${title}`}
-        onClick={() => void runSafe(toggleDayFocusCancelled, 'Salvataggio non riuscito')(item.id)}
+        onClick={() => {
+          onTouch?.()
+          void runSafe(toggleDayFocusCancelled, 'Salvataggio non riuscito')(item.id)
+        }}
         className="flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
       >
         {cancelled ? '↺' : '✕'}
@@ -99,7 +114,7 @@ export function DayFocusSection({ day, className = 'mb-6' }: { day: string; clas
           {focus.length > 0 ? (
             <ul className="space-y-2">
               {focus.map((i) => (
-                <Row key={`${i.id}:${i.updatedAt}`} item={i} age={ageOf(i)} />
+                <DayFocusRow key={`${i.id}:${i.updatedAt}`} item={i} age={ageOf(i)} />
               ))}
             </ul>
           ) : (
@@ -117,7 +132,7 @@ export function DayFocusSection({ day, className = 'mb-6' }: { day: string; clas
               </h3>
               <ul className="space-y-2">
                 {urgent.map((i) => (
-                  <Row key={`${i.id}:${i.updatedAt}`} item={i} age={ageOf(i)} />
+                  <DayFocusRow key={`${i.id}:${i.updatedAt}`} item={i} age={ageOf(i)} />
                 ))}
               </ul>
             </div>
@@ -135,7 +150,7 @@ export function DayFocusSection({ day, className = 'mb-6' }: { day: string; clas
               </h3>
               <ul className="space-y-2">
                 {late.map((i) => (
-                  <Row key={`${i.id}:${i.updatedAt}`} item={i} age={ageOf(i)} />
+                  <DayFocusRow key={`${i.id}:${i.updatedAt}`} item={i} age={ageOf(i)} />
                 ))}
               </ul>
             </div>

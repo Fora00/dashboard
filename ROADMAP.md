@@ -2687,8 +2687,8 @@ From round 3, Life (owner, 2026-12-27):
       (owner, 2026-12-30). The rest is open.
 - [ ] RV11 **Life: open and close week and month on the phone** [opus] [L]: next week from Saturday, copied from the latest plan
       with unfinished focus to carry; **guided month close** (owner: verdict per habit, engine scores, note; then a year view by
-      months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (its own
-      to-do; import kind `ticks` DONE 2026-12-30: `npm run sync:ticks`). Chores go (owner; closes the question in RV4). **Stay** (owner): tasks to Things, check-ins, iceberg. Mini habit
+      months; replaces the smaller version in RV9); ticks made in Things come back to Oggi, after the "Ieri" section (**DONE 2026-12-30**: only
+      yesterday's open focus lines, closed row in Oggi, nothing older; import kind `ticks` DONE 2026-12-30: `npm run sync:ticks`). Chores go (owner; closes the question in RV4). **Stay** (owner): tasks to Things, check-ins, iceberg. Mini habit
       on trial until the end of January 2027.
 
 From round 4, Soldi (owner, 2026-12-27):

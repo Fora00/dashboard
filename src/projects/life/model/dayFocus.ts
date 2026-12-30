@@ -91,3 +91,19 @@ export function focusStreaks(rows: Iterable<{ day: string; title: string }>, day
   }
   return out
 }
+
+/**
+ * "Ieri": yesterday's focus lines still to close, by slot. Only the 3-line
+ * focus (overdue lines have their own section), neither done nor cancelled,
+ * and not on today's list again under the same title.
+ */
+export function openYesterday<T extends { slot: number; title: string; done: boolean; cancelled?: boolean }>(
+  yesterday: readonly T[],
+  today: readonly { title: string }[],
+): T[] {
+  const norm = (t: string) => t.trim().toLowerCase()
+  const again = new Set(today.map((r) => norm(r.title)))
+  return yesterday
+    .filter((r) => r.slot < LIFE_CAPS.dayFocus && !r.done && !r.cancelled && !again.has(norm(r.title)))
+    .sort((a, b) => a.slot - b.slot)
+}

@@ -72,3 +72,35 @@ test('Life: Oggi and Settimana, closed rows, Riordina in the menu', async ({ pag
   await page.getByRole('button', { name: 'Conferma' }).click()
   await expect(page.getByTestId('week-glance')).toHaveAccessibleName(/engine nessun dato; lente Mind/)
 })
+
+test('Oggi: yesterday’s open focus lines can be closed the day after, and only then', async ({ page }) => {
+  const main = page.getByRole('main')
+  const yesterday = main.getByRole('region', { name: 'Ieri' })
+  const add = async (text: string) => {
+    const field = main.getByPlaceholder(/Aggiungi \(! = urgente/)
+    await field.fill(text)
+    await field.press('Enter')
+    await expect(main.getByRole('button', { name: `Annulla: ${text.replace(/^[!~]/, '')}`, exact: true })).toBeVisible()
+  }
+  await page.clock.setFixedTime(new Date(2026, 9, 6, 10))
+  await page.goto('#/life')
+  for (const line of ['Open one', 'Done one', 'Again today', '~Late one']) await add(line)
+  await main.getByRole('button', { name: 'Done one', exact: true }).click()
+  await expect(main.getByText('1/3')).toBeVisible()
+  await expect(yesterday).toHaveCount(0)
+
+  await page.clock.setFixedTime(new Date(2026, 9, 7, 10))
+  await page.reload()
+  await expect(yesterday.getByRole('button', { name: /2 da segnare/ })).toBeVisible()
+  await add('Again today')
+  await yesterday.getByRole('button', { name: /1 da segnare/ }).click()
+  await expect(yesterday.getByRole('listitem')).toHaveCount(1)
+  await yesterday.getByRole('button', { name: 'Open one' }).first().click()
+
+  // Closed, but still there to undo a wrong tap; gone once the page is left.
+  await expect(yesterday.getByText('tutto segnato')).toBeVisible()
+  await expect(yesterday.getByRole('listitem')).toHaveCount(1)
+  await page.reload()
+  await expect(main.getByRole('button', { name: 'Annulla: Again today', exact: true })).toBeVisible()
+  await expect(yesterday).toHaveCount(0)
+})
