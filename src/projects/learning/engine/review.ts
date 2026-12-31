@@ -3,7 +3,8 @@
 //   - every KNOWN flashcard (learningCards rows: course cards and Vocabolario words),
 //   - every flashcard answered "Non ancora" (a learningReviews row with no known card), and
 //   - every quiz question answered WRONG (learningQuiz rows with correct 0) until it is answered right.
-// Grades: "Di nuovo" back to tomorrow, "Difficile" repeats the current interval, "Facile" moves one step on.
+// Grades: "Di nuovo" back to tomorrow, "Difficile" repeats the current interval (two days at the first step, where it
+// would be tomorrow too), "Facile" moves one step on.
 // A learningReviews row exists only once the item has been graded or put off with "Non ancora"; until then (or when the source row is newer,
 // e.g. a card marked known again) the due date is computed: the day after the source, and for items that were
 // already there when Ripasso arrived, spread over the following week so day one is not a wall.
@@ -28,15 +29,20 @@ export const reviewId = (kind: ReviewKind, courseId: string, moduleId: string, i
 /** 'YYYY-MM-DD' + n days (local calendar, DST-safe). */
 export { addDays }
 
+function nextStep(step: number, grade: Grade): { step: number; days: number } {
+  if (grade === 'again') return { step: 0, days: 1 }
+  const s = Math.min(grade === 'hard' ? step : step + 1, MAX_STEP)
+  return { step: s, days: s === 0 ? 2 : INTERVALS[s]! }
+}
+
 /** Next step and due day after a grade given today. */
 export function schedule(step: number, grade: Grade, today: string): { step: number; due: string } {
-  const s = grade === 'again' ? 0 : grade === 'hard' ? Math.min(step, MAX_STEP) : Math.min(step + 1, MAX_STEP)
-  return { step: s, due: addDays(today, grade === 'again' ? 1 : INTERVALS[s]!) }
+  const next = nextStep(step, grade)
+  return { step: next.step, due: addDays(today, next.days) }
 }
 
 /** Days the button would push the item out (for the labels). */
-export const gradeDays = (step: number, grade: Grade): number =>
-  grade === 'again' ? 1 : INTERVALS[schedule(step, grade, LAUNCH_DAY).step]!
+export const gradeDays = (step: number, grade: Grade): number => nextStep(step, grade).days
 
 export interface ReviewSource {
   id: string

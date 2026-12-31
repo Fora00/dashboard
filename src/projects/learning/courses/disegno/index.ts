@@ -1,4 +1,5 @@
 import type { Course, CourseModule } from '../../engine/types'
+import { shuffleQuiz } from '../kit'
 import { finale } from './finale'
 import { osserva } from './osserva'
 import { spazio } from './spazio'
@@ -245,7 +246,7 @@ export const disegno: Course = {
     { ...forme, group: 'spazio' },
     { ...luce, group: 'luce' },
     ...finale.map((m) => ({ ...m, group: 'finale' })),
-  ],
+  ].map(shuffleQuiz),
   references: [
     {
       label: 'Libro',

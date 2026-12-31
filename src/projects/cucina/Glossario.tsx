@@ -21,7 +21,7 @@ import {
 } from './foods'
 import { CucinaHeader } from './CucinaHeader'
 import { CHIP, CHIP_OFF, CHIP_ON, MAX_COMPARE } from './glossarioKit'
-import { backTo, useListParams, useSearchText } from './listState'
+import { backTo, useListParams, useSearchText } from '../../lib/listState'
 import { DiStagione } from './Stagione'
 
 // Alimenti (CU3; season and glossary are one section since UR1): what is in season first, then every food. List at /cucina/glossario, entry at /cucina/glossario/:id.

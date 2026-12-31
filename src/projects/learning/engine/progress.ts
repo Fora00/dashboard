@@ -4,6 +4,9 @@ import type { Course, CourseModule, PracticeItem } from './types'
 /** Row id for one item of a module (quiz question, card or practice item). */
 export const itemKey = (courseId: string, moduleId: string, itemId: string) => `${courseId}:${moduleId}:${itemId}`
 
+/** Item id of a lesson's "Letta ✓" among the practice rows. No exercise can have it: item ids never start with `_`. */
+export const READ_ITEM = '_letta'
+
 /** The learner's rows for one course (what the Dexie tables hold). */
 export interface CourseState {
   quiz: LearningQuizAnswer[]
@@ -16,9 +19,11 @@ export interface CourseState {
 /** The same plus the course's Ripasso schedule: everything the learner did in it (engine/store.ts reads it). */
 export interface LearnerState extends CourseState {
   reviews: LearningReview[]
+  /** Modules whose lesson is marked "Letta ✓": shown, but no part of any progress or count. */
+  read: ReadonlySet<string>
 }
 
-export const EMPTY_STATE: CourseState = { quiz: [], cards: [], practice: [], checks: [] }
+export const EMPTY_STATE: LearnerState = { quiz: [], cards: [], practice: [], checks: [], reviews: [], read: new Set() }
 
 export interface Count {
   done: number

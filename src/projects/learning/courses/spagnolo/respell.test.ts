@@ -1,32 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { courseById } from '../index'
-import { expected, pairs } from './respell'
+import { courseTexts } from '../respellText'
+import { expected, pairs, problems } from './respell'
 
-const c = courseById('spagnolo')!
-const fields = c.modules.flatMap((m) =>
-  [
-    m.lesson,
-    ...m.cards.flatMap((x) => [x.front, x.back]),
-    ...m.practice.flatMap((x) => [x.question, x.answer]),
-    ...m.quiz.flatMap((x) => [x.q, x.explanation, ...x.options]),
-  ].map((f) => [m.id, f] as const),
-)
+it.each([
+  ['cuenta', 'kuenta'],
+  ['guerra', 'gherra'],
+  ['chaqueta', 'ciaketa'],
+  ['rosa', 'rrosa'],
+])('spells %s as %s by the legend', (word, pron) => {
+  expect(expected(word)).toBe(pron)
+})
 
-describe('spagnolo respelling is uniform across the A, B and C halves', () => {
-  it('converts spelling to the legend', () => {
-    expect(expected('cuenta')).toBe('kuenta')
-    expect(expected('guerra')).toBe('gherra')
-    expect(expected('chaqueta')).toBe('ciakketa'.replace('kk', 'k'))
-    expect(expected('rosa')).toBe('rrosa')
-  })
-  it('never writes the k sound as "c" before u (c = ch in this notation)', () => {
-    for (const [id, f] of fields)
-      for (const p of pairs(f)) expect(/(^|[ -])[Cc][uU]/.test(p.pron), `${id}: ${p.word} [${p.pron}]`).toBe(false)
-  })
-  it('writes the initial rolled r as rr', () => {
-    for (const [id, f] of fields)
-      for (const p of pairs(f))
-        if (/^r[aeiouáéíóú]/i.test(p.word) && /^r[aeiou]/i.test(p.pron))
-          expect(false, `${id}: ${p.word} [${p.pron}]`).toBe(true)
-  })
+it('spanish respellings follow the legend in every part of the course', () => {
+  for (const [id, f] of courseTexts(courseById('spagnolo')!))
+    for (const p of pairs(f)) expect.soft(problems(p), `${id}: ${p.word} [${p.pron}]`).toEqual([])
 })

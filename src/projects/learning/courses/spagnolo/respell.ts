@@ -1,6 +1,8 @@
 // Mechanical check for the spagnolo respelling: spelling -> expected respelling by the legend in
 // spagnolo.pron.ts, compared (loosely) with the `word [pron]` pairs found in the course text.
 
+import { broken, plainText, type Pair } from '../respellText'
+
 const V = 'aeiouáéíóúü'
 
 /** Letters-only expected respelling of a single Spanish word (no stress, no syllables). */
@@ -90,26 +92,10 @@ export function expected(word: string): string {
   return out
 }
 
-/** Normalise the allowed variants: seseo (th/s), ss/s, dh/d, aspirated s. */
-const norm = (s: string): string =>
-  s
-    .toLowerCase()
-    .replace(/[-\s']/g, '')
-    .replace(/th/g, 's')
-    .replace(/ss/g, 's')
-    .replace(/dh/g, 'd')
-    .replace(/sce/g, 'y')
-
-export interface Pair {
-  word: string
-  pron: string
-}
-
 /** `word [pron]` pairs in a lesson/card text (tags stripped). */
 export function pairs(html: string): Pair[] {
-  const text = html.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')
   const out: Pair[] = []
-  for (const m of text.matchAll(/([^\s[\]]+(?:\s+[^\s[\]]+){0,3})\s*\[([A-Za-z' -]{2,40})\]/g)) {
+  for (const m of plainText(html).matchAll(/([^\s[\]]+(?:\s+[^\s[\]]+){0,3})\s*\[([A-Za-z' -]{2,40})\]/g)) {
     const pron = m[2]!.trim()
     const n = pron.split(/\s+/).length
     const words = m[1]!
@@ -122,24 +108,28 @@ export function pairs(html: string): Pair[] {
   return out
 }
 
-/** Letters of the pron differ from the spelling-derived expectation. */
-export function mismatch(p: Pair): boolean {
-  const exp = norm(p.word.split(/\s+/).map(expected).join(''))
-  const got = norm(p.pron)
-  // x -> h in México/mexicano; large distances are alignment noise (Italian word before the bracket)
-  return exp !== got && dist(exp, got) <= 3
-}
+/** Normalise the allowed variants: seseo (th/s), ss/s, dh/d. */
+const norm = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[-\s']/g, '')
+    .replace(/th/g, 's')
+    .replace(/ss/g, 's')
+    .replace(/dh/g, 'd')
 
-function dist(a: string, b: string): number {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)])
-  for (let j = 1; j <= b.length; j++) d[0]![j] = j
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++)
-      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
-  return d[a.length]![b.length]!
-}
+/** Whether the respelling spells the words out letter by letter, by the legend. */
+export const spelledOut = (words: string, pron: string): boolean =>
+  norm(
+    words
+      .replace(/[¿?¡!,.]/g, '')
+      .split(/\s+/)
+      .map(expected)
+      .join(''),
+  ) === norm(pron)
 
-/** Index (0-based) of the syllable written in CAPS inside a single word's respelling, or -1. */
-export function stressIndex(pron: string): number {
-  return pron.split('-').findIndex((s) => /[A-Z]/.test(s) && s === s.toUpperCase())
-}
+/** The legend's rules that hold wherever a respelling is written, a course lesson included. */
+export const problems = ({ word, pron }: Pair): string[] =>
+  broken({
+    'k, not c, before u (c = ch)': !/(^|[ -])[Cc][uU]/.test(pron),
+    'initial r as rr': !(/^r[aeiouáéíóú]/i.test(word) && /^r[aeiou]/i.test(pron)),
+  })

@@ -2824,7 +2824,7 @@ From round 6, Events (owner, 2026-12-27; counts from the local file of 2026-11-2
       (`isSaved`, `markState.ts`), old rows are never rewritten; a weekly own event is one row with `repeat_every`
       (`20261231130000_custom_events_weekly.sql`, pushed; `weeklyRun` in `custom.ts`); the file is asked with its ETag from any page
       (`refresh.ts`), ended events stay 14 days on the device (`recent.ts`). Left [sonnet, S]: Spettacoli's day, kind and zone in the
-      URL; `useListParams` / `useSearchText` from `cucina/listState.ts` to `src/lib` (three projects use them: goes with RV4).
+      URL.
 
 From round 7, Learning (owner, 2026-12-27; sync works, but the cloud holds 4 quiz answers, 3 positions, 0 cards, 0 reviews):
 
@@ -2837,9 +2837,14 @@ From round 7, Learning (owner, 2026-12-27; sync works, but the cloud holds 4 qui
       the one reader and `engine/week.ts` the one week count, for Life too; "5 minuti" = 15 items at most, 10 of them new. A
       different account signing in clears the previous one's Learning rows even if they were never synced. Small, open: at the first
       step "Di nuovo" and "Difficile" both say "domani".
-- [ ] RV19 **Learning: daily use and cleanup** [sonnet; opus for "Letta ✓"] [M]: the tab in the URL, resume at the last heading, **"Letta ✓"**
+- [x] RV19 **Learning: daily use and cleanup** [sonnet; opus for "Letta ✓"] [M] **DONE 2026-12-31** (not yet tried on real devices): the tab in the URL, resume at the last heading, **"Letta ✓"**
       (owner: yes; it does not change the percentages), tables that scroll, shuffled answers in the two courses without `q()`, empty
       vault boxes out, council drafts and `extract-bil.mjs` out.
+      Done: the tab in `?tab=`, the heading reached in `lessonPlace.ts` (this device only), "Letta ✓" = a `learning_practice` row with
+      the reserved item `_letta` (no migration; not in the percentages nor in Life's week), `shuffleQuiz()` in `kit.ts`, `listState.ts`
+      now in `src/lib`, the Vocabolario re-key removed (no old rows left in the cloud). The council reports named above in L19-L22 and
+      not in `docs/learning-drafts/council/` any more are in the git history (before 2026-12-31). Left [sonnet, S per course]: `lang`
+      on the Spanish, French and German words inside the lessons.
 - **Content queue paused** (owner, 2026-12-27): L19-L22 and L24 go on only for the one course the owner is studying, to be named (not
       known yet, so none for now); mistakes met while studying are always fixed. **L25 after two weeks of real Ripasso use**, that is
       after RV18. No new courses, no new sharing code.

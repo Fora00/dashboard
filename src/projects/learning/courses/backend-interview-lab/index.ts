@@ -1,8 +1,9 @@
 import type { Course } from '../../engine/types'
+import { shuffleQuiz } from '../kit'
 import { gaps, langs } from './extra'
 import { modules } from './modules'
 
-// Module ids are stable (progress is keyed by them); the generated file keeps
+// Module ids are stable (progress is keyed by them); modules.ts keeps
 // the prototype's order. `col` (the interview itself) closes the course in its
 // own group and `proj` belongs to the stack group, as in the prototype.
 const GROUP_OVERRIDE: Record<string, string> = { col: 'finale' }
@@ -27,7 +28,7 @@ export const backendInterviewLab: Course = {
     { id: 'finale', label: 'Il colloquio' },
   ],
   modules: [...modules, langs, gaps].map((m) => ({
-    ...m,
+    ...shuffleQuiz(m),
     group: GROUP_OVERRIDE[m.id] ?? m.group ?? 'general',
     ...(VERIFY[m.id] ? { verify: VERIFY[m.id] } : {}),
   })),

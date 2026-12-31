@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, Route, Routes, useParams } from 'react-router-dom'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
@@ -7,6 +7,7 @@ import { FOCUS_RING_FIELD, FOCUS_RING_INSET } from '../../../components/focus'
 import { BackLink } from '../../../components/PageHeader'
 import { SegmentedTabs } from '../../../components/SegmentedTabs'
 import type { LearningCard } from '../../../lib/db'
+import { backTo, useBack, useListParams, useSearchText } from '../../../lib/listState'
 import { useLazyChunk } from '../../../lib/useLazyChunk'
 import { useToday } from '../../../lib/useToday'
 import { CourseLoading } from '../ui/CourseLoading'
@@ -16,9 +17,10 @@ import { NotDownloaded } from '../ui/NotDownloaded'
 import { NotFound } from '../ui/NotFound'
 import { ProgressBar } from '../ui/ProgressBar'
 import { percent } from '../engine/progress'
-import { loadAllThemes, loadedTheme, loadedThemes, loadTheme, themeMetaById, visibleThemes } from './index'
+import { loadedTheme, loadTheme, themeMetaById, visibleThemes } from './index'
 import { wordLangs } from './merge'
 import { useAllowedLangs } from './useAllowedLangs'
+import { useThemes } from './useThemes'
 import { LEGEND, LEGEND_FULL } from './legend'
 import { POS_FILTERS, posMatches, searchThemes, type Hit, type PosFilter } from './search'
 import { knownIn, themeCount, vocabDeck, vocabItemId } from './progress'
@@ -92,32 +94,29 @@ function LangPicker({ langs, toggle, allowed }: { langs: Lang[]; toggle: (l: Lan
   )
 }
 
+const posOf = (raw: string | null): PosFilter => POS_FILTERS.find((f) => f.id === raw)?.id ?? 'all'
+
 function ThemeList() {
   const [langs, toggle, allowed] = useLangs()
   const cards = useVocabCards() ?? []
   const known = knownIn(cards)
-  const [themes, setThemes] = useState<VocabTheme[] | undefined>(loadedThemes)
-  const [failed, setFailed] = useState(false)
-  const [query, setQuery] = useState('')
-  const [pos, setPos] = useState<PosFilter>('all')
-  // All words chunks: the progress bars need the word lists and the search scans every theme.
-  useEffect(() => {
-    if (themes) return
-    let live = true
-    void loadAllThemes()
-      .then((t) => live && setThemes(t))
-      .catch(() => live && setFailed(true))
-    return () => {
-      live = false
-    }
-  }, [themes])
+  // The words of every theme: the progress bars need the lists and the search scans them all.
+  const { themes, failed } = useThemes()
+  // Search and word type live in the URL: Back from a theme, or from a reload, finds them again.
+  const [params, setParams] = useListParams()
+  const [query, setQuery] = useSearchText(params.get('q') ?? '')
+  const pos = posOf(params.get('tipo'))
+  const setPos = (p: PosFilter) => setParams({ tipo: p === 'all' ? null : p })
+  const back = useBack({ to: '/learning', label: 'Learning' })
   const searching = query.trim() !== ''
   const hits = searchThemes(themes ?? [], query, langs, pos)
   if (failed) return <NotDownloaded />
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <BackLink to="/learning">Learning</BackLink>
+        <BackLink to={back.to} onClick={back.onClick}>
+          {back.label}
+        </BackLink>
         <h1 className="text-2xl font-semibold tracking-tight">
           <span className="mr-2">🗂️</span>Vocabolario
         </h1>
@@ -136,7 +135,10 @@ function ThemeList() {
       <input
         type="search"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setParams({ q: e.target.value })
+        }}
         placeholder="Cerca in italiano o nelle lingue scelte"
         aria-label="Cerca una parola"
         className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_FIELD}`}
@@ -316,7 +318,12 @@ function TrLine({ lang, t, word, showEx }: { lang: Lang; t: WordEntry | undefine
         {showEx && t.ex && (
           <p className="text-sm text-slate-600 italic dark:text-slate-400" lang={lang}>
             {t.ex}
-            {!word.exIt && t.exIt && <span className="not-italic"> «{t.exIt}»</span>}
+            {!word.exIt && t.exIt && (
+              <span className="not-italic" lang="it">
+                {' '}
+                «{t.exIt}»
+              </span>
+            )}
           </p>
         )}
       </div>
@@ -348,6 +355,7 @@ function WordRow({
             {theme && (
               <Link
                 to={`/learning/vocabolario/${theme.id}`}
+                state={backTo('Risultati')}
                 className="inline-flex min-h-10 items-center rounded-full bg-slate-100 px-2.5 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
                 {theme.emoji} {theme.title}
@@ -431,13 +439,13 @@ function Flashcards({ theme, langs, known }: { theme: VocabTheme; langs: Lang[];
         label={flipped ? 'Mostra la parola italiana' : 'Mostra la traduzione'}
         tag={flipped ? 'Traduzione' : 'Italiano'}
       >
-        <span className="text-xl leading-snug font-medium">{word.it}</span>
+        <p className="text-xl leading-snug font-medium">{word.it}</p>
         {flipped && (
-          <span className="flex flex-col gap-2 text-base">
+          <div className="flex flex-col gap-2 text-base">
             {present.map((l) => (
               <TrLine key={l} lang={l} t={word[l]} word={word} showEx={false} />
             ))}
-          </span>
+          </div>
         )}
       </FlipCard>
       <FlipActions
@@ -463,8 +471,10 @@ type TabId = 'dict' | 'cards'
 
 function ThemeView({ theme }: { theme: VocabTheme }) {
   const [langs, toggle, allowed] = useLangs()
-  const [tab, setTab] = useState<TabId>('dict')
-  const [pos, setPos] = useState<PosFilter>('all')
+  const [params, setParams] = useListParams()
+  const tab: TabId = params.get('tab') === 'cards' ? 'cards' : 'dict'
+  const pos = posOf(params.get('tipo'))
+  const back = useBack({ to: '/learning/vocabolario', label: 'Vocabolario' })
   const cards = useVocabCards()
   const known = knownIn(cards ?? [])
   const c = themeCount(theme.words, known, langs)
@@ -476,7 +486,9 @@ function ThemeView({ theme }: { theme: VocabTheme }) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <BackLink to="/learning/vocabolario">Vocabolario</BackLink>
+        <BackLink to={back.to} onClick={back.onClick}>
+          {back.label}
+        </BackLink>
         <h1 className="text-2xl font-semibold tracking-tight">
           <span className="mr-2">{theme.emoji}</span>
           {theme.title}
@@ -492,11 +504,16 @@ function ThemeView({ theme }: { theme: VocabTheme }) {
       </div>
       <LangPicker langs={langs} toggle={toggle} allowed={allowed} />
       <Legend langs={langs} />
-      <SegmentedTabs label="Sezioni del tema" options={tabs} value={tab} onChange={setTab} />
+      <SegmentedTabs
+        label="Sezioni del tema"
+        options={tabs}
+        value={tab}
+        onChange={(id) => setParams({ tab: id === 'dict' ? null : id })}
+      />
       <div role="tabpanel">
         {tab === 'dict' && (
           <div className="flex flex-col gap-3">
-            <PosPicker pos={pos} setPos={setPos} />
+            <PosPicker pos={pos} setPos={(p) => setParams({ tipo: p === 'all' ? null : p })} />
             <Dictionary theme={theme} langs={langs} known={known} pos={pos} />
           </div>
         )}

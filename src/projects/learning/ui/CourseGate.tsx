@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { EmptyState } from '../../../components/EmptyState'
 import { useCourseAccess } from '../../../lib/learningAccess'
 import { canSee } from '../engine/access'
-import { CourseLoading } from './CourseLoading'
+import { AccessPending } from './AccessPending'
 
 /**
  * Renders a course's pages (or Vocabolario) only for a viewer who may see it: everyone signed out and the owner, a
@@ -13,7 +13,7 @@ export function CourseGate({ courseId, children }: { courseId?: string; children
   const params = useParams()
   const id = courseId ?? params.courseId ?? ''
   const access = useCourseAccess()
-  if (!access) return <CourseLoading />
+  if (!access) return <AccessPending />
   if (!canSee(access, id))
     return (
       <div>

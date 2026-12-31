@@ -3,6 +3,8 @@
 // rule predicts from the respelling itself (pausal pronunciation, the article al- never stressed) and (3) the
 // consonant skeleton (vowels, w/y and long-vowel carriers ignored; shadda doubles; tanwin adds n).
 
+import { pairFinder } from '../respellText'
+
 const HARAKAT = /[\u064B-\u0650]/g // tanwin fath/damm/kasr, fatha, damma, kasra
 const TANWIN = /[\u064B-\u064D]/
 const SHADDA = '\u0651'
@@ -10,30 +12,8 @@ const MARKS = /[\u064B-\u0652\u0670]/
 const ARABIC_LETTER = /[\u0621-\u063F\u0641-\u064A\u0671]/ // tatweel U+0640 excluded
 const SUN = new Set('تثدذرزسشصضطظلن')
 
-export interface Pair {
-  word: string
-  pron: string
-}
-
 /** `arabic words [pron]` pairs in a lesson/card text (tags stripped). */
-export function pairs(html: string): Pair[] {
-  const text = html.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')
-  const out: Pair[] = []
-  for (const m of text.matchAll(/([^\s[\]]+(?:\s+[^\s[\]]+){0,9})\s*\[([A-Za-zʿʾṣṢḍḌṭṬẓẒḥḤ.,!?;: -]{2,120})\]/g)) {
-    const pron = m[2]!
-      .replace(/[.,!?;:]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-    const n = pron.split(/\s+/).length
-    const words = m[1]!
-      .split(/\s+/)
-      .slice(-n)
-      .map((x) => x.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, ''))
-    if (words.length !== n || words.some((x) => !ARABIC_LETTER.test(x))) continue
-    out.push({ word: words.join(' '), pron })
-  }
-  return out
-}
+export const pairs = pairFinder('A-Za-zʿʾṣṢḍḌṭṬẓẒḥḤ', ARABIC_LETTER)
 
 const hasArticle = (w: string) => /^[\u0627\u0671]\u0644/.test(w.replace(/\u0640/g, ''))
 

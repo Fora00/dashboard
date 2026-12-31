@@ -84,11 +84,13 @@ function Item({
       </p>
       <div className="flex min-h-40 flex-col justify-center gap-3 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800/50">
         <div className="text-xl leading-snug font-medium">{shown.front}</div>
-        {flipped && shown.back && (
-          <div className="border-t border-slate-200 pt-3 text-base leading-relaxed dark:border-slate-700">
-            {shown.back}
-          </div>
-        )}
+        <div aria-live="polite" className="empty:hidden">
+          {flipped && shown.back && (
+            <div className="border-t border-slate-200 pt-3 text-base leading-relaxed dark:border-slate-700">
+              {shown.back}
+            </div>
+          )}
+        </div>
       </div>
 
       {quiz ? (
@@ -124,15 +126,15 @@ function Item({
               )
             })}
           </div>
-          {picked !== null && (
-            <>
-              <p className="text-sm text-slate-700 dark:text-slate-300" aria-live="polite">
+          <div role="status">
+            {picked !== null && (
+              <p className="text-sm text-slate-700 dark:text-slate-300">
                 <strong>{picked === quiz.answer ? 'Esatto: esce dal ripasso.' : 'Non ancora: torna domani.'}</strong>{' '}
                 <HtmlText html={quiz.explanation} />
               </p>
-              <Button onClick={onNext}>Avanti</Button>
-            </>
-          )}
+            )}
+          </div>
+          {picked !== null && <Button onClick={onNext}>Avanti</Button>}
         </>
       ) : flipped && isNew ? (
         <FlipActions flipped hint="" onKnown={() => onNew(true)} onLater={() => onNew(false)} />

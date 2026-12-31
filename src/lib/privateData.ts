@@ -1,6 +1,7 @@
 import type { Table } from 'dexie'
 import { db, type OutboxTable } from './db'
 import { engines } from './engines'
+import { forgetLessonPlaces } from './lessonPlace'
 
 // Owner-only data that stays readable in IndexedDB after the owner signs out
 // (local-first: signing out never deletes anything by itself). SyncCard offers
@@ -77,4 +78,5 @@ export async function clearPrivateData(): Promise<void> {
     const seqs = (await db.outbox.toArray()).filter((e) => remotes.has(e.table)).map((e) => e.seq!)
     await db.outbox.bulkDelete(seqs)
   })
+  forgetLessonPlaces()
 }

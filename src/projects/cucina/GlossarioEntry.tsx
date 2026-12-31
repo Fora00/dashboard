@@ -26,7 +26,7 @@ import {
   type Nutrition,
 } from './foods'
 import { BAR_PARTS, CHIP, CHIP_OFF } from './glossarioKit'
-import { backTo, useBack } from './listState'
+import { backTo, useBack } from '../../lib/listState'
 import { manualCategory } from './manual'
 import { recipesWithFood } from './recipeFoods'
 import { PRODUCTS } from './seasonal'

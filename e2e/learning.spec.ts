@@ -42,6 +42,42 @@ test('flashcards: "Lo so" removes the card from the deck and survives a reload',
   await expect(page.getByText('Carta 1 di 3 da imparare')).toBeVisible()
 })
 
+test('reopening comes back to the tab and to the heading reached; "Letta ✓" shows on the course', async ({ page }) => {
+  await page.goto('#/learning/russo/ru-alfabeto')
+  const heading = page.getByRole('heading', { level: 3 }).nth(3)
+  await heading.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('learning.lesson-place') ?? ''))
+    .toContain('ru-alfabeto')
+  await page.reload()
+  await expect(heading).toBeInViewport()
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300)
+
+  await page.getByRole('button', { name: 'Segna come letta' }).click()
+  await expect(page.getByRole('button', { name: /^Letta ✓/ })).toBeVisible()
+  await page.getByRole('tab', { name: 'Carte' }).click()
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Carte' })).toHaveAttribute('aria-selected', 'true')
+
+  await page.goto('#/learning/russo')
+  await expect(page.getByRole('link', { name: /Letta ✓/ })).toHaveCount(1)
+  await expect(page.getByRole('progressbar', { name: 'Progresso complessivo' })).toHaveAttribute('aria-valuenow', '0')
+})
+
+test('the search finds words of the Vocabolario too, and Back keeps it', async ({ page }) => {
+  await page.goto('#/learning')
+  const box = page.getByRole('searchbox')
+  await box.fill('formaggio')
+  await page
+    .getByRole('region', { name: /Vocabolario/ })
+    .getByRole('link')
+    .first()
+    .click()
+  await expect(page).toHaveURL(/vocabolario\?q=/)
+  await page.getByRole('link', { name: /Risultati/ }).click()
+  await expect(box).toHaveValue('formaggio')
+})
+
 /** Lets every row of the schedule come due, as if the days had passed. */
 async function allDueToday(page: Page): Promise<void> {
   await page.evaluate(

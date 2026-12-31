@@ -3,7 +3,9 @@
 // as React elements through an allowlist, so nothing outside it can ever reach
 // the DOM. Pure (no DOM), so it is unit-tested in node.
 
-export type HtmlNode = string | { tag: string; cls?: string | undefined; fig?: string; children: HtmlNode[] }
+export type HtmlNode =
+  | string
+  | { tag: string; cls?: string | undefined; fig?: string; lang?: string; children: HtmlNode[] }
 
 const ALLOWED = new Set([
   'p',
@@ -31,6 +33,8 @@ const ALLOWED = new Set([
 ])
 const VOID = new Set(['br', 'fig'])
 const ALLOWED_CLASSES = new Set(['lead', 'say', 'tblw'])
+/** `lang` on any tag: the foreign words of a lesson, so a screen reader changes voice. */
+const LANG = /\slang\s*=\s*["']?(it|en|es|fr|de|ru|ar)\b/i
 
 const ENTITIES: Record<string, string> = {
   amp: '&',
@@ -81,9 +85,11 @@ export function parseHtml(html: string): HtmlNode[] {
       if (i > 0) stack.length = i
       continue
     }
-    const node: { tag: string; cls: string | undefined; fig?: string; children: HtmlNode[] } = {
+    const lang = LANG.exec(' ' + (attrs ?? ''))?.[1]?.toLowerCase()
+    const node: Exclude<HtmlNode, string> = {
       tag,
       cls: classOf(attrs ?? ''),
+      ...(lang ? { lang } : {}),
       children: [],
     }
     if (tag === 'fig') {
@@ -95,6 +101,25 @@ export function parseHtml(html: string): HtmlNode[] {
     if (!VOID.has(tag)) stack.push(node)
   }
   return root.children
+}
+
+// Russian and Arabic are the two course languages a script gives away; a run may hold spaces and punctuation inside.
+const CYR = '\\u0400-\\u052F\\u0301'
+const ARA = '\\u0600-\\u06FF\\u0750-\\u077F\\uFB50-\\uFDFF\\uFE70-\\uFEFC'
+const run = (letters: string) => `[${letters}]+(?:[\\s,.!?;:«»–-]+[${letters}]+)*`
+const SCRIPTS = new RegExp(`(${run(CYR)})|(${run(ARA)})`, 'g')
+
+/** The text cut at its Russian and Arabic runs, each with its language. */
+export function scriptRuns(text: string): { text: string; lang?: 'ru' | 'ar' }[] {
+  const out: { text: string; lang?: 'ru' | 'ar' }[] = []
+  let at = 0
+  for (const m of text.matchAll(SCRIPTS)) {
+    if (m.index > at) out.push({ text: text.slice(at, m.index) })
+    out.push({ text: m[0], lang: m[1] ? 'ru' : 'ar' })
+    at = m.index + m[0].length
+  }
+  if (at < text.length) out.push({ text: text.slice(at) })
+  return out
 }
 
 /** Plain text of a fragment (for aria-labels and tests). */

@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { FOCUS_RING_INSET } from '../../../components/focus'
 import { setPosition } from '../../../lib/learningSync'
+import { lessonPlace } from '../../../lib/lessonPlace'
+import { useBack, useListParams } from '../../../lib/listState'
 import { CourseLoading } from '../ui/CourseLoading'
 import { CardsTab } from './CardsTab'
-import { headingsOf } from '../engine/html'
-import { HtmlText } from '../engine/HtmlText'
+import { goToHeading } from './headings'
+import { LessonTab } from './LessonTab'
 import { NotDownloaded } from '../ui/NotDownloaded'
 import { NotFound } from '../ui/NotFound'
 import { PracticeTab } from './PracticeTab'
@@ -35,40 +37,6 @@ function tabsFor(m: CourseModule): { id: TabId; label: ReactNode }[] {
     { id: 'cards' as const, label: counted('Carte', m.cards.length) },
     { id: 'practice' as const, label: counted('Pratica', m.practice.length) },
   ]
-}
-
-const ANCHOR = 'lez-'
-
-/** "In questa lezione": jump list from the lesson's <h3>s (buttons, not #hash links: HashRouter owns the hash). */
-function JumpList({ html }: { html: string }) {
-  const heads = headingsOf(html)
-  if (heads.length < 3) return null
-  const go = (i: number) => {
-    const el = document.getElementById(`${ANCHOR}${i}`)
-    if (!el) return
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    el.focus({ preventScroll: true })
-  }
-  return (
-    <details className="mb-4 rounded-xl border border-slate-200 dark:border-slate-800">
-      <summary className={`flex min-h-10 cursor-pointer items-center px-3 text-sm font-medium ${FOCUS_RING_INSET}`}>
-        In questa lezione ({heads.length})
-      </summary>
-      <ol className="flex flex-col pb-2">
-        {heads.map((h, i) => (
-          <li key={i}>
-            <button
-              type="button"
-              onClick={() => go(i)}
-              className={`flex min-h-10 w-full items-center px-3 text-left text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${FOCUS_RING_INSET}`}
-            >
-              {h}
-            </button>
-          </li>
-        ))}
-      </ol>
-    </details>
-  )
 }
 
 /** Previous / next module in course order, shown under every tab. */
@@ -121,28 +89,34 @@ function useStickyTop(): number {
 }
 
 function ModuleView({ course, mod }: { course: Course; mod: CourseModule }) {
-  const [params] = useSearchParams()
+  // The tab lives in the URL, so reopening the app (lastRoute.ts) comes back to it.
+  const [params, setParams] = useListParams()
   const wanted = params.get('tab')
-  const [tab, setTab] = useState<TabId>(() =>
-    tabsFor(mod).some((t) => t.id === wanted) ? (wanted as TabId) : 'lesson',
-  )
-  // A module opened from the prev/next links starts at the top (the window scrolls, not a container).
-  // …unless it came from a search hit inside a lesson section (?sec=n): then scroll there.
-  const sec = tab === 'lesson' ? params.get('sec') : null
-  useEffect(() => {
-    const el = sec === null ? null : document.getElementById(`${ANCHOR}${sec}`)
-    if (el) {
-      el.scrollIntoView({ block: 'start' })
-      el.focus({ preventScroll: true })
-    } else window.scrollTo(0, 0)
-    // Once per open: switching tabs later must not jump back.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const tab: TabId = tabsFor(mod).find((t) => t.id === wanted)?.id ?? 'lesson'
+  const bar = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const shown = useRef<TabId | null>(null)
+  // The window scrolls, not a container. A lesson opens at the section a search hit points to (?sec=n), else at the
+  // heading reached last time; everything else opens at the top, and another tab at the start of its panel.
+  useLayoutEffect(() => {
+    const first = shown.current === null
+    if (shown.current === tab) return
+    shown.current = tab
+    if (first) {
+      const at = tab === 'lesson' ? (params.get('sec') ?? lessonPlace(course.id, mod.id)) : undefined
+      if (at === undefined || !goToHeading(at)) window.scrollTo(0, 0)
+      return
+    }
+    const hidden = bar.current!.getBoundingClientRect().bottom + 12 - panel.current!.getBoundingClientRect().top
+    if (hidden > 0) window.scrollBy(0, -hidden)
+  }, [course.id, mod.id, tab, params])
   // Remember where I am, so any device can offer "Riprendi da…".
   useEffect(() => {
     void setPosition(course.id, mod.id, tab)
   }, [course.id, mod.id, tab])
+  const back = useBack({ to: `/learning/${course.id}`, label: course.title })
   const loaded = useCourseState(course.id)
+  const read = loaded?.read.has(mod.id)
   const state = loaded ?? EMPTY_STATE
   const p = moduleProgress(course.id, mod, state)
   const tabs = tabsFor(mod)
@@ -150,9 +124,14 @@ function ModuleView({ course, mod }: { course: Course; mod: CourseModule }) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <BackLink to={`/learning/${course.id}`}>{course.title}</BackLink>
+        <BackLink to={back.to} onClick={back.onClick}>
+          {back.label}
+        </BackLink>
         <h1 className="text-2xl font-semibold tracking-tight">{mod.title}</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{mod.subtitle}</p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          {mod.subtitle}
+          {read && <span className="font-medium text-emerald-700 dark:text-emerald-300"> · Lezione letta ✓</span>}
+        </p>
         <div className="mt-3">
           <ProgressBars
             split={courseHasChecklist(course)}
@@ -175,6 +154,7 @@ function ModuleView({ course, mod }: { course: Course; mod: CourseModule }) {
 
       {/* Sticky: long lessons keep the tabs at hand (under the phone header, at the top on wide screens). */}
       <div
+        ref={bar}
         className="sticky z-[5] -mx-1 bg-slate-50/95 px-1 py-1 backdrop-blur dark:bg-slate-900/95"
         style={{ top: stickyTop }}
       >
@@ -183,21 +163,19 @@ function ModuleView({ course, mod }: { course: Course; mod: CourseModule }) {
           className="flex gap-1 rounded-xl bg-slate-100 p-1 *:px-1 dark:bg-slate-800"
           options={tabs}
           value={tab}
-          onChange={setTab}
+          onChange={(id) => setParams({ tab: id, sec: null })}
         />
       </div>
 
-      <div role="tabpanel">
+      <div ref={panel} role="tabpanel">
         {tab === 'lesson' && (
-          <div>
-            <JumpList html={mod.lesson} />
-            <HtmlText html={mod.lesson} block anchorPrefix={ANCHOR} />
-            {mod.vault && (
-              <p className="mt-6 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                <strong>Dal tuo vault.</strong> <HtmlText html={mod.vault} />
-              </p>
-            )}
-          </div>
+          <LessonTab
+            courseId={course.id}
+            mod={mod}
+            read={read}
+            // Reading on from a search hit: from now on the place is where you are, not the hit.
+            onMove={() => params.has('sec') && setParams({ sec: null })}
+          />
         )}
         {/* Mounted only once the saved state has loaded, so inputs start from it. */}
         {tab === 'quiz' && loaded && <QuizTab courseId={course.id} mod={mod} state={loaded} />}

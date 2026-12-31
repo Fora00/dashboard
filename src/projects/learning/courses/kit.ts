@@ -19,22 +19,36 @@ function seeded(text: string): () => number {
   }
 }
 
-export const q = (id: string, text: string, options: string[], answer: number, explanation: string): QuizQuestion => {
-  const rand = seeded(id + '|' + text)
-  const order = options.map((_, i) => i)
+/** The question with its options in the seeded order (figures of the options included); once shuffled, unchanged. */
+function shuffled(x: QuizQuestion): QuizQuestion {
+  if (x.order) return x
+  const rand = seeded(x.id + '|' + x.q)
+  const order = x.options.map((_, i) => i)
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1))
     ;[order[i], order[j]] = [order[j]!, order[i]!]
   }
   return {
-    id,
-    q: text,
-    options: order.map((i) => options[i]!),
-    answer: order.indexOf(answer),
+    ...x,
+    options: order.map((i) => x.options[i]!),
+    ...(x.optionFigs ? { optionFigs: order.map((i) => x.optionFigs![i]!) } : {}),
+    answer: order.indexOf(x.answer),
     order,
-    explanation,
   }
 }
+
+export const q = (id: string, text: string, options: string[], answer: number, explanation: string): QuizQuestion =>
+  shuffled({ id, q: text, options, answer, explanation })
+
+/** "A", "B", "Scatola 2": names of things in a figure, looked for in their own order. */
+const isLabel = (option: string) => /^(\p{L}+ )?(\p{Lu}|\d)$/u.test(option)
+
+/** For modules written as plain objects (not with `q()`): their quiz options in the seeded order, labels excepted. */
+export const shuffleQuiz = (m: CourseModule): CourseModule => ({
+  ...m,
+  quiz: m.quiz.map((x) => (x.options.every(isLabel) ? x : shuffled(x))),
+})
+
 export const card = (id: string, front: string, back: string): Flashcard => ({ id, front, back })
 export const prac = (id: string, question: string, answer: string): PracticeItem => ({ id, question, answer })
 
@@ -47,7 +61,7 @@ export function mod(
   quiz: QuizQuestion[],
   cards: Flashcard[],
   practice: PracticeItem[],
-  vault = 'Nessuna nota collegata: modulo scritto per questo percorso.',
+  vault = '',
 ): CourseModule {
   return {
     id,

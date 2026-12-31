@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useNavigationType, useSearchParams } from 're
 /** The URL's parameters and a way to change some of them (null or '' removes one), without a new history entry. */
 export function useListParams(): [URLSearchParams, (change: Record<string, string | null>) => void] {
   const [params, setParams] = useSearchParams()
+  const { state } = useLocation() // kept: it says where Back goes (useBack)
   return [
     params,
     (change) => {
@@ -14,7 +15,7 @@ export function useListParams(): [URLSearchParams, (change: Record<string, strin
         if (value) next.set(key, value)
         else next.delete(key)
       }
-      setParams(next, { replace: true })
+      setParams(next, { replace: true, state })
     },
   ]
 }

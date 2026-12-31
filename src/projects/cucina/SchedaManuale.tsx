@@ -12,7 +12,7 @@ import { db } from '../../lib/db'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import { mayDiscard } from './discard'
 import { foodById } from './foods'
-import { backTo, useBack } from './listState'
+import { backTo, useBack } from '../../lib/listState'
 import { manualCategory } from './manual'
 import { ManualForm } from './ManualForm'
 

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { db, type OutboxTable } from './db'
+import { forgetLessonPlaces } from './lessonPlace'
 import { supabase } from './sync'
 import { useAuth } from './useAuth'
 import { useOwner } from './useOwner'
@@ -56,6 +57,7 @@ export async function claimLearningRows(userId: string): Promise<'same' | 'adopt
       for (const t of learningTables()) await t.clear()
       const seqs = (await db.outbox.toArray()).filter((e) => LEARNING_REMOTES.has(e.table)).map((e) => e.seq!)
       await db.outbox.bulkDelete(seqs)
+      forgetLessonPlaces()
     }
     await db.learningAccess.put({ id: USER_ROW, userId, at: Date.now() })
     return mark ? 'cleared' : 'adopted'
@@ -100,6 +102,14 @@ export async function refreshGrants(): Promise<boolean> {
   if (prev && prev.join(',') === next.join(',')) return false
   await writeGrants(userId, next)
   return true
+}
+
+/** Asks for the grants now; false when they are still unknown on this device (offline, or the request failed). */
+export async function askGrants(): Promise<boolean> {
+  const userId = supabase && (await supabase.auth.getSession()).data.session?.user.id
+  if (!userId) return true
+  await refreshGrants().catch(() => false)
+  return (await cachedGrants(userId)) !== undefined
 }
 
 /** Refresh the grants now, on reconnect and on foreground while signed in; `onChange` after a change. */

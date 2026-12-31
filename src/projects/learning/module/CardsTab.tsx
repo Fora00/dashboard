@@ -70,9 +70,9 @@ export function CardsTab({ courseId, mod, state }: Props) {
         label={flipped ? 'Mostra la domanda' : 'Mostra la risposta'}
         tag={flipped ? 'Risposta' : 'Domanda'}
       >
-        <span className={flipped ? 'text-base leading-relaxed' : 'text-xl leading-snug font-medium'}>
+        <div className={flipped ? 'text-base leading-relaxed' : 'text-xl leading-snug font-medium'}>
           <HtmlText html={flipped ? card.back : card.front} />
-        </span>
+        </div>
       </FlipCard>
       <FlipActions
         flipped={flipped}

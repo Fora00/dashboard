@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { courseById } from '../index'
+import { courseTexts } from '../respellText'
 import {
   arSkeleton,
   arVowelCount,
@@ -13,15 +14,7 @@ import {
   weight,
 } from './respell'
 
-const c = courseById('arabo')!
-const fields = c.modules.flatMap((m) =>
-  [
-    m.lesson,
-    ...m.cards.flatMap((x) => [x.front, x.back]),
-    ...m.practice.flatMap((x) => [x.question, x.answer]),
-    ...m.quiz.flatMap((x) => [x.q, x.explanation, ...x.options]),
-  ].map((f) => [m.id, f] as const),
-)
+const fields = courseTexts(courseById('arabo')!)
 
 // Unvocalized fragments the lessons show on purpose (the bare article).
 const BARE_OK = new Set(['ال'])

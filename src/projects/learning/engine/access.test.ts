@@ -33,8 +33,10 @@ describe('resolveAccess: who sees which course', () => {
     expect(canSee(a, 'vocabolario')).toBe(false)
   })
 
-  it('a guest with no cached grants sees nothing (never every course)', () => {
-    const a = resolveAccess({ signedIn: true, owner: false, grants: undefined })
+  it('a guest whose grants were never fetched is still loading; once fetched, none means no course', () => {
+    expect(resolveAccess({ signedIn: true, owner: false, grants: undefined })).toBeUndefined()
+    const a = resolveAccess({ signedIn: true, owner: false, grants: [] })
+    expect(a).toBeDefined()
     expect(canSee(a, 'disegno')).toBe(false)
   })
 
@@ -46,6 +48,8 @@ describe('resolveAccess: who sees which course', () => {
   it('unknown session or unknown owner without a cache: undefined, nothing visible yet', () => {
     expect(resolveAccess({ signedIn: undefined, owner: undefined, grants: undefined })).toBeUndefined()
     expect(resolveAccess({ signedIn: true, owner: undefined, grants: undefined })).toBeUndefined()
+    // No grants, owner unknown: it may be the owner, who has none of her own.
+    expect(resolveAccess({ signedIn: true, owner: undefined, grants: [] })).toBeUndefined()
   })
 
   it('visibleRows keeps only the rows of visible courses', () => {

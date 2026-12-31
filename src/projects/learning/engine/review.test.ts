@@ -38,8 +38,9 @@ describe('dates and grades', () => {
   it('adds days across month ends', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
   })
-  it('again = tomorrow at step 0, hard = same interval, easy = next step (capped)', () => {
+  it('again = tomorrow at step 0, hard = same interval (2 days at step 0, not the same as again), easy = next step (capped)', () => {
     expect(schedule(3, 'again', '2026-11-20')).toEqual({ step: 0, due: '2026-11-21' })
+    expect(schedule(0, 'hard', '2026-11-20')).toEqual({ step: 0, due: '2026-11-22' })
     expect(schedule(2, 'hard', '2026-11-20')).toEqual({ step: 2, due: '2026-11-27' })
     expect(schedule(0, 'easy', '2026-11-20')).toEqual({ step: 1, due: '2026-11-23' })
     expect(schedule(5, 'easy', '2026-11-20')).toEqual({ step: 5, due: addDays('2026-11-20', 120) })

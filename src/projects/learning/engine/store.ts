@@ -8,7 +8,7 @@ import { db } from '../../../lib/db'
 import type { LearningPosition } from '../../../lib/db'
 import { courseMetas, loadedCourse } from '../courses/registry'
 import { visibleRows, VOCAB_ITEM, type CourseAccess } from './access'
-import type { LearnerState } from './progress'
+import { EMPTY_STATE, READ_ITEM, type LearnerState } from './progress'
 import type { LearningCourseRef } from './week'
 
 /**
@@ -23,15 +23,17 @@ export async function readLearnerStates(courseId?: string): Promise<Map<string, 
     courseId ? db.learningChecks.where('courseId').equals(courseId).toArray() : db.learningChecks.toArray(),
     courseId ? db.learningReviews.where('courseId').equals(courseId).toArray() : db.learningReviews.toArray(),
   ])
-  const out = new Map<string, LearnerState>()
+  const out = new Map<string, Omit<LearnerState, 'read'> & { read: Set<string> }>()
   const of = (id: string) => {
     let s = out.get(id)
-    if (!s) out.set(id, (s = { quiz: [], cards: [], practice: [], checks: [], reviews: [] }))
+    if (!s) out.set(id, (s = { quiz: [], cards: [], practice: [], checks: [], reviews: [], read: new Set() }))
     return s
   }
   for (const r of quiz) of(r.courseId).quiz.push(r)
   for (const r of cards) of(r.courseId).cards.push(r)
-  for (const r of practice) of(r.courseId).practice.push(r)
+  for (const r of practice)
+    if (r.itemId === READ_ITEM) of(r.courseId).read.add(r.moduleId)
+    else of(r.courseId).practice.push(r)
   for (const r of checks) of(r.courseId).checks.push(r)
   for (const r of reviews) of(r.courseId).reviews.push(r)
   return out
@@ -45,17 +47,7 @@ export const studyRefs = (): LearningCourseRef[] => [
 
 /** Live state of one course; `undefined` while the first read is loading. */
 export function useCourseState(courseId: string): LearnerState | undefined {
-  return useLiveQuery(
-    async () =>
-      (await readLearnerStates(courseId)).get(courseId) ?? {
-        quiz: [],
-        cards: [],
-        practice: [],
-        checks: [],
-        reviews: [],
-      },
-    [courseId],
-  )
+  return useLiveQuery(async () => (await readLearnerStates(courseId)).get(courseId) ?? EMPTY_STATE, [courseId])
 }
 
 /** The module last opened in any visible course (synced); undefined while loading, null when there is none. */

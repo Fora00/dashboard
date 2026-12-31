@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { LearningCard, LearningQuizAnswer, LearningReview } from '../../../lib/db'
 import type { Course } from './types'
 import { db, resetDb } from '../../../test/fakeDb'
+import { EMPTY_STATE, READ_ITEM } from './progress'
 import { VOCAB_COURSE_ID } from '../vocab/progress'
 import { readLearnerStates, studyRefs } from './store'
 import { describeLearningActivity, summarizeLearningWeek } from './week'
@@ -43,8 +44,7 @@ const card = (moduleId: string, itemId: string, day: string): LearningCard => ({
   itemId,
   updatedAt: at(day),
 })
-const state = (quiz: LearningQuizAnswer[], cards: LearningCard[]) =>
-  new Map([['lab', { quiz, cards, practice: [], checks: [], reviews: [] }]])
+const state = (quiz: LearningQuizAnswer[], cards: LearningCard[]) => new Map([['lab', { ...EMPTY_STATE, quiz, cards }]])
 
 describe('summarizeLearningWeek', () => {
   it("counts only the week's activity, but progress is overall", () => {
@@ -111,10 +111,11 @@ describe('the week from the stored rows', () => {
     reviewedOn: day,
   })
 
-  it('counts ticks, Ripasso and Vocabolario, and each item once', async () => {
+  it('counts ticks, Ripasso and Vocabolario, each item once, and a lesson read as nothing', async () => {
     await db.learningPractice.bulkPut([
       { ...row('disegno', 'p1', '2026-10-20'), done: 1, notes: '' },
       { ...row('disegno', 'p3', '2026-10-20'), done: 0, notes: 'only notes' },
+      { ...row('disegno', READ_ITEM, '2026-10-24'), done: 1, notes: '' }, // "Letta ✓"
     ])
     await db.learningChecks.bulkPut([
       { ...row('disegno', 'p1', '2026-10-20'), checked: [0] }, // the same exercise

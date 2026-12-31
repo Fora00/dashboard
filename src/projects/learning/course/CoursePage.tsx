@@ -67,11 +67,13 @@ function ModuleRow({
   mod,
   p,
   split,
+  read,
 }: {
   courseId: string
   mod: CourseModule
   p: ModuleProgress
   split: boolean
+  read: boolean
 }) {
   return (
     <li>
@@ -87,6 +89,7 @@ function ModuleRow({
               Sapere {p.know.percent}% · Saper fare {p.skill.total === 0 ? '—' : `${p.skill.percent}%`}
             </span>
           )}
+          {read && <span className="block text-xs text-slate-600 dark:text-slate-300">Letta ✓</span>}
           {mod.verify && (
             <span className="block text-xs font-medium text-amber-700 dark:text-amber-300">⚠ da verificare</span>
           )}
@@ -119,6 +122,7 @@ function CourseView({ course }: { course: Course }) {
       return {
         ...g,
         mods,
+        read: mods.filter((m) => state.read.has(m.id)).length,
         percent: percent(
           sum((p) => p.done),
           sum((p) => p.total),
@@ -187,7 +191,8 @@ function CourseView({ course }: { course: Course }) {
               >
                 <span className="min-w-0">{g.label}</span>
                 <span className="shrink-0 text-xs font-normal text-slate-500 tabular-nums dark:text-slate-400">
-                  {g.mods.length === 1 ? '1 modulo' : `${g.mods.length} moduli`} · {g.percent}%{' '}
+                  {g.mods.length === 1 ? '1 modulo' : `${g.mods.length} moduli`}
+                  {g.read > 0 && ` · ${g.read === 1 ? '1 letta' : `${g.read} lette`}`} · {g.percent}%{' '}
                   <span aria-hidden>{open ? '▾' : '▸'}</span>
                 </span>
               </button>
@@ -201,6 +206,7 @@ function CourseView({ course }: { course: Course }) {
                     mod={m}
                     p={progress.modules[m.id]!}
                     split={progress.split}
+                    read={state.read.has(m.id)}
                   />
                 ))}
               </ul>

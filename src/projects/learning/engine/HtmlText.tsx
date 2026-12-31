@@ -1,30 +1,56 @@
-import { createElement, type ReactNode } from 'react'
-import { parseHtml, type HtmlNode } from './html'
+import { createElement, Fragment, type ReactNode } from 'react'
+import { parseHtml, scriptRuns, type HtmlNode } from './html'
 import { figures } from '../figures/figures'
 
-// `anchors` numbers the <h3>s (same order as headingsOf) so the jump list can scroll to them.
-function render(nodes: HtmlNode[], anchors?: { prefix: string; n: number }): ReactNode[] {
-  return nodes.map((n, i) =>
-    typeof n === 'string' ? (
-      n
-    ) : n.tag === 'fig' ? (
-      figures[n.fig ?? ''] ? (
+/** Russian and Arabic words carry their language, so a screen reader does not read them with the Italian voice. */
+function withLang(text: string, key: number): ReactNode {
+  const runs = scriptRuns(text)
+  if (!runs.some((r) => r.lang)) return text
+  return (
+    <Fragment key={key}>
+      {runs.map((r, i) =>
+        r.lang ? (
+          <span key={i} lang={r.lang}>
+            {r.text}
+          </span>
+        ) : (
+          r.text
+        ),
+      )}
+    </Fragment>
+  )
+}
+
+// `anchors` numbers the <h3>s (same order as headingsOf) so the jump list can scroll to them. `boxed`: already inside
+// a scroll box; any other table gets one here, so a wide table never moves the page and authors cannot forget it.
+function render(nodes: HtmlNode[], anchors?: { prefix: string; n: number }, boxed = false): ReactNode[] {
+  return nodes.map((n, i) => {
+    if (typeof n === 'string') return withLang(n, i)
+    if (n.tag === 'fig')
+      return figures[n.fig ?? ''] ? (
         <figure key={i} className="learning-fig">
           {figures[n.fig ?? '']}
         </figure>
       ) : null
+    const inBox = boxed || (n.cls?.split(' ').includes('tblw') ?? false)
+    const el = createElement(
+      n.tag,
+      {
+        key: i,
+        className: n.cls,
+        lang: n.lang,
+        ...(anchors && n.tag === 'h3' ? { id: `${anchors.prefix}${anchors.n++}`, tabIndex: -1 } : {}),
+      },
+      ...(n.tag === 'br' ? [] : render(n.children, n.tag === 'h3' ? undefined : anchors, inBox)),
+    )
+    return n.tag === 'table' && !inBox ? (
+      <div key={i} className="tblw">
+        {el}
+      </div>
     ) : (
-      createElement(
-        n.tag,
-        {
-          key: i,
-          className: n.cls,
-          ...(anchors && n.tag === 'h3' ? { id: `${anchors.prefix}${anchors.n++}`, tabIndex: -1 } : {}),
-        },
-        ...(n.tag === 'br' ? [] : n.tag === 'h3' ? render(n.children) : render(n.children, anchors)),
-      )
-    ),
-  )
+      el
+    )
+  })
 }
 
 /** Course HTML as React elements (allowlisted, never innerHTML). `block` wraps it with lesson typography. */

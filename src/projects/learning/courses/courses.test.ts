@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseHtml } from '../engine/html'
+import { figures } from '../figures/figures'
 import type { Course, CourseModule } from '../engine/types'
 import { courses } from './index'
 
@@ -43,7 +44,7 @@ const PROFILES: Record<string, Profile> = {
     minCards: 4,
     minPractice: 1,
     options: [4],
-    maxSlot: 0.45,
+    maxSlot: 0.35,
     maxLongest: 0.25,
   },
   'python-path': {
@@ -83,7 +84,7 @@ const PROFILES: Record<string, Profile> = {
     minCards: 0,
     minPractice: 1,
     options: [2, 3, 4],
-    maxSlot: 0.65,
+    maxSlot: 0.4,
     maxLongest: 0.89,
   },
   spagnolo: LANG(),
@@ -118,8 +119,8 @@ describe('every course: universal invariants', () => {
     for (const c of courses) expect(new Set(c.modules.map((m) => m.id)).size, c.id).toBe(c.modules.length)
   })
 
-  it('ids fit the SQL checks of the learning_* tables (no ":", 1-60 chars, row id <= 200)', () => {
-    const ok = (s: string) => s.length >= 1 && s.length <= 60 && !s.includes(':')
+  it('ids fit the SQL checks of the learning_* tables (no ":", 1-60 chars, row id <= 200) and are not reserved ("_")', () => {
+    const ok = (s: string) => s.length >= 1 && s.length <= 60 && !s.includes(':') && !s.startsWith('_')
     for (const c of courses) {
       expect(ok(c.id), c.id).toBe(true)
       for (const m of c.modules) {
@@ -155,6 +156,18 @@ describe('every course: universal invariants', () => {
           // Stored answers are AUTHOR_BASE (10) + author index, inside the column check 0..20.
           expect(q.options.length, `${c.id}/${m.id}/${q.id} too many options`).toBeLessThanOrEqual(10)
         }
+  })
+
+  it('every figure it names exists (a wrong id shows nothing, silently)', () => {
+    for (const c of courses)
+      for (const m of c.modules) {
+        const ids = [
+          ...fieldsOf(m).flatMap((f) => [...f.matchAll(/<fig id="([^"]*)"/g)].map((x) => x[1])),
+          ...m.quiz.flatMap((x) => [x.fig, ...(x.optionFigs ?? [])]),
+          ...m.practice.map((x) => x.modelFig),
+        ].filter((x) => x !== undefined)
+        for (const id of ids) expect(figures[id], `${c.id}/${m.id} -> ${id}`).toBeDefined()
+      }
   })
 
   it('every HTML field keeps all its tags (nothing dropped by the allowlist, no raw < in code)', () => {

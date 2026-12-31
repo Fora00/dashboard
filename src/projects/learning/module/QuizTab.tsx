@@ -109,11 +109,14 @@ export function QuizTab({ courseId, mod, state }: Props) {
                 )
               })}
             </div>
-            {a && (
-              <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
-                <strong>{a.correct === 1 ? 'Esatto.' : 'Non proprio.'}</strong> <HtmlText html={q.explanation} />
-              </p>
-            )}
+            {/* Always there, so the outcome is announced when it arrives. */}
+            <div role="status">
+              {a && (
+                <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
+                  <strong>{a.correct === 1 ? 'Esatto.' : 'Non proprio.'}</strong> <HtmlText html={q.explanation} />
+                </p>
+              )}
+            </div>
           </fieldset>
         )
       })}

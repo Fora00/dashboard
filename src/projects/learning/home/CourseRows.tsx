@@ -1,14 +1,15 @@
 // Compact rows: every course on the Learning home, by area (long summaries live on the course page).
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../../../components/Card'
 import { FOCUS_RING_INSET } from '../../../components/focus'
 import { courseGroups, loadedCourse, type CourseGroupId, type CourseMeta } from '../courses/registry'
 import { courseProgress } from '../engine/progress'
 import { useCourseState } from '../engine/store'
-import { loadAllThemes, loadedThemes, visibleThemes } from '../vocab/index'
+import { visibleThemes } from '../vocab/index'
 import { VOCAB_COURSE_ID } from '../vocab/progress'
 import { useAllowedLangs } from '../vocab/useAllowedLangs'
+import { useThemes } from '../vocab/useThemes'
 import { useVisibleCourses } from './useVisibleCourses'
 
 /** "Spagnolo: da A1 a B2" -> name "Spagnolo", detail "da A1 a B2". */
@@ -47,17 +48,7 @@ function CourseRow({ meta }: { meta: CourseMeta }) {
 
 function VocabRow() {
   // Counts come from the words themselves (the four small words chunks, precached by the PWA).
-  const [themes, setThemes] = useState(loadedThemes)
-  useEffect(() => {
-    if (themes) return
-    let live = true
-    void loadAllThemes()
-      .then((t) => live && setThemes(t))
-      .catch(() => undefined) // offline, never downloaded: no counts
-    return () => {
-      live = false
-    }
-  }, [themes])
+  const { themes } = useThemes()
   const words = themes?.reduce((n, t) => n + t.words.length, 0)
   const langs = useAllowedLangs()
   return (

@@ -2,33 +2,13 @@
 // compared on (1) number of vowels = number of syllables, (2) the CAPS syllable = the stressed vowel and
 // (3) the consonant skeleton (voicing and vowels ignored: reduction and devoicing are written by hand).
 
+import { broken, pairFinder, plainText } from '../respellText'
+
 export const CYR_VOWELS = 'аеёиоуыэюя'
 const ACUTE = '\u0301'
 
-export interface Pair {
-  word: string
-  pron: string
-}
-
 /** `Cyrillic words [pron]` pairs in a lesson/card text (tags stripped). */
-export function pairs(html: string): Pair[] {
-  const text = html.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')
-  const out: Pair[] = []
-  for (const m of text.matchAll(/([^\s[\]]+(?:\s+[^\s[\]]+){0,9})\s*\[([A-Za-z'.,!?;: -]{2,120})\]/g)) {
-    const pron = m[2]!
-      .replace(/[.,!?;:]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-    const n = pron.split(/\s+/).length
-    const words = m[1]!
-      .split(/\s+/)
-      .slice(-n)
-      .map((x) => x.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, ''))
-    if (words.length !== n || words.some((x) => !/[Ѐ-ӿ]/.test(x))) continue
-    out.push({ word: words.join(' '), pron })
-  }
-  return out
-}
+export const pairs = pairFinder("A-Za-z'", /[Ѐ-ӿ]/)
 
 const LAT: Record<string, string> = {
   а: 'a',
@@ -137,15 +117,45 @@ export function stressIndex(pron: string): number {
 
 export const pronSyllables = (pron: string): number => pron.split('-').filter((s) => /[aeiouyAEIOUY]/.test(s)).length
 
-/** Cyrillic words (with stress marks) of 2+ vowels that carry no mark and no ё. */
-export function unmarked(html: string): string[] {
-  const text = html.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')
+/** Cyrillic words whose stress mark is missing (two vowels or more) or should not be there (one vowel). */
+export function badMarks(html: string): string[] {
+  const text = plainText(html)
   const out: string[] = []
   for (const m of text.matchAll(/(?:[Ѐ-ӿ]|\u0301)+/g)) {
     const w = m[0]
-    // affixes and endings such as "-ешь", "про-", "ни-" are not words
+    // affixes and endings such as "-ешь", "-а́", "про-" are not words
     if (text[m.index - 1] === '-' || text[m.index + w.length] === '-') continue
-    if (cyrVowelCount(w) >= 2 && cyrStressIndex(w) < 0) out.push(w)
+    const n = cyrVowelCount(w)
+    if (n >= 2 ? cyrStressIndex(w) < 0 : n === 1 && w.includes(ACUTE)) out.push(w)
   }
   return out
+}
+
+/** Words whose sound is not the letter-by-letter one, beyond what SOUND covers. */
+const IRREGULAR = new Set(['что', 'чтобы', 'конечно', 'дорого', 'много', 'немного', 'строго', 'шестьсот'])
+
+/** The legend's rules (pron.ts) that the respelling of one word breaks. */
+export function wordProblems(word: string, pron: string): string[] {
+  const x = stripAcute(word).toLowerCase()
+  const p = pron.toLowerCase()
+  const syls = pron.split('-')
+  const vowels = cyrVowelCount(word)
+  return broken({
+    'as many syllables as vowels': pronSyllables(pron) === vowels,
+    'the stress where the mark is': vowels < 2 || stressIndex(pron) === cyrStressIndex(word),
+    'one syllable in capitals': vowels < 2 || syls.filter((s) => /[A-Z]/.test(s) && s === s.toUpperCase()).length === 1,
+    'the same consonants': IRREGULAR.has(x) || skeleton(pron) === cyrSkeleton(word),
+    'y, not i, after zh sh ts': !/(zh|sh|ts)i/.test(p.replace(/shsh/g, 'SS')),
+    // a final unstressed -ча/-ща is a schwa written c+ia (ты́сяча [TY-si-cia]); only earlier syllables reduce to ci
+    'unstressed ча/ща as ci/shshi': !syls
+      .slice(0, -1)
+      .some((s) => s === s.toLowerCase() && /^(cia|cio|ciu|shsha|shshu)/.test(s)),
+    // пью, пьёшь...: PIU, PIOSH (no apostrophe); after ч ш щ ж the soft sign changes nothing (ночью [NO-ciu])
+    "ь + vowel as '-i": /^пь[ёюеи]/.test(x) || !/ь[аеёиоуыэюя]/.test(x.replace(/[чшщж]ь/g, 'X')) || /'-i/.test(p),
+    'ъ + vowel as -i': !/ъ[аеёиоуыэюя]/.test(x) || /-i[aeou]/.test(p),
+    '-ться / -тся as tsa': !/т(ь)?ся$/.test(x) || p.endsWith('tsa'),
+    'final voiced consonant devoiced':
+      x.length < 3 || !/[бвгдзж]$/.test(x) || !/(b|v|g|d|z|zh)$/.test(p.replace(/'$/, '')),
+    'в devoiced before a voiceless consonant': !/^в[кптфхцчшщс]/.test(x) || x.length <= 2 || p.startsWith('f'),
+  })
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { EventPrefs } from '../../lib/db'
 import { setFavouriteCategories } from '../../lib/eventMarksSync'
-import { useListParams, useSearchText } from '../cucina/listState'
+import { useListParams, useSearchText } from '../../lib/listState'
 import {
   activeChip,
   chipFromParam,

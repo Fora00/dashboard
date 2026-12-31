@@ -3,18 +3,19 @@ import { db, resetDb } from '../test/fakeDb'
 import { drain } from '../test/drain'
 import { courseById } from '../projects/learning/courses'
 import { courseProgress } from '../projects/learning/engine/progress'
+import { readLearnerStates } from '../projects/learning/engine/store'
 import {
   answerQuiz,
   answerReviewQuiz,
   gradeReview,
   MAX_NOTES_LENGTH,
-  migrateVocabKeys,
   resetCards,
   resetCourse,
   resetQuiz,
   resetWrongQuiz,
   setCardKnown,
   setCardsLater,
+  setLessonRead,
   setPracticeDone,
   setPosition,
   setPracticeNotes,
@@ -102,6 +103,25 @@ describe('practice', () => {
       { itemId: 'p1', done: 1, notes: 'punti' },
       { itemId: 'p2', done: 1, notes: 'punti' },
     ])
+  })
+})
+
+describe('"Letta ✓"', () => {
+  it('is kept apart from the exercises, comes off, and goes with resetCourse', async () => {
+    const course = courseById(C)!
+    await setPracticeDone(C, 'http', 'p1', true)
+    await setLessonRead(C, 'http', true)
+    await setLessonRead(C, 'api', true)
+    const s = (await readLearnerStates(C)).get(C)!
+    expect([...s.read].sort()).toEqual(['api', 'http'])
+    expect(s.practice.map((r) => r.itemId)).toEqual(['p1'])
+    expect(courseProgress(course, s).done).toBe(1)
+
+    await setLessonRead(C, 'http', false)
+    expect([...(await readLearnerStates(C)).get(C)!.read]).toEqual(['api'])
+    expect((await ops('learning_practice')).at(-1)).toMatchObject({ op: 'delete', rowId: `${C}:http:_letta` })
+    await resetCourse(C)
+    expect((await readLearnerStates(C)).size).toBe(0)
   })
 })
 
@@ -246,54 +266,9 @@ describe('ripasso (synced)', () => {
   })
 })
 
-describe('Vocabolario rows keyed by word (A2)', () => {
+describe('Vocabolario rows keyed by word', () => {
   const V = 'vocabolario'
-  const oldCard = (theme: string, itemId: string, updatedAt: number) => ({
-    id: `${V}:${theme}:${itemId}`,
-    courseId: V,
-    moduleId: theme,
-    itemId,
-    updatedAt,
-  })
-
-  it('rewrites theme-keyed cards and Ripasso rows through the outbox, once (idempotent)', async () => {
-    await db.learningCards.bulkPut([oldCard('saluti', 'pane.es', 3), oldCard('cibo-bevande', 'pane.es', 5)])
-    await db.learningReviews.put({
-      id: `card:${V}:saluti:pane.es`,
-      kind: 'card',
-      courseId: V,
-      moduleId: 'saluti',
-      itemId: 'pane.es',
-      step: 2,
-      due: '2026-12-01',
-      reviewedOn: '2026-11-20',
-      updatedAt: 6,
-    })
-    await setCardKnown(C, 'http', 'c1', true) // a course card: untouched
-    await db.outbox.clear()
-    await Promise.all([migrateVocabKeys(), migrateVocabKeys()]) // concurrent calls share one run
-    expect((await db.learningCards.toArray()).map((c) => c.id).sort()).toEqual([`${C}:http:c1`, `${V}:_words:pane.es`])
-    expect(await db.learningCards.get(`${V}:_words:pane.es`)).toMatchObject({
-      moduleId: '_words',
-      updatedAt: 5,
-    })
-    expect((await db.learningReviews.toArray()).map((r) => [r.id, r.step])).toEqual([[`card:${V}:_words:pane.es`, 2]])
-    const cardOps = (await ops('learning_cards')).map((o) => `${o.op} ${o.rowId}`).sort()
-    expect(cardOps).toEqual([
-      `delete ${V}:cibo-bevande:pane.es`,
-      `delete ${V}:saluti:pane.es`,
-      `upsert ${V}:_words:pane.es`,
-    ])
-    expect((await ops('learning_reviews')).map((o) => `${o.op} ${o.rowId}`).sort()).toEqual([
-      `delete card:${V}:saluti:pane.es`,
-      `upsert card:${V}:_words:pane.es`,
-    ])
-    const before = await db.outbox.count()
-    await migrateVocabKeys()
-    expect(await db.outbox.count()).toBe(before)
-  })
-
-  it('a word marked known stays known in any theme; setWordKnown and resets write one batch', async () => {
+  it('setWordKnown and resets write one batch, only for the languages a word has', async () => {
     await setWordKnown('pane', ['es', 'fr', 'de'], true)
     expect((await db.learningCards.toArray()).map((c) => c.id).sort()).toEqual([
       `${V}:_words:pane.de`,
@@ -312,11 +287,5 @@ describe('Vocabolario rows keyed by word (A2)', () => {
     await resetThemeLangs([word], known, ['es', 'de']) // de missing in this word: its mark stays
     expect((await db.learningCards.toArray()).map((c) => c.itemId).sort()).toEqual(['pane.de', 'pane.fr'])
     expect((await ops('learning_cards')).length).toBe(4) // 3 upserts + 1 delete
-  })
-
-  it('setWordKnown first rewrites old rows, so un-knowing reaches a theme-keyed mark', async () => {
-    await db.learningCards.put(oldCard('saluti', 'pane.es', 3))
-    await setWordKnown('pane', ['es'], false)
-    expect(await db.learningCards.count()).toBe(0)
   })
 })

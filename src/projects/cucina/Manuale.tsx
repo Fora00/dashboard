@@ -14,7 +14,7 @@ import { CucinaHeader } from './CucinaHeader'
 import { mayDiscard } from './discard'
 import { foodById } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
-import { backTo, useListParams, useSearchText } from './listState'
+import { backTo, useListParams, useSearchText } from '../../lib/listState'
 import { filterCards, MANUAL_CATEGORIES, manualCategory } from './manual'
 import { ManualForm } from './ManualForm'
 

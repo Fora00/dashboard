@@ -7,6 +7,7 @@ import type { CourseState } from '../engine/progress'
 import { toggleCheck } from '../../../lib/learningLocal'
 import { MAX_NOTES_LENGTH, setPracticeDone, setPracticeNotes } from '../../../lib/learningSync'
 import { ItemSketches } from './Sketches'
+import { courseMetaById } from '../courses/registry'
 import type { CourseModule, PracticeItem } from '../engine/types'
 
 interface Props {
@@ -120,6 +121,14 @@ function Item({
   )
 }
 
+function intro(courseId: string, mod: CourseModule): string {
+  if (mod.practice.some((p) => p.checklist))
+    return 'Fai l\'esercizio su carta, con il tempo indicato. Poi controlla il foglio con i criteri: contano i sì, non il "bello".'
+  if (courseMetaById(courseId)?.group === 'lingue')
+    return 'Rispondi a voce alta o per iscritto, poi confronta con la traccia.'
+  return 'Rispondi a voce alta, come in colloquio, anche solo per un minuto. Scrivi i punti chiave se vuoi, poi confronta con la traccia.'
+}
+
 export function PracticeTab({ courseId, mod, state }: Props) {
   const rows = new Map(
     state.practice.filter((r) => r.courseId === courseId && r.moduleId === mod.id).map((r) => [r.itemId, r]),
@@ -129,11 +138,7 @@ export function PracticeTab({ courseId, mod, state }: Props) {
   )
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        {mod.practice.some((p) => p.checklist)
-          ? 'Fai l\'esercizio su carta, con il tempo indicato. Poi controlla il foglio con i criteri: contano i sì, non il "bello".'
-          : 'Rispondi a voce alta, come in colloquio, anche solo per un minuto. Scrivi i punti chiave se vuoi, poi confronta con la traccia.'}
-      </p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{intro(courseId, mod)}</p>
       {mod.practice.map((item) => (
         <Item
           key={item.id}

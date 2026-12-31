@@ -12,7 +12,7 @@ export interface QuizQuestion {
   answer: number
   /**
    * order[j] = author-order index (position as written) of the option shown at j; set by
-   * kit.ts q(), absent = options are in author order. Stored answers use it (quizAnswer.ts).
+   * kit.ts q() and shuffleQuiz(), absent = options are in author order. Stored answers use it (quizAnswer.ts).
    */
   order?: number[]
   explanation: string

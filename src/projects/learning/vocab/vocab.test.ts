@@ -11,32 +11,15 @@ import { vsecW as ruVsecW } from '../courses/russo/vsecw'
 import { tableRow, vsecWFor } from '../courses/vocabTable'
 import { FALLBACK_THEME, loadAllThemes, loadedWord, themeMetas, visibleThemes, wordLoaders } from './index'
 import { groupThemes, mergeWords, wordLangs } from './merge'
-import {
-  isOldVocabRow,
-  knownIn,
-  themeCount,
-  vocabCardId,
-  vocabDeck,
-  vocabItemId,
-  VOCAB_COURSE_ID,
-  VOCAB_MODULE_ID,
-  vocabRekeyPlan,
-  wordKnown,
-} from './progress'
+import { knownIn, themeCount, vocabDeck, vocabItemId, VOCAB_COURSE_ID, VOCAB_MODULE_ID, wordKnown } from './progress'
 import { dueItems, sourcesOf } from '../engine/review'
-import type { LearningCard, LearningReview } from '../../../lib/db'
+import type { LearningCard } from '../../../lib/db'
 import { LANGS, type Lang, type VocabWord, type WordEntry } from './types'
 import { normalize, posMatches, searchThemes, wordMatches } from './search'
-import { expected as esExpected } from '../courses/spagnolo/respell'
-import {
-  cyrSkeleton,
-  cyrStressIndex,
-  cyrVowelCount,
-  pronSyllables,
-  skeleton,
-  stressIndex,
-  stripAcute,
-} from '../courses/russo/respell'
+import { problems as esProblems, spelledOut } from '../courses/spagnolo/respell'
+import { problems as frProblems, stressedLast } from '../courses/francese/respell'
+import { pairProblems as dePairProblems, problems as deProblems } from '../courses/tedesco/respell'
+import { badMarks, wordProblems as ruProblems } from '../courses/russo/respell'
 
 // The four words files, imported statically here (the app loads them lazily through ./index.ts).
 const LISTS: Record<Lang, WordEntry[]> = { es: esWords, fr: frWords, de: deWords, ru: ruWords }
@@ -52,7 +35,6 @@ const prons = entries.flatMap(({ l, e, tag }) => {
   if (e.pl && e.plPron) out.push({ id: `${tag} pl`, l, w: e.pl, pron: e.plPron, pos: e.pos })
   return out
 })
-const of = (l: Lang) => prons.filter((p) => p.l === l)
 /** Alternatives "a / b" split into parallel pieces. */
 const alts = (s: string) => s.split(' / ')
 
@@ -251,169 +233,52 @@ describe('course tables from words.ts (vsecW)', () => {
   })
 })
 
-describe('russian respelling', () => {
-  it('marks the stress on every Cyrillic word of 2+ vowels (also in notes and examples), never on one-vowel words', () => {
-    // Cyrillic anywhere: the Russian entries and every note (notes in other languages cite Russian words too).
-    const texts = entries.flatMap(({ l, e }) => (l === 'ru' ? [e.w, e.pl, e.ex, e.note, e.itNote] : [e.note, e.itNote]))
-    for (const s of texts) {
-      if (!s) continue
-      for (const m of s.matchAll(/(?:[Ѐ-ӿ]|\u0301)+/g)) {
-        const word = m[0]
-        if (cyrVowelCount(word) >= 2) expect.soft(cyrStressIndex(word), `${word} in «${s}»`).toBeGreaterThanOrEqual(0)
-        else expect.soft(word.includes('\u0301'), `${word} in «${s}»`).toBe(false)
-      }
-    }
-  })
-
-  it('matches syllables, stress and consonant skeleton word by word', () => {
-    for (const p of of('ru'))
-      alts(p.w).forEach((wa, ai) => {
-        const ws = wa.split(/\s+/)
-        const ps = alts(p.pron)[ai]!.split(/\s+/)
-        expect(ps.length, `${p.id}: word count`).toBe(ws.length)
-        ws.forEach((w, i) => {
-          const pr = ps[i]!
-          const tag = `${p.id}: ${w} [${pr}]`
-          expect.soft(pronSyllables(pr), `${tag} syllables`).toBe(cyrVowelCount(w))
-          if (cyrVowelCount(w) >= 2) {
-            expect.soft(stressIndex(pr), `${tag} stress`).toBe(cyrStressIndex(w))
-            expect
-              .soft(pr.split('-').filter((s) => /[A-Z]/.test(s) && s === s.toUpperCase()).length, `${tag} one CAPS`)
-              .toBe(1)
-          }
-          expect.soft(skeleton(pr), `${tag} consonants`).toBe(cyrSkeleton(w))
-        })
+// The rules are the courses' own (courses/<lang>/respell.ts): here they run on the words files.
+describe('respellings follow the legend of their language', () => {
+  /** `check(w, pron)` on every entry and plural, one "/" alternative at a time. */
+  const each = (l: Lang, check: (w: string, pron: string) => string[]) => {
+    for (const p of prons.filter((x) => x.l === l))
+      alts(p.w).forEach((w, i) => {
+        const pron = alts(p.pron)[i]!
+        expect.soft(check(w, pron), `${p.id}: ${w} [${pron}]`).toEqual([])
       })
-  })
+  }
 
-  it('follows the legend rules (y after zh/sh/ts, -ться = tsa, final devoicing, в devoiced)', () => {
-    for (const p of of('ru'))
-      alts(p.w).forEach((wa, ai) => {
-        const ps = alts(p.pron)[ai]!.split(/\s+/)
-        wa.split(/\s+/).forEach((w, i) => {
-          const pr = ps[i]!
-          const x = stripAcute(w).toLowerCase()
-          const tag = `${p.id}: ${w} [${pr}]`
-          expect.soft(/(zh|sh|ts)i/.test(pr.toLowerCase().replace(/shsh/g, 'SS')), tag).toBe(false)
-          if (/т(ь)?ся$/.test(x)) expect.soft(/tsa$/i.test(pr), tag).toBe(true)
-          if (x.length >= 3 && /[бвгдзж]$/.test(x))
-            expect.soft(/(b|v|g|d|z|zh)$/i.test(pr.replace(/'$/, '')), tag).toBe(false)
-          if (/^в[кптфхцчшщс]/.test(x) && x.length > 2) expect.soft(/^f/i.test(pr), tag).toBe(true)
-        })
-      })
+  it('russian, word by word', () => {
+    each('ru', (w, pron) => {
+      const ws = w.split(/\s+/)
+      const ps = pron.split(/\s+/)
+      return ws.length === ps.length ? ws.flatMap((x, i) => ruProblems(x, ps[i]!)) : ['as many words']
+    })
   })
-})
-
-describe('spanish respelling', () => {
-  // Same normalisation as the course check (seseo th/s, ss/s, dh/d).
-  const norm = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[-\s']/g, '')
-      .replace(/th/g, 's')
-      .replace(/ss/g, 's')
-      .replace(/dh/g, 'd')
-  it('spells out the legend letter by letter', () => {
-    for (const p of of('es'))
-      alts(p.w).forEach((wa, ai) => {
-        const exp = norm(
-          wa
-            .replace(/[¿?¡!,.]/g, '')
-            .split(/\s+/)
-            .map(esExpected)
-            .join(''),
-        )
-        expect.soft(norm(alts(p.pron)[ai]!), `${p.id}: ${wa} [${p.pron}]`).toBe(exp)
-      })
+  it('Cyrillic words carry their stress mark, in the notes of every language too', () => {
+    for (const { l, e, tag } of entries)
+      for (const s of l === 'ru' ? [e.w, e.pl, e.ex, e.note, e.itNote] : [e.note, e.itNote])
+        expect.soft(badMarks(s ?? ''), tag).toEqual([])
   })
-  it('never writes c before u (c = ch) and writes the initial r as rr', () => {
-    for (const p of of('es')) {
-      expect.soft(/(^|[ -])[Cc][uU]/.test(p.pron), `${p.id}: [${p.pron}]`).toBe(false)
-      if (/^r/i.test(p.w)) expect.soft(/^rr/i.test(p.pron), `${p.id}: [${p.pron}]`).toBe(true)
-    }
+  it('spanish, letter by letter', () => {
+    each('es', (word, pron) => [...esProblems({ word, pron }), ...(spelledOut(word, pron) ? [] : ['spelled out'])])
   })
-})
-
-describe('french respelling', () => {
-  const sylls = (p: string) => p.split(/[-\s/]+/).filter(Boolean)
-  it('uses only the legend symbols (no capital Ë, no IPA nasals, no ó ô â ê î û à)', () => {
-    for (const p of of('fr')) {
-      expect.soft(p.pron.includes('Ë'), p.id).toBe(false)
-      expect.soft(/[̃ɛɑœɔ]/.test(p.pron), p.id).toBe(false)
-      expect.soft(/[óôâêîûà]/i.test(p.pron), p.id).toBe(false)
-    }
+  it('french, stressed on the last syllable', () => {
+    each('fr', (_, pron) => [...frProblems(pron), ...(stressedLast(pron) ? [] : ['stress on the last syllable'])])
   })
-  it('never follows a nasal vowel with n/m in the same syllable, writes the semivowel as y', () => {
-    for (const p of of('fr')) {
-      for (const s of sylls(p.pron)) expect.soft(/[õãẽÕÃẼ][nmNM]/.test(s), `${p.id}: ${s}`).toBe(false)
-      expect.soft(/[iI][õãẽÕÃẼéèÉÈ]/.test(p.pron), `${p.id}: [${p.pron}]`).toBe(false)
-    }
-  })
-  it('stresses the last syllable of the group that does not end in ë, fully in capitals', () => {
-    for (const p of of('fr'))
-      for (const a of alts(p.pron)) {
-        const s = sylls(a)
-        const last = s.map((x) => !x.endsWith('ë')).lastIndexOf(true)
-        s.forEach((x, i) => {
-          const caps = /[A-ZÉÈÒÜÖÕÃẼ]/.test(x)
-          expect.soft(caps, `${p.id}: [${a}] syllable ${x}`).toBe(i === last)
-          if (caps) expect.soft(/[a-zçéèòüöõãẽ]/.test(x), `${p.id}: [${a}] syllable ${x}`).toBe(false)
-        })
-      }
-  })
-  it('writes the weak e of le/de/que... as ë', () => {
-    for (const p of of('fr'))
-      for (const tok of p.pron.split(/[\s/-]+/))
-        expect.soft(/^(le|de|ne|je|me|te|se|ce|que)$/.test(tok), `${p.id}: [${p.pron}]`).toBe(false)
-  })
-})
-
-describe('german respelling', () => {
-  it('has no lowercase é/è/à and no plain E: (long e is É: or È:)', () => {
-    for (const p of of('de')) {
-      expect.soft(/[éèà]/.test(p.pron), `${p.id}: [${p.pron}]`).toBe(false)
-      expect.soft(/(^|[^ÉÈ])E:/.test(p.pron), `${p.id}: [${p.pron}]`).toBe(false)
-    }
-  })
-  it('writes È: only for ä words', () => {
-    for (const p of of('de')) {
-      const ws = p.w.split(/\s+/)
-      p.pron.split(/\s+/).forEach((pr, i) => {
-        if (/È:/.test(pr)) expect.soft(/[äÄ]/.test(ws[i] ?? ''), `${p.id}: ${p.w} [${p.pron}]`).toBe(true)
-      })
-    }
-  })
-  it('writes a stressed syllable fully in capitals', () => {
-    for (const p of of('de'))
-      for (const s of p.pron.split(/[-\s]/))
-        if (/[A-ZÄÖÜÉÈ]/.test(s)) expect.soft(/[a-zçäöü]/.test(s.replace(/ë/g, '')), `${p.id}: ${s}`).toBe(false)
-  })
-  it('writes final -er as a, ss only between vowels, and never splits ng', () => {
-    for (const p of of('de'))
-      for (const tok of p.pron.split(/\s+/)) {
-        const last = tok.split('-').pop() ?? ''
-        if (tok.includes('-')) expect.soft(/^[bdfgklmnprstvz]er$/.test(last), `${p.id}: ${tok}`).toBe(false)
-        expect.soft(/ss(?![aeiouäöüëéèAEIOUÄÖÜÉÈ]|-[aeiouäöüëéèAEIOUÄÖÜÉÈ])/i.test(tok), `${p.id}: ${tok}`).toBe(false)
-        expect.soft(/[nN]-[gG]/.test(tok), `${p.id}: ${tok}`).toBe(false)
-      }
-  })
-  it('writes consonant j as J, never I + vowel', () => {
-    for (const p of of('de')) expect.soft(/(^|[-\s])I[AEOUÜ]/.test(p.pron), `${p.id}: [${p.pron}]`).toBe(false)
+  it('german', () => {
+    each('de', (word, pron) => [...deProblems(pron), ...dePairProblems({ word, pron })])
   })
 })
 
 describe('vocabulary progress', () => {
-  const rows = (ids: string[], moduleId = VOCAB_MODULE_ID, updatedAt = 1): LearningCard[] =>
+  const rows = (ids: string[]): LearningCard[] =>
     ids.map((itemId) => ({
-      id: `${VOCAB_COURSE_ID}:${moduleId}:${itemId}`,
+      id: `${VOCAB_COURSE_ID}:${VOCAB_MODULE_ID}:${itemId}`,
       courseId: VOCAB_COURSE_ID,
-      moduleId,
+      moduleId: VOCAB_MODULE_ID,
       itemId,
-      updatedAt,
+      updatedAt: 1,
     }))
-  it('reads known marks by word, whatever the theme of the row; course cards are ignored', () => {
+  it('reads the known words; course cards are ignored', () => {
     const course = { id: 'x:m:pane.es', courseId: 'x', moduleId: 'm', itemId: 'pane.es', updatedAt: 1 }
-    const k = knownIn([...rows(['pane.es']), ...rows(['padre.es'], 'persone-famiglia'), course])
+    const k = knownIn([...rows(['pane.es', 'padre.es']), course])
     expect([...k].sort()).toEqual(['padre.es', 'pane.es'])
   })
   it('the fixed moduleId can never be a theme id', () => {
@@ -444,77 +309,11 @@ describe('vocabulary progress', () => {
     expect(wordKnown(k, partial, ['es', 'de'])).toBe(true)
     expect(vocabDeck(ws, k, ['es', 'de'])).toEqual([1])
   })
-  it('a known word moved to another theme stays known there and Ripasso still finds it', async () => {
-    // `pane` marked known while it lived in "saluti" (an old theme-keyed row), then moved to cibo-bevande.
-    const old = rows(['pane.es'], 'saluti')
-    const pane = cibo.words.find((w) => w.id === 'pane')!
-    const plan = vocabRekeyPlan(old, [])
-    const now = plan.upsertCards
-    expect(now.map((c) => c.id)).toEqual([vocabCardId('pane.es')])
-    for (const cards of [old, now]) {
-      const k = knownIn(cards)
-      expect(wordKnown(k, pane, ['es'])).toBe(true)
-      expect(themeCount(cibo.words, k, ['es']).done).toBe(1)
-      expect(themeCount(theme('saluti').words, k, ['es']).done).toBe(0)
-    }
-    // Ripasso: the queue item carries only the word id; the content lookup finds the word in its current theme.
-    const { due } = dueItems(sourcesOf(now, [], []), [], '2026-12-31')
+  it('Ripasso finds a word by its id, whatever theme it is in now', async () => {
+    const { due } = dueItems(sourcesOf(rows(['pane.es']), [], []), [], '2026-12-31')
     expect(due.map((i) => [i.moduleId, i.itemId])).toEqual([[VOCAB_MODULE_ID, 'pane.es']])
     await loadAllThemes()
     expect(loadedWord('pane')?.theme.id).toBe('cibo-bevande')
-  })
-})
-
-describe('vocabulary rekey (theme-keyed rows -> word-keyed)', () => {
-  const card = (moduleId: string, itemId: string, updatedAt: number): LearningCard => ({
-    id: `${VOCAB_COURSE_ID}:${moduleId}:${itemId}`,
-    courseId: VOCAB_COURSE_ID,
-    moduleId,
-    itemId,
-    updatedAt,
-  })
-  const review = (moduleId: string, itemId: string, updatedAt: number, step = 2): LearningReview => ({
-    id: `card:${VOCAB_COURSE_ID}:${moduleId}:${itemId}`,
-    kind: 'card',
-    courseId: VOCAB_COURSE_ID,
-    moduleId,
-    itemId,
-    step,
-    due: '2026-12-01',
-    reviewedOn: '2026-11-20',
-    updatedAt,
-  })
-  it('moves cards and their Ripasso rows to the fixed key, keeping updatedAt (schedule stays live)', () => {
-    const cards = [card('cibo-bevande', 'pane.es', 5), { ...card('m', 'c1', 1), courseId: 'other', id: 'other:m:c1' }]
-    const reviews = [review('cibo-bevande', 'pane.es', 7)]
-    const p = vocabRekeyPlan(cards, reviews)
-    expect(p.upsertCards).toEqual([card(VOCAB_MODULE_ID, 'pane.es', 5)])
-    expect(p.removeCards).toEqual(['vocabolario:cibo-bevande:pane.es'])
-    expect(p.upsertReviews).toEqual([review(VOCAB_MODULE_ID, 'pane.es', 7)])
-    expect(p.removeReviews).toEqual(['card:vocabolario:cibo-bevande:pane.es'])
-    // The schedule still applies after the rewrite: review (7) newer than the card (5) -> due 2026-12-01, not tomorrow.
-    const { due } = dueItems(sourcesOf(p.upsertCards, [], p.upsertReviews), p.upsertReviews, '2026-11-25')
-    expect(due).toEqual([])
-  })
-  it('merges a word known in two themes into the newest row; an existing newer word-keyed row wins', () => {
-    const p = vocabRekeyPlan([card('saluti', 'pane.es', 3), card('cibo-bevande', 'pane.es', 9)], [])
-    expect(p.upsertCards).toEqual([card(VOCAB_MODULE_ID, 'pane.es', 9)])
-    expect(p.removeCards.sort()).toEqual(['vocabolario:cibo-bevande:pane.es', 'vocabolario:saluti:pane.es'])
-    const q = vocabRekeyPlan([card(VOCAB_MODULE_ID, 'pane.es', 20), card('saluti', 'pane.es', 3)], [])
-    expect(q.upsertCards).toEqual([])
-    expect(q.removeCards).toEqual(['vocabolario:saluti:pane.es'])
-  })
-  it('is idempotent: the rewritten rows plan nothing', () => {
-    const cards = [card('saluti', 'pane.es', 3), card('numeri', 'uno.ru', 4)]
-    const reviews = [review('numeri', 'uno.ru', 6)]
-    const p = vocabRekeyPlan(cards, reviews)
-    expect([...p.upsertCards, ...p.upsertReviews].some(isOldVocabRow)).toBe(false)
-    expect(vocabRekeyPlan(p.upsertCards, p.upsertReviews)).toEqual({
-      upsertCards: [],
-      removeCards: [],
-      upsertReviews: [],
-      removeReviews: [],
-    })
   })
 })
 

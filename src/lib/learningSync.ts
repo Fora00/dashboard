@@ -8,8 +8,9 @@ import {
   type LearningReview,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
+import { forgetLessonPlaces } from './lessonPlace'
 import { claimForSession, claimLearningRows, startLearningAccess } from './learningAccess'
-import { itemKey } from '../projects/learning/engine/progress'
+import { itemKey, READ_ITEM } from '../projects/learning/engine/progress'
 import {
   addDays,
   MAX_STEP,
@@ -19,7 +20,6 @@ import {
   type ReviewSource,
 } from '../projects/learning/engine/review'
 import { encodeSelected } from '../projects/learning/engine/quizAnswer'
-import { isOldVocabRow, VOCAB_COURSE_ID, vocabRekeyPlan } from '../projects/learning/vocab/progress'
 import type { QuizQuestion } from '../projects/learning/engine/types'
 
 /** What answerQuiz / answerReviewQuiz need of a question: the right shown slot and the shuffle. */
@@ -470,6 +470,15 @@ export const setPracticeNotes = (courseId: string, moduleId: string, itemId: str
     notes: notes.slice(0, MAX_NOTES_LENGTH),
   })
 
+/**
+ * "Letta ✓" at the end of a lesson: a practice row under a reserved item id, so it syncs, is reset and leaves with the
+ * account like the rest. The one reader (engine/store.ts) keeps it apart from the exercises. Taking it off deletes it.
+ */
+export async function setLessonRead(courseId: string, moduleId: string, read: boolean): Promise<void> {
+  if (read) await setPracticeDone(courseId, moduleId, READ_ITEM, true)
+  else await engine.remove('learning_practice', itemKey(courseId, moduleId, READ_ITEM))
+}
+
 // --- Checklist ticks (synced) -----------------------------------------------
 
 /** Normalised tick list: unique, non-negative integers, ascending, capped. */
@@ -529,7 +538,7 @@ export async function setPosition(courseId: string, moduleId: string, tab: Learn
   })
 }
 
-/** Reset everything the learner did in one course (quiz, cards, practice incl. notes, ticks, position, Ripasso). */
+/** Reset everything the learner did in one course (quiz, cards, practice incl. notes, lessons read, ticks, position, Ripasso). */
 export async function resetCourse(courseId: string): Promise<void> {
   await db.transaction(
     'rw',
@@ -552,6 +561,7 @@ export async function resetCourse(courseId: string): Promise<void> {
       await engine.removeMany('learning_reviews', reviews as string[])
     },
   )
+  forgetLessonPlaces(courseId)
 }
 
 // --- Ripasso (synced) ----------------------------------------------------------
@@ -604,36 +614,6 @@ export async function answerReviewQuiz(
       })
     await gradeReview(item, right ? 'easy' : 'again', today)
   })
-}
-
-// --- Vocabolario: theme-keyed rows -> word-keyed (A2, 2026-11-18) -------------
-
-let rekeying: Promise<void> | undefined
-
-/**
- * Rewrites the old theme-keyed Vocabolario rows (known marks + their Ripasso rows) to the fixed moduleId, through
- * the engine so the change syncs to every device: one transaction, upserts of the new ids and deletes of the old
- * ones. Idempotent and cheap when there is nothing to do (it is driven by detecting old rows, not by a flag, so rows
- * an older app version writes later are rewritten too); two devices running it write the same deterministic ids.
- */
-export function migrateVocabKeys(): Promise<void> {
-  rekeying ??= db
-    .transaction('rw', db.learningCards, db.learningReviews, db.outbox, async () => {
-      const [cards, reviews] = await Promise.all([
-        db.learningCards.where('courseId').equals(VOCAB_COURSE_ID).toArray(),
-        db.learningReviews.where('courseId').equals(VOCAB_COURSE_ID).toArray(),
-      ])
-      if (!cards.some(isOldVocabRow) && !reviews.some(isOldVocabRow)) return
-      const plan = vocabRekeyPlan(cards, reviews)
-      await engine.upsertMany('learning_cards', plan.upsertCards)
-      await engine.removeMany('learning_cards', plan.removeCards)
-      await engine.upsertMany('learning_reviews', plan.upsertReviews)
-      await engine.removeMany('learning_reviews', plan.removeReviews)
-    })
-    .finally(() => {
-      rekeying = undefined
-    })
-  return rekeying
 }
 
 // --- Sync engine ------------------------------------------------------------

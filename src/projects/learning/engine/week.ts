@@ -77,7 +77,7 @@ export function summarizeLearningWeek(
   week: string,
 ): LearningWeek {
   const out = courses.map((course): LearningCourseWeek => {
-    const state = states.get(course.id) ?? { ...EMPTY_STATE, reviews: [] }
+    const state = states.get(course.id) ?? EMPTY_STATE
     const p = course.modules ? courseProgress(course, state) : null
     const nextModule = course.modules?.find((m) => {
       const mp = moduleProgress(course.id, m, state)

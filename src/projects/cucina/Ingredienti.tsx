@@ -11,7 +11,7 @@ import { useGuestViewer } from '../../lib/useGuestViewer'
 import { CucinaHeader, DispensaTabs } from './CucinaHeader'
 import { foodById, type Food } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
-import { backTo } from './listState'
+import { backTo } from '../../lib/listState'
 import { atHome } from './pantry'
 import { dishIdeas, goesWithAll, matchRecipes, suggestFoods } from './withFoods'
 

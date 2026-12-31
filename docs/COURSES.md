@@ -13,13 +13,14 @@ src/projects/learning/
   module/             module page and its tabs (lesson, quiz, cards, practice, sketches)
   review/             Ripasso page, its queue hook, the home card
   vocab/              Vocabolario (dictionary, flashcards, Pronuncia)
-  engine/             pure logic + data access: types, progress, html allowlist, HtmlText,
+  engine/             pure logic + data access: types, progress, html allowlist, HtmlText, who sees what (access),
                       search, review schedule, Dexie read hooks, useCourse, week.ts (the week's study, shown by Life)
-  ui/                 small shared pieces (ProgressBar, CourseLoading, NotFound)
+  ui/                 small shared pieces (ProgressBar, CourseLoading, AccessPending, NotFound)
   figures/            SVG figures for Disegno (`<fig id="...">` in lesson HTML)
   courses/            CONTENT: one folder per course + registry + kit + tests
 src/lib/learningSync.ts   every write (outbox + Supabase, per user; a guest only in her granted courses)
 src/lib/learningLocal.ts  local-only photo diary
+src/lib/lessonPlace.ts    heading reached in each lesson (this device only)
 ```
 
 Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) and write only through
@@ -35,7 +36,9 @@ Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) an
    `prac(id, question, answer)`. `q()` shuffles the options with a seed, so write the right answer
    anywhere and never rely on its slot. Saved answers store the option's position as written (author
    order, `engine/quizAnswer.ts`), so rewording a question or its options is safe; reordering, inserting
-   or removing options of a live question is not (max 10 options per question).
+   or removing options of a live question is not (max 10 options per question). A course written as plain
+   objects maps its modules through `shuffleQuiz()`, which does the same; options that only name a figure
+   ("A", "Scatola 2") stay in order.
 3. Add it to `courses/index.ts` (eager list, tests only) AND to `courses/registry.ts` (meta + `load()` +
    `group`: `sviluppo`, `creativita`, `lingue`, or a new entry in `courseGroups`, which also gets its own
    page at `/learning/<groupId>`; course ids must differ from area ids, `ripasso` and `vocabolario`). The `lazy registry`
@@ -47,33 +50,36 @@ Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) an
 
 - Text fields are light HTML through an allowlist (`engine/html.ts`): `p h3 h4 ul ol li b strong i em
   code pre br div span table thead tbody tr th td fig`, classes `lead say tblw`. Anything else is dropped,
-  and the lint suite fails when a tag would be dropped. Write `<`, `>`, `&` as entities inside code.
+  and the lint suite fails when a tag would be dropped. A table scrolls by itself, no wrapper needed.
+  Russian and Arabic get their `lang` from the script; for a passage in another language write `lang="es"` on a tag. Write `<`, `>`, `&` as entities inside code.
 - Lessons: sections as `<h3>` (they become the "In questa lezione" jump list and search anchors), concrete
   tables, the traps for an Italian speaker, a closing summary. Languages: ≥ 2500 characters per lesson.
 - Quiz: 4 distinct options, an explanation of ≥ 8 words (languages), and distractors about as long as the
   right answer (the suite measures how often the right option is the longest; keep it ≤ 60% for new
   courses).
-- Ids of modules, questions, cards and practice items are progress keys: never rename them once shipped.
+- Ids of modules, questions, cards and practice items are progress keys: never rename them once shipped, never
+  start one with `_` (reserved).
 - `verify` on a module shows a "Da verificare" banner (facts that may age: prices, exam formats).
 
 ## Language courses
 
 - Pronunciation is an Italian-based respelling in `[ ]`, stressed syllable in CAPS, never IPA in the UI.
-  One legend per language (`courses/<lang>/pron.ts`, French `b.pron.ts`), checked by
-  `courses/<lang>/respell.test.ts`.
+  One legend per language (`courses/<lang>/pron.ts`, French `b.pron.ts`), its rules
+  are written once in `courses/<lang>/respell.ts` and run on the course (`respell.test.ts` next to it) and on
+  the words (`vocab/vocab.test.ts`).
 - Vocabulary has ONE source per language: `courses/<lang>/words.ts`. Course tables render from it with
   `vsecW(heading, ids)`; Vocabolario merges the four lists by `id`. Sentence tables stay `vsec`.
 - Work goes in atomic tasks (one module or one vocab theme, one language), each green and ≥ 9/10 on
   accuracy and phonetics against `docs/learning-drafts/council/rubric.md`; log in
   `docs/learning-drafts/council/<lang>-atomic.md`.
 
-## Learner state (Dexie → Supabase, owner-only)
+## Learner state (Dexie → Supabase, each learner her own rows)
 
 | Dexie | Supabase | What |
 |---|---|---|
 | `learningQuiz` | `learning_quiz` | first answer per question (locked until "Rifai tutto" / "Rifai le sbagliate") |
 | `learningCards` | `learning_cards` | a row = card/word known (Vocabolario: courseId `vocabolario`, moduleId `_words`, itemId `<wordId>.<lang>`: keyed by word, so a word may move between themes) |
-| `learningPractice` | `learning_practice` | done + notes |
+| `learningPractice` | `learning_practice` | done + notes; itemId `_letta` = the lesson is marked "Letta ✓" (in no percentage, not in the week's count) |
 | `learningChecks` | `learning_checks` | checklist ticks |
 | `learningPosition` | `learning_position` | last module/tab per course |
 | `learningReviews` | `learning_reviews` | Ripasso schedule, written on grading and by "Non ancora" (due tomorrow; the card need not be known) |

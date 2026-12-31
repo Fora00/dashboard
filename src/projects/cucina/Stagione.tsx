@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
-import { backTo } from './listState'
+import { backTo } from '../../lib/listState'
 import { foodBySeasonalName } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
 import {

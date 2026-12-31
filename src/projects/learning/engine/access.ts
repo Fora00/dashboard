@@ -15,8 +15,8 @@ export const ALL_COURSES: CourseAccess = { all: true }
 /**
  * The access of the current viewer. `signedIn` false = everything (signed out). `owner` true = everything;
  * undefined = still being resolved. `grants` = the cached grants of this user, undefined if none were ever fetched.
- * Returns undefined while it cannot tell yet (signed in, owner unknown, no cached grants): callers show nothing
- * rather than flash every course to a guest.
+ * Returns undefined while it cannot tell yet: the grants were never fetched (a guest who has just signed in must not
+ * read "no course shared with you"), or there are none and this may still be the owner, who has no grants of her own.
  */
 export function resolveAccess(input: {
   signedIn: boolean | undefined
@@ -26,8 +26,8 @@ export function resolveAccess(input: {
   if (input.signedIn === false) return ALL_COURSES
   if (input.signedIn === undefined) return undefined
   if (input.owner === true) return ALL_COURSES
-  if (input.owner === undefined && input.grants === undefined) return undefined
-  return { all: false, courses: new Set(input.grants ?? []) }
+  if (!input.grants || (input.owner === undefined && input.grants.length === 0)) return undefined
+  return { all: false, courses: new Set(input.grants) }
 }
 
 /** Whether `courseId` (a course id or `vocabolario`) is visible; false while access is unknown. */
