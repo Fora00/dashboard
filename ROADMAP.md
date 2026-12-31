@@ -2193,9 +2193,11 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
 - [x] ES4 **Arrampicata** [M]: DONE 2026-12-28, 10 in all; shared exercises carry both tags.
       Data now in `src/projects/esercizi/exercises/{forza,mobilita,arrampicata}.ts`. The band drawings assume a LONG loop (about
       1 m), except the side walk (short loop): the owner still has to check which one it is.
-- [ ] ES5 **Ideas** (owner, 2026-12-28: "put them in Things", not started; no AI, offline): ready-made sequences (fixed lists of
+- [x] ES5 **Ideas** (owner, 2026-12-28; no AI, offline): ready-made sequences (fixed lists of
       exercises already there, e.g. warm-up before climbing), a timer on the exercise page, favourites (these need saved data,
       so they go beyond "read-only": decide first).
+      DONE 2026-12-31: sequences = ES8, favourites = the 👍 of ES15, and `Timer.tsx` on every exercise whose dose is one held
+      time (`hold.ts` reads it; the lower end of a range), side by side when the dose is per side. Beep not yet tried on an iPhone.
 - [x] ES6 **Second set** (owner, 2026-12-28) [M]: DONE 2026-12-28, all 24 (10 forza, 8 mobilità, 6 arrampicata): 68 exercises in all.
       New muscle on the outline: tibialis. Figures seen from above lie on a mat. The band drawings assume the long loop here too:
       check them when the owner has measured the bands (its own to-do in Things).
@@ -2239,8 +2241,10 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       between devices, whoever has only the solo app keeps it on the device with a backup file. **A workout timer**: one picks
       the length (e.g. "15 minutes"), the workout is built to fit it and the timer guides it to the end.
       Builds on ES13 (gear), ES14 (rule to go up), ES15 (votes); replaces "Later" below.
-- [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
+- [x] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M] DONE 2026-12-31: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
+      Eight sets in `sets.ts` (`/esercizi/set`, solo app too); a test checks that the stated minutes add up. "Arrampicata a casa"
+      cannot train the fingers without a band, and says so. No trainer has reviewed the sets.
 - [x] ES9 **Validation** (owner, 2026-12-28) [M] DONE 2026-12-31 (closed by the owner): every exercise checked against reliable sources (technique, muscles, doses, when to
       stop) and tried at home. The texts came from general knowledge.
       SOURCES DONE 2026-12-31: `sources.ts` (`ITALIAN` + `ENGLISH` = what each exercise was compared with, shown under "Fonti"; a

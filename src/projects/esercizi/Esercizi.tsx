@@ -63,6 +63,15 @@ export function Esercizi() {
   return (
     <div>
       <PageHeader emoji="🤸" title="Esercizi" subtitle="A corpo libero, con gli elastici o con il kettlebell." />
+      <Link
+        to="/esercizi/set"
+        className={`${CHIP} ${CHIP_OFF} mb-3 flex w-full items-center justify-between gap-2 py-2`}
+      >
+        <span>
+          <span className="font-semibold">📋 Set consigliati</span>: sequenze pronte da 5 a 15 minuti
+        </span>
+        <span aria-hidden="true">→</span>
+      </Link>
       <input
         type="search"
         aria-label="Cerca un esercizio o un muscolo"

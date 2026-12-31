@@ -61,6 +61,8 @@ const SchedaManuale = page(() => import('./projects/cucina/SchedaManuale'), 'Sch
 const Lezione = page(() => import('./projects/cucina/Tecniche'), 'Lezione')
 const Esercizi = page(() => import('./projects/esercizi/Esercizi'), 'Esercizi')
 const Esercizio = page(() => import('./projects/esercizi/Esercizio'), 'Esercizio')
+const EserciziSets = page(() => import('./projects/esercizi/SetList'), 'SetList')
+const EserciziSet = page(() => import('./projects/esercizi/SetPage'), 'SetPage')
 const Zine = page(() => import('./projects/zine/Zine'), 'Zine')
 const LocalTransfer = page(() => import('./projects/local-transfer/LocalTransfer'), 'LocalTransfer')
 const Settings = page(() => import('./projects/settings/Settings'), 'Settings')
@@ -90,6 +92,8 @@ export default function App() {
           <Route path="/local-transfer" element={<LocalTransfer />} />
           <Route path="/esercizi" element={<Esercizi />} />
           <Route path="/esercizi/:id" element={<Esercizio />} />
+          <Route path="/esercizi/set" element={<EserciziSets />} />
+          <Route path="/esercizi/set/:id" element={<EserciziSet />} />
           <Route path="/cucina" element={<Cucina />} />
           <Route path="/cucina/glossario" element={<Glossario />} />
           <Route path="/cucina/glossario/confronta" element={<GlossarioConfronto />} />

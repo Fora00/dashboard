@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { MUTED } from '../../components/text'
@@ -8,7 +8,10 @@ import { exerciseById } from './exercises'
 import { Figure } from './Figure'
 import { bandText, equipmentText, useGear, weightText } from './gear'
 import { CHIP, CHIP_OFF, CHIP_ON } from './chips'
+import { holdOf } from './hold'
+import { setById } from './sets'
 import { adviceFor, sourcesOf, type Source } from './sources'
+import { Timer } from './Timer'
 import { toggleVote, useVotes } from './votes'
 import { GROUP_LABELS, MUSCLE_LABELS, type Muscle } from './types'
 
@@ -61,6 +64,8 @@ export function Esercizio() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const e = exerciseById(id)
+  // Opened from a set (?set=): back goes to it.
+  const from = setById(useSearchParams()[0].get('set'))
   const [gear] = useGear()
   const [votes, setVotes] = useVotes()
   if (!e) {
@@ -72,9 +77,15 @@ export function Esercizio() {
     )
   }
   const sources = sourcesOf(e.id)
+  const hold = holdOf(e.dose)
   return (
     <div>
-      <PageHeader emoji="🤸" title={e.name} subtitle={e.summary} />
+      <PageHeader
+        emoji="🤸"
+        title={e.name}
+        subtitle={e.summary}
+        {...(from && { back: { to: `/esercizi/set/${from.id}`, label: from.name } })}
+      />
       <p className={MUTED}>
         {e.groups.map((g) => GROUP_LABELS[g]).join(' · ')} · {equipmentText(e)}
       </p>
@@ -100,6 +111,7 @@ export function Esercizio() {
         <p className="mt-3 text-sm">
           <span className="font-semibold">Quanto:</span> {e.dose}
         </p>
+        {hold && <Timer key={e.id} seconds={hold.seconds} perSide={hold.perSide} />}
         {e.band && (
           <p className="mt-2 text-sm">
             <span className="font-semibold">Elastico:</span>{' '}
