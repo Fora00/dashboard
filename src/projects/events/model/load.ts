@@ -18,7 +18,8 @@ export function safeHttpUrl(url: string | null | undefined): string | null {
 }
 
 export type FetchOutcome =
-  | { kind: 'ok'; file: EventsFile }
+  | { kind: 'ok'; file: EventsFile; etag: string | null }
+  | { kind: 'unchanged' } // 304: the copy with the given ETag is still the one
   | { kind: 'missing' } // 404, or a web page instead of the file (dev server SPA fallback)
   | { kind: 'offline' } // network failure, truncated download, bad schema
 
@@ -53,16 +54,29 @@ export function readEventsText(text: string): FetchOutcome {
   if (file?.schemaVersion !== 1 || !Array.isArray(file.events) || !Array.isArray(file.sources)) {
     return { kind: 'offline' }
   }
-  return { kind: 'ok', file: { ...(file as EventsFile), events: file.events.filter(isValidEvent) } }
+  return { kind: 'ok', file: { ...(file as EventsFile), events: file.events.filter(isValidEvent) }, etag: null }
 }
 
-/** Fetches events.json; never throws. Only schemaVersion 1 is accepted. */
-export async function fetchEventsFile(base: string = import.meta.env.BASE_URL): Promise<FetchOutcome> {
+/**
+ * Fetches events.json; never throws. Only schemaVersion 1 is accepted. `etag`:
+ * the one of the copy at hand, sent as If-None-Match (GitHub Pages answers 304
+ * with no body). `no-store` keeps the browser's own cache out of it, or it would
+ * turn the 304 into a full answer and read all of it again.
+ */
+export async function fetchEventsFile(
+  etag?: string | null,
+  base: string = import.meta.env.BASE_URL,
+): Promise<FetchOutcome> {
   try {
-    const res = await fetch(`${base}events.json`, { cache: 'no-store' })
+    const res = await fetch(`${base}events.json`, {
+      cache: 'no-store',
+      ...(etag ? { headers: { 'If-None-Match': etag } } : {}),
+    })
+    if (res.status === 304) return { kind: 'unchanged' }
     if (res.status === 404) return { kind: 'missing' }
     if (!res.ok) return { kind: 'offline' }
-    return readEventsText(await res.text())
+    const out = readEventsText(await res.text())
+    return out.kind === 'ok' ? { ...out, etag: res.headers.get('etag') } : out
   } catch {
     return { kind: 'offline' }
   }

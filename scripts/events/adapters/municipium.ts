@@ -20,7 +20,7 @@
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
 import type { CategoryId } from '../tags.ts'
 import type { AreaId, Ring } from '../areas.ts'
-import { dateToIso } from '../time.ts'
+import { MONTHS_IT, dateToIso } from '../time.ts'
 import { absUrl, decodeEntities, htmlToText, normalize } from '../text.ts'
 
 export interface MunicipiumConfig {
@@ -34,21 +34,6 @@ export interface MunicipiumConfig {
   maxPages?: number
 }
 
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
-
 /** Typology label (normalised) → category, where it is unambiguous. */
 const TYPE_HINT: [RegExp, CategoryId][] = [
   [/^spettacolo teatrale|^spettacolo di danza|^teatro/, 'theatre'],
@@ -59,7 +44,7 @@ const TYPE_HINT: [RegExp, CategoryId][] = [
   [/^festival|^fiera|^sagra/, 'festivals'],
 ]
 
-const MONTH_RE = MONTHS.join('|')
+const MONTH_RE = MONTHS_IT.join('|')
 /** Trailing " - 3 ottobre", " - Dal 16 al 18 ottobre", ". dal 10 ottobre al 10 gennaio 2027". */
 const TITLE_DATE = new RegExp(
   `\\s*[-–.]\\s*(?:dal?\\s+)?(\\d{1,2})(?:\\s+(${MONTH_RE}))?(?:\\s+(\\d{4}))?` +
@@ -79,7 +64,7 @@ export function splitTitleDate(title: string, first: string): { title: string; l
   const rest = title.slice(0, m.index).trim()
   if (!rest) return { title, last: null }
   if (!m[4]) return { title: rest, last: null }
-  const month = MONTHS.indexOf((m[5] ?? '').toLowerCase()) + 1
+  const month = MONTHS_IT.indexOf((m[5] ?? '').toLowerCase()) + 1
   let year = m[6] ? Number(m[6]) : Number(first.slice(0, 4))
   const ymd = (y: number) => `${y}-${String(month).padStart(2, '0')}-${(m[4] ?? '').padStart(2, '0')}`
   if (!m[6] && ymd(year) < first) year++
@@ -88,7 +73,7 @@ export function splitTitleDate(title: string, first: string): { title: string; l
 
 function parseDate(text: string): string | null {
   const m = normalize(text).match(/(\d{1,2}) ([a-z]+) (\d{4})/)
-  const month = m ? MONTHS.indexOf(m[2] ?? '') : -1
+  const month = m ? MONTHS_IT.indexOf(m[2] ?? '') : -1
   if (!m || month < 0) return null
   return `${m[3]}-${String(month + 1).padStart(2, '0')}-${(m[1] ?? '').padStart(2, '0')}`
 }

@@ -5,7 +5,7 @@ import { relativeTime } from './model'
 import { STUCK_DAYS, stuckSources } from './stuckSources'
 import type { EventsFile } from './types'
 import type { View } from './useEventFilters'
-import type { FetchState } from './useEventsFile'
+import type { FetchState } from './refresh'
 
 /** "Offline: copia del …", marked events that were called off, and the failed sources, above the list. */
 export function EventsNotices({
@@ -69,7 +69,15 @@ export function EventsNotices({
 }
 
 /** The list's empty state, per view. */
-export function EventsListEmpty({ view, narrowed }: { view: View; narrowed: boolean }) {
+export function EventsListEmpty({ view, narrowed, searching }: { view: View; narrowed: boolean; searching: boolean }) {
+  if (searching)
+    return (
+      <EmptyState
+        emoji="🔎"
+        title="Nessun evento trovato"
+        hint="La ricerca guarda già in tutte le zone e le categorie: prova un’altra parola."
+      />
+    )
   return (
     <EmptyState
       emoji={view === 'saved' ? '☆' : view === 'went' ? '✅' : view === 'series' ? '🔁' : '🔎'}
@@ -89,9 +97,11 @@ export function EventsListEmpty({ view, narrowed }: { view: View; narrowed: bool
             ? 'Gli eventi con «Ci vado» restano qui quando sono finiti.'
             : view === 'series'
               ? 'Le attività settimanali e mensili arrivano con il prossimo aggiornamento, o quando i filtri le lasciano passare.'
-              : narrowed
-                ? 'Prova ad azzerare i filtri.'
-                : 'Per ora niente da mostrare.'
+              : view === 'week'
+                ? 'Niente nei prossimi sette giorni con questi filtri.'
+                : narrowed
+                  ? 'Prova ad azzerare i filtri.'
+                  : 'Per ora niente da mostrare.'
       }
     />
   )

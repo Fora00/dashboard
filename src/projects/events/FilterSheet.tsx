@@ -7,7 +7,7 @@ interface Props extends FilterPanelProps {
   onClose: () => void
 }
 
-/** Filters in a bottom sheet (below lg); the rail on wide screens renders the same FilterPanel inline. */
+/** Filters in a bottom sheet (wherever the rail has no room); the rail renders the same FilterPanel inline. */
 export function FilterSheet({ open, onClose, ...p }: Props) {
   return (
     <Sheet

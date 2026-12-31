@@ -228,6 +228,7 @@ export type Database = {
           id: string
           image: string | null
           note: string
+          repeat_every: string | null
           start_at: string
           title: string
           updated_at: number
@@ -244,6 +245,7 @@ export type Database = {
           id: string
           image?: string | null
           note?: string
+          repeat_every?: string | null
           start_at: string
           title: string
           updated_at: number
@@ -259,6 +261,7 @@ export type Database = {
           id?: string
           image?: string | null
           note?: string
+          repeat_every?: string | null
           start_at?: string
           title?: string
           updated_at?: number

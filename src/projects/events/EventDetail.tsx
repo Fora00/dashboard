@@ -4,8 +4,7 @@ import type { EventItem } from './types'
 import { CategoryThumb } from './CategoryThumb'
 import { travelLabel } from './travel'
 import { EventActions } from './EventActions'
-import { InterestButtons, type InterestState } from './InterestButtons'
-import type { InterestValue } from './interest'
+import { DislikeButton } from './DislikeButton'
 import { EventBadges } from './EventBadges'
 import { XIcon } from './icons'
 import { eventImage, eventPlace, mapsUrl } from './display'
@@ -20,9 +19,9 @@ interface Props {
   onToggleSave: (e: EventItem) => void
   onToggleGoing: (e: EventItem) => void
   onToggleHide: (e: EventItem) => void
-  /** The owner's 👍 / 👎 on this event (0 = none) and its toggle. */
-  interest: InterestState
-  onInterest: (e: EventItem, value: InterestValue) => void
+  /** The owner's 👎 on this event. */
+  disliked: boolean
+  onDislike: (e: EventItem) => void
   onEdit: (e: EventItem) => void
   /** "Ordina per te" on: why it ranks where it does ("perché: …"). */
   why?: string | undefined
@@ -58,8 +57,8 @@ function Detail({
   onToggleSave,
   onToggleGoing,
   onToggleHide,
-  interest,
-  onInterest,
+  disliked,
+  onDislike,
   onEdit,
   why,
   onClose,
@@ -77,9 +76,7 @@ function Detail({
   return (
     <article
       aria-label={e.title}
-      className={`overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-800/50 ${
-        hidden ? 'opacity-80' : ''
-      }`}
+      className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-800/50"
     >
       <div className="relative">
         {showImage ? (
@@ -108,12 +105,12 @@ function Detail({
         <h2 className="text-lg leading-snug font-semibold">
           {e.title}
           {going && (
-            <span aria-label="Ci vai" className="ml-1.5">
+            <span role="img" aria-label="Ci vai" className="ml-1.5">
               ✅
             </span>
           )}
           {saved && (
-            <span aria-label="Salvato" className="ml-1.5 text-amber-500">
+            <span role="img" aria-label="Salvato" className="ml-1.5 text-amber-700 dark:text-amber-400">
               ★
             </span>
           )}
@@ -143,11 +140,11 @@ function Detail({
         onToggleGoing={onToggleGoing}
         onToggleHide={onToggleHide}
         onEdit={onEdit}
-        className="border-y border-slate-100 px-2 py-1 dark:border-slate-700/50"
+        className="*:basis-[30%] border-y border-slate-100 px-2 py-1 dark:border-slate-700/50"
       />
 
       <div className="space-y-2 px-4 py-3">
-        <InterestButtons event={e} interest={interest} onInterest={onInterest} variant="row" />
+        <DislikeButton event={e} disliked={disliked} onDislike={onDislike} variant="row" />
         {why && <p className="text-xs text-slate-500 italic dark:text-slate-400">{why}</p>}
         {text ? (
           <p className="text-sm whitespace-pre-line text-slate-700 dark:text-slate-300">{text}</p>

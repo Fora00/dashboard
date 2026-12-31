@@ -38,6 +38,8 @@ export interface EventItem {
   occurrences: number
   /** A folded record's real dates: start instants like `start`, ascending (added 2026-12-30). Absent = unknown. */
   dates?: string[]
+  /** Set by the page only: how long each of `dates` lasts, in minutes (a weekly hand-added event, custom.ts). */
+  minutes?: number
   /** Called off by the organiser (added 2026-12-30). */
   cancelled?: true
   /** Set by the page only, never in the file: a marked event that events.json no longer lists (markState.ts). */

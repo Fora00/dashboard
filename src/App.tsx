@@ -82,6 +82,21 @@ export default function App() {
     return startAllSync()
   }, [userId])
 
+  // events.json, from whatever page the app opens on (projects/events/refresh.ts).
+  useEffect(() => {
+    let gone = false
+    let stop = () => {}
+    void import('./projects/events/refresh')
+      .then((m) => {
+        if (!gone) stop = m.startEventsRefresh()
+      })
+      .catch(() => {})
+    return () => {
+      gone = true
+      stop()
+    }
+  }, [])
+
   return (
     <HashRouter>
       <RememberRoute />

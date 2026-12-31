@@ -25,7 +25,6 @@ function curated(file: string, key: 'events' | 'activities'): Curated[] {
 }
 const HAND_FILES: [string, Curated[]][] = [
   ['spot.json', curated('spot.json', 'events')],
-  ['curated.json', curated('curated.json', 'events')],
   ['recurring.json', curated('recurring.json', 'activities')],
 ]
 

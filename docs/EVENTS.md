@@ -186,7 +186,7 @@ imports it with an explicit `.ts`). One row per town in `places.ts`: `area`
 required, `aka` spellings, `sourceArea: true` keeps the adapter's area for that
 name ("Lago di Garda", "Castelnuovo"), `zone` (Trentino only), `rovereto` /
 `trento` minutes. `scripts/events/vocabulary.test.ts` fails on an unknown town
-or category in spot/curated/recurring or the adapters.
+or category in spot/recurring or the adapters.
 
 - **`area`**: the town map wins when it knows `city`; otherwise the source's
   own area applies (default `trentino`; `bolzano` is `alto-adige`, `verona`
@@ -402,7 +402,6 @@ them (the dashboard's category chips match only category ids).
 | `teatrogrande` | teatrogrande.it (ring 2): Teatro Grande Brescia | static HTML calendar `/it/calendario`, `data-date` per row | 1 request; café opening-hours rows dropped except "Aperitivo in Jazz"; "under 11"/"Educational" rows → `kids` |
 | `spot` | `scripts/events/spot.json` (hand-curated) | no network | see "Spot events" |
 | `recurring` | `scripts/events/recurring.json` (hand-curated) | no network | see "Recurring activities" |
-| `curated` | `scripts/events/curated.json` (hand-curated) | no network | see "Curated events" |
 
 Not included (checked 2026-09-29):
 
@@ -578,24 +577,8 @@ verified), `summary`, `weekdays` (mon..sun), `time` (HH:MM), `from`/`until`
 `skip`, `tags`, `category`, `verified: false`. It is expanded into one timed
 event per meeting inside the 90-day window; `series.ts` then flags them as
 one recurring series. Validated with zod like spot.json. Courses held on
-request without fixed dates are not events: do not add them.
-
-## Curated events
-
-One-off **timed** events of a local place that only publishes a poster (an
-Instagram post, a flyer) and has no calendar page are kept by hand in
-`scripts/events/curated.json`, read by the `curated` adapter (no network,
-ring `home`, `area` from the town map). Entry: `id` (kebab-case with the
-year, never change it), `title`, `date` + `time` (local Rome, HH:MM),
-optional `endTime` (omitted = `end: null`), `city`, `venue`, `url`, `summary`,
-optional `category`, `tags`, `image`, `verified: false`. `url` is required
-(the pipeline drops records without a valid https url): use the event page, or
-the venue's page when only a poster exists, and never invent one. Validated
-with zod (`CuratedFileSchema`). The id is `sha1("curated" + entry id)`, so it
-is stable; dedup against other sources works as usual (same title/time).
-Public venue data only: no personal notes. First entries: aMarti Ceramics Lab
-(Rovereto), November 2026 (venue url = a press article about the venue; the
-poster has no link).
+request without fixed dates are not events: do not add them. A one-off event is an
+entry with `from` = `until` and that day's weekday.
 
 ## Spot events
 
@@ -685,6 +668,14 @@ never appear in `events.json`.
   with no `events.json` at all, and can be saved or hidden like any event.
   The card shows an "Added by you" badge and an Edit button; delete is in
   the edit sheet, with Undo.
+- **Every week** ("Si ripete ogni settimana", RV17): `repeat: 'weekly'`
+  (column `repeat_every`, migration `20261231130000_custom_events_weekly.sql`).
+  `start` is the first date, `end` the end of the LAST one, so an app that does
+  not know the field shows one long event and never prunes it early.
+  `weeklyRun()` (`custom.ts`) is the only reader; the list gets the crawler's
+  folded shape (all-day span plus real `dates`), so chips, Life's week export,
+  Oggi and the .ics (an RRULE with the dates left) see the right days. At most
+  100 dates.
 - **Prefill link** (for an iOS Shortcut or share sheet):
   `#/events?add=1&title=…&url=…` opens the add sheet prefilled. Also read:
   `date` (YYYY-MM-DD), `time` (HH:MM), `venue`, `city`, `category`, `note`
@@ -698,6 +689,22 @@ other). A saved mark keeps its own snapshot.
 ## Saved & hidden sync
 
 Saved/hidden events (`eventMarks`, with an event snapshot) and favourite categories (`eventPrefs`) sync across the owner's devices (`src/lib/eventMarksSync.ts`, tables `event_marks` and `event_prefs`, migration `20261001130000_event_marks.sql`). Owner-only, like hand-added events; on other devices the marks stay local. Last write wins by `updatedAt`; first sync unions both devices' marks and favourites.
+
+**One ★** (RV17; it was 👍 and ★): it writes a `saved` mark and a +1 signal
+(`event_interest`) together. A row from before, or from a device still on the
+old version, may be only one of the two: an event is saved when *either* says
+so (`isSaved`, `markState.ts`). This is decided when reading, nothing is
+rewritten; taking the ★ off removes both. "Ci vado" wins in the mark and keeps
+the signal, so taking it off gives back a saved event. All taps are in
+`src/lib/eventInterestSync.ts`.
+
+**👎 and Nascondi** take every date still ahead of a repeating activity
+(`otherDates`, `groups.ts`) except the ones saved or "Ci vado", with one stamp
+and one Undo. 👎 writes one signal, Nascondi none: hiding teaches nothing.
+
+**Già stato** offers what ended in the last 14 days. `events.json` drops an
+ended event after a day, so each device carries the recent ones from copy to
+copy (`recent.ts`, `past` in the cache row).
 
 **A mark whose id is gone** (`src/projects/events/markState.ts`, 2026-12-30) is matched by title and city to an event still ahead: the same hour, else the only record of that day, else the only record there is if it was published after the mark. A mark on a folded series follows its dates (hidden: all of them; saved / going: the next). Anything ambiguous matches nothing. A single event that lives on under one new id gets its mark (and 👍/👎) moved there (`adoptMovedMarks`).
 

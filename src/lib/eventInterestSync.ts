@@ -1,22 +1,17 @@
 import { db, type EventInterest, type EventMark } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { hideEventWithStamp, moveEventMark, removeEventMark, restoreEventMark } from './eventMarksSync'
+import { moveEventMark, putEventMarks, removeEventMarks, restoreEventMarks } from './eventMarksSync'
 import { isValidMarkId } from '../projects/events/marks'
 import { loadMarked } from '../projects/events/loadMarked'
-import { movedMarks } from '../projects/events/markState'
-import {
-  asInterestValue,
-  interestFeatures,
-  isOwnHide,
-  sanitizeFeatures,
-  type InterestFeatures,
-  type InterestValue,
-} from '../projects/events/interest'
-import type { EventItem } from '../projects/events/types'
+import { isManual } from '../projects/events/custom'
+import { repeatKey } from '../projects/events/groups'
+import { isSaved, movedMarks } from '../projects/events/markState'
+import { asInterestValue, interestFeatures, sanitizeFeatures, type InterestFeatures } from '../projects/events/interest'
+import type { EventItem, InterestValue } from '../projects/events/types'
 
-// Local-first sync for the owner's 👍 / 👎 on /events (db.eventInterest), on
-// the generic engine in cloudSync.ts. Copied from src/lib/eventMarksSync.ts.
-// Step 1 of the interest signal: collect only, nothing ranks by it yet.
+// Local-first sync for the owner's likes and 👎 on /events (db.eventInterest),
+// on the generic engine in cloudSync.ts, and the taps on an event (★, "Ci
+// vado", 👎, Nascondi), which write this table and event_marks together.
 //
 // OWNER ONLY, like event_marks: gated by is_owner()
 // (supabase/migrations/20261009150000_event_interest.sql), while the /events
@@ -34,19 +29,23 @@ import type { EventItem } from '../projects/events/types'
 //     (ignore_stale_update trigger). Every write stamps
 //     max(now, previous + 1) so a device with a slow clock still moves forward.
 //
-// 👎 and Hide. A 👎 also hides the event, through event_marks, exactly like
-// the Hide button (it replaces a saved mark, and "show hidden" brings it
-// back). Leaving the 👎 (tapping it again, or switching to 👍) un-hides the
-// event ONLY IF the hide is the one the 👎 made. The rule, with no extra
-// column: when a 👎 creates the hide, the mark and the signal are written with
-// the SAME updatedAt; the hide is "ours" while the hidden mark still carries
-// exactly the signal's updatedAt. So:
-//   * the event was already hidden (by Hide) when 👎 was tapped: the mark is
-//     left alone, its stamp differs, undoing the 👎 keeps it hidden;
-//   * the owner un-hides and re-hides with Hide afterwards: the new hide has a
-//     new stamp, so it is the owner's and stays;
-//   * the owner un-hides with Hide: there is no hidden mark, nothing to undo.
-// Both stamps sync, so the rule holds on every device. 👍 never touches marks.
+// ★ is ONE button since RV17 (it was 👍 and ★): it saves the event (a `saved`
+// mark, so it is in Salvati) and teaches (a +1 signal, which outlives it).
+// Rows from before, or from a device still on the old version, may have only
+// one of the two. An event is saved when EITHER says so (isSaved, markState.ts)
+// and nothing is rewritten to make them agree; taking the ★ off removes both.
+//   * "Ci vado" wins over saved in the mark and the +1 stays beside it, so
+//     taking "Ci vado" off brings the event back to saved.
+//   * Hand-added events get the mark only: adding one is already a pick.
+//
+// 👎 teaches and hides, Nascondi only hides (it teaches nothing). Both take
+// every date of a repeating activity (the caller passes them), with ONE signal
+// on the tapped one: many would distort the learned scores. Saved and "Ci
+// vado" dates are left alone. The rule that tells which hides a tap made, with
+// no extra column: rows written by one tap share ONE updatedAt. So leaving a
+// 👎 (tapping it again, or ★) un-hides exactly the hidden marks that carry the
+// signal's stamp, and an earlier or later Nascondi, which has another one,
+// stays. Stamps sync, so the rule holds on every device.
 
 export interface EventInterestRow {
   id: string
@@ -92,68 +91,189 @@ function stamp(...prev: Array<number | undefined>): number {
   return Math.max(Date.now(), ...prev.map((p) => (p ?? 0) + 1))
 }
 
-/** Is `mark` the hide that `signal`'s 👎 made? (Shared stamp, see above; pure rule in interest.ts.) */
-export { isOwnHide }
-
-export interface InterestResult {
-  /** The tap hid the event (a new 👎 on an event that wasn't hidden). */
-  hid: boolean
-  /** Put the signal and the mark back as they were before the tap. */
+export interface TapResult {
+  /** Events this tap hid. */
+  hidden: number
+  /** Is the tapped state on now? */
+  on: boolean
+  /** Put every signal and mark the tap changed back as it was. */
   undo: () => Promise<void>
 }
 
-/**
- * Tap 👍 (1) or 👎 (-1) on an event: the pressed value again clears the
- * signal, the other value replaces it. A 👎 hides the event; leaving a 👎
- * un-hides it if the hide was the 👎's own (rule at the top of this file).
- */
-export async function toggleInterest(e: EventItem, value: InterestValue): Promise<InterestResult> {
-  const id = e.id
-  if (!isValidMarkId(id)) return { hid: false, undo: async () => {} }
-  let prev: EventInterest | undefined
-  let prevMark: EventMark | undefined
-  let hid = false
-  await db.transaction('rw', db.eventInterest, db.eventMarks, db.outbox, async () => {
-    prev = await db.eventInterest.get(id)
-    prevMark = await db.eventMarks.get(id)
-    // Leaving a 👎 (either button): drop the hide it made, keep any other.
-    if (isOwnHide(prev, prevMark)) await removeEventMark(id)
-    if (prev?.value === value) {
-      await engine.remove('event_interest', id)
-      return
-    }
-    const at = stamp(prev?.updatedAt, prevMark?.updatedAt)
-    if (value === -1 && prevMark?.state !== 'hidden') hid = await hideEventWithStamp(e, at)
-    await engine.upsert('event_interest', { id, value, features: interestFeatures(e), updatedAt: at })
+interface Tap {
+  /** One stamp for everything the tap writes, newer than all it may replace. */
+  at: number
+  /** The mark the page shows on the event (it may be stored under an older id, markState.ts). */
+  mark: EventMark | undefined
+  /** The +1 signals of the event, under its id or the older one. */
+  likes: string[]
+  signal: EventInterest | undefined
+  /** The hidden marks the event's 👎 made. */
+  own: string[]
+  /** The hidden marks made together with this one (the dates of one activity), itself included. */
+  together: string[]
+}
+
+const inTx = <T>(run: () => Promise<T>) => db.transaction('rw', db.eventInterest, db.eventMarks, db.outbox, run)
+const present = <T>(rows: (T | undefined)[]): T[] => rows.filter((r) => r !== undefined)
+
+/** Runs a tap on `e` (and its other `dates`) in one transaction, and builds its Undo from the rows as they were. */
+async function tap(
+  e: EventItem,
+  dates: readonly EventItem[],
+  shownId: string | undefined,
+  act: (t: Tap) => Promise<{ hidden?: number; on: boolean }>,
+): Promise<TapResult> {
+  if (!isValidMarkId(e.id)) return { hidden: 0, on: false, undo: async () => {} }
+  const own = [...new Set([e.id, ...(shownId ? [shownId] : [])])]
+  let ids: string[] = []
+  let marks: EventMark[] = []
+  let signals: EventInterest[] = []
+  const done = await inTx(async () => {
+    signals = present(await db.eventInterest.bulkGet(own))
+    const signal = signals.find((s) => s.id === e.id)
+    const linked = signal?.value === -1 ? await db.eventMarks.where('updatedAt').equals(signal.updatedAt).toArray() : []
+    const mark = (await db.eventMarks.get(e.id)) ?? (shownId ? await db.eventMarks.get(shownId) : undefined)
+    const together =
+      mark?.state === 'hidden'
+        ? (await db.eventMarks.where('updatedAt').equals(mark.updatedAt).toArray())
+            .filter((m) => m.state === 'hidden' && repeatKey(m.event) === repeatKey(mark.event))
+            .map((m) => m.id)
+        : []
+    ids = [...new Set([...own, ...dates.map((d) => d.id), ...linked.map((m) => m.id), ...together])]
+    marks = present(await db.eventMarks.bulkGet(ids))
+    return act({
+      at: stamp(...marks.map((m) => m.updatedAt), ...signals.map((s) => s.updatedAt)),
+      mark,
+      likes: signals.filter((s) => s.value === 1).map((s) => s.id),
+      signal,
+      own: linked.filter((m) => m.state === 'hidden').map((m) => m.id),
+      together,
+    })
   })
-  const before = prev
-  const beforeMark = prevMark
-  return {
-    hid,
-    undo: () =>
-      db.transaction('rw', db.eventInterest, db.eventMarks, db.outbox, async () => {
-        const cur = await db.eventInterest.get(id)
-        // Fresh stamps throughout, so the server's LWW accepts the restore.
-        if (beforeMark && before && isOwnHide(before, beforeMark)) {
-          // The 👎 and the hide it made come back linked (one shared stamp).
-          const at = stamp(before.updatedAt, cur?.updatedAt, (await db.eventMarks.get(id))?.updatedAt)
-          await hideEventWithStamp(beforeMark.event, at)
-          await engine.upsert('event_interest', { ...before, updatedAt: at })
-          return
-        }
-        await restoreEventMark(id, beforeMark)
-        if (before) {
-          // Stamped after the restored mark, so it never looks like its hide.
-          const mark = await db.eventMarks.get(id)
-          await engine.upsert('event_interest', {
-            ...before,
-            updatedAt: stamp(before.updatedAt, cur?.updatedAt, mark?.updatedAt),
-          })
-        } else if (cur) {
-          await engine.remove('event_interest', id)
-        }
-      }),
-  }
+  return { hidden: 0, ...done, undo: () => putBack(ids, marks, own, signals) }
+}
+
+/**
+ * Undo. Restored rows get fresh stamps, so the server's last-writer-wins takes
+ * them; rows that shared a stamp share the new one too (the 👎 rule above).
+ * Rows the tap did not change are not written.
+ */
+function putBack(ids: string[], marks: EventMark[], signalIds: string[], signals: EventInterest[]): Promise<void> {
+  return inTx(async () => {
+    const curMarks = present(await db.eventMarks.bulkGet(ids))
+    const curSignals = present(await db.eventInterest.bulkGet(signalIds))
+    const now = [curMarks, curSignals].map((rows) => new Map(rows.map((r) => [r.id, r.updatedAt])))
+    const old = [marks, signals].flatMap((rows, i) =>
+      rows.filter((r) => now[i]?.get(r.id) !== r.updatedAt).map((r) => r.updatedAt),
+    )
+    const base = stamp(...old, ...curMarks.map((m) => m.updatedAt), ...curSignals.map((s) => s.updatedAt))
+    const order = [...new Set(old)].sort((a, b) => a - b)
+    const fresh = <T extends { updatedAt: number }>(rows: T[]): T[] =>
+      rows
+        .filter((r) => order.includes(r.updatedAt))
+        .map((r) => ({ ...r, updatedAt: base + order.indexOf(r.updatedAt) }))
+    const kept = (rows: { id: string }[]) => new Set(rows.map((r) => r.id))
+    const [keptMarks, keptSignals] = [kept(marks), kept(signals)]
+    await removeEventMarks(curMarks.filter((m) => !keptMarks.has(m.id)).map((m) => m.id))
+    await engine.removeMany(
+      'event_interest',
+      curSignals.filter((s) => !keptSignals.has(s.id)).map((s) => s.id),
+    )
+    await restoreEventMarks(fresh(marks))
+    await engine.upsertMany('event_interest', fresh(signals))
+  })
+}
+
+const putSignal = (e: EventItem, value: InterestValue, updatedAt: number) =>
+  engine.upsert('event_interest', { id: e.id, value, features: interestFeatures(e), updatedAt })
+
+/** The mark moved to the event's own id: the one under the old id goes, unless it still hides other dates. */
+async function dropReplaced(e: EventItem, mark: EventMark | undefined): Promise<void> {
+  if (mark && mark.id !== e.id && mark.state !== 'hidden') await removeEventMarks([mark.id])
+}
+
+/** Hides the `picked` events and their other `dates` with one stamp. Dates already hidden, saved or "Ci vado" stay as they are. */
+async function hideAll(picked: readonly EventItem[], dates: readonly EventItem[], at: number): Promise<number> {
+  const ids = [...new Set([...picked, ...dates].map((e) => e.id))]
+  const state = new Map(present(await db.eventMarks.bulkGet(ids)).map((m) => [m.id, m.state]))
+  const liked = new Set(present(await db.eventInterest.bulkGet(ids)).flatMap((s) => (s.value === 1 ? [s.id] : [])))
+  const out = new Map(picked.filter((e) => state.get(e.id) !== 'hidden').map((e) => [e.id, e]))
+  for (const d of dates) if (!state.has(d.id) && !liked.has(d.id)) out.set(d.id, d)
+  await putEventMarks([...out.values()], 'hidden', at)
+  return out.size
+}
+
+/** ★: save the event and learn from it, or take both back. `shownId`: the id its mark is stored under. */
+export function toggleSaved(e: EventItem, shownId?: string): Promise<TapResult> {
+  return tap(e, [], shownId, async ({ at, mark, likes, own }) => {
+    if (isSaved(mark, likes.length > 0)) {
+      if (mark?.state === 'saved') await removeEventMarks([mark.id])
+      await engine.removeMany('event_interest', likes)
+      return { on: false }
+    }
+    await removeEventMarks(own)
+    if (mark?.state !== 'going') {
+      await putEventMarks([e], 'saved', at)
+      await dropReplaced(e, mark)
+    }
+    if (!isManual(e)) await putSignal(e, 1, at)
+    return { on: true }
+  })
+}
+
+/** "Ci vado", or back to what it was before: saved when it was, else nothing. */
+export function toggleGoing(e: EventItem, shownId?: string): Promise<TapResult> {
+  return tap(e, [], shownId, async ({ at, mark, likes }) => {
+    if (mark?.state === 'going') {
+      await removeEventMarks([mark.id])
+      if (likes.length > 0) await putEventMarks([e], 'saved', at)
+      return { on: false }
+    }
+    await putEventMarks([e], 'going', at)
+    await dropReplaced(e, mark)
+    // A ★ from the old version is only in the mark this one replaces: keep it as a signal.
+    if (mark?.state === 'saved' && likes.length === 0 && !isManual(e)) await putSignal(e, 1, at)
+    return { on: true }
+  })
+}
+
+/** 👎: learn from it and hide the event with its other `dates`; again: forget it and bring them back. */
+export function toggleDislike(e: EventItem, dates: readonly EventItem[], shownId?: string): Promise<TapResult> {
+  return tap(e, dates, shownId, async ({ at, mark, signal, own }) => {
+    if (signal?.value === -1) {
+      await removeEventMarks(own)
+      await engine.remove('event_interest', e.id)
+      return { on: false }
+    }
+    const hidden = await hideAll([e], dates, at)
+    await dropReplaced(e, mark)
+    await putSignal(e, -1, at)
+    return { hidden, on: true }
+  })
+}
+
+/** Nascondi: hide the event with its other `dates`, or show again the ones hidden together. Teaches nothing. */
+export function toggleHidden(e: EventItem, dates: readonly EventItem[], shownId?: string): Promise<TapResult> {
+  return tap(e, dates, shownId, async ({ at, mark, together }) => {
+    if (mark?.state === 'hidden') {
+      await removeEventMarks(together)
+      return { on: false }
+    }
+    const hidden = await hideAll([e], dates, at)
+    await dropReplaced(e, mark)
+    return { hidden, on: true }
+  })
+}
+
+/** Hide several picked events, with their other `dates`, in one go: one stamp, one Undo. */
+export async function hideEvents(picked: readonly EventItem[], dates: readonly EventItem[]): Promise<TapResult> {
+  const [first] = picked
+  if (!first) return { hidden: 0, on: false, undo: async () => {} }
+  return tap(first, [...picked, ...dates], undefined, async ({ at }) => ({
+    hidden: await hideAll(picked, dates, at),
+    on: true,
+  }))
 }
 
 /**
@@ -180,11 +300,20 @@ export async function adoptMovedMarks(now = Date.now()): Promise<number> {
 }
 
 /**
- * "Reset what was learned" on /events/interests: delete EVERY 👍 / 👎 (one
- * tombstone each, so it propagates). Marks are never touched: a 👎's hide
- * stays a hide, saved stays saved. Returns how many signals were deleted.
+ * "Reset what was learned" on /events/interests: delete EVERY signal (one
+ * tombstone each, so it propagates). Marks stay: a 👎's hide stays a hide,
+ * saved stays saved, and an event that is saved only through its signal gets
+ * its mark first. Returns how many signals were deleted.
  */
 export async function clearAllInterest(): Promise<number> {
+  const marked = new Set((await db.eventMarks.toCollection().primaryKeys()) as string[])
+  const { marked: resolved } = await loadMarked(Date.now(), { likes: true })
+  const onlyLiked = resolved.filter((m) => m.mark.state === 'saved' && !marked.has(m.mark.id))
+  await putEventMarks(
+    onlyLiked.map((m) => m.event),
+    'saved',
+    stamp(),
+  )
   const ids = (await db.eventInterest.toCollection().primaryKeys()) as string[]
   await engine.removeMany('event_interest', ids)
   return ids.length

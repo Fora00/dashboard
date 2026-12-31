@@ -88,7 +88,7 @@ function ForYouSection({ forYou }: { forYou: FilterPanelProps['forYou'] }) {
       <p id="for-you-hint" className="text-xs text-slate-500 dark:text-slate-400">
         {forYou.available
           ? 'Ogni giorno mette per primo quello che ti interessa.'
-          : `Servono almeno ${min} segnali (👍 / 👎, salvati, nascosti, eventi tuoi): finora ${forYou.signals}.`}
+          : `Servono almeno ${min} segnali (★, 👎, «Ci vado», eventi tuoi): finora ${forYou.signals}.`}
       </p>
       <Link
         to="/events/interests"

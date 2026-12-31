@@ -218,3 +218,17 @@ describe('marksToPrune', () => {
     expect(out.map((x) => x.id)).toEqual(pruned ? [m.id] : [])
   })
 })
+
+describe('resolveMarks with the likes: ★ was 👍 and ★ before RV17', () => {
+  it.each<[string, EventMark['state'] | null, 1 | -1, string, [string, string][]]>([
+    ['liked, never saved', null, 1, '20', [['a', 'saved']]],
+    ['«Ci vado» stays as it is', 'going', 1, '20', [['a', 'going']]],
+    ['hidden stays hidden', 'hidden', 1, '20', [['a', 'hidden']]],
+    ['👎 is not a like', null, -1, '20', []],
+    ['over: not brought back', null, 1, '05', []],
+  ])('%s', (_, state, value, day, want) => {
+    const e = ev('a', on(day))
+    const out = resolveMarks(state ? [mark(e, state)] : [], [e], file(), NOW, [{ id: 'a', value, updatedAt: MARKED }])
+    expect(out.map((m) => [m.mark.id, m.mark.state])).toEqual(want)
+  })
+})

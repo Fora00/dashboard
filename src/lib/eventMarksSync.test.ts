@@ -1,6 +1,5 @@
 // Engine-level checks for the owner's saved/hidden marks and favourite
-// categories: local-first writes (signed out), the remote row shape, un-save
-// as a delete tombstone, undo, owner-only rejection, the realtime guard that
+// categories: the snapshot's caps, the clean-up of past events, the realtime guard that
 // keeps a TOAST-less update from wiping the snapshot, LWW, and the Dexie v15
 // upgrade that queues pre-sync marks so the first pull can't wipe them.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,7 +22,7 @@ vi.mock('./sync', () => ({
   syncEnabled: true,
 }))
 
-const { eventMarksTable, pruneEventMarks, restoreEventMark, setFavouriteCategories, sync, toggleEventMark } =
+const { eventMarksTable, pruneEventMarks, putEventMarks, setFavouriteCategories, sync } =
   await import('./eventMarksSync')
 const { deleteCustomEvent, saveCustomEvent, sync: customSync } = await import('./customEventsSync')
 
@@ -87,7 +86,7 @@ describe('event marks sync', () => {
       tags: Array.from({ length: 50 }, (_, i) => `t${i}`),
       extra: 'not in the schema',
     } as EventItem
-    await toggleEventMark(dirty, 'saved')
+    await putEventMarks([dirty], 'saved', 1)
     await settle()
     const sent = (pushed()[0]!.arg as { event: Record<string, unknown> }).event
     expect(sent.image).toBeNull()
@@ -98,25 +97,15 @@ describe('event marks sync', () => {
     expect(new TextEncoder().encode(JSON.stringify(sent)).length).toBeLessThan(32_768)
   })
 
-  it('un-saving deletes the row locally and remotely (tombstone)', async () => {
-    await toggleEventMark(ev(), 'saved')
-    await settle()
-    expect(fake.remote.event_marks).toHaveLength(1)
-    await toggleEventMark(ev(), 'saved')
-    await settle()
-    expect(await db.eventMarks.get(ev().id)).toBeUndefined()
-    expect(fake.remote.event_marks).toHaveLength(0)
-    expect(pushed().map((c) => c.op)).toEqual(['upsert', 'delete'])
-  })
-
   it('prune deletes marks of events that are over, locally and remotely, and keeps the rest', async () => {
-    await toggleEventMark(ev({ id: 'aaaaaaaaaaaaaaaa', start: '2026-10-01T20:00:00+02:00' }), 'saved')
-    await toggleEventMark(ev({ id: 'bbbbbbbbbbbbbbbb', start: '2026-10-01T20:00:00+02:00' }), 'hidden')
-    await toggleEventMark(
-      ev({ id: 'cccccccccccccccc', start: '2026-10-01T20:00:00+02:00', end: '2026-10-12T22:00:00+02:00' }),
+    await putEventMarks([ev({ id: 'aaaaaaaaaaaaaaaa', start: '2026-10-01T20:00:00+02:00' })], 'saved', 1)
+    await putEventMarks([ev({ id: 'bbbbbbbbbbbbbbbb', start: '2026-10-01T20:00:00+02:00' })], 'hidden', 1)
+    await putEventMarks(
+      [ev({ id: 'cccccccccccccccc', start: '2026-10-01T20:00:00+02:00', end: '2026-10-12T22:00:00+02:00' })],
       'saved',
+      1,
     )
-    await toggleEventMark(ev({ id: 'dddddddddddddddd', start: '2026-10-10T20:00:00+02:00' }), 'saved')
+    await putEventMarks([ev({ id: 'dddddddddddddddd', start: '2026-10-10T20:00:00+02:00' })], 'saved', 1)
     await settle()
     expect(fake.remote.event_marks).toHaveLength(4)
     const now = new Date(2026, 9, 10, 12).getTime()
@@ -129,47 +118,8 @@ describe('event marks sync', () => {
     expect(fake.remote.event_marks).toHaveLength(2)
   })
 
-  it('a tap on an event whose mark has another id acts on that mark; undo puts it back', async () => {
-    const old = ev({ id: 'aaaaaaaaaaaaaaaa' })
-    await toggleEventMark(old, 'saved')
-    const prev = await toggleEventMark(ev(), 'going', old.id)
-    expect((await db.eventMarks.toArray()).map((m) => [m.id, m.state])).toEqual([[ev().id, 'going']])
-    await restoreEventMark(ev().id, prev)
-    expect((await db.eventMarks.toArray()).map((m) => [m.id, m.state])).toEqual([[old.id, 'saved']])
-    await toggleEventMark(ev(), 'saved', old.id)
-    await settle()
-    expect(await db.eventMarks.count()).toBe(0)
-    expect(fake.remote.event_marks).toHaveLength(0)
-  })
-
-  it('hide replaces save; undo restores the old mark with a newer stamp', async () => {
-    await toggleEventMark(ev(), 'saved')
-    await settle()
-    const before = (await db.eventMarks.get(ev().id))!
-    const prev = await toggleEventMark(ev(), 'hidden')
-    await settle()
-    expect(prev?.state).toBe('saved')
-    expect((await db.eventMarks.get(ev().id))?.state).toBe('hidden')
-    await restoreEventMark(ev().id, prev)
-    await settle()
-    const after = (await db.eventMarks.get(ev().id))!
-    expect(after.state).toBe('saved')
-    expect(after.updatedAt).toBeGreaterThan(before.updatedAt)
-    expect(fake.remote.event_marks).toEqual([expect.objectContaining({ state: 'saved' })])
-  })
-
-  it('undo of a first hide clears the mark everywhere', async () => {
-    const prev = await toggleEventMark(ev(), 'hidden')
-    await settle()
-    expect(prev).toBeUndefined()
-    await restoreEventMark(ev().id, prev)
-    await settle()
-    expect(await db.eventMarks.count()).toBe(0)
-    expect(fake.remote.event_marks ?? []).toHaveLength(0)
-  })
-
   it('a realtime update without the snapshot never wipes the local one; stale updates lose', async () => {
-    await toggleEventMark(ev(), 'saved')
+    await putEventMarks([ev()], 'saved', 1)
     await settle()
     vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} })
     vi.stubGlobal('document', { addEventListener() {}, removeEventListener() {}, visibilityState: 'hidden' })
@@ -209,7 +159,7 @@ describe('event marks sync', () => {
       createdAt: 1,
       updatedAt: 1,
     })
-    await toggleEventMark(ev({ id, source: 'manual', sources: ['manual'] }), 'saved')
+    await putEventMarks([ev({ id, source: 'manual', sources: ['manual'] })], 'saved', 1)
     await settle()
     expect(fake.remote.event_marks).toHaveLength(1)
     const undo = await deleteCustomEvent(id)

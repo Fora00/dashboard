@@ -49,7 +49,7 @@ export const DATE_CHIPS: { id: DateChip; label: string }[] = [
 
 /**
  * A date chip together with the Rome day it was picked on. "Oggi" means the
- * day it was tapped: the chip is never stored, and an app left open (an iPhone
+ * day it was tapped: the URL keeps it with its day, and an app left open (an iPhone
  * PWA resumed the next morning) drops it once the page's clock reaches
  * another day, instead of showing yesterday's "Oggi" (EV2).
  */
@@ -61,6 +61,20 @@ export interface DatePick {
 /** The chip still in effect at `now`, or null when none was picked or it was picked on another day. */
 export function activeChip(pick: DatePick | null, now: number): DateChip | null {
   return pick !== null && pick.day === romeDate(now) ? pick.chip : null
+}
+
+/** The pick as the URL keeps it ("today.2026-12-31"), and back; null for anything else. */
+export const chipToParam = (pick: DatePick): string => `${pick.chip}.${pick.day}`
+export function chipFromParam(raw: string | null): DatePick | null {
+  const [id, day] = (raw ?? '').split('.')
+  const chip = DATE_CHIPS.find((c) => c.id === id)?.id
+  return chip && day ? { chip, day } : null
+}
+
+/** "Settimana": today and the six days after it. */
+export function weekRange(now: number): [string, string] {
+  const today = romeDate(now)
+  return [today, addDaysUtc(today, 6)]
 }
 
 /** Inclusive local-day range [from, to] of a chip. Weekend = Sat+Sun, or what is left of it. */
@@ -172,6 +186,9 @@ function strings(v: unknown): string[] {
 function sanitizeFilters(v: unknown): StoredFilters {
   if (!v || typeof v !== 'object') return EMPTY_FILTERS
   const o = v as Record<string, unknown>
+  // Both empty is what "Azzera" stored before RV17, when it ended the defaults for good: back to them.
+  if (Array.isArray(o.cats) && Array.isArray(o.subs) && o.cats.length + o.subs.length === 0)
+    return sanitizeFilters({ ...o, cats: null, subs: null })
   return {
     cats: Array.isArray(o.cats) ? strings(o.cats) : null,
     formats: cleanFormats(strings(o.formats)),

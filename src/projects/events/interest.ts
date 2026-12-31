@@ -2,7 +2,7 @@ import type { EventItem, InterestFeatures, InterestValue } from './types'
 import { areaOf, categoryOf } from './model'
 import { str, strList } from './marks'
 
-// Pure helpers for the owner's 👍 / 👎 interest signal on /events, synced
+// Pure helpers for the owner's interest signal (★ = +1, 👎 = -1) on /events, synced
 // owner-only by src/lib/eventInterestSync.ts. No React, no Dexie.
 //
 // Step 1 only COLLECTS: a signal stores the event's features as they were at
@@ -117,34 +117,12 @@ export function asInterestValue(v: unknown): InterestValue | null {
   return n === 1 || n === -1 ? n : null
 }
 
-/**
- * Is `mark` the hide that `signal`'s 👎 made? A 👎 that creates a hide writes
- * the mark and the signal with the SAME updatedAt, and the hide stays "the
- * 👎's own" while the hidden mark still carries exactly that stamp (full rule
- * in src/lib/eventInterestSync.ts). Structural types: pure, no Dexie.
- */
-export function isOwnHide(
-  signal: { value: number; updatedAt: number } | undefined,
-  mark: { state: string; updatedAt: number } | undefined,
-): boolean {
-  return signal?.value === -1 && mark?.state === 'hidden' && mark.updatedAt === signal.updatedAt
-}
-
-/** Timings of the card's 👍 / 👎 feedback (EV3), in ms. */
+/** Timings of the card's ★ / 👎 feedback (EV3), in ms. */
 export const INTEREST_FEEDBACK = {
   /** 👎: the card fades out this long before the hide is written. */
   leaveMs: 250,
   /** How long the "Ranking aggiornato" note and the ring stay on the card. */
   flashMs: 2500,
-  /** After a 👍 / 👎 the page re-ranks once this has passed (the card moves while still marked). */
+  /** After a ★ / 👎 the page re-ranks once this has passed (the card moves while still marked). */
   rerankMs: 1200,
 } as const
-
-/**
- * What a tap on 👍 (1) or 👎 (-1) does given the current signal (0 = none):
- * the same button again clears it, otherwise it sets 'up' or 'down'.
- */
-export function interestEffect(current: InterestValue | 0, value: InterestValue): 'up' | 'down' | 'cleared' {
-  if (current === value) return 'cleared'
-  return value === 1 ? 'up' : 'down'
-}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NEAR_MINUTES, driveLabel, driveMinutes, isNear, outsideSourceCities, tooFarForCategory } from './distance'
+import { driveMinutes, outsideSourceCities, tooFarForCategory } from './distance'
 import { travelFrom, travelLabel } from './travel'
 import { DEFAULT_ZONES, inZones, isSourceHome, zoneOf } from './zones'
 
@@ -11,16 +11,7 @@ describe('distance from Rovereto', () => {
   })
   it('has no answer for unknown or generic places', () => {
     expect(driveMinutes('Trentino')).toBeNull()
-    expect(isNear({ city: 'Online' })).toBe(false)
-  })
-  it('near means at most as far as Baselga di Pinè', () => {
-    expect(NEAR_MINUTES).toBe(50)
-    expect(isNear({ city: 'Baselga di Pinè' })).toBe(true)
-    expect(isNear({ city: 'Bedollo' })).toBe(false)
-  })
-  it('labels the time', () => {
-    expect(driveLabel('Padova')).toBe('1 h 40')
-    expect(driveLabel('Rovereto')).toBe('')
+    expect(driveMinutes('Online')).toBeNull()
   })
   it('theatre is only worth about an hour; an unknown town is kept', () => {
     expect(tooFarForCategory({ city: 'Trento', category: 'theatre' })).toBe(false)

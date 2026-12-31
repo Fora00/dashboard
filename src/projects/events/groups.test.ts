@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collapseRepeats, repeatKey } from './groups'
+import { collapseRepeats, otherDates, repeatKey } from './groups'
 import { cadenceLabel, groupByDay, seriesGroups } from './model'
 import type { EventItem } from './types'
 
@@ -137,5 +137,20 @@ describe('series (crawler series.id)', () => {
     expect(out.days[0]?.events.map((e) => e.id)).toEqual(['o', 'a'])
     expect(out.repeats.get('a')?.map((e) => e.id)).toEqual(['a', 'b'])
     expect(out.repeats.has('o')).toBe(false)
+  })
+})
+
+describe('otherDates (👎 and Nascondi take them all)', () => {
+  it('the dates ahead of the same activity: not the past ones, another category, or a hand-added event', () => {
+    const e = ev('a', '2026-10-12')
+    const all = [
+      e,
+      ev('b', '2026-10-19'),
+      ev('old', '2026-10-05'),
+      ev('film', '2026-10-20', { category: 'cinema' }),
+      ev('town', '2026-10-20', { city: 'Rovereto' }),
+      ev('mine', '2026-10-20', { source: 'manual' }),
+    ]
+    expect(otherDates(e, all, NOW).map((o) => o.id)).toEqual(['b'])
   })
 })

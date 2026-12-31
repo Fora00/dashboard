@@ -27,6 +27,7 @@ import {
   romeDate,
   safeHttpUrl,
   shortDay,
+  startedRank,
   groupByWeek,
   isoWeekNumber,
   weekStart,
@@ -424,5 +425,27 @@ describe('groupByWeek counts', () => {
     const whole = groupByDay([at('a', '12'), at('b', '12'), at('c', '13')], NOW)
     const cut = [{ ...(whole[0] as DayGroup), events: [at('a', '12')] }]
     expect(groupByWeek(cut, NOW, whole)[0]?.count).toBe(3)
+  })
+})
+
+describe('startedRank (today: what can still be reached comes first)', () => {
+  const at = Date.parse('2026-10-10T16:00:00Z') // 18:00 in Rome
+  it.each([
+    ['tonight', { start: '2026-10-10T20:30:00+02:00' }, 0],
+    ['no time', { start: '2026-10-10T00:00:00+02:00', allDay: true }, 1],
+    ['this afternoon', { start: '2026-10-10T15:00:00+02:00' }, 2],
+    ['an exhibition open since a week', { start: '2026-10-03T00:00:00+02:00', allDay: true }, 2],
+    [
+      'a series that meets tonight',
+      {
+        start: '2026-10-03T00:00:00+02:00',
+        allDay: true,
+        dates: ['2026-10-03T21:00:00+02:00', '2026-10-10T21:00:00+02:00'],
+        occurrences: 2,
+      },
+      0,
+    ],
+  ])('%s', (_, over, rank) => {
+    expect(startedRank(over as EventItem, at)).toBe(rank)
   })
 })

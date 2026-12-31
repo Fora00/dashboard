@@ -1,7 +1,8 @@
 import type { CustomEvent } from '../../lib/db'
 import type { EventItem } from './types'
-import { addDays, dayKey } from '../../lib/dates'
-import { CATEGORIES, TZ, safeHttpUrl } from './model'
+import { addDays, addDaysUtc, dayKey, daysBetweenUtc } from '../../lib/dates'
+import { CATEGORIES, TZ, localDay, safeHttpUrl } from './model'
+import { SNAPSHOT_CAPS } from './marks'
 
 // Pure helpers for the owner's hand-added events ("Manual events" in
 // docs/EVENTS.md): form <-> row, Rome-local ISO building, the hash-query
@@ -24,8 +25,10 @@ export interface CustomEventForm {
   title: string
   /** 'YYYY-MM-DD' (local Rome day). */
   date: string
-  /** 'YYYY-MM-DD' or '' (single day). */
+  /** 'YYYY-MM-DD' or '' (single day). With `weekly`: until when it repeats. */
   endDate: string
+  /** Every week from `date` to `endDate`. */
+  weekly: boolean
   /** 'HH:MM' or '' (all day). */
   time: string
   /** 'HH:MM' or ''; only used with a start time. */
@@ -44,6 +47,7 @@ export function emptyForm(): CustomEventForm {
     title: '',
     date: '',
     endDate: '',
+    weekly: false,
     time: '',
     endTime: '',
     venue: '',
@@ -142,6 +146,7 @@ export type FormResult = { ok: true; row: CustomEvent } | { ok: false; error: st
  *   no time  -> all day: start = first day 00:00, end = last day 00:00 (inclusive) or null
  *   time     -> start at that time; end = (endDate || date) at endTime, or
  *               end of the end day (23:59) when only an end date is given.
+ *   weekly   -> the end date is the last date it can fall on; see weeklyRun().
  */
 export function formToRow(
   f: CustomEventForm,
@@ -163,7 +168,15 @@ export function formToRow(
   const allDay = !time
   const start = romeIso(f.date, allDay ? '00:00' : time)
   let end: string | null = null
-  if (allDay) {
+  if (f.weekly) {
+    if (!endDate) return { ok: false, error: 'Scegli fino a quando si ripete.' }
+    const weeks = Math.floor(daysBetweenUtc(f.date, endDate) / 7)
+    if (weeks < 1) return { ok: false, error: 'Si ripete ogni settimana: la fine è almeno 7 giorni dopo.' }
+    if (weeks >= MAX_WEEKLY_DATES) return { ok: false, error: `Al massimo ${MAX_WEEKLY_DATES} settimane.` }
+    const last = addDaysUtc(f.date, weeks * 7)
+    // No end time: the start time again. An end before the start is after midnight.
+    end = allDay ? romeIso(last) : romeIso(endTime && endTime < time ? addDaysUtc(last, 1) : last, endTime || time)
+  } else if (allDay) {
     if (endDate) end = romeIso(endDate)
   } else if (endTime) {
     end = romeIso(endDate || f.date, endTime)
@@ -187,6 +200,7 @@ export function formToRow(
       start,
       end,
       allDay,
+      repeat: f.weekly ? 'weekly' : null,
       venue: clean(f.venue, MAX_VENUE_LENGTH) || null,
       city: clean(f.city, MAX_CITY_LENGTH) || DEFAULT_CITY,
       url: normalizeEventUrl(f.url),
@@ -202,19 +216,75 @@ export function formToRow(
 /** The edit form for an existing row (inverse of formToRow). */
 export function rowToForm(r: CustomEvent): CustomEventForm {
   const date = r.start.slice(0, 10)
-  const endDay = r.end ? r.end.slice(0, 10) : ''
+  const run = weeklyRun(r)
+  const endDay = run ? (run.days.at(-1) ?? '') : r.end ? r.end.slice(0, 10) : ''
   return {
     title: r.title,
     date,
     endDate: endDay && endDay !== date ? endDay : '',
+    weekly: run !== null,
     time: r.allDay ? '' : r.start.slice(11, 16),
-    endTime: !r.allDay && r.end ? r.end.slice(11, 16) : '',
+    endTime: !r.allDay && r.end && (!run || run.minutes) ? r.end.slice(11, 16) : '',
     venue: r.venue ?? '',
     city: r.city,
     url: r.url,
     category: r.category,
     note: r.note,
     image: r.image,
+  }
+}
+
+// --- Every week ----------------------------------------------------------------
+
+/** Dates of one weekly event: as many as a mark's snapshot can carry. */
+export const MAX_WEEKLY_DATES = SNAPSHOT_CAPS.dates
+
+const minuteOfDay = (iso: string) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16))
+
+/**
+ * The days of a weekly event and how long each date lasts (undefined = not
+ * given); null when it does not repeat. `end` is the end of the LAST date, so
+ * it carries both: its day is the last one (or the day after, when the evening
+ * ends past midnight), its time of day the end of every date. The column is
+ * explained in supabase/migrations/20261231130000_custom_events_weekly.sql.
+ */
+export function weeklyRun(
+  r: Pick<CustomEvent, 'start' | 'end' | 'allDay' | 'repeat'>,
+): { days: string[]; minutes: number | undefined } | null {
+  if (r.repeat !== 'weekly' || !r.end) return null
+  const length = r.allDay ? 0 : minuteOfDay(r.end) - minuteOfDay(r.start)
+  const last = length < 0 ? addDaysUtc(localDay(r.end), -1) : localDay(r.end)
+  const days: string[] = []
+  for (let d = localDay(r.start); d <= last && days.length < MAX_WEEKLY_DATES; d = addDaysUtc(d, 7)) days.push(d)
+  if (days.length < 2) return null
+  return { days, minutes: length === 0 ? undefined : (length + 1440) % 1440 }
+}
+
+/**
+ * The date fields of a weekly event, in the shape the crawler gives a folded
+ * series (scripts/events/pipeline.ts foldSeries): an all-day span plus its real
+ * `dates`. Everything that reads dates (list, chips, week export, Oggi, .ics)
+ * already works on that shape.
+ */
+function weeklyFields(r: CustomEvent): Partial<EventItem> {
+  const run = weeklyRun(r)
+  if (!run) return {}
+  const [first = ''] = run.days
+  const time = r.allDay ? '00:00' : r.start.slice(11, 16)
+  return {
+    start: romeIso(first),
+    end: romeIso(run.days.at(-1) ?? first),
+    allDay: true,
+    occurrences: run.days.length,
+    dates: run.days.map((d) => romeIso(d, time)),
+    series: {
+      id: `own-${r.id}`,
+      cadence: 'weekly',
+      weekday: (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7,
+      count: run.days.length,
+      next: [],
+    },
+    ...(run.minutes === undefined ? {} : { minutes: run.minutes }),
   }
 }
 
@@ -261,6 +331,7 @@ export function customToEventItem(r: CustomEvent): EventItem {
     image: isSafeImageDataUrl(r.image) ? r.image : null,
     occurrences: 1,
     fetchedAt: new Date(r.updatedAt).toISOString(),
+    ...weeklyFields(r),
   }
 }
 

@@ -1,5 +1,6 @@
 import type { MarkedEvent } from './markState'
 import type { PlannedEvent } from './types'
+import { isManual } from './custom'
 import { daysBetweenUtc, romeDayKey } from '../../lib/dates'
 import { happensBetween, hasTime, isSparseSeries, localDay, realDates } from './model'
 
@@ -14,10 +15,10 @@ export const MAX_DAY_SPAN = 7
 
 const SHOWS = ['cinema', 'theatre', 'concerts']
 
-/** The real dates a mark is about. "Ci vado" on a show with many dates is the one on screen when it was tapped. */
+/** The real dates a mark is about. "Ci vado" on a show with many dates is the one on screen when it was tapped (the owner's own weekly event: every date). */
 function datesOf({ mark, event }: MarkedEvent): string[] | null {
   const live = realDates(event)
-  const oneNight = mark.state === 'going' && event.occurrences > 1 && SHOWS.includes(event.category)
+  const oneNight = mark.state === 'going' && event.occurrences > 1 && SHOWS.includes(event.category) && !isManual(event)
   if (!oneNight) return live
   const tapped = romeDayKey(mark.updatedAt)
   const then = realDates(mark.event)?.find((d) => localDay(d) >= tapped) ?? mark.event.start

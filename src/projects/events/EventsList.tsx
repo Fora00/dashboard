@@ -6,6 +6,7 @@ import { formatRange, isFlatGroup, isNew, nextDateLabel, type WeekGroup } from '
 import { eventPlace } from './display'
 import type { EventItem } from './types'
 import type { InterestValue } from './interest'
+import { savedOnPage } from './markState'
 import { EyeOffIcon, ListChecksIcon } from './icons'
 import { isManual } from './custom'
 import { capDay } from './dayCap'
@@ -53,7 +54,7 @@ export function SelectionBar({
  * The other dates of a repeated event (groups.ts), under the card of its next
  * occurrence: a toggle "17 date · prossima …" and, open, one compact row per
  * date (day/time, place); tapping a row shows the normal card with its
- * actions. Save/Hide there apply to that one date only.
+ * actions. ★ there is for that one date; 👎 and Nascondi take them all.
  */
 function RepeatRows({
   dates,
@@ -137,7 +138,7 @@ export function WeekSections({
   onToggleGoing,
   onToggleHide,
   interest,
-  onInterest,
+  onDislike,
   onEdit,
   onSelect,
   master = false,
@@ -160,9 +161,9 @@ export function WeekSections({
   onToggleSave: (e: EventItem) => void
   onToggleGoing: (e: EventItem) => void
   onToggleHide: (e: EventItem) => void
-  /** event id -> the owner's 👍 (1) / 👎 (-1). */
+  /** event id -> what the owner's ★ (1) / 👎 (-1) taught. */
   interest: ReadonlyMap<string, InterestValue>
-  onInterest: (e: EventItem, value: InterestValue) => void
+  onDislike: (e: EventItem) => void
   onEdit: (e: EventItem) => void
   onSelect: (e: EventItem, range?: boolean) => void
   /** lg+ master-detail: a tap shows the event in the detail panel. */
@@ -184,7 +185,7 @@ export function WeekSections({
   const keep = (e: EventItem) => isManual(e) || marks.get(e.id)?.state === 'saved' || marks.get(e.id)?.state === 'going'
   const cardProps = (e: EventItem): React.ComponentProps<typeof EventCard> => ({
     event: e,
-    saved: marks.get(e.id)?.state === 'saved',
+    saved: savedOnPage(e.id, marks, interest),
     going: marks.get(e.id)?.state === 'going',
     hidden: marks.get(e.id)?.state === 'hidden',
     now,
@@ -192,8 +193,8 @@ export function WeekSections({
     onToggleSave,
     onToggleGoing,
     onToggleHide,
-    interest: interest.get(e.id) ?? 0,
-    onInterest,
+    disliked: interest.get(e.id) === -1,
+    onDislike,
     onEdit,
     selecting,
     selected: selectedIds.has(e.id),

@@ -7,25 +7,11 @@
 // [today, horizon] that is really a Friday. robots.txt allows all (checked
 // 2026-10-01). One REST request, no scraping.
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
-import { addDays, dateToIso, localToIso, parseYmd, romeDate } from '../time.ts'
+import { MONTHS_IT, addDays, dateToIso, localToIso, parseYmd, romeDate } from '../time.ts'
 import { absUrl, decodeEntities, htmlToText, titleCase } from '../text.ts'
 
 const SITE = 'https://www.libreriarcadia.com'
 const REST = `${SITE}/wp-json/wp/v2/posts?categories=4&per_page=100&orderby=date&order=desc&_fields=id,link,title,content`
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
 const WEEKDAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']
 const SHOP = { venue: 'Libreria Arcadia', city: 'Rovereto' }
 
@@ -55,7 +41,7 @@ export function parseTitle(
   const t = decodeEntities(raw).replace(/\s+/g, ' ').trim()
   const m = /^([A-Za-zÀ-ÿ]+)\s+(\d{1,2})\s+([A-Za-z]+)\s*,?\s*(?:ORE\s+(\d{1,2})[:.](\d{2}))?\s*,?\s*(.*)$/i.exec(t)
   const wd = WEEKDAYS.indexOf((m?.[1] ?? '').toLowerCase())
-  const month = MONTHS.indexOf((m?.[3] ?? '').toLowerCase())
+  const month = MONTHS_IT.indexOf((m?.[3] ?? '').toLowerCase())
   if (!m || wd < 0 || month < 0) return null
   return { wd, day: Number(m[2]), month, time: m[4] ? `${pad(m[4])}:${m[5]}` : null, rest: m[6] ?? '' }
 }

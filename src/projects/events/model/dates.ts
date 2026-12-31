@@ -44,6 +44,18 @@ export function isOngoingNow(e: EventItem, now: number): boolean {
   return start <= now && now < end
 }
 
+/**
+ * Order of an event listed today: 0 still to start, 1 no time given, 2 already
+ * started. What one can still go to comes first.
+ */
+export function startedRank(e: EventItem, now: number): 0 | 1 | 2 {
+  const today = romeDayKey(now)
+  const at = realDates(e)?.find((d) => localDay(d) === today) ?? e.start
+  if (localDay(at) < today) return 2
+  if (!hasTime(at)) return 1
+  return Date.parse(at) > now ? 0 : 2
+}
+
 /** The real dates of a folded record (start instants, ascending); null when the file does not give them. */
 export function realDates(e: EventItem): string[] | null {
   return Array.isArray(e.dates) && e.dates.length > 0 ? e.dates : null
@@ -127,10 +139,13 @@ export function formatRange(e: EventItem): string {
   return `${head} – ${fmt(e.end, DATE_SHORT)}, ${fmt(e.end, TIME)}`
 }
 
+/** The end of one date that lasts `minutes`. */
+const dateEnd = (at: string, minutes: number) => new Date(Date.parse(at) + minutes * 60_000).toISOString()
+
 /** Under the heading of `day`: only the time ("20:30–23:00", "tutto il giorno") when the event is all in that day. */
 export function formatInDay(e: EventItem, day: string): string {
   const at = realDates(e)?.find((d) => localDay(d) === day)
-  if (at && hasTime(at)) return fmt(at, TIME)
+  if (at && hasTime(at)) return e.minutes ? `${fmt(at, TIME)}–${fmt(dateEnd(at, e.minutes), TIME)}` : fmt(at, TIME)
   if (localDay(e.start) !== day || lastDay(e) !== day) return formatRange(e)
   if (e.allDay) return 'tutto il giorno'
   return e.end ? `${fmt(e.start, TIME)}–${fmt(e.end, TIME)}` : fmt(e.start, TIME)
@@ -161,6 +176,11 @@ export function nextDateLabel(e: EventItem, now: number): string {
   const at = e.occurrences > 1 ? nextRealDate(e, now) : e.start
   if (!at) return `prossima ≈ ${shortDay(listingDay(e, now))}`
   return `prossima ${shortDay(localDay(at))}${hasTime(at) && !(e.occurrences <= 1 && e.allDay) ? `, ${fmt(at, TIME)}` : ''}`
+}
+
+/** When it is, for a text that leaves the page: the range, and the next date of a folded series. */
+export function whenText(e: EventItem, now: number): string {
+  return isSparseSeries(e) ? `${formatRange(e)} · ${nextDateLabel(e, now)}` : formatRange(e)
 }
 
 /** "gio 2 ott" for a local day key (no Oggi/Domani), for the series hint. */

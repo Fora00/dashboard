@@ -17,6 +17,7 @@ import {
   type CustomEventForm,
 } from './custom'
 import { compressImage } from './image'
+import { Switch } from '../../components/Switch'
 
 interface Props {
   open: boolean
@@ -147,7 +148,7 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
             className={DATE}
           />
         </Field>
-        <Field label="Fino al" htmlFor={`${id}-end-date`}>
+        <Field label={form.weekly ? 'Si ripete fino al *' : 'Fino al'} htmlFor={`${id}-end-date`}>
           <input
             id={`${id}-end-date`}
             type="date"
@@ -178,6 +179,15 @@ function Body({ onClose, editing, prefill, cities, onDelete, onSaved }: Props) {
         </Field>
       </div>
       <p className="-mt-1 text-xs text-slate-500 dark:text-slate-400">Senza ora = tutto il giorno.</p>
+      <label className="flex min-h-10 items-center justify-between gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+        Si ripete ogni settimana
+        <Switch checked={form.weekly} onChange={(v) => set('weekly', v)} />
+      </label>
+      {form.weekly && (
+        <p className="-mt-1 text-xs text-slate-500 dark:text-slate-400">
+          Ogni 7 giorni dalla prima data, fino al giorno scelto sopra.
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <Field label="Luogo" htmlFor={`${id}-venue`}>

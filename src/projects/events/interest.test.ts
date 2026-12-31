@@ -3,7 +3,6 @@ import {
   FEATURE_CAPS,
   MAX_FEATURES_BYTES,
   asInterestValue,
-  interestEffect,
   interestFeatures,
   romeWeekdayHour,
   sanitizeFeatures,
@@ -127,14 +126,5 @@ describe('asInterestValue', () => {
     expect(asInterestValue(-1)).toBe(-1)
     expect(asInterestValue('-1')).toBe(-1)
     expect(asInterestValue(0)).toBeNull()
-  })
-})
-
-describe('interestEffect (EV3 card feedback)', () => {
-  it('a new 👍 / 👎 sets it, the same button again clears it', () => {
-    expect(interestEffect(0, 1)).toBe('up')
-    expect(interestEffect(-1, 1)).toBe('up')
-    expect(interestEffect(1, -1)).toBe('down')
-    expect(interestEffect(1, 1)).toBe('cleared')
   })
 })

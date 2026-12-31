@@ -2815,11 +2815,16 @@ From round 6, Events (owner, 2026-12-27; counts from the local file of 2026-11-2
       `dates`; cancelled and vanished events are told; midnight is all-day; week counts on whole groups; a truncated download is
       "offline"; crawler: source drop warning, stop after repeated timeouts. Far theatre sources: **not repaired, switched off when
       they break** (owner). The `social-girl` tag becomes "Conoscere gente", id included (owner). The health job stays a warning.
-- [ ] RV17 **Events: daily use** [sonnet; opus for the weekly events and the merged button] [M-L]: what has not started comes first
+- [x] RV17 **Events: daily use** [sonnet; opus for the weekly events and the merged button] [M-L] **DONE 2026-12-31** (not yet tried on real devices): what has not started comes first
       today; marks are never filtered out; settled interests never fold, `ring` and `city` are not learned, a plain hide teaches
       nothing; **👍 and ★ become one button** that saves and teaches (owner); **weekly own events from "＋"** (owner; migration on
       `custom_events`); search ignores zone and category; a short "Settimana" view; the file is fetched only when changed. Sharing:
       the public page and sending text are enough. Using Events needs no AI.
+      Done: one ★ (`toggleSaved` in `eventInterestSync.ts`): an event is saved when a `saved` mark OR a +1 signal says so
+      (`isSaved`, `markState.ts`), old rows are never rewritten; a weekly own event is one row with `repeat_every`
+      (`20261231130000_custom_events_weekly.sql`, pushed; `weeklyRun` in `custom.ts`); the file is asked with its ETag from any page
+      (`refresh.ts`), ended events stay 14 days on the device (`recent.ts`). Left [sonnet, S]: Spettacoli's day, kind and zone in the
+      URL; `useListParams` / `useSearchText` from `cucina/listState.ts` to `src/lib` (three projects use them: goes with RV4).
 
 From round 7, Learning (owner, 2026-12-27; sync works, but the cloud holds 4 quiz answers, 3 positions, 0 cards, 0 reviews):
 

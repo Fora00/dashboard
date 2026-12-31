@@ -1216,6 +1216,10 @@ export interface EventsCacheRow {
   id: 'latest'
   file: EventsFile
   fetchedAt: number
+  /** The file's ETag, to ask only for a changed one (events/refresh.ts). */
+  etag?: string | null
+  /** Events of earlier copies that ended in the last days: events.json drops them after one (events/refresh.ts). */
+  past?: EventItem[]
 }
 export interface EventMark {
   id: string
@@ -1267,6 +1271,8 @@ export interface CustomEvent {
   start: string
   end: string | null
   allDay: boolean
+  // 'weekly': every 7 days from the day of `start` to the day of `end` (events/custom.ts weeklyRun). Absent = one event.
+  repeat?: 'weekly' | null
   venue: string | null
   city: string
   url: string // http(s) or ''

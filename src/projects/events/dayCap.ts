@@ -2,6 +2,8 @@ import type { EventItem } from './types'
 
 /** Events per day shown before "altri N" (owner, 2026-11-02). */
 export const DAY_CAP = 8
+/** The same in "Settimana", the short list. */
+export const WEEK_DAY_CAP = 3
 
 export interface CappedDay {
   shown: EventItem[]

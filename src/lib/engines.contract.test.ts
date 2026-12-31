@@ -79,7 +79,7 @@ const OVERRIDES: Record<string, Record<string, unknown>> = {
   money_unusual_dismissals: { id: 'cat:2026-12:casa' },
   sites: { status: 'live', pages_status: 'built' },
   site_notes: { kind: 'idea' },
-  custom_events: { image: null },
+  custom_events: { image: null, repeat_every: 'weekly' },
   event_prefs: { id: 'prefs', favourite_categories: ['concerts'] },
   event_interest_profile: { id: 'wd:6', seed: 0.5, pin: 'up' },
   project_prefs: { layout: ['a'] },

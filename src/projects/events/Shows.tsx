@@ -7,7 +7,7 @@ import { SkeletonList } from '../../components/Skeleton'
 import { Snackbar } from '../../components/Snackbar'
 import { db } from '../../lib/db'
 import { mergeEvents } from './custom'
-import { markByEvent, resolveMarks } from './markState'
+import { markByEvent, resolveMarks, savedOnPage } from './markState'
 import { EventCard } from './EventCard'
 import { dayLabel, relativeTime, romeDate } from './model'
 import { filmsOn, type Film } from './screenings'
@@ -74,10 +74,10 @@ export function Shows() {
   // Children's films are listed too (the event list drops them, this page does not); hand-added events are merged in.
   const everything = useMemo(() => mergeEvents(file?.events ?? [], customRows ?? [], () => false), [file, customRows])
   const marks = useMemo(
-    () => markByEvent(resolveMarks(marksRaw ?? [], everything, file ?? null, now)),
-    [marksRaw, everything, file, now],
+    () => markByEvent(resolveMarks(marksRaw ?? [], everything, file ?? null, now, interestRows)),
+    [marksRaw, everything, file, now, interestRows],
   )
-  const actions = useEventActions(marks)
+  const actions = useEventActions(marks, everything, now)
   const interest = useMemo(() => new Map((interestRows ?? []).map((r) => [r.id, r.value])), [interestRows])
   const shows = useMemo(
     () =>
@@ -171,15 +171,15 @@ export function Shows() {
     <EventCard
       key={event.id}
       event={event}
-      saved={marks.get(event.id)?.state === 'saved'}
+      saved={savedOnPage(event.id, marks, interest)}
       going={marks.get(event.id)?.state === 'going'}
       hidden={false}
       now={now}
       onToggleSave={actions.onToggleSave}
       onToggleGoing={actions.onToggleGoing}
       onToggleHide={actions.onToggleHide}
-      interest={interest.get(event.id) ?? 0}
-      onInterest={actions.onInterest}
+      disliked={interest.get(event.id) === -1}
+      onDislike={actions.onDislike}
       day={day}
       extra={extra}
     />

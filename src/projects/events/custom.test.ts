@@ -20,6 +20,8 @@ import {
   rowToForm,
   type CustomEventForm,
 } from './custom'
+import { buildIcs } from './ics'
+import { plannedBetween } from './planned'
 import { isKidsEvent, isOver, formatRange, localDay } from './model'
 
 const NOW = Date.parse('2026-10-01T10:00:00Z')
@@ -277,5 +279,67 @@ describe('isExpiredCustomEvent', () => {
   })
   it('never expires a future event or a malformed date', () => {
     expect(isExpiredCustomEvent({ start: '2027-01-01T00:00:00+01:00', end: null }, now)).toBe(false)
+  })
+})
+
+describe('weekly', () => {
+  // [form, first and last start, minutes, end time shown again in the form]
+  it.each<[string, Partial<CustomEventForm>, string[], number | undefined]>([
+    [
+      'across the change of the hour',
+      { date: '2026-10-19', time: '20:30', endTime: '22:00', endDate: '2026-11-02' },
+      ['2026-10-19T20:30:00+02:00', '2026-10-26T20:30:00+01:00', '2026-11-02T20:30:00+01:00'],
+      90,
+    ],
+    [
+      'the last week is not complete',
+      { date: '2026-10-09', time: '20:30', endDate: '2026-10-22' },
+      ['2026-10-09T20:30:00+02:00', '2026-10-16T20:30:00+02:00'],
+      undefined,
+    ],
+    [
+      'ends after midnight',
+      { date: '2026-10-09', time: '22:00', endTime: '01:00', endDate: '2026-10-16' },
+      ['2026-10-09T22:00:00+02:00', '2026-10-16T22:00:00+02:00'],
+      180,
+    ],
+    [
+      'all day',
+      { date: '2026-10-09', endDate: '2026-10-16' },
+      ['2026-10-09T00:00:00+02:00', '2026-10-16T00:00:00+02:00'],
+      undefined,
+    ],
+  ])('%s: the real dates, and the form reads back the same', (_, over, dates, minutes) => {
+    const row = build({ ...over, weekly: true })
+    const e = customToEventItem(row)
+    expect(e.dates).toEqual(dates)
+    expect(e.minutes).toBe(minutes)
+    expect([localDay(e.start), localDay(e.end ?? '')]).toEqual([dates[0]?.slice(0, 10), dates.at(-1)?.slice(0, 10)])
+    const again = rowToForm(row)
+    expect(again).toMatchObject({ weekly: true, date: over.date, endTime: over.endTime ?? '' })
+    expect(formToRow(again, NOW, row)).toMatchObject({ ok: true, row: { start: row.start, end: row.end } })
+  })
+
+  it.each([
+    ['no end', { endDate: '' }],
+    ['less than a week', { endDate: '2026-10-15' }],
+    ['more dates than a mark can hold', { endDate: '2029-10-09' }],
+  ])('refused: %s', (_, over) => {
+    expect(formToRow(form({ ...over, weekly: true }), NOW).ok).toBe(false)
+  })
+
+  it('.ics: from the next date, only the ones left', () => {
+    const e = customToEventItem(build({ weekly: true, time: '20:30', endTime: '22:00', endDate: '2026-10-30' }))
+    const ics = buildIcs(e, Date.parse('2026-10-12T10:00:00Z'))
+    expect(ics).toContain('DTSTART;TZID=Europe/Rome:20261016T203000')
+    expect(ics).toContain('DTEND;TZID=Europe/Rome:20261016T220000')
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;COUNT=3')
+  })
+
+  it('the week export gets the date of that week', () => {
+    const event = customToEventItem(build({ weekly: true, time: '20:30', endDate: '2026-10-30' }))
+    const mark = { id: event.id, state: 'going' as const, event, updatedAt: NOW }
+    const week = plannedBetween([{ mark, event, covers: [event.id] }], '2026-10-19', '2026-10-25')
+    expect(week.map((p) => p.at)).toEqual(['2026-10-23T20:30:00+02:00'])
   })
 })

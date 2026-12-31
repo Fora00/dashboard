@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
-import { fetchEventsFile, romeDate, withCurrentTags } from './model'
+import { romeDate, withCurrentTags } from './model'
+import { refreshEvents, type FetchState } from './refresh'
 
-export type FetchState = 'loading' | 'ok' | 'offline' | 'missing'
+/** Coming back to the page after this long, "already started" is worked out again. */
+const STALE_CLOCK_MS = 10 * 60_000
 
 /**
  * events.json through the offline cache (Dexie): the cached copy is live, the
- * network refresh replaces it. `cache` is null until Dexie answered, undefined
- * when nothing is cached yet. `now` is read once per mount / refresh, and
- * again when the Rome day has changed (see below).
+ * network refresh (refresh.ts) replaces it. `cache` is null until Dexie
+ * answered, undefined when nothing is cached yet. `now` is read once per mount
+ * / refresh, and again on coming back later or when the Rome day has changed.
  */
 export function useEventsFile() {
   const stored = useLiveQuery(() => db.eventsCache.get('latest'), [], null)
@@ -17,43 +19,35 @@ export function useEventsFile() {
   const [fetchState, setFetchState] = useState<FetchState>('loading')
   const [now, setNow] = useState(() => Date.now())
 
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const out = await fetchEventsFile()
-      if (cancelled) return
-      if (out.kind === 'ok' && out.file.events.length === 0) {
-        // An empty (or all-malformed) file never replaces the offline cache.
-        setFetchState('offline')
-      } else if (out.kind === 'ok') {
-        await db.eventsCache.put({ id: 'latest', file: out.file, fetchedAt: Date.now() })
-        setNow(Date.now())
-        setFetchState('ok')
-      } else {
-        setFetchState(out.kind)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
   // An app left open past midnight (an iPhone PWA resumed the next morning)
   // must not keep yesterday's clock: on coming back to the foreground, and
   // once a minute while open, `now` moves on when the Rome day changed. That
   // also drops a date chip picked yesterday (filters.ts activeChip, EV2).
   useEffect(() => {
-    const check = () => {
+    let gone = false
+    const refresh = async () => {
+      const { state, changed } = await refreshEvents()
+      if (gone) return
+      if (changed) setNow(Date.now())
+      setFetchState(state)
+    }
+    const tick = (maxAge: number) => {
       if (document.visibilityState !== 'visible') return
       const t = Date.now()
-      setNow((cur) => (romeDate(cur) === romeDate(t) ? cur : t))
+      setNow((cur) => (romeDate(cur) === romeDate(t) && t - cur < maxAge ? cur : t))
     }
-    document.addEventListener('visibilitychange', check)
-    window.addEventListener('focus', check)
-    const timer = window.setInterval(check, 60_000)
+    const onBack = () => {
+      tick(STALE_CLOCK_MS)
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    void refresh()
+    document.addEventListener('visibilitychange', onBack)
+    window.addEventListener('focus', onBack)
+    const timer = window.setInterval(() => tick(Infinity), 60_000)
     return () => {
-      document.removeEventListener('visibilitychange', check)
-      window.removeEventListener('focus', check)
+      gone = true
+      document.removeEventListener('visibilitychange', onBack)
+      window.removeEventListener('focus', onBack)
       window.clearInterval(timer)
     }
   }, [])

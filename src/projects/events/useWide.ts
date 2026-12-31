@@ -14,7 +14,7 @@ function subscribe(onChange: () => void): () => void {
 
 const snapshot = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(LG).matches : false)
 
-/** True at >= lg (1024px): filters rail + list + detail panel. */
+/** True at >= lg (1024px): list + detail panel (and the filters rail when it fits, EventsWideLayout). */
 export function useWide(): boolean {
   return useSyncExternalStore(subscribe, snapshot, () => false)
 }

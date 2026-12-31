@@ -2,7 +2,7 @@
 // event list and shown by day in the Cinema tab. Events that merely involve
 // film (festivals, cineforums, talks, exhibitions, library evenings) stay events.
 import type { EventItem } from './types'
-import { isOver, localDay, romeDate } from './model'
+import { localDay, romeDate } from './model'
 import { normalize } from '../../lib/fuzzy'
 
 /** Sources whose `cinema` records are a hall's programme; the rest (mart, libraries…) are events. */
@@ -60,18 +60,6 @@ export interface Film {
 const timeOf = (iso: string): string | null => {
   const t = iso.slice(11, 16)
   return t && t !== '00:00' ? t : null
-}
-
-/** The upcoming screenings of a list, ordered by start. */
-export function upcomingScreenings(events: readonly EventItem[], now: number): EventItem[] {
-  return events
-    .filter((e) => isScreening(e) && !isOver(e, now))
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-}
-
-/** Local days (YYYY-MM-DD) that have at least one screening, ascending. */
-export function screeningDays(screenings: readonly EventItem[]): string[] {
-  return [...new Set(screenings.map((e) => localDay(e.start)))].sort()
 }
 
 /**

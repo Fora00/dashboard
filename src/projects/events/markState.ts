@@ -1,4 +1,4 @@
-import type { EventMark } from '../../lib/db'
+import type { EventInterest, EventMark } from '../../lib/db'
 import type { EventItem, EventSource, EventsFile } from './types'
 import { addDaysUtc, romeDayKey } from '../../lib/dates'
 import { isManual } from './custom'
@@ -90,15 +90,37 @@ function isUnlisted(mark: EventMark, same: readonly EventItem[], file: FileState
 }
 
 /**
+ * Is an event saved? ★ writes a mark and a +1 signal, but a row from before
+ * RV17, or from a device still on the old version, may be only one of them:
+ * either is enough. A hidden event is not; "Ci vado" keeps the ★ it had.
+ */
+export function isSaved(mark: Pick<EventMark, 'state'> | undefined, liked: boolean): boolean {
+  return mark?.state === 'saved' || (liked && mark?.state !== 'hidden')
+}
+
+/** The same for an event on a page, whose rows may still carry an id it had before. */
+export function savedOnPage(
+  id: string,
+  marks: ReadonlyMap<string, EventMark>,
+  interest: ReadonlyMap<string, EventInterest['value']>,
+): boolean {
+  const mark = marks.get(id)
+  return isSaved(mark, interest.get(id) === 1 || (mark !== undefined && interest.get(mark.id) === 1))
+}
+
+/**
  * Every mark next to the live events: `events` is the whole events.json plus
  * the hand-added ones (never the page's filtered list, or a filtered event
- * would look gone), `file` null when there is no file at all.
+ * would look gone), `file` null when there is no file at all. With `signals`,
+ * an event still ahead that has a like and no mark comes as saved too
+ * (isSaved); such a mark is made up here and exists in no table.
  */
 export function resolveMarks(
   marks: readonly EventMark[],
   events: readonly EventItem[],
   file: FileState | null,
   now: number,
+  signals: readonly Pick<EventInterest, 'id' | 'value' | 'updatedAt'>[] = [],
 ): MarkedEvent[] {
   const byId = new Map(events.map((e) => [e.id, e]))
   const markIds = new Set(marks.map((m) => m.id))
@@ -118,7 +140,7 @@ export function resolveMarks(
     for (const e of found) claims.set(e.id, (claims.get(e.id) ?? new Set()).add(m.state))
   }
 
-  return marks.map((mark) => {
+  const marked = marks.map((mark): MarkedEvent => {
     const live = byId.get(mark.id)
     if (live) return { mark, event: live, covers: [live.id] }
     // Two marks that disagree on one event: neither gets it.
@@ -128,6 +150,17 @@ export function resolveMarks(
     const unlisted = !mark.event.cancelled && isUnlisted(mark, sameAs(mark), file, now)
     return { mark, event: unlisted ? { ...mark.event, unlisted: true } : mark.event, covers: [] }
   })
+  const taken = new Set(marked.flatMap((m) => [m.mark.id, ...m.covers]))
+  for (const s of signals) {
+    const event = s.value === 1 && !taken.has(s.id) ? byId.get(s.id) : undefined
+    if (!event || isOver(event, now)) continue
+    marked.push({
+      mark: { id: s.id, state: 'saved', event, updatedAt: s.updatedAt },
+      event,
+      covers: [s.id],
+    })
+  }
+  return marked
 }
 
 /** live event id -> its mark. */

@@ -122,11 +122,6 @@ export async function saveSeed(seed: Record<string, number>): Promise<void> {
   })
 }
 
-/** Remove the whole seed (pins stay). */
-export function clearSeed(): Promise<void> {
-  return saveSeed({})
-}
-
 // --- Sync engine ------------------------------------------------------------
 
 /** The sync engine instance — pass to <SyncCard sync={sync} /> for status UI. */

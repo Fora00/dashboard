@@ -1,5 +1,6 @@
-import type { DayGroup } from './model'
+import { isOver, type DayGroup } from './model'
 import type { EventItem } from './types'
+import { isManual } from './custom'
 import { normalizeText } from './filters'
 
 // Repeats of the same thing (a weekly game night listed as separate records,
@@ -16,6 +17,24 @@ export function repeatKey(e: Pick<EventItem, 'title' | 'city' | 'series'>): stri
   return e.series ? `series:${e.series.id}` : `${normalizeText(e.title)}|${normalizeText(e.city)}`
 }
 
+/**
+ * The other dates still ahead of the same activity: 👎 and Nascondi take them
+ * all together. None for cinema (a film is per day by nature) and hand-added
+ * events. Without a series id a title alone is not enough: same category too.
+ */
+export function otherDates(e: EventItem, events: readonly EventItem[], now: number): EventItem[] {
+  if (isManual(e) || e.category === 'cinema') return []
+  const key = repeatKey(e)
+  return events.filter(
+    (o) =>
+      o.id !== e.id &&
+      !isManual(o) &&
+      (e.series !== undefined || o.category === e.category) &&
+      repeatKey(o) === key &&
+      !isOver(o, now),
+  )
+}
+
 export interface Collapsed {
   /** The day groups with every repeat but the next occurrence removed. */
   days: DayGroup[]
@@ -30,8 +49,8 @@ export interface Collapsed {
  * Open-now views; the 'open-now' group is never touched. `standalone` records
  * (saved, hidden, hand-added) and cinema screenings are never grouped, so
  * they stay on their own.
- * Save/Hide on the group's card therefore applies to the next occurrence only
- * (saving it takes it out of the group); there are no group-level marks.
+ * ★ on the group's card is for the next occurrence only (saving it takes it out
+ * of the group); 👎 and Nascondi take every date (otherDates).
  */
 export function collapseRepeats(
   days: DayGroup[],

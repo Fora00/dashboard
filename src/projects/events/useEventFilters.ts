@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { EventPrefs } from '../../lib/db'
 import { setFavouriteCategories } from '../../lib/eventMarksSync'
+import { useListParams, useSearchText } from '../cucina/listState'
 import {
   activeChip,
+  chipFromParam,
+  chipToParam,
   effectiveSubs,
   lacksSubcategory,
   loadFilters,
   matchesQuery,
   matchesChip,
+  matchesRange,
   matchesSubcategory,
   normalizeText,
   saveFilters,
+  weekRange,
   type DateChip,
-  type DatePick,
 } from './filters'
 import { cleanFormats, matchesFormat, FORMAT_CHIPS } from './format'
 import type { EventItem } from './types'
@@ -31,21 +35,25 @@ import {
   isOngoingNow,
   isOver,
   isSpot,
+  listingDay,
+  localDay,
   romeDate,
   savedGroups,
   seriesGroups,
+  startedRank,
   type DayGroup,
 } from './model'
-import { isPastEvent } from './marks'
+import { endedRecently } from './recent'
 import { markByEvent, type MarkedEvent } from './markState'
-import { DEFAULT_ZONES, inZones, isSourceHome, zoneOf } from './zones'
+import { DEFAULT_ZONES, ZONES, inZones, isSourceHome, zoneOf } from './zones'
 
-export type View = 'all' | 'open' | 'saved' | 'went' | 'series'
+const VIEWS = ['all', 'week', 'open', 'saved', 'went', 'series'] as const
+export type View = (typeof VIEWS)[number]
 export const PAGE = 60
-/** The views picked in the filter panel (Salvati has its own chip above the list). */
+/** The views picked in the filter panel (Settimana and Salvati have their own chip above the list). */
 export const isPanelView = (v: View) => v === 'open' || v === 'series' || v === 'went'
-/** How far back the history view offers unlogged events (the file keeps only a few days). */
-const RECENT_DAYS = 14
+/** `z` in the URL when every zone is shown. */
+const ALL_ZONES = 'tutte'
 
 /** Add `id` to `list`, or remove it when present. Always returns a new array. */
 export function toggleIn<T>(list: readonly T[], id: T): T[] {
@@ -79,6 +87,10 @@ interface Options {
   now: number
   /** Remembered filters are only written once the events file is there. */
   persist: boolean
+  /** Ended events the file no longer has (recent.ts), for "Già stato". */
+  past?: readonly EventItem[]
+  /** "Nuovi": narrows the lists of events (never Salvati and Già stato). */
+  only?: ((e: EventItem) => boolean) | null
   /**
    * "Ordina per te" (interestScore.ts): when given, each day of the All view
    * is ordered by this score first (highest first), then by the usual
@@ -87,33 +99,47 @@ interface Options {
   scoreOf?: ((e: EventItem) => number) | null
 }
 
+const NONE: readonly EventItem[] = []
+
 /**
  * All the state and derived data behind the Events page filters: view,
  * search, date chip, category/area/city/"Come" selections, the remembered
  * selection, the sheet counts and the day groups. Pure logic, no JSX.
+ * View, search, chip and zones are in the URL (`v`, `q`, `d`, `z`), so coming
+ * back from another page finds the list as it was; the rest is remembered on
+ * the device. What the owner added, saved or goes to is never filtered out.
  */
 export function useEventFilters(
   events: EventItem[],
   marked: readonly MarkedEvent[],
   prefs: EventPrefs | null | undefined,
-  { now, persist, scoreOf = null }: Options,
+  { now, persist, past = NONE, only = null, scoreOf = null }: Options,
 ) {
-  const [view, setViewState] = useState<View>('all')
-  // The last selection of this device (guarded localStorage); the search text and the date chip are not kept (a stale "Oggi" would come back on another day).
+  const [params, setParams] = useListParams()
+  const view = VIEWS.find((v) => v === params.get('v')) ?? 'all'
+  // The last selection of this device (guarded localStorage).
   const [initial] = useState(loadFilters)
   // null = "not touched": the favourites (if any) are the default filter.
   const [rawCats, setSelectedCats] = useState<string[] | null>(initial.cats)
   // The chip with the day it was picked: on another day (the page's `now`
   // moved on, see useEventsFile) it is simply no longer in effect.
-  const [datePick, setDatePick] = useState<DatePick | null>(null)
-  const dateChip = activeChip(datePick, now)
+  const dateChip = activeChip(chipFromParam(params.get('d')), now)
   const [rawFormats, setSelectedFormats] = useState<string[]>(initial.formats)
   const [showHidden, setShowHiddenState] = useState(initial.showHidden)
   const [maxMin, setMaxMin] = useState<number | null>(initial.maxMin)
   const [rawSubs, setSelectedSubs] = useState<string[] | null>(initial.subs)
-  // Not remembered (like the search): every visit starts with Trento and Rovereto. null = default, [] = every zone.
-  const [selectedZones, setSelectedZones] = useState<string[] | null>(null)
-  const [query, setQueryState] = useState('')
+  // Every visit starts with Trento and Rovereto. null = default, [] = every zone.
+  const zoneParam = params.get('z')
+  const selectedZones = useMemo(
+    () =>
+      zoneParam === null
+        ? null
+        : zoneParam === ALL_ZONES
+          ? []
+          : zoneParam.split(',').filter((id) => ZONES.some((z) => z.id === id)),
+    [zoneParam],
+  )
+  const [query, setQueryText] = useSearchText(params.get('q') ?? '')
   const [limit, setLimit] = useState(PAGE)
 
   const marks = useMemo(() => markByEvent(marked), [marked])
@@ -143,15 +169,23 @@ export function useEventFilters(
   const defaultCats = useMemo(() => (favourites.length > 0 ? favourites : [...DEFAULT_CATEGORIES]), [favourites])
   const activeCats = selectedCats ?? defaultCats
   const activeZones = useMemo(() => selectedZones ?? [...DEFAULT_ZONES], [selectedZones])
-  // Zones narrow the main lists only: Saved and the history show what the owner marked.
-  // Untouched, what is hand-added, curated (spot) or marked also stays, wherever it is.
+  /** Added, saved or "Ci vado": the owner's own, never filtered out. */
+  const kept = useCallback(
+    (e: EventItem) => {
+      const state = marks.get(e.id)?.state
+      return isManual(e) || state === 'saved' || state === 'going'
+    },
+    [marks],
+  )
+  // While a search is typed it looks everywhere: zone, distance and category don't count.
+  const searching = nq !== ''
+  // Untouched, the zones also let through what is curated (spot) or marked, wherever it is.
   const passZone = useCallback(
     (e: EventItem) => {
-      if (view === 'saved' || view === 'went') return true
-      if (inZones(e, activeZones)) return true
-      return selectedZones === null && (isManual(e) || isSpot(e) || isSourceHome(e) || marks.has(e.id))
+      if (searching || view === 'saved' || kept(e) || inZones(e, activeZones)) return true
+      return selectedZones === null && (isSpot(e) || isSourceHome(e) || marks.has(e.id))
     },
-    [view, activeZones, selectedZones, marks],
+    [searching, view, kept, activeZones, selectedZones, marks],
   )
   // Subcategory picks only count while their category is selected.
   const selectedSubs = useMemo(() => effectiveSubs(rawSubs ?? DEFAULT_SUBS, activeCats), [rawSubs, activeCats])
@@ -170,29 +204,32 @@ export function useEventFilters(
       return [...saved, ...mine].sort(byStart)
     }
     if (view === 'went') {
-      // The history: events the owner went to (kept for good), then the recent
-      // ones still in events.json, so yesterday's can be logged with Go.
-      const went = marked.filter((m) => m.mark.state === 'going' && isPastEvent(m.event, now)).map((m) => m.event)
+      // The history: events the owner went to (kept for good) or that have started and are still on (an
+      // exhibition), then the ones that ended lately, so yesterday's can be logged with "Ci vado".
+      const today = romeDate(now)
+      const begun = (e: EventItem) => (e.allDay ? localDay(e.start) <= today : Date.parse(e.start) <= now)
+      const went = marked
+        .filter((m) => m.mark.state === 'going' && !m.event.cancelled && begun(m.event))
+        .map((m) => m.event)
       const ids = new Set(went.map((e) => e.id))
-      const recent = events.filter(
-        (e) =>
-          !ids.has(e.id) &&
-          isOver(e, now) &&
-          !isLongRunning(e, now) &&
-          marks.get(e.id)?.state !== 'hidden' &&
-          now - Date.parse(e.end ?? e.start) < RECENT_DAYS * 86_400_000,
+      const recent = [...events, ...past].filter(
+        (e) => !ids.has(e.id) && endedRecently(e, now) && marks.get(e.id)?.state !== 'hidden',
       )
       return [...went, ...recent]
     }
+    const week = weekRange(now)
     return events.filter((e) => {
       if (isOver(e, now)) return false
-      if (tooFarForCategory(e) && !isManual(e) && !isSpot(e)) return false
-      if (outsideSourceCities(e) && !isManual(e) && !isSpot(e)) return false
+      if (only && !only(e)) return false
+      const own = kept(e)
+      if (!searching && !own && !isSpot(e) && (tooFarForCategory(e) || outsideSourceCities(e))) return false
       if (!showHidden && marks.get(e.id)?.state === 'hidden') return false
       if (view === 'open') return isOngoingNow(e, now)
+      // The short list: what happens in these seven days, not the runs that are simply open.
+      if (view === 'week') return matchesRange(e, week, now) && (own || !isLongRunning(e, now))
       return true
     })
-  }, [view, events, marked, marks, now, showHidden])
+  }, [view, events, past, only, marked, marks, now, showHidden, kept, searching])
 
   // Date chip and search narrow the whole list, so the sheet counts follow them.
   const preZone = useMemo(
@@ -279,45 +316,46 @@ export function useEventFilters(
     return ids.sort((a, b) => rank(a) - rank(b) || (catCounts.get(b) ?? 0) - (catCounts.get(a) ?? 0))
   }, [favourites, catCounts])
 
-  // The favourites are only a default: a hand-added event (and everything in
-  // spot ones in Saved) is never hidden by it (an explicit category choice still applies to it like to any event).
   const filtered = useMemo(
     () =>
-      scoped.filter(
-        (e) =>
-          // What was called off is always told, whatever the filters say.
-          (view === 'saved' && (e.cancelled || e.unlisted)) ||
-          ((inCats(e, activeCats) ||
-            // Exhibitions are no longer shown by default (owner, 2026-10-14); they stay one chip away.
-            (selectedCats === null &&
-              (isManual(e) ||
-                (view === 'saved' && isSpot(e)) ||
-                (view === 'went' && marks.get(e.id)?.state === 'going')))) &&
-            matchesSubcategory(e, selectedSubs) &&
-            matchesFormat(e, selectedFormats) &&
-            (maxMin === null || withinMinutes(e, maxMin))),
-      ),
-    [scoped, activeCats, selectedCats, selectedSubs, selectedFormats, view, maxMin, marks],
+      scoped.filter((e) => {
+        // Salvati holds only the owner's own and curated events: nothing hides them but the search and the date chip.
+        if (view === 'saved' || kept(e)) return true
+        if (!matchesFormat(e, selectedFormats)) return false
+        if (searching) return true
+        return (
+          inCats(e, activeCats) && matchesSubcategory(e, selectedSubs) && (maxMin === null || withinMinutes(e, maxMin))
+        )
+      }),
+    [scoped, activeCats, selectedSubs, selectedFormats, view, maxMin, kept, searching],
   )
 
   // Flat, ordered list of groups; then cut to `limit` cards in total.
   const collapsed = useMemo(() => {
     const out: DayGroup[] = []
-    if (view === 'all') {
+    if (view === 'all' || view === 'week') {
       // Dated days first (grouped into weeks by the page); the long "Open now"
       // list goes last so it never fills the page and hides the weeks.
       const running = filtered
         .filter((e) => isLongRunning(e, now))
         .sort((a, b) => Date.parse(a.end ?? a.start) - Date.parse(b.end ?? b.start))
+      const today = romeDate(now)
       const usual = compareInDay(defaultCats)
+      const byTaste = scoreOf ? compareForYou(scoreOf, usual) : usual
+      // Today, what has not started yet comes before everything else.
+      const started = (e: EventItem) => (listingDay(e, now) === today ? startedRank(e, now) : 0)
+      // The short list: the owner's own first, then what is near.
+      const own = (e: EventItem) => (view === 'week' && !kept(e) ? 1 : 0)
+      const far = (e: EventItem) => (view === 'week' && !inZones(e, DEFAULT_ZONES) ? 1 : 0)
       out.push(
         ...groupByDay(
           filtered.filter((e) => !isLongRunning(e, now)),
           now,
-          scoreOf ? compareForYou(scoreOf, usual) : usual,
+          (a, b) => own(a) - own(b) || started(a) - started(b) || far(a) - far(b) || byTaste(a, b),
         ),
       )
-      if (running.length) out.push({ key: 'open-now', label: 'Aperti ora', events: running })
+      if (running.length)
+        out.push({ key: 'open-now', label: view === 'week' ? 'I tuoi, aperti ora' : 'Aperti ora', events: running })
     } else if (view === 'series') {
       // Not through collapseRepeats: seriesGroups already builds one card per series.
       return seriesGroups(filtered, now)
@@ -325,8 +363,12 @@ export function useEventFilters(
       const running = [...filtered].sort((a, b) => Date.parse(a.end ?? a.start) - Date.parse(b.end ?? b.start))
       if (running.length) out.push({ key: 'open-now', label: 'Aperti ora', events: running })
     } else if (view === 'went') {
-      const done = filtered.filter((e) => marks.get(e.id)?.state === 'going').sort((a, b) => byStart(b, a))
-      const recent = filtered.filter((e) => marks.get(e.id)?.state !== 'going').sort((a, b) => byStart(b, a))
+      const newest = (list: EventItem[]) => list.sort((a, b) => byStart(b, a))
+      const mine = filtered.filter((e) => marks.get(e.id)?.state === 'going')
+      const recent = newest(filtered.filter((e) => marks.get(e.id)?.state !== 'going'))
+      const done = newest(mine.filter((e) => isOver(e, now)))
+      const still = newest(mine.filter((e) => !isOver(e, now)))
+      if (still.length) out.push({ key: 'open-now', label: '«Ci vado» già iniziati, ancora aperti', events: still })
       if (done.length) out.push({ key: 'past', label: 'Ci sei stato', events: done })
       if (recent.length) out.push({ key: 'recent', label: 'Recenti: tocca «Ci vado» per segnarli', events: recent })
     } else {
@@ -334,14 +376,16 @@ export function useEventFilters(
     }
     // Repeats (3+ same title and city) become one row, only in the main view;
     // marked and hand-added events stay on their own. Paging counts a group once.
-    return collapseRepeats(out, view === 'all', (e) => isManual(e) || marks.has(e.id))
-  }, [filtered, view, now, marks, defaultCats, scoreOf])
+    return collapseRepeats(out, view === 'all' || view === 'week', (e) => isManual(e) || marks.has(e.id))
+  }, [filtered, view, now, marks, kept, defaultCats, scoreOf])
   const groups = collapsed.days
   const repeats = collapsed.repeats
 
   const total = groups.reduce((n, g) => n + g.events.length, 0)
+  // The short list is never cut: seven days, a few events each.
+  const shownLimit = view === 'week' ? total : limit
   const visibleGroups = useMemo(() => {
-    let left = limit
+    let left = shownLimit
     const out: DayGroup[] = []
     for (const g of groups) {
       if (left <= 0) break
@@ -349,14 +393,13 @@ export function useEventFilters(
       left -= g.events.length
     }
     return out
-  }, [groups, limit])
+  }, [groups, shownLimit])
 
   const zonesTouched = selectedZones !== null
-  const filtering = activeCats.length > 0 || selectedFormats.length > 0 || maxMin !== null || zonesTouched
   // Shown on the Filtri button: only what the owner changed, not the default categories.
   const filterCount =
-    (selectedCats !== null && selectedCats.length > 0 ? 1 : 0) +
-    (rawSubs !== null && selectedSubs.length > 0 ? 1 : 0) +
+    (selectedCats !== null ? 1 : 0) +
+    (rawSubs !== null ? 1 : 0) +
     selectedFormats.length +
     (maxMin !== null ? 1 : 0) +
     (zonesTouched ? 1 : 0) +
@@ -369,29 +412,26 @@ export function useEventFilters(
   const resetLimit = useCallback(() => setLimit(PAGE), [])
   const showMore = useCallback(() => setLimit((l) => l + PAGE), [])
 
-  const setView = useCallback(
-    (v: View) => {
-      setViewState(v)
-      resetLimit()
-    },
-    [resetLimit],
-  )
+  /** Salvati, Già stato and Settimana have their own dates: a chip picked before does not narrow them. */
+  function setView(v: View) {
+    const ownDates = v === 'saved' || v === 'went' || v === 'week'
+    setParams({ v: v === 'all' ? null : v, ...(ownDates ? { d: null } : {}) })
+    resetLimit()
+  }
 
-  const setQuery = useCallback(
-    (q: string) => {
-      setQueryState(q)
-      resetLimit()
-    },
-    [resetLimit],
-  )
+  function setQuery(q: string) {
+    setQueryText(q)
+    setParams({ q })
+    resetLimit()
+  }
 
-  const toggleDateChip = useCallback(
-    (id: DateChip) => {
-      setDatePick(dateChip === id ? null : { chip: id, day: romeDate(now) })
-      resetLimit()
-    },
-    [dateChip, now, resetLimit],
-  )
+  function toggleDateChip(id: DateChip) {
+    setParams({
+      d: dateChip === id ? null : chipToParam({ chip: id, day: romeDate(now) }),
+      ...(view === 'went' || view === 'week' ? { v: null } : {}),
+    })
+    resetLimit()
+  }
 
   const toggleCat = useCallback(
     (id: string) => {
@@ -412,13 +452,14 @@ export function useEventFilters(
   }
 
   function toggleZone(id: string) {
-    setSelectedZones((cur) => toggleIn(cur ?? DEFAULT_ZONES, id))
+    const next = toggleIn(selectedZones ?? DEFAULT_ZONES, id)
+    setParams({ z: next.join(',') || ALL_ZONES })
     resetLimit()
   }
 
   /** Every zone (the empty list), or back to the default. */
   function setAllZones(all: boolean) {
-    setSelectedZones(all ? [] : null)
+    setParams({ z: all ? ALL_ZONES : null })
     resetLimit()
   }
 
@@ -433,14 +474,17 @@ export function useEventFilters(
     resetLimit()
   }
 
+  /** Back to the starting defaults (null = "not touched"), not to "everything". */
   function clearAll() {
-    if (isPanelView(view)) setViewState('all')
-    if (dateChip === 'ending') setDatePick(null)
+    setParams({
+      z: null,
+      ...(isPanelView(view) ? { v: null } : {}),
+      ...(dateChip === 'ending' ? { d: null } : {}),
+    })
     setSelectedFormats([])
-    setSelectedCats([])
-    setSelectedSubs([])
+    setSelectedCats(null)
+    setSelectedSubs(null)
     setMaxMin(null)
-    setSelectedZones(null)
     setShowHiddenState(false)
     resetLimit()
   }
@@ -457,14 +501,12 @@ export function useEventFilters(
       dateChip,
       showHidden,
       maxMin,
-      selectedCats,
       selectedFormats,
       selectedSubs,
       activeCats,
       activeZones,
       zonesTouched,
       favourites,
-      filtering,
       filterCount,
     },
     toggles: {
@@ -483,7 +525,7 @@ export function useEventFilters(
       showMore,
     },
     counts: { zoneCounts, distanceCounts, catCounts, formatCounts, subCounts, noSubHidden, catOrder },
-    groups: { all: groups, visibleGroups, total, limit, repeats },
+    groups: { all: groups, visibleGroups, total, limit: shownLimit, repeats },
     marks,
   }
 }

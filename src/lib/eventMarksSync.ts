@@ -102,85 +102,25 @@ function stamp(prev?: number): number {
 }
 
 /**
- * Toggle `state` on an event: the same state again clears the mark, another
- * state replaces it. Returns the previous mark (for Undo via restoreEventMark).
- * `matchedId`: the mark shown on the event when it is stored under another id
- * (its own one is gone, events/markState.ts); a tap acts on that one.
+ * Mark events with one shared stamp. Used by the taps on an event
+ * (eventInterestSync.ts), which own the rules and choose the stamp: it must be
+ * newer than the marks it replaces. Events that can't be snapshotted are left out.
  */
-export async function toggleEventMark(
-  e: EventItem,
+export async function putEventMarks(
+  events: readonly EventItem[],
   state: EventMark['state'],
-  matchedId?: string,
-): Promise<EventMark | undefined> {
-  const prev = (await db.eventMarks.get(e.id)) ?? (matchedId ? await db.eventMarks.get(matchedId) : undefined)
-  if (prev?.state === state) {
-    await engine.remove('event_marks', prev.id)
-    return prev
-  }
-  const event = sanitizeSnapshot(e)
-  if (!event) return prev
-  await engine.upsert('event_marks', {
-    id: event.id,
-    state,
-    event,
-    updatedAt: stamp(prev?.updatedAt),
-  })
-  // A hide may cover the other dates of a series: it stays for them.
-  if (prev && prev.id !== event.id && prev.state !== 'hidden') await engine.remove('event_marks', prev.id)
-  return prev
-}
-
-/**
- * Put back the mark an event had before (Undo), or clear it when it had none.
- * A restored mark gets a fresh stamp, so the server's LWW accepts it.
- */
-export async function restoreEventMark(id: string, prev: EventMark | undefined): Promise<void> {
-  if (prev) {
-    if (prev.id !== id) await removeEventMark(id)
-    const cur = await db.eventMarks.get(id)
-    await engine.upsert('event_marks', {
-      ...prev,
-      updatedAt: stamp(Math.max(prev.updatedAt, cur?.updatedAt ?? 0)),
-    })
-  } else if (await db.eventMarks.get(id)) {
-    await engine.remove('event_marks', id)
-  }
-}
-
-/**
- * Hide several events at once. Events already hidden are left alone. Returns
- * the previous marks of the ones it changed, for a single Undo.
- */
-export async function hideEvents(events: EventItem[]): Promise<Array<[string, EventMark | undefined]>> {
-  const changed: Array<[string, EventMark | undefined]> = []
-  for (const e of events) {
-    const prev = await db.eventMarks.get(e.id)
-    if (prev?.state === 'hidden') continue
+  updatedAt: number,
+): Promise<void> {
+  const rows = events.flatMap((e) => {
     const event = sanitizeSnapshot(e)
-    if (!event) continue
-    await engine.upsert('event_marks', {
-      id: event.id,
-      state: 'hidden',
-      event,
-      updatedAt: stamp(prev?.updatedAt),
-    })
-    changed.push([e.id, prev])
-  }
-  return changed
+    return event ? [{ id: event.id, state, event, updatedAt }] : []
+  })
+  await engine.upsertMany('event_marks', rows)
 }
 
-/**
- * Hide one event with a caller-chosen stamp, replacing a saved mark like the
- * Hide button does. Used by a 👎 (eventInterestSync.ts), which gives the hide
- * the same updatedAt as the signal so it can later tell "this hide is mine".
- * The caller must pass a stamp newer than the current mark's. Returns false
- * (and writes nothing) when the event can't be snapshotted.
- */
-export async function hideEventWithStamp(e: EventItem, updatedAt: number): Promise<boolean> {
-  const event = sanitizeSnapshot(e)
-  if (!event) return false
-  await engine.upsert('event_marks', { id: event.id, state: 'hidden', event, updatedAt })
-  return true
+/** Put marks back exactly as given (Undo: the caller gives them a fresh stamp). */
+export async function restoreEventMarks(marks: EventMark[]): Promise<void> {
+  await engine.upsertMany('event_marks', marks)
 }
 
 /**
@@ -194,9 +134,13 @@ export async function moveEventMark(mark: EventMark, to: EventItem): Promise<voi
   await engine.remove('event_marks', mark.id)
 }
 
-/** Clear an event's mark (no-op, and nothing queued, when it has none). */
-export async function removeEventMark(id: string): Promise<void> {
-  if (await db.eventMarks.get(id)) await engine.remove('event_marks', id)
+/** Clear the marks of these ids (nothing is queued for the ones that have none). */
+export async function removeEventMarks(ids: readonly string[]): Promise<void> {
+  const rows = await db.eventMarks.bulkGet([...ids])
+  await engine.removeMany(
+    'event_marks',
+    rows.flatMap((r) => (r ? [r.id] : [])),
+  )
 }
 
 /**

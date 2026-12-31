@@ -1,7 +1,7 @@
 import { db, type CustomEvent } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
 import { isExpiredCustomEvent, isSafeImageDataUrl } from '../projects/events/custom'
-import { removeEventMark, restoreEventMark } from './eventMarksSync'
+import { removeEventMarks, restoreEventMarks } from './eventMarksSync'
 
 // Local-first sync for the owner's hand-added events (project 12, "Manual
 // events" in docs/EVENTS.md), built on the generic engine in cloudSync.ts.
@@ -28,6 +28,7 @@ export interface CustomEventRow {
   start_at: string
   end_at: string | null
   all_day: boolean
+  repeat_every: string | null
   venue: string | null
   city: string
   url: string
@@ -41,7 +42,8 @@ export interface CustomEventRow {
 export const customEventsTable: TableSync<CustomEvent, CustomEventRow> = {
   remote: 'custom_events',
   table: () => db.customEvents,
-  columns: 'id, title, start_at, end_at, all_day, venue, city, url, note, category, image, created_at, updated_at',
+  columns:
+    'id, title, start_at, end_at, all_day, repeat_every, venue, city, url, note, category, image, created_at, updated_at',
   realtime: true,
   updatedAt: (e) => e.updatedAt,
   toRow: (e) => ({
@@ -50,6 +52,7 @@ export const customEventsTable: TableSync<CustomEvent, CustomEventRow> = {
     start_at: e.start,
     end_at: e.end,
     all_day: e.allDay,
+    repeat_every: e.repeat ?? null,
     venue: e.venue,
     city: e.city,
     url: e.url,
@@ -71,6 +74,7 @@ export const customEventsTable: TableSync<CustomEvent, CustomEventRow> = {
       start: r.start_at,
       end: r.end_at ?? null,
       allDay: Boolean(r.all_day),
+      repeat: r.repeat_every === 'weekly' ? 'weekly' : null,
       venue: r.venue ?? null,
       city: r.city ?? '',
       url: r.url ?? '',
@@ -106,11 +110,11 @@ export async function deleteCustomEvent(id: string): Promise<() => Promise<void>
   const mark = await db.eventMarks.get(id)
   await db.transaction('rw', db.customEvents, db.eventMarks, db.outbox, async () => {
     await engine.remove('custom_events', id)
-    await removeEventMark(id)
+    await removeEventMarks([id])
   })
   return async () => {
     if (row) await engine.upsert('custom_events', { ...row, updatedAt: Date.now() })
-    if (mark) await restoreEventMark(id, mark)
+    if (mark) await restoreEventMarks([{ ...mark, updatedAt: Math.max(Date.now(), mark.updatedAt + 1) }])
   }
 }
 

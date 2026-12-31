@@ -10,27 +10,13 @@
 // both enforced by http.ts. Requests: the home + one per film, in programme
 // order, stopping at the cap with a warning.
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
-import { instantToIso, localToIso, parseYmd, romeDate } from '../time.ts'
+import { MONTHS_IT, instantToIso, localToIso, parseYmd, romeDate } from '../time.ts'
 import { absUrl, decodeEntities, htmlToBlocks, htmlToText, snippet, titleCase } from '../text.ts'
 
 const SITE = 'https://www.supercinemarovereto.it/'
 const VENUE = 'Supercinema'
 const CITY = 'Rovereto'
 const MAX_REQUESTS = 25
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
 const pad = (n: number | string) => String(n).padStart(2, '0')
 
 export interface ProgrammeEntry {
@@ -67,7 +53,7 @@ function clock(s: string): string | null {
 /** "GIOVEDI' 15 OTTOBRE" → [15, month index 0-11]; null otherwise. */
 export function parseDateLine(line: string): [number, number] | null {
   const m = /^\p{L}+['’`´]?\s+(\d{1,2})\s+(\p{L}+)\.?$/u.exec(line.trim())
-  const month = MONTHS.indexOf((m?.[2] ?? '').toLowerCase())
+  const month = MONTHS_IT.indexOf((m?.[2] ?? '').toLowerCase())
   const day = Number(m?.[1])
   return m && month >= 0 && day >= 1 && day <= 31 ? [day, month] : null
 }

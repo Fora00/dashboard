@@ -106,13 +106,14 @@ describe('evidence', () => {
   const base = ev()
   const features = interestFeatures(base)
 
-  it('👍 / 👎 ±1, saved +2, going +3, hidden -0.5, hand-added +1; counts add up', () => {
+  it('★ / 👎 ±1, going +3, hand-added +1; a ★ is counted once, a hide not at all', () => {
     const out = collectEvidence({
       signals: [
         { id: 'a', value: 1, features, updatedAt: 1 },
         { id: 'b', value: -1, features, updatedAt: 2 },
       ],
       marks: [
+        { id: 'a', state: 'saved', event: ev({ id: 'a' }), updatedAt: 1 },
         { id: 'c', state: 'saved', event: ev({ id: 'c' }), updatedAt: 3 },
         { id: 'd', state: 'hidden', event: ev({ id: 'd' }), updatedAt: 4 },
         { id: 'g', state: 'going', event: ev({ id: 'g' }), updatedAt: 6 },
@@ -122,8 +123,7 @@ describe('evidence', () => {
     expect(out.map((e) => [e.id, e.kind, e.value, e.at])).toEqual([
       ['a', 'explicit', 1, 1],
       ['b', 'explicit', -1, 2],
-      ['c', 'saved', 2, 3],
-      ['d', 'hidden', -0.5, 4],
+      ['c', 'saved', 1, 3],
       ['g', 'going', 3, 6],
       ['m', 'manual', 1, 5],
     ])
@@ -132,25 +132,9 @@ describe('evidence', () => {
       down: 1,
       saved: 1,
       going: 1,
-      hidden: 1,
       manual: 1,
-      total: 6,
+      total: 5,
     })
-  })
-
-  it("the hide a 👎 made is the 👎 (counted once); a hide of the owner's own still counts", () => {
-    const out = collectEvidence({
-      signals: [
-        { id: 'own', value: -1, features, updatedAt: 10 },
-        { id: 'other', value: -1, features, updatedAt: 10 },
-      ],
-      marks: [
-        { id: 'own', state: 'hidden', event: ev({ id: 'own' }), updatedAt: 10 },
-        { id: 'other', state: 'hidden', event: ev({ id: 'other' }), updatedAt: 11 },
-      ],
-      manual: [],
-    })
-    expect(out.map((e) => `${e.id}:${e.kind}`)).toEqual(['own:explicit', 'other:explicit', 'other:hidden'])
   })
 })
 
@@ -334,15 +318,20 @@ describe('ordering', () => {
 })
 
 describe('isLowScore (EV1 fold)', () => {
-  it('folds only clearly negative scores', () => {
-    expect(INTEREST_WEIGHTS.foldBelow).toBe(-0.1)
-    expect(isLowScore(-0.5)).toBe(true)
-    expect(isLowScore(-0.1)).toBe(false)
-  })
   it('one 👎 on a lone weekday does not fold, a disliked category does', () => {
     const wd = buildInterestModel([evd(['wd:5'], -1)], [], NOW)
-    expect(isLowScore(scoreKeys(['wd:5'], wd).score)).toBe(false)
+    expect(isLowScore(ev({ category: 'sport' }), scoreKeys(['wd:5'], wd).score)).toBe(false)
     const cat = buildInterestModel(many(3, ['cat:sport'], -1), [], NOW)
-    expect(isLowScore(scoreKeys(['cat:sport'], cat).score)).toBe(true)
+    expect(isLowScore(ev({ category: 'sport' }), scoreKeys(['cat:sport'], cat).score)).toBe(true)
+  })
+  it.each(['courses', 'creative', 'outdoor'])('%s never folds, whatever was learned', (category) => {
+    expect(isLowScore(ev({ category }), -1)).toBe(false)
+  })
+})
+
+describe('what is near is not learned', () => {
+  it('👎 on events close to home never count against the town or the ring; a pin still does', () => {
+    const model = buildInterestModel(many(5, ['city:trento', 'ring:home'], -1), [], NOW)
+    expect(scoreKeys(['city:trento', 'ring:home'], model).score).toBe(0)
   })
 })

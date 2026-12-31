@@ -1,49 +1,60 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { EventMark } from '../../lib/db'
-import { restoreEventMark, toggleEventMark } from '../../lib/eventMarksSync'
-import { toggleInterest } from '../../lib/eventInterestSync'
+import { hideEvents, toggleDislike, toggleGoing, toggleHidden, toggleSaved } from '../../lib/eventInterestSync'
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
+import { otherDates } from './groups'
 import type { EventItem } from './types'
-import type { InterestValue } from './interest'
+
+const hiddenLabel = (n: number) => (n > 1 ? `Nascoste tutte le ${n} date` : 'Evento nascosto')
 
 /**
- * Save / Go / Hide and 👍 / 👎 for event cards, with the Undo snackbar state.
+ * ★, "Ci vado", 👎 and Nascondi for event cards, with the Undo snackbar state.
  * Shared by every page that shows EventCards. The handlers are stable (they
- * read the current mark from Dexie), so memoised cards only re-render when
+ * read the current rows from Dexie), so memoised cards only re-render when
  * their own props change. `marks` is the page's live event id -> mark map: a
  * mark may be stored under an id its event no longer has (markState.ts).
+ * `events`: every live event, where the other dates of a repeating one are.
  */
-export function useEventActions(marks: ReadonlyMap<string, EventMark>) {
-  const marksRef = useRef(marks)
+export function useEventActions(marks: ReadonlyMap<string, EventMark>, events: readonly EventItem[], now: number) {
+  const ref = useRef({ marks, events, now })
   useEffect(() => {
-    marksRef.current = marks
+    ref.current = { marks, events, now }
   })
   const { trigger: triggerUndo, pending: pendingUndo, confirmUndo } = useUndoSnackbar()
-  const setMark = useCallback(
-    async (e: EventItem, state: EventMark['state']) => {
-      // Through the owner-only sync engine (eventMarksSync.ts). The snapshot
-      // is sanitised there: a hand-added event's inline image is dropped (the
-      // live row has it), scraped fields are capped.
-      const prev = await toggleEventMark(e, state, marksRef.current.get(e.id)?.id)
-      // Hiding makes the card vanish: offer Undo, restoring the previous mark.
-      if (state === 'hidden' && prev?.state !== 'hidden') {
-        triggerUndo('Evento nascosto', () => restoreEventMark(e.id, prev))
-      }
-    },
+  const shownId = (e: EventItem) => ref.current.marks.get(e.id)?.id
+  /** The dates that go with this one; the ones the owner marked are left alone. */
+  const datesOf = (e: EventItem) =>
+    otherDates(e, ref.current.events, ref.current.now).filter((d) => !ref.current.marks.has(d.id))
+
+  const onToggleSave = useCallback(
+    (e: EventItem) =>
+      void toggleSaved(e, shownId(e)).then(({ on, undo }) => {
+        if (!on) triggerUndo('Tolto dai salvati', undo)
+      }),
     [triggerUndo],
   )
-  const onToggleSave = useCallback((e: EventItem) => void setMark(e, 'saved'), [setMark])
-  const onToggleGoing = useCallback((e: EventItem) => void setMark(e, 'going'), [setMark])
-  const onToggleHide = useCallback((e: EventItem) => void setMark(e, 'hidden'), [setMark])
-  // 👍 / 👎 (eventInterestSync.ts). A new 👎 also hides the card, so it gets
-  // the same Undo as Hide, which puts back both the signal and the mark.
-  const onInterest = useCallback(
-    (e: EventItem, value: InterestValue) => {
-      void toggleInterest(e, value).then(({ hid, undo }) => {
-        if (hid) triggerUndo('Nascosto · classifica aggiornata', undo)
-      })
-    },
+  const onToggleGoing = useCallback((e: EventItem) => void toggleGoing(e, shownId(e)), [])
+  // Hiding makes the card vanish, so both ways of doing it offer one Undo, for all the dates.
+  const onToggleHide = useCallback(
+    (e: EventItem) =>
+      void toggleHidden(e, datesOf(e), shownId(e)).then(({ hidden, undo }) => {
+        if (hidden > 0) triggerUndo(hiddenLabel(hidden), undo)
+      }),
     [triggerUndo],
   )
-  return { triggerUndo, pendingUndo, confirmUndo, onToggleSave, onToggleGoing, onToggleHide, onInterest }
+  const onDislike = useCallback(
+    (e: EventItem) =>
+      void toggleDislike(e, datesOf(e), shownId(e)).then(({ hidden, undo }) => {
+        if (hidden > 0) triggerUndo(`${hiddenLabel(hidden)} · classifica aggiornata`, undo)
+      }),
+    [triggerUndo],
+  )
+  const onHideMany = useCallback(
+    (picked: readonly EventItem[]) =>
+      void hideEvents(picked, picked.flatMap(datesOf)).then(({ hidden, undo }) => {
+        if (hidden > 0) triggerUndo(`${hidden} ${hidden === 1 ? 'evento nascosto' : 'eventi nascosti'}`, undo)
+      }),
+    [triggerUndo],
+  )
+  return { triggerUndo, pendingUndo, confirmUndo, onToggleSave, onToggleGoing, onToggleHide, onDislike, onHideMany }
 }

@@ -4,7 +4,9 @@ import { cleanFormats, matchesFormat } from './format'
 import {
   EMPTY_FILTERS,
   activeChip,
+  chipFromParam,
   chipRange,
+  chipToParam,
   loadFilters,
   effectiveSubs,
   lacksSubcategory,
@@ -14,6 +16,7 @@ import {
   matchesRange,
   normalizeText,
   saveFilters,
+  type DatePick,
   type StoredFilters,
 } from './filters'
 
@@ -160,6 +163,11 @@ describe('remembered selection', () => {
 
   const KEY = 'dashboard:events-filters'
 
+  it('the two empty lists the old "Azzera" stored are the defaults again', () => {
+    stubStorage({ [KEY]: JSON.stringify({ cats: [], subs: [], formats: ['solo-ok'] }) })
+    expect(loadFilters()).toMatchObject({ cats: null, subs: null, formats: ['solo-ok'] })
+  })
+
   it('round-trips', () => {
     stubStorage()
     const f: StoredFilters = {
@@ -277,5 +285,17 @@ describe('activeChip (EV2: a picked "Oggi" never outlives its day)', () => {
   })
   it('the next Rome day drops it, even an hour later', () => {
     expect(activeChip({ chip: 'today', day: '2026-12-05' }, nextMorning)).toBeNull()
+  })
+})
+
+describe('the chip in the URL', () => {
+  it.each([
+    ['today.2026-12-31', { chip: 'today', day: '2026-12-31' }],
+    ['nope.2026-12-31', null],
+    ['today', null],
+    [null, null],
+  ])('%s', (raw, pick) => {
+    expect(chipFromParam(raw)).toEqual(pick)
+    if (pick && raw) expect(chipToParam(pick as DatePick)).toBe(raw)
   })
 })

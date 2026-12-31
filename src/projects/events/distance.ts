@@ -34,20 +34,9 @@ export function withinMinutes(e: Pick<EventItem, 'city'>, max: number): boolean 
   return m !== null && m <= max
 }
 
-export function isNear(e: Pick<EventItem, 'city'>): boolean {
-  return withinMinutes(e, NEAR_MINUTES)
-}
-
 /** "30 min", "1 h 15": a limit as text. */
 export function minutesLabel(m: number): string {
   return m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`
-}
-
-/** "35 min", "1 h 20"; empty when unknown. */
-export function driveLabel(city: string): string {
-  const m = driveMinutes(city)
-  if (m === null) return ''
-  return m === 0 ? '' : minutesLabel(m)
 }
 
 /**

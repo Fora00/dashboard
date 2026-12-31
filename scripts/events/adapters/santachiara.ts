@@ -11,25 +11,10 @@
 //     <a href="/spettacoli/calendariospettacoli/slug"><img src=…> …
 //     <p class="sne_title">TITLE</p><p class="sne_location">Trento - Chiesa …</p>
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
-import { addDays, dateToIso, localToIso, romeDate } from '../time.ts'
+import { MONTHS_IT, addDays, dateToIso, localToIso, romeDate } from '../time.ts'
 import { absUrl, decodeEntities, htmlToText, titleCase } from '../text.ts'
 
 const BASE = 'https://www.centrosantachiara.it'
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
-
 const dmy = (ymd: string): string => ymd.split('-').reverse().join('/')
 
 async function run(ctx: AdapterContext): Promise<RawEvent[]> {
@@ -45,7 +30,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
     )
     const link = /<a href="(\/spettacoli\/[^"]+)"/.exec(card)
     const title = htmlToText(/sne_title">([\s\S]*?)<\/p>/.exec(card)?.[1] ?? '')
-    const m = MONTHS.indexOf((date?.[2] ?? '').toLowerCase())
+    const m = MONTHS_IT.indexOf((date?.[2] ?? '').toLowerCase())
     if (!date || !link || !title || m < 0) continue
     const day = `${date[3]}-${String(m + 1).padStart(2, '0')}-${(date[1] ?? '').padStart(2, '0')}`
     const start = date[4] ? localToIso(day, `${date[4].padStart(2, '0')}:${date[5]}`) : dateToIso(day)

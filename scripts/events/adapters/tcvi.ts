@@ -12,26 +12,11 @@
 //     … <div class="… calendar-location …">Teatro Olimpico di Vicenza</div>
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
 import type { CategoryId } from '../tags.ts'
-import { dateToIso, localToIso } from '../time.ts'
+import { MONTHS_IT, dateToIso, localToIso } from '../time.ts'
 import { absUrl, decodeEntities, htmlToText } from '../text.ts'
 
 const BASE = 'https://www.tcvi.it'
 const PAGE = `${BASE}/it/eventi/calendario-eventi/`
-
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
 
 // Children's / school programmes: never wanted in ring 2, dropped here.
 const SKIP_TYPES = /^(spettacoli-per-le-scuole|family-show|famiglie-in-dolce-attesa)$/
@@ -62,7 +47,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
     const date = card.match(/class="[^"]*date-mobile"><span class="day-mobile">[^<]*<\/span>\s*(\d{1,2})\s+([a-z]+)/i)
     const link = card.match(/<h3[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i)
     if (!date || !link) continue
-    const m = MONTHS.indexOf((date[2] ?? '').toLowerCase())
+    const m = MONTHS_IT.indexOf((date[2] ?? '').toLowerCase())
     if (m < 0) continue
     // The card's day/month; the year comes from data-month (same month).
     const day = `${month[2]}-${String(m + 1).padStart(2, '0')}-${(date[1] ?? '').padStart(2, '0')}`

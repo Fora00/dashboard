@@ -25,7 +25,7 @@ import { MUTED } from '../../components/text'
 
 // /events/interests: what the events list has learned (interestScore.ts),
 // the manual pins, the seed (a starting guess that fades) and its import, the
-// "Ordina per te" switch and a reset of the 👍 / 👎. Dexie only: works signed
+// "Ordina per te" switch and a reset of the ★ / 👎. Dexie only: works signed
 // out and offline; the owner's devices sync it (owner-only tables).
 //
 // Seed import: paste `{ "seed": { "<featureKey>": number } }`, or open
@@ -245,7 +245,7 @@ export function Interests() {
       <PageHeader
         emoji="🎯"
         title="I tuoi interessi"
-        subtitle="Quello che la lista ha imparato da 👍 / 👎, eventi salvati e nascosti."
+        subtitle="Quello che la lista ha imparato da ★ e 👎, «Ci vado» ed eventi tuoi."
       />
       <Link
         to="/events"
@@ -267,12 +267,11 @@ export function Interests() {
               {nSignals} {nSignals === 1 ? 'segnale' : 'segnali'} finora
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              👍 {counts.up} · 👎 {counts.down} · salvati {counts.saved} · ci vai {counts.going} · nascosti{' '}
-              {counts.hidden} · eventi tuoi {counts.manual}
+              ★ {counts.up + counts.saved} · 👎 {counts.down} · ci vai {counts.going} · eventi tuoi {counts.manual}
             </p>
             <p className={MUTED}>
-              Un evento nascosto da un 👎 conta una volta sola. I segnali vecchi pesano meno: la metà dopo{' '}
-              {INTEREST_WEIGHTS.halfLifeDays} giorni.
+              Nascondere non insegna niente, e la città e la distanza non contano. I segnali vecchi pesano meno: la metà
+              dopo {INTEREST_WEIGHTS.halfLifeDays} giorni.
             </p>
             <label className="flex min-h-10 items-center justify-between gap-2 text-sm font-medium">
               Ordina per te
@@ -297,7 +296,7 @@ export function Interests() {
             {liked.length ? (
               <Grouped rows={liked} limit={PER_GROUP} />
             ) : (
-              <p className={MUTED}>Ancora niente. Tocca 👍 o salva gli eventi che ti piacciono.</p>
+              <p className={MUTED}>Ancora niente. Tocca ★ sugli eventi che ti piacciono.</p>
             )}
           </Card>
 

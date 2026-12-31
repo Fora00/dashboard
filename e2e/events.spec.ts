@@ -12,14 +12,15 @@ test('add an event, save it from its card, find it under Salvati', async ({ page
   await page.getByLabel('Data *').fill(today)
   await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
 
+  await expect(page.getByRole('heading', { name: 'Appena salvato' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Cerca eventi' }).fill(TITLE)
   const card = page.getByRole('listitem').filter({ hasText: TITLE })
   await expect(card).toHaveCount(1)
   // Under its day's heading the card says only the time.
   await expect(card).toContainText('tutto il giorno')
-  await card.getByRole('button', { name: 'Salva', exact: true }).click()
+  await card.getByRole('button', { name: `Salva: ${TITLE}` }).click()
   await page.getByRole('button', { name: /Salvati · 1/ }).click()
-  await expect(card.getByRole('button', { name: 'Togli dai salvati' })).toBeVisible()
+  await expect(card.getByRole('button', { name: `Salva: ${TITLE}` })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Spettacoli is in the menu', async ({ page }) => {

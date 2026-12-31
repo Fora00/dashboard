@@ -1,13 +1,13 @@
 import type { EventItem } from '../types'
 import { addDaysUtc, romeDayKey, weekStartUtc } from '../../../lib/dates'
 import { categoryOf, inCategory, ringRank } from './taxonomy.ts'
-import { dayLabel, isOver, listingDay, shortDay } from './dates.ts'
+import { dayLabel, isOver, listingDay, nextRealDate, shortDay } from './dates.ts'
 
 // The list's shape: events grouped by day, days by week, the series view and
 // the Saved view. Pure, no React.
 
 export interface DayGroup {
-  key: string // local day, 'open-now', 'past' (Saved view) or 'recent' (Been view)
+  key: string // local day, or a flat group (isFlatGroup)
   label: string
   events: EventItem[]
 }
@@ -28,8 +28,9 @@ export function compareInDay(favourites: readonly string[]): (a: EventItem, b: E
 
 /** Day-group keys that are one flat bucket (no week, no day heading, never folded). */
 export function isFlatGroup(key: string): boolean {
-  return key === 'open-now' || key === 'past' || key === 'recent' || key === 'series'
+  return FLAT_GROUPS.has(key)
 }
+const FLAT_GROUPS = new Set(['open-now', 'past', 'recent', 'series', 'just-saved'])
 
 /**
  * Categories that repeat but are not a way to meet people: guided visits,
@@ -64,7 +65,8 @@ export function seriesGroups(
     leads.push(lead)
     if (list.length > 1) repeats.set(lead.id, list)
   }
-  leads.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.title.localeCompare(b.title))
+  const next = (e: EventItem) => Date.parse(nextRealDate(e, now) ?? e.start)
+  leads.sort((a, b) => next(a) - next(b) || a.title.localeCompare(b.title))
   return {
     days: leads.length ? [{ key: 'series', label: 'Cose che si ripetono', events: leads }] : [],
     repeats,

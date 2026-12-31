@@ -20,25 +20,11 @@
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
 import type { CategoryId } from '../tags.ts'
 import { matchCategories } from '../tags.ts'
-import { localToIso, romeDate } from '../time.ts'
+import { MONTHS_IT, localToIso, romeDate } from '../time.ts'
 import { absUrl, decodeEntities, htmlToText, titleCase } from '../text.ts'
 
 const BASE = 'https://www.teatrosocialemantova.it'
 const PAGE = `${BASE}/it-it/spettacoli.aspx`
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
 const WEEKDAYS = ['domenica', 'lunedi', 'martedi', 'mercoledi', 'giovedi', 'venerdi', 'sabato']
 
 const CATEGORY_HINT: Record<string, CategoryId> = {
@@ -77,7 +63,7 @@ async function run(ctx: AdapterContext): Promise<RawEvent[]> {
   const out: RawEvent[] = []
   for (const slide of text.split('<div class="swiper-slide">').slice(1)) {
     const day = Number(slide.match(/numeric-day">\s*(\d{1,2})/)?.[1])
-    const month = MONTHS.indexOf(htmlToText(slide.match(/swiper-month">([^<]*)/)?.[1]).toLowerCase()) + 1
+    const month = MONTHS_IT.indexOf(htmlToText(slide.match(/swiper-month">([^<]*)/)?.[1]).toLowerCase()) + 1
     const weekday = WEEKDAYS.indexOf(
       htmlToText(slide.match(/swiper-day">([^<]*)/)?.[1])
         .toLowerCase()

@@ -2,7 +2,8 @@ import { addDaysUtc } from '../../lib/dates'
 import { shareFile } from '../../lib/share'
 import { downloadBlob } from '../../lib/downloadBlob'
 import type { EventItem } from './types'
-import { TZ, hasTime, isSparseSeries, localDay, nextRealDate, safeHttpUrl } from './model'
+import { isManual } from './custom'
+import { TZ, hasTime, isSparseSeries, localDay, nextRealDate, realDates, safeHttpUrl } from './model'
 
 // RFC 5545 export of one event. Timed events use TZID=Europe/Rome plus an
 // embedded VTIMEZONE (Apple Calendar and Google Calendar both honour it, and
@@ -108,7 +109,7 @@ export function buildIcs(e: EventItem, now: number = Date.now()): string {
   const start = next ?? e.start
   const lastOf = next ?? e.end ?? e.start
   const startMs = Date.parse(start)
-  const endMs = !next && e.end ? Date.parse(e.end) : NaN
+  const endMs = next ? startMs + (e.minutes ?? 0) * 60_000 : e.end ? Date.parse(e.end) : NaN
   // Other folded series and all-day/ongoing exhibitions: one multi-day all-day span.
   const asDays = next ? !hasTime(next) : e.allDay || e.occurrences > 1
 
@@ -127,6 +128,10 @@ export function buildIcs(e: EventItem, now: number = Date.now()): string {
     body.push(`DTSTART;TZID=${TZ}:${romeLocal(startMs)}`)
     body.push(`DTEND;TZID=${TZ}:${romeLocal(end)}`)
   }
+
+  // The owner's own weekly event: every date still ahead, as one repeating event.
+  const left = next && isManual(e) ? (realDates(e)?.filter((d) => d >= next).length ?? 1) : 1
+  if (left > 1) body.push(`RRULE:FREQ=WEEKLY;COUNT=${left}`)
 
   body.push(`SUMMARY:${esc(e.title)}`)
   const place = [e.venue, e.city].filter(Boolean).join(' · ')

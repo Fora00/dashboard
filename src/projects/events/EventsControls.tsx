@@ -1,5 +1,4 @@
 import type { RefObject } from 'react'
-import type { EventMark } from '../../lib/db'
 import { Kbd } from '../../components/Kbd'
 import { Chip } from '../../components/Chip'
 import { FOCUS_RING_INSET } from '../../components/focus'
@@ -10,14 +9,14 @@ type Filters = ReturnType<typeof useEventFilters>['filters']
 type Toggles = ReturnType<typeof useEventFilters>['toggles']
 
 /**
- * On top of the list, two rows (UR1, 2026-12-23): search (with Filtri beside it below lg, where there is no rail) and
- * the quick chips Oggi / Domani / Weekend / Salvati. Everything else (distance, zone, In scadenza, Aperti ora, Si
+ * On top of the list, two rows (UR1, 2026-12-23): search (with Filtri beside it where there is no room for the rail) and
+ * the quick chips Oggi / Domani / Weekend / Settimana / Salvati. Everything else (distance, zone, In scadenza, Aperti ora, Si
  * ripete, Già stato) is in the filter panel.
  */
 export function EventsControls({
   filters: { view, query, dateChip, filterCount },
   toggles,
-  marksRaw,
+  savedCount,
   searchRef,
   newCount,
   newOnly,
@@ -26,15 +25,13 @@ export function EventsControls({
 }: {
   filters: Filters
   toggles: Toggles
-  marksRaw: readonly EventMark[]
+  savedCount: number
   searchRef: RefObject<HTMLInputElement | null>
   newCount: number
   newOnly: boolean
   onToggleNew: () => void
-  /** Below lg: opens the filter sheet. */
-  onOpenFilters?: (() => void) | undefined
+  onOpenFilters: () => void
 }) {
-  const savedCount = marksRaw.filter((m) => m.state !== 'hidden').length
   return (
     <div className="mb-3 space-y-2">
       <div className="flex gap-2">
@@ -65,11 +62,15 @@ export function EventsControls({
             ✕
           </button>
         </div>
-        {onOpenFilters && (
-          <Chip toggle={false} active={filterCount > 0} onClick={onOpenFilters} className="shrink-0">
-            Filtri{filterCount ? ` · ${filterCount}` : ''}
-          </Chip>
-        )}
+        {/* The rail takes over from 60rem of EventsWideLayout's container; elsewhere there is no container to match. */}
+        <Chip
+          toggle={false}
+          active={filterCount > 0}
+          onClick={onOpenFilters}
+          className="shrink-0 @min-[60rem]/events:hidden"
+        >
+          Filtri{filterCount ? ` · ${filterCount}` : ''}
+        </Chip>
       </div>
       <div className="-mx-4 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
         <div role="group" aria-label="Mostra" className="flex w-max gap-2">
@@ -78,6 +79,13 @@ export function EventsControls({
               {label}
             </Chip>
           ))}
+          <Chip
+            active={view === 'week'}
+            onClick={() => toggles.setView(view === 'week' ? 'all' : 'week')}
+            title="I prossimi sette giorni, in breve"
+          >
+            Settimana
+          </Chip>
           <Chip active={view === 'saved'} onClick={() => toggles.setView(view === 'saved' ? 'all' : 'saved')}>
             ★ Salvati{savedCount ? ` · ${savedCount}` : ''}
           </Chip>

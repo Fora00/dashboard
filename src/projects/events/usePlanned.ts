@@ -7,10 +7,13 @@ import type { PlannedEvent } from './types'
 
 /** Saved and "Ci vado" events from day `from` to day `to`; undefined while loading. */
 export function usePlannedEvents(from: string, to: string): PlannedEvent[] | undefined {
-  return useLiveQuery(async () => plannedBetween((await loadMarked(Date.now())).marked, from, to), [from, to])
+  return useLiveQuery(
+    async () => plannedBetween((await loadMarked(Date.now(), { likes: true })).marked, from, to),
+    [from, to],
+  )
 }
 
 /** The "Ci vado" events of `day`; undefined while loading. */
 export function useGoingOn(day: string): PlannedEvent[] | undefined {
-  return useLiveQuery(async () => goingOn((await loadMarked(Date.now())).marked, day), [day])
+  return useLiveQuery(async () => goingOn((await loadMarked(Date.now(), { likes: true })).marked, day), [day])
 }

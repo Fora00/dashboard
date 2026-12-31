@@ -2,6 +2,23 @@
 // for any date; nothing here hardcodes +01:00/+02:00.
 
 export const TZ = 'Europe/Rome'
+
+/** Italian month names, January first, as the sites write them (lowercase them before looking one up). */
+export const MONTHS_IT: readonly string[] = [
+  'gennaio',
+  'febbraio',
+  'marzo',
+  'aprile',
+  'maggio',
+  'giugno',
+  'luglio',
+  'agosto',
+  'settembre',
+  'ottobre',
+  'novembre',
+  'dicembre',
+]
+
 const DAY_MS = 86_400_000
 
 const offsetFormatters = new Map<string, Intl.DateTimeFormat>()

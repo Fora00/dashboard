@@ -6,27 +6,12 @@
 //   <div><p>Sabato 10 ottobre 2026 · ore 20:30</p><p>Venue</p></div>
 // No per-event pages: every event links to the #eventi section.
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
-import { dateToIso, localToIso } from '../time.ts'
+import { MONTHS_IT, dateToIso, localToIso } from '../time.ts'
 import { htmlToText, normalize } from '../text.ts'
 
 const SITE = 'https://www.apstebe.org/'
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
-
 function ymd(day: string, month: string, year: string): string | null {
-  const m = MONTHS.indexOf(month)
+  const m = MONTHS_IT.indexOf(month)
   if (m < 0) return null
   return `${year}-${String(m + 1).padStart(2, '0')}-${day.padStart(2, '0')}`
 }

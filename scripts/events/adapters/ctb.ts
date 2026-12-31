@@ -20,28 +20,13 @@
 // ("- 11:00"), so those are dropped. A day with "11:00 E 20:30" keeps the
 // evening show. No descriptions or venues on the listing.
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
-import { dateToIso, localToIso } from '../time.ts'
+import { MONTHS_IT, dateToIso, localToIso } from '../time.ts'
 import { absUrl, decodeEntities, htmlToText, normalize } from '../text.ts'
 
 const BASE = 'https://www.centroteatralebresciano.it'
 const PAGE = `${BASE}/spettacoli/`
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
-
 function ymd(day: string, month: string, year: string): string | null {
-  const m = MONTHS.indexOf(month)
+  const m = MONTHS_IT.indexOf(month)
   return m < 0 ? null : `${year}-${String(m + 1).padStart(2, '0')}-${day.padStart(2, '0')}`
 }
 

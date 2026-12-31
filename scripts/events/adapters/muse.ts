@@ -10,27 +10,13 @@
 // upcoming event is published weeks before it starts), then one page each for
 // the dates, capped. Dates are all-day (the times are free text).
 import type { Adapter, AdapterContext, RawEvent } from '../types.ts'
-import { addDays, dateToIso, romeDate } from '../time.ts'
+import { MONTHS_IT, addDays, dateToIso, romeDate } from '../time.ts'
 import { absUrl, decodeEntities, htmlToText } from '../text.ts'
 
 const SITE = 'https://www.muse.it'
 const CALENDAR = `${SITE}/calendario-eventi/`
 const REST = `${SITE}/wp-json/wp/v2/events?per_page=60&orderby=date&order=desc&_fields=link,title,yoast_head_json`
-const MONTHS = [
-  'gennaio',
-  'febbraio',
-  'marzo',
-  'aprile',
-  'maggio',
-  'giugno',
-  'luglio',
-  'agosto',
-  'settembre',
-  'ottobre',
-  'novembre',
-  'dicembre',
-]
-const MONTH = MONTHS.join('|')
+const MONTH = MONTHS_IT.join('|')
 const MAX_PAGES = 70
 
 const pad = (n: number | string) => String(n).padStart(2, '0')
@@ -64,13 +50,13 @@ export function parseDates(phrase: string, today: string): [string, string] | nu
     `(\\d{1,2})\\s*(?:al|a|e|-|–)\\s*(?:l[’']\\s*)?(\\d{1,2})\\s+(${MONTH})(?:\\s+(\\d{4}))?`,
   ).exec(text)
   if (shared) {
-    const month = MONTHS.indexOf(shared[3] as string)
+    const month = MONTHS_IT.indexOf(shared[3] as string)
     const year = shared[4] ? Number(shared[4]) : null
     found.push({ day: Number(shared[1]), month, year }, { day: Number(shared[2]), month, year })
   } else {
     const re = new RegExp(`(?:l[’']\\s*)?(\\d{1,2})°?\\s+(${MONTH})(?:\\s+(\\d{4}))?`, 'g')
     for (const m of text.matchAll(re))
-      found.push({ day: Number(m[1]), month: MONTHS.indexOf(m[2] as string), year: m[3] ? Number(m[3]) : null })
+      found.push({ day: Number(m[1]), month: MONTHS_IT.indexOf(m[2] as string), year: m[3] ? Number(m[3]) : null })
   }
   if (found.length === 0) return null
   const known = found.find((f) => f.year !== null)?.year ?? null

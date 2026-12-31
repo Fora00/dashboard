@@ -1,23 +1,25 @@
 import type { EventItem, InterestFeatures, InterestPin } from './types'
-import { interestFeatures, isOwnHide } from './interest'
+import { interestFeatures } from './interest'
 import { currentKey, featureKey, kindOf, type FeatureKind, type HourBucket } from './featureKeys'
-import { categoryLabel } from './model'
+import { categoryLabel, inCategory } from './model'
 import { formatLabel } from './format'
 import { subLabel } from './subcategories'
 import { currentTag } from './shared/vocabulary.ts'
 
 // Step 2 of the events interest signal: a small, explainable scoring model.
-// Pure: no React, no Dexie. Inputs are the owner's 👍 / 👎
-// (db.eventInterest), the saved/hidden marks (db.eventMarks), the hand-added
+// Pure: no React, no Dexie. Inputs are the owner's ★ (+1) / 👎 (-1)
+// (db.eventInterest), the saved/going marks (db.eventMarks), the hand-added
 // events (db.customEvents) and the profile (db.eventInterestProfile: the
 // seed, a starting guess that fades, and manual pins).
 //
 // 1. Every event becomes a set of feature keys (featureKeysOf): its category,
 //    subcategory, tags, city, source, ring, weekday and time of day.
-// 2. Evidence (collectEvidence): 👍 = +1, 👎 = -1, saved = +2, going = +3,
-//    hidden = -0.5 (but not the hide a 👎 made: that one is the 👎, see isOwnHide), a
-//    hand-added event = +1. Each evidence counts in full for EVERY feature of
-//    its event, decayed by age (half-life INTEREST_WEIGHTS.halfLifeDays).
+// 2. Evidence (collectEvidence): ★ = +1 (its signal and its mark are one
+//    gesture, counted once), 👎 = -1, going = +3, a hand-added event = +1.
+//    Hiding is tidying up and teaches nothing. Each evidence counts in full for
+//    every LEARNED feature of its event (not city and ring: what is near is what
+//    is on screen, so it collects the 👎 and nearness ended up counting
+//    against an event), decayed by age (half-life INTEREST_WEIGHTS.halfLifeDays).
 // 3. Per feature f, with decayed weights d_i = 0.5^(age_i / halfLife):
 //        learned_f = Σ v_i·d_i / (Σ d_i + K)
 //        score_f   = clamp((Σ v_i·d_i + s·K·seed_f) / (Σ d_i + K), -1, 1)
@@ -41,7 +43,7 @@ export interface ProfileEntry {
 /** Every tunable number of the model, in one place. */
 export const INTEREST_WEIGHTS = {
   /** Value of each kind of evidence. */
-  evidence: { explicit: 1, saved: 2, going: 3, hidden: -0.5, manual: 1 },
+  evidence: { explicit: 1, saved: 1, going: 3, manual: 1 },
   /** Evidence loses half its weight every this many days (from its updatedAt). */
   halfLifeDays: 90,
   /** K in the smoothed mean sum / (n + K); also the seed's pseudo-count. */
@@ -139,17 +141,16 @@ export interface EvidenceCounts {
   down: number
   saved: number
   going: number
-  hidden: number
   manual: number
   /** Everything above: what the seed fade and the ordering gate count. */
   total: number
 }
 
-/** All evidence, explicit and implicit. A hidden mark made by a 👎 is not counted twice. */
+/** All evidence, explicit and implicit. A saved mark whose event has a +1 signal is the same ★: counted once. */
 export function collectEvidence({ signals, marks, manual }: EvidenceInput): Evidence[] {
   const E = INTEREST_WEIGHTS.evidence
   const out: Evidence[] = []
-  const bySignal = new Map(signals.map((s) => [s.id, s]))
+  const liked = new Set(signals.flatMap((s) => (s.value === 1 ? [s.id] : [])))
   for (const s of signals) {
     if (s.value !== 1 && s.value !== -1) continue
     out.push({
@@ -161,7 +162,7 @@ export function collectEvidence({ signals, marks, manual }: EvidenceInput): Evid
     })
   }
   for (const m of marks) {
-    if (m.state === 'hidden' && isOwnHide(bySignal.get(m.id), m)) continue
+    if (m.state === 'hidden' || (m.state === 'saved' && liked.has(m.id))) continue
     const kind = m.state
     out.push({ id: m.id, kind, value: E[kind], at: m.updatedAt, keys: eventKeys(m.event) })
   }
@@ -172,7 +173,7 @@ export function collectEvidence({ signals, marks, manual }: EvidenceInput): Evid
 }
 
 export function countEvidence(evidence: readonly Evidence[]): EvidenceCounts {
-  const c: EvidenceCounts = { up: 0, down: 0, saved: 0, going: 0, hidden: 0, manual: 0, total: evidence.length }
+  const c: EvidenceCounts = { up: 0, down: 0, saved: 0, going: 0, manual: 0, total: evidence.length }
   for (const e of evidence) {
     if (e.kind === 'explicit') c[e.value > 0 ? 'up' : 'down']++
     else c[e.kind]++
@@ -207,6 +208,9 @@ export interface InterestModel {
   /** How much the seed still counts, 1 (no signals) down to 0. */
   seedStrength: number
 }
+
+/** Never learned from evidence; a seed or a pin on them still counts. */
+const NOT_LEARNED: ReadonlySet<FeatureKind> = new Set(['city', 'ring'])
 
 export function decay(at: number, now: number): number {
   const age = Math.max(0, now - at)
@@ -248,7 +252,8 @@ export function buildInterestModel(
   for (const ev of evidence) {
     const d = decay(ev.at, now)
     for (const key of ev.keys) {
-      const s = stat(key)
+      const kind = kindOf(key)
+      const s = kind && !NOT_LEARNED.has(kind) ? stat(key) : undefined
       if (!s) continue
       s.sum += ev.value * d
       s.weight += d
@@ -340,9 +345,12 @@ export function canOrderForYou(nSignals: number): boolean {
   return nSignals >= INTEREST_WEIGHTS.minSignalsForOrdering
 }
 
+/** The owner's settled interests (2026-12-27): whatever was learned, they never fold as "meno per te". */
+const SETTLED: readonly string[] = ['courses', 'creative', 'outdoor']
+
 /** Folded under "Altri N" when "Ordina per te" is on (INTEREST_WEIGHTS.foldBelow). */
-export function isLowScore(score: number): boolean {
-  return score < INTEREST_WEIGHTS.foldBelow
+export function isLowScore(e: EventItem, score: number): boolean {
+  return score < INTEREST_WEIGHTS.foldBelow && !SETTLED.some((c) => inCategory(e, c))
 }
 
 /**
