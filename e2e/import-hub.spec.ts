@@ -230,7 +230,7 @@ test('ticks from Things close open Oggi lines only, and a second import finds no
     ],
   })
   await page.goto(`#/import?ticks=${ticks}`)
-  await expect(page.getByTestId('ticks-import-summary')).toHaveText('2 righe di Oggi da chiudere')
+  await expect(page.getByTestId('ticks-import-summary')).toHaveText('Da chiudere: 2 righe di Oggi')
   await expect(page.getByTestId('ticks-import-line')).toHaveText([/✓ Riga uno/, /✕ Riga tre/])
   await page.getByRole('button', { name: 'Importa', exact: true }).click()
   await expect(page.getByTestId('import-result-ticks')).toContainText('✓ Spunte da Things: importato')
