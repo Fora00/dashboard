@@ -44,3 +44,14 @@ export const DEFAULT_SUBS: readonly string[] = [
   'prosa',
   'stand-up',
 ]
+
+/**
+ * The subcategories in effect while the filter is untouched: the favourite ones
+ * of a category replace DEFAULT_SUBS for that category. `favourites` is
+ * EventPrefs.favouriteCategories, which holds ids of both levels.
+ */
+export function defaultSubs(favourites: readonly string[]): string[] {
+  const favs = favourites.filter((id) => categoryOfSubcategory(id) !== null)
+  const own = new Set(favs.map(categoryOfSubcategory))
+  return [...favs, ...DEFAULT_SUBS.filter((id) => !own.has(categoryOfSubcategory(id)))]
+}

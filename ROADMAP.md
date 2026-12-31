@@ -891,7 +891,7 @@ sync can come later).
       shows just the crawl day: look for the halls' own sites for a full week
       (Cineworld Trento, Nuovo Astra); unverified on a phone). Small leftover: a day-only
       duplicate (e.g. "Taddeo", Tione) stays an event. → DONE 2026-12-02 (one-day all-day hall records are screenings).
-- [ ] **Events improvement queue** (owner, 2026-09-30, all wanted; do ONE at a
+- [x] **Events improvement queue** CLOSED 2026-12-31 (owner, 2026-09-30, all wanted; do ONE at a
       time, in this order). Save/Hide/Share on the collapsed card is done.
       1. [x] DONE 2026-09-30 (tags `social-friend` 199, `social-girl` 164, `solo-ok` 1,108 of 2,081; Come section in the filter sheet, OR between the social chips, AND for solo-ok) — Tagging: cluster "other" (536 of 2,199) and pick
          categories with the owner; new tags `social-friend` ("Nuovi amici"),
@@ -943,6 +943,10 @@ sync can come later).
          footer at 375 px; hand-added events as implicit 👍.
       12. [x] Interest signal step 2 DONE 2026-10-09: scoring (`interestScore.ts`), `/events/interests` page with pins, owner-only `event_interest_profile` (migration `20261009170000`), seed import (paste or `scripts/events-seed-link.ts` link), opt-in "Ordina per te" (off, needs 30 signals). Follow-ups [sonnet]: mark snapshots drop `subcategory` (sanitizeSnapshot) so saves/hides never teach `sub:*`; saved/hidden marks are pruned a day after the event so implicit evidence vanishes (keep a snapshot when pruning); zod to `dependencies`; npm alias for the seed script; pins on seed-only rows; check the filter-sheet switch on a phone.
       13. [x] DONE 2026-10-09: `supercinema` adapter (one event per film/day/time, 28 screenings of 7 films on the first dry run; one of the 8 films on the home gave none, not investigated: probably a rassegna entry), 4 ghost venue records of `cultura-trentino` dropped, cinema never collapsed in the list. Owner: Minicami October workshops added to spot.json by hand (the spot adapter gives every entry ring `spot`, so local Rovereto entries sort last in a day and show the Spot badge: a per-entry ring would need a schema + pipeline change). Cineworld Trento, Nuovo Astra, Harpo Lab: no source checked yet.
+      Closing pass 2026-12-31: favourites at subcategory level too (`favourite_categories` holds ids of both levels), snapshots keep
+      `subcategory`, pins on seed-only rows, zod in `dependencies`, Vallarsa among the towns, Spettacoli's kind, day and zone in the
+      URL. Not done on purpose: autumn 2026 entries (past), visitrovereto adapter and Miart (no reliable dates); Luci d'Artista still
+      "da confermare" until 10 Jan 2027.
       Parked: map view (only events with a venue), price/free filter (needs a
       crawler field per source), real `organizer` field.
 - [~] **Recurring activities and courses** (owner brief, 2026-10-14). DONE: (1) `rovereto`
@@ -2823,8 +2827,7 @@ From round 6, Events (owner, 2026-12-27; counts from the local file of 2026-11-2
       Done: one ★ (`toggleSaved` in `eventInterestSync.ts`): an event is saved when a `saved` mark OR a +1 signal says so
       (`isSaved`, `markState.ts`), old rows are never rewritten; a weekly own event is one row with `repeat_every`
       (`20261231130000_custom_events_weekly.sql`, pushed; `weeklyRun` in `custom.ts`); the file is asked with its ETag from any page
-      (`refresh.ts`), ended events stay 14 days on the device (`recent.ts`). Left [sonnet, S]: Spettacoli's day, kind and zone in the
-      URL.
+      (`refresh.ts`), ended events stay 14 days on the device (`recent.ts`).
 
 From round 7, Learning (owner, 2026-12-27; sync works, but the cloud holds 4 quiz answers, 3 positions, 0 cards, 0 reviews):
 

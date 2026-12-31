@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SUBCATEGORIES, categoryOfSubcategory, subcategoryLabel } from './subcategories'
+import { DEFAULT_SUBS, SUBCATEGORIES, categoryOfSubcategory, defaultSubs, subcategoryLabel } from './subcategories'
 
 describe('subcategories vocabulary', () => {
   // Pinned: these ids are published in events.json (add only, never rename).
@@ -43,5 +43,17 @@ describe('subcategories vocabulary', () => {
     expect(subcategoryLabel('theatre', 'danza')).toBe('Danza')
     expect(subcategoryLabel('concerts', 'danza')).toBeNull()
     expect(categoryOfSubcategory('libri')).toBe('talks')
+  })
+})
+
+describe('defaultSubs', () => {
+  const theatre = (ids: readonly string[]) => ids.filter((id) => categoryOfSubcategory(id) === 'theatre')
+  it.each([
+    ['no favourites', [], theatre(DEFAULT_SUBS)],
+    ['a category favourite changes nothing', ['theatre'], theatre(DEFAULT_SUBS)],
+    ['favourite subcategories replace the defaults of their category', ['danza'], ['danza']],
+    ['another category’s favourite leaves this one alone', ['jazz-blues'], theatre(DEFAULT_SUBS)],
+  ])('%s', (_, favourites, expected) => {
+    expect(theatre(defaultSubs(favourites))).toEqual(expected)
   })
 })

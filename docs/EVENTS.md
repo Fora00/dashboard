@@ -688,7 +688,7 @@ other). A saved mark keeps its own snapshot.
 
 ## Saved & hidden sync
 
-Saved/hidden events (`eventMarks`, with an event snapshot) and favourite categories (`eventPrefs`) sync across the owner's devices (`src/lib/eventMarksSync.ts`, tables `event_marks` and `event_prefs`, migration `20261001130000_event_marks.sql`). Owner-only, like hand-added events; on other devices the marks stay local. Last write wins by `updatedAt`; first sync unions both devices' marks and favourites.
+Saved/hidden events (`eventMarks`, with an event snapshot) and favourite categories (`eventPrefs`) sync across the owner's devices (`src/lib/eventMarksSync.ts`, tables `event_marks` and `event_prefs`, migration `20261001130000_event_marks.sql`). Owner-only, like hand-added events; on other devices the marks stay local. Last write wins by `updatedAt`; first sync unions both devices' marks and favourites. `favouriteCategories` holds category and subcategory ids together (they never collide): a favourite subcategory replaces the default ones (`DEFAULT_SUBS`) of its category while the filter is untouched.
 
 **One ★** (RV17; it was 👍 and ★): it writes a `saved` mark and a +1 signal
 (`event_interest`) together. A row from before, or from a device still on the

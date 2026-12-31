@@ -18,7 +18,7 @@ import {
   type FeatureStat,
   type Pin,
 } from './interestScore'
-import { kindOf } from './featureKeys'
+import { currentKey, kindOf } from './featureKeys'
 import { MAX_SEED_INPUT_CHARS, decodeSeedParam, parseSeedJson, seedDiff } from './interestSeed'
 import { interestModelFrom, useInterestRows } from './useInterestModel'
 import { MUTED } from '../../components/text'
@@ -112,9 +112,11 @@ interface Row {
   value: number
   pin: Pin | null
   note?: string
+  /** false = no pin buttons here (the same feature has them in another list). */
+  pins?: boolean
 }
 
-function FeatureRow({ row, pins = true }: { row: Row; pins?: boolean }) {
+function FeatureRow({ row }: { row: Row }) {
   const label = featureLabel(row.id)
   return (
     <li className="space-y-1.5 py-2">
@@ -125,13 +127,13 @@ function FeatureRow({ row, pins = true }: { row: Row; pins?: boolean }) {
         </span>
       </div>
       {row.pin !== 'mute' && <ScoreBar value={row.value} label={label} />}
-      {pins && <PinButtons id={row.id} pin={row.pin} />}
+      {row.pins !== false && <PinButtons id={row.id} pin={row.pin} />}
     </li>
   )
 }
 
 /** Rows grouped like FEATURE_GROUPS; empty groups are skipped. */
-function Grouped({ rows, limit, pins }: { rows: Row[]; limit?: number; pins?: boolean }) {
+function Grouped({ rows, limit }: { rows: Row[]; limit?: number }) {
   const groups = FEATURE_GROUPS.map((g) => ({
     ...g,
     rows: rows.filter((r) => {
@@ -148,7 +150,7 @@ function Grouped({ rows, limit, pins }: { rows: Row[]; limit?: number; pins?: bo
           </h3>
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {g.rows.slice(0, limit).map((r) => (
-              <FeatureRow key={r.id} row={r} {...(pins === undefined ? {} : { pins })} />
+              <FeatureRow key={r.id} row={r} />
             ))}
           </ul>
         </section>
@@ -225,7 +227,13 @@ export function Interests() {
   const seeded: Row[] = rows.profile
     .filter((p): p is typeof p & { seed: number } => p.seed !== null)
     .sort((a, b) => b.seed - a.seed || a.id.localeCompare(b.id))
-    .map((p) => ({ id: p.id, value: p.seed, pin: p.pin }))
+    // Pins here only for what no signal has touched and nobody pinned: the rest has them above.
+    .map((p) => ({
+      id: p.id,
+      value: p.seed,
+      pin: p.pin,
+      pins: p.pin === null && !model.features.get(currentKey(p.id))?.count,
+    }))
   const explicit = rows.signals.length
 
   async function onSaveSeed() {
@@ -330,7 +338,7 @@ export function Interests() {
             </p>
             {seeded.length > 0 ? (
               <>
-                <Grouped rows={seeded} pins={false} />
+                <Grouped rows={seeded} />
                 {confirm === 'clear-seed' ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm">Togliere tutto il seed? I blocchi restano.</span>

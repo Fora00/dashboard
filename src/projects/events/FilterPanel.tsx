@@ -188,6 +188,54 @@ function OptionGrid({
   )
 }
 
+/** A filter option with its own ☆ / ★ favourite button: categories and subcategories. */
+function FavouriteRow({
+  label,
+  count,
+  on,
+  fav,
+  onToggle,
+  onFavourite,
+}: {
+  label: string
+  count: number
+  on: boolean
+  fav: boolean
+  onToggle: () => void
+  onFavourite: () => void
+}) {
+  return (
+    <li
+      className={`flex min-h-10 items-stretch overflow-hidden rounded-lg border-2 ${rowTone(on)} ${
+        count === 0 ? 'opacity-60' : ''
+      }`}
+    >
+      <button
+        type="button"
+        disabled={count === 0 && !on}
+        aria-pressed={on}
+        onClick={onToggle}
+        className={`flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 px-3 text-left text-sm disabled:cursor-not-allowed ${FOCUS_RING_INSET}`}
+      >
+        <span className="truncate">
+          {on ? '✓ ' : ''}
+          {label}
+        </span>
+        <span className="text-xs opacity-70">{count}</span>
+      </button>
+      <button
+        type="button"
+        aria-pressed={fav}
+        aria-label={`${fav ? 'Togli' : 'Aggiungi'} ${label} ${fav ? 'dai' : 'ai'} preferiti`}
+        onClick={onFavourite}
+        className={`flex size-10 shrink-0 items-center justify-center text-base ${FOCUS_RING_INSET}`}
+      >
+        {fav ? '★' : '☆'}
+      </button>
+    </li>
+  )
+}
+
 /**
  * Second-level filter: the subcategories of the selected category. With
  * several selected categories that have some, a row of category chips picks
@@ -199,7 +247,11 @@ function SubcategorySection({ p, gridClass }: { p: FilterPanelProps; gridClass: 
   if (withSubs.length === 0) return null
   const cat =
     withSubs.length === 1 ? (withSubs[0] ?? '') : withSubs.includes(picked ?? '') ? (picked ?? '') : (withSubs[0] ?? '')
-  const items = subcategoriesOf(cat).map((s) => ({ id: s.id, label: s.label, count: p.subCounts.get(s.id) ?? 0 }))
+  // Favourites first, then the ones with something, then the empty ones.
+  const rank = (id: string) => (p.favourites.includes(id) ? 0 : p.subCounts.get(id) ? 1 : 2)
+  const items = subcategoriesOf(cat)
+    .map((s) => ({ id: s.id, label: s.label, count: p.subCounts.get(s.id) ?? 0 }))
+    .sort((a, b) => rank(a.id) - rank(b.id))
   const mine = p.selectedSubs.filter((id) => categoryOfSubcategory(id) === cat)
   const hidden = mine.length > 0 ? (p.noSubHidden.get(cat) ?? 0) : 0
   return (
@@ -219,7 +271,19 @@ function SubcategorySection({ p, gridClass }: { p: FilterPanelProps; gridClass: 
           ))}
         </ul>
       )}
-      <OptionGrid gridClass={gridClass} items={items} selected={p.selectedSubs} onToggle={p.onToggleSub} />
+      <ul className={gridClass}>
+        {items.map(({ id, label, count }) => (
+          <FavouriteRow
+            key={id}
+            label={label}
+            count={count}
+            on={p.selectedSubs.includes(id)}
+            fav={p.favourites.includes(id)}
+            onToggle={() => p.onToggleSub(id)}
+            onFavourite={() => p.onToggleFavourite(id)}
+          />
+        ))}
+      </ul>
       {hidden > 0 && (
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{hidden} senza sottocategoria nascosti</p>
       )}
@@ -354,42 +418,17 @@ export function FilterPanel({ variant, ...p }: FilterPanelProps & { variant: Fil
 
       <Section title="Categorie" summary={summarize(p.activeCats, categoryLabel)} defaultOpen>
         <ul className={gridClass}>
-          {zeroLast.map(({ id, count }) => {
-            const on = p.activeCats.includes(id)
-            const fav = p.favourites.includes(id)
-            const disabled = count === 0 && !on
-            return (
-              <li
-                key={id}
-                className={`flex min-h-10 items-stretch overflow-hidden rounded-lg border-2 ${rowTone(on)} ${
-                  count === 0 ? 'opacity-60' : ''
-                }`}
-              >
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={on}
-                  onClick={() => p.onToggleCat(id)}
-                  className={`flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 px-3 text-left text-sm disabled:cursor-not-allowed ${FOCUS_RING_INSET}`}
-                >
-                  <span className="truncate">
-                    {on ? '✓ ' : ''}
-                    {categoryLabel(id)}
-                  </span>
-                  <span className="text-xs opacity-70">{count}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={fav}
-                  aria-label={`${fav ? 'Togli' : 'Aggiungi'} ${categoryLabel(id)} ${fav ? 'dai' : 'ai'} preferiti`}
-                  onClick={() => p.onToggleFavourite(id)}
-                  className={`flex size-10 shrink-0 items-center justify-center text-base ${FOCUS_RING_INSET}`}
-                >
-                  {fav ? '★' : '☆'}
-                </button>
-              </li>
-            )
-          })}
+          {zeroLast.map(({ id, count }) => (
+            <FavouriteRow
+              key={id}
+              label={categoryLabel(id)}
+              count={count}
+              on={p.activeCats.includes(id)}
+              fav={p.favourites.includes(id)}
+              onToggle={() => p.onToggleCat(id)}
+              onFavourite={() => p.onToggleFavourite(id)}
+            />
+          ))}
         </ul>
       </Section>
 

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Chip } from '../../components/Chip'
 import { EmptyState } from '../../components/EmptyState'
@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { SkeletonList } from '../../components/Skeleton'
 import { Snackbar } from '../../components/Snackbar'
 import { db } from '../../lib/db'
+import { useListParams } from '../../lib/listState'
 import { mergeEvents } from './custom'
 import { markByEvent, resolveMarks, savedOnPage } from './markState'
 import { EventCard } from './EventCard'
@@ -17,7 +18,8 @@ import { useEventsFile } from './useEventsFile'
 import { useEventActions } from './useEventActions'
 import { DEFAULT_ZONES, ZONES, inZones, zoneOf } from './zones'
 
-const ALL_ZONES = '*'
+/** `z` in the URL when every zone is shown, as on the Events page. */
+const ALL_ZONES = 'tutte'
 
 /** Synopses from some sources end in a cut-off tag: show text only. */
 const plain = (s: string) => s.replace(/<[^>]*>?/g, '').trim()
@@ -86,10 +88,12 @@ export function Shows() {
       ),
     [everything, now, marks],
   )
-  const [kind, setKind] = useState<ShowKind | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
+  // Kind, day and zone are in the URL (`k`, `d`, `z`), so coming back finds the page as it was.
+  const [params, setParams] = useListParams()
+  const kind = KINDS.find(([id]) => id === params.get('k'))?.[0] ?? null
+  const picked = params.get('d')
   // null = Trento and Rovereto (the default), ALL_ZONES = everywhere, else one zone id.
-  const [zone, setZone] = useState<string | null>(null)
+  const zone = [ALL_ZONES, ...ZONES.map((z) => z.id)].find((id) => id === params.get('z')) ?? null
 
   const today = romeDate(now)
   const last = romeDate(now + HORIZON_DAYS * 86_400_000)
@@ -190,7 +194,7 @@ export function Shows() {
       <div className="-mx-4 mb-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Tipo">
         <div className="flex w-max items-center gap-2">
           {KINDS.map(([id, label]) => (
-            <Chip key={label} active={kind === id} onClick={() => setKind(id)}>
+            <Chip key={label} active={kind === id} onClick={() => setParams({ k: id })}>
               {label}
             </Chip>
           ))}
@@ -204,7 +208,7 @@ export function Shows() {
           <div className="-mx-4 mb-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Giorno">
             <div className="flex w-max items-center gap-2">
               {days.map((d) => (
-                <Chip key={d} active={d === day} onClick={() => setPicked(d)}>
+                <Chip key={d} active={d === day} onClick={() => setParams({ d })}>
                   {dayLabel(d, now)}
                 </Chip>
               ))}
@@ -214,15 +218,18 @@ export function Shows() {
           {otherZones.length > 0 && (
             <div className="-mx-4 mb-3 overflow-x-auto px-4 pb-1" role="group" aria-label="Zona">
               <div className="flex w-max items-center gap-2">
-                <Chip active={zone === null} onClick={() => setZone(null)}>
+                <Chip active={zone === null} onClick={() => setParams({ z: null })}>
                   Trento + Rovereto
                 </Chip>
                 {otherZones.map((z) => (
-                  <Chip key={z.id} active={zone === z.id} onClick={() => setZone(zone === z.id ? null : z.id)}>
+                  <Chip key={z.id} active={zone === z.id} onClick={() => setParams({ z: zone === z.id ? null : z.id })}>
                     {z.label}
                   </Chip>
                 ))}
-                <Chip active={zone === ALL_ZONES} onClick={() => setZone(zone === ALL_ZONES ? null : ALL_ZONES)}>
+                <Chip
+                  active={zone === ALL_ZONES}
+                  onClick={() => setParams({ z: zone === ALL_ZONES ? null : ALL_ZONES })}
+                >
                   Tutte
                 </Chip>
               </div>

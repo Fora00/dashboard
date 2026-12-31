@@ -35,6 +35,12 @@ describe('sanitizeSnapshot', () => {
     })
   })
 
+  // Without it a saved or hidden event never teaches `sub:*`.
+  it('keeps a well-formed subcategory', () => {
+    expect(sanitizeSnapshot({ ...base, subcategory: 'jazz-blues' })!.subcategory).toBe('jazz-blues')
+    expect(sanitizeSnapshot({ ...base, subcategory: 'Not A Slug' })!.subcategory).toBeUndefined()
+  })
+
   it('keeps only http(s) links and drops data URLs', () => {
     const s = sanitizeSnapshot({ ...base, url: 'javascript:alert(1)', image: 'data:image/png;base64,AAAA' })!
     expect(s.url).toBe('')

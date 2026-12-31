@@ -119,6 +119,8 @@ export function sanitizeSnapshot(raw: unknown): EventItem | null {
   }
   if (typeof r.area === 'string' && r.area) out.area = str(r.area, C.short)
   if (typeof r.ring === 'string' && r.ring) out.ring = str(r.ring, C.short)
+  // What a saved or hidden event teaches as `sub:*` (interestScore.ts).
+  if (typeof r.subcategory === 'string' && CATEGORY_RE.test(r.subcategory)) out.subcategory = r.subcategory
   if (r.datesTentative === true) out.datesTentative = true
   if (r.cancelled === true) out.cancelled = true
   const dates = strList(r.dates, C.dates, C.short).filter((d) => !Number.isNaN(Date.parse(d)))

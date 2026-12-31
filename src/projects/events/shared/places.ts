@@ -67,6 +67,7 @@ export const PLACES: readonly Place[] = [
   { name: 'Folgaria', area: 'trentino', zone: 'sud', rovereto: 35 },
   { name: 'Lavarone', area: 'trentino', zone: 'sud', rovereto: 45 },
   { name: 'Volano', area: 'trentino', zone: 'sud' },
+  { name: 'Vallarsa', area: 'trentino', zone: 'sud', rovereto: 30 },
   { name: 'Nomi', area: 'trentino', zone: 'sud' },
   { name: 'Dro', area: 'trentino', zone: 'sud', rovereto: 32 },
   { name: 'Drena', area: 'trentino', zone: 'sud' },

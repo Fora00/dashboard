@@ -1,5 +1,5 @@
 import type { EventItem } from '../types'
-import { AREAS, CATEGORIES } from '../shared/vocabulary.ts'
+import { AREAS, CATEGORIES, SUBCATEGORIES } from '../shared/vocabulary.ts'
 
 // What an event is about and where it is: categories, areas, rings. The ids
 // and labels are the shared vocabulary (shared/vocabulary.ts), the same copy
@@ -52,7 +52,9 @@ export function inCategory(e: EventItem, id: string): boolean {
 }
 
 export function categoryLabel(id: string): string {
-  return CATEGORIES.find((c) => c.id === id)?.label ?? 'Altro'
+  // The favourites (and so the week export) hold subcategory ids too.
+  const known = [...CATEGORIES, ...Object.values(SUBCATEGORIES).flat()]
+  return known.find((c) => c.id === id)?.label ?? 'Altro'
 }
 
 const AREA_RANK = new Map<string, number>(AREAS.map((a, i) => [a.id, i]))

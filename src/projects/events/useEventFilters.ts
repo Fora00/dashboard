@@ -23,7 +23,7 @@ import type { EventItem } from './types'
 import { isManual } from './custom'
 import { collapseRepeats } from './groups'
 import { compareForYou } from './interestScore'
-import { DEFAULT_SUBS, categoryOfSubcategory } from './subcategories'
+import { categoryOfSubcategory, defaultSubs } from './subcategories'
 import { DISTANCE_STEPS, outsideSourceCities, tooFarForCategory, withinMinutes } from './distance'
 import {
   CATEGORIES,
@@ -166,7 +166,11 @@ export function useEventFilters(
 
   const nq = useMemo(() => normalizeText(query), [query])
   // Untouched = the favourites, or the default picks when there are none.
-  const defaultCats = useMemo(() => (favourites.length > 0 ? favourites : [...DEFAULT_CATEGORIES]), [favourites])
+  const defaultCats = useMemo(() => {
+    const cats = favourites.filter((id) => categoryOfSubcategory(id) === null)
+    return cats.length > 0 ? cats : [...DEFAULT_CATEGORIES]
+  }, [favourites])
+  const untouchedSubs = useMemo(() => defaultSubs(favourites), [favourites])
   const activeCats = selectedCats ?? defaultCats
   const activeZones = useMemo(() => selectedZones ?? [...DEFAULT_ZONES], [selectedZones])
   /** Added, saved or "Ci vado": the owner's own, never filtered out. */
@@ -188,7 +192,10 @@ export function useEventFilters(
     [searching, view, kept, activeZones, selectedZones, marks],
   )
   // Subcategory picks only count while their category is selected.
-  const selectedSubs = useMemo(() => effectiveSubs(rawSubs ?? DEFAULT_SUBS, activeCats), [rawSubs, activeCats])
+  const selectedSubs = useMemo(
+    () => effectiveSubs(rawSubs ?? untouchedSubs, activeCats),
+    [rawSubs, untouchedSubs, activeCats],
+  )
 
   // Base list of the current view, before category/city filters.
   const base = useMemo(() => {
@@ -442,7 +449,7 @@ export function useEventFilters(
   )
 
   function toggleSub(id: string) {
-    setSelectedSubs((cur) => toggleIn(cur ?? DEFAULT_SUBS, id))
+    setSelectedSubs((cur) => toggleIn(cur ?? untouchedSubs, id))
     resetLimit()
   }
 
