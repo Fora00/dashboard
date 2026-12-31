@@ -1134,6 +1134,118 @@ export type LifeEntry =
   | LifeChoreEntry
   | LifeNoteEntry
 
+// Esercizi's own workouts (ES16). Synced owner-only by eserciziSync.ts; for everybody else (signed out, the solo app)
+// they stay on the device. Exercises are kept with their name, so a log survives an exercise leaving the library.
+export type WorkoutGoal = 'forza' | 'arrampicata' | 'mobilita'
+export type WorkoutKey = 'A' | 'B'
+/** Weight or band: "kg:12", "lungo:medio", '' = none (projects/esercizi/workout/load.ts). */
+export type WorkoutLoad = '' | `kg:${number}` | `${'lungo' | 'corto'}:${'leggero' | 'medio' | 'duro'}`
+export type WorkoutEffort = 'easy' | 'ok' | 'hard'
+export type WorkoutUnit = 'reps' | 'seconds' | 'breaths'
+
+export interface WorkoutPlanItem {
+  /** Exercise id. */
+  id: string
+  name: string
+  sets: number
+  warmup: boolean
+}
+/** A suggestion accepted: holds until the exercise is done again (`at`, ms). */
+export interface WorkoutAdjust {
+  amount: number
+  load: WorkoutLoad
+  at: number
+}
+/** One row: the plan in use, the same on every device. */
+export interface WorkoutPlan {
+  id: 'plan'
+  goal: WorkoutGoal
+  /** Workouts a week. */
+  days: number
+  minutes: number
+  workouts: { key: WorkoutKey; items: WorkoutPlanItem[] }[]
+  /** By exercise id. */
+  adjust: Record<string, WorkoutAdjust>
+  createdAt: number
+  updatedAt: number
+}
+
+export interface WorkoutSet {
+  amount: number
+  load: WorkoutLoad
+}
+export interface WorkoutEntry {
+  /** Exercise id. */
+  id: string
+  name: string
+  unit: WorkoutUnit
+  /** "per lato"…, '' with one side. */
+  per: string
+  warmup: boolean
+  sets: WorkoutSet[]
+  effort: WorkoutEffort | null
+}
+/** A workout done. */
+export interface WorkoutSession {
+  id: string
+  /** Local day it started, 'YYYY-MM-DD'. */
+  day: string
+  title: string
+  /** Which of one's own workouts; null = a recommended set (`setId`). */
+  workout: WorkoutKey | null
+  setId: string | null
+  /** Minutes it really took, pauses left out. */
+  minutes: number
+  startedAt: number
+  endedAt: number
+  entries: WorkoutEntry[]
+  updatedAt: number
+}
+
+export interface WorkoutRunItem {
+  id: string
+  name: string
+  unit: WorkoutUnit
+  sides: number
+  per: string
+  /** Seconds one repetition or breath takes, for the estimate. */
+  pace: number
+  /** Seconds between sets. */
+  rest: number
+  warmup: boolean
+  /** One per set. */
+  amounts: number[]
+  load: WorkoutLoad
+}
+/** The workout being done now (projects/esercizi/workout/run.ts): at most one row, on this device only. */
+export interface WorkoutRun {
+  id: 'current'
+  /** The id its session will have. */
+  sessionId: string
+  title: string
+  workout: WorkoutKey | null
+  setId: string | null
+  /** The time chosen. */
+  minutes: number
+  items: WorkoutRunItem[]
+  step: number
+  /** When the running countdown ends; null = none. */
+  stepEndsAt: number | null
+  /** While paused: ms the countdown still had. */
+  stepLeft: number | null
+  startedAt: number
+  pausedMs: number
+  pausedAt: number | null
+  /** Set when the last step is over or the person stopped: only the check before saving is left. */
+  finishedAt: number | null
+  /** 'ask' = the chosen time ran out and the person has not said what to do; 'on' = they go on. */
+  timeUp: 'no' | 'ask' | 'on'
+  /** Last sign of life of the page. */
+  seenAt: number
+  /** One per item. */
+  done: { sets: WorkoutSet[]; effort: WorkoutEffort | null }[]
+}
+
 // Remote (Supabase) table name → the LOCAL row shape that travels through the
 // outbox for it. The single source of truth for what the generic sync engine
 // can push: `engine.upsert('todos', row)` only accepts a Todo, so a payload
@@ -1178,6 +1290,8 @@ export interface OutboxMap {
   cucina_recipes: CucinaRecipe
   cucina_pantry: PantryItem
   cucina_manual: CucinaManualCard
+  esercizi_plan: WorkoutPlan
+  esercizi_sessions: WorkoutSession
 }
 
 // Remote table names the engine can push to — also the discriminator on an
@@ -1303,6 +1417,9 @@ export const db = new Dexie('dashboard') as Dexie & {
   cucinaRecipes: EntityTable<CucinaRecipe, 'id'>
   cucinaPantry: EntityTable<PantryItem, 'id'>
   cucinaManual: EntityTable<CucinaManualCard, 'id'>
+  eserciziPlan: EntityTable<WorkoutPlan, 'id'>
+  eserciziSessions: EntityTable<WorkoutSession, 'id'>
+  eserciziRun: EntityTable<WorkoutRun, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1777,6 +1894,14 @@ db.version(48).stores({
 // Brand-new and empty.
 db.version(49).stores({
   cucinaManual: 'id, foodId',
+})
+
+// v50: Esercizi's own workouts (ES16): the plan and the workouts done (synced owner-only by eserciziSync.ts) and the
+// one being done now (this device only). Brand-new and empty.
+db.version(50).stores({
+  eserciziPlan: 'id',
+  eserciziSessions: 'id, startedAt',
+  eserciziRun: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

@@ -64,8 +64,14 @@ export function Esercizio() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const e = exerciseById(id)
-  // Opened from a set (?set=): back goes to it.
-  const from = setById(useSearchParams()[0].get('set'))
+  // Opened from a set (?set=) or from one's own workout (?da=allenamento): back goes there.
+  const [params] = useSearchParams()
+  const set = setById(params.get('set'))
+  const back = set
+    ? { to: `/esercizi/set/${set.id}`, label: set.name }
+    : params.get('da') === 'allenamento'
+      ? { to: '/esercizi/allenamento', label: 'Allenamento' }
+      : undefined
   const [gear] = useGear()
   const [votes, setVotes] = useVotes()
   if (!e) {
@@ -80,12 +86,7 @@ export function Esercizio() {
   const hold = holdOf(e.dose)
   return (
     <div>
-      <PageHeader
-        emoji="🤸"
-        title={e.name}
-        subtitle={e.summary}
-        {...(from && { back: { to: `/esercizi/set/${from.id}`, label: from.name } })}
-      />
+      <PageHeader emoji="🤸" title={e.name} subtitle={e.summary} {...(back && { back })} />
       <p className={MUTED}>
         {e.groups.map((g) => GROUP_LABELS[g]).join(' · ')} · {equipmentText(e)}
       </p>

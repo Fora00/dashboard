@@ -90,7 +90,7 @@ describe('private data on this device', () => {
 describe('PRIVATE_DATA_LABEL', () => {
   it('lists the private engines once each, from the registry', () => {
     expect(PRIVATE_DATA_LABEL).toBe(
-      'Habits, Life, Learning, Meal diary, Soldi, Siti, Tarocchi, Events, Event interests, Interest profile e Cucina',
+      'Habits, Life, Learning, Meal diary, Soldi, Siti, Tarocchi, Events, Event interests, Interest profile, Cucina e Esercizi',
     )
   })
 })

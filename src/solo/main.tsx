@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../index.css'
+import { persistWhenInstalled } from '../lib/db'
 import { SOLO_IDS } from '../lib/soloProject'
 import { SoloApp } from './SoloApp'
 
@@ -8,6 +9,8 @@ import { SoloApp } from './SoloApp'
 const root = document.getElementById('root')!
 const id = SOLO_IDS.find((x) => x === root.dataset.solo)
 if (!id) throw new Error(`Unknown solo app: ${root.dataset.solo}`)
+
+void persistWhenInstalled()
 
 createRoot(root).render(
   <StrictMode>

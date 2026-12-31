@@ -1,6 +1,7 @@
 import type { CloudSync } from './cloudSync'
 import { sync as customEvents } from './customEventsSync'
 import { sync as cucina } from './cucinaSync'
+import { sync as esercizi } from './eserciziSync'
 import { sync as eventInterest } from './eventInterestSync'
 import { sync as eventInterestProfile } from './eventInterestProfileSync'
 import { sync as eventMarks } from './eventMarksSync'
@@ -63,6 +64,7 @@ export const engines: readonly SyncEngine[] = [
   { label: 'Event interests', path: '/events', sync: eventInterest, privateScope: 'owner' },
   { label: 'Interest profile', path: '/events/interests', sync: eventInterestProfile, privateScope: 'owner' },
   { label: 'Cucina', path: '/cucina', sync: cucina, privateScope: 'owner' },
+  { label: 'Esercizi', path: '/esercizi/allenamento', sync: esercizi, privateScope: 'owner' },
   { label: 'Home layout', path: '/settings', sync: projectPrefs },
 ]
 

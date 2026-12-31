@@ -17,4 +17,5 @@ export function toggleVote(votes: Votes, id: string, vote: Vote): Votes {
   return before === vote ? rest : { ...rest, [id]: vote }
 }
 
-export const useVotes = () => usePersistedState<Votes>('dashboard:esercizi-votes', {}, sanitizeVotes)
+export const VOTES_KEY = 'dashboard:esercizi-votes'
+export const useVotes = () => usePersistedState<Votes>(VOTES_KEY, {}, sanitizeVotes)

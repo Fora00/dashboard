@@ -45,7 +45,8 @@ export function sanitizeGear(raw: unknown): Gear | null {
   }
 }
 
-export const useGear = () => usePersistedState<Gear | null>('dashboard:esercizi-gear', null, sanitizeGear)
+export const GEAR_KEY = 'dashboard:esercizi-gear'
+export const useGear = () => usePersistedState<Gear | null>(GEAR_KEY, null, sanitizeGear)
 
 export function hasEquipment(gear: Gear | null, equipment: Equipment): boolean {
   if (!gear || equipment === 'corpo') return true

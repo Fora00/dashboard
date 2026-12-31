@@ -1,5 +1,6 @@
 import { Suspense, type CSSProperties } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { ConfirmHost } from '../components/ConfirmDialog'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { InstallHint } from '../components/InstallHint'
 import { SkeletonList } from '../components/Skeleton'
@@ -45,6 +46,7 @@ function SoloLayout() {
         </ErrorBoundary>
       </main>
       <UpdateToast />
+      <ConfirmHost />
     </div>
   )
 }

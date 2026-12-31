@@ -64,6 +64,15 @@ export function Esercizi() {
     <div>
       <PageHeader emoji="🤸" title="Esercizi" subtitle="A corpo libero, con gli elastici o con il kettlebell." />
       <Link
+        to="/esercizi/allenamento"
+        className={`${CHIP} ${CHIP_OFF} mb-3 flex w-full items-center justify-between gap-2 py-2`}
+      >
+        <span>
+          <span className="font-semibold">🏋️ Il mio allenamento</span>: proposto per te, con il timer e i carichi
+        </span>
+        <span aria-hidden="true">→</span>
+      </Link>
+      <Link
         to="/esercizi/set"
         className={`${CHIP} ${CHIP_OFF} mb-3 flex w-full items-center justify-between gap-2 py-2`}
       >

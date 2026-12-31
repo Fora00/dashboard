@@ -63,6 +63,9 @@ const Esercizi = page(() => import('./projects/esercizi/Esercizi'), 'Esercizi')
 const Esercizio = page(() => import('./projects/esercizi/Esercizio'), 'Esercizio')
 const EserciziSets = page(() => import('./projects/esercizi/SetList'), 'SetList')
 const EserciziSet = page(() => import('./projects/esercizi/SetPage'), 'SetPage')
+const EserciziWorkout = page(() => import('./projects/esercizi/workout/Workout'), 'Workout')
+const EserciziRun = page(() => import('./projects/esercizi/workout/RunPage'), 'RunPage')
+const EserciziHistory = page(() => import('./projects/esercizi/workout/HistoryPage'), 'HistoryPage')
 const Zine = page(() => import('./projects/zine/Zine'), 'Zine')
 const LocalTransfer = page(() => import('./projects/local-transfer/LocalTransfer'), 'LocalTransfer')
 const Settings = page(() => import('./projects/settings/Settings'), 'Settings')
@@ -109,6 +112,9 @@ export default function App() {
           <Route path="/esercizi/:id" element={<Esercizio />} />
           <Route path="/esercizi/set" element={<EserciziSets />} />
           <Route path="/esercizi/set/:id" element={<EserciziSet />} />
+          <Route path="/esercizi/allenamento" element={<EserciziWorkout />} />
+          <Route path="/esercizi/allenamento/in-corso" element={<EserciziRun />} />
+          <Route path="/esercizi/allenamento/storico" element={<EserciziHistory />} />
           <Route path="/cucina" element={<Cucina />} />
           <Route path="/cucina/glossario" element={<Glossario />} />
           <Route path="/cucina/glossario/confronta" element={<GlossarioConfronto />} />

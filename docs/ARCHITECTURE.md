@@ -58,6 +58,7 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
 | `cucinaRecipesSync.ts` | `cucina_recipes` (owner-only, CU14: the recipes and "Il Menu" on /cucina/ricettario; eight courses, one dish each, only dishes the owner made (`cooked`), `menu_from`/`menu_to` keep the dates; `versions` = the text before each edit, last 20; ingredients are plain text, linked to the glossary and turned into macros when shown by `src/projects/cucina/recipeFoods.ts`; `cooks` = one day + vote per time it was made; the meal diary links a dish named in an entry; recipe content is never in this repo; `~/life/_sync/menu.py` reads it for the Life Server and holds the people a recipe comes from) |
 | `cucinaPantrySync.ts` | `cucina_pantry` (owner-only, CU16: what is in the house on /cucina/dispensa; id = the glossary food id or `altro-<name>`, status `ok` / `low` / `out`, optional `expires` day; `low` and `out` are the shopping list; `state_at` = when the status last changed, kept by a trigger and read only by `sync:spesa`; /cucina/ingredienti counts what is there) |
 | `cucinaManualSync.ts` | `cucina_manual` (owner-only, CU21: the owner's how-to cards on /cucina/manuale: title, category, plain text, optional glossary food; linked both ways with the food's page) |
+| `eserciziSync.ts` | `esercizi_plan` (one row, the plan in use) + `esercizi_sessions` (workouts done), owner-only (ES16, /esercizi/allenamento). Signed out, for a guest and in the solo app (`soloPage.ts`: no Supabase client at all) they stay on the device; the workout being done now (`eserciziRun`) is local-only. Rules in `src/projects/esercizi/workout/` |
 | `tarocchiSync.ts` | `tarot_readings` (owner-only: Tarocchi on /tarocchi, the diary of readings of the 22 Major Arcana; spread one/three/yesno/celtic, question, `cards` ids 0..21 in position order + `reversed` per card, notes; meanings are static in `src/projects/tarocchi/cards.ts`, no AI; card images `public/tarocchi/NN.webp`, 1909 RWS public domain, precached) |
 | `projectPrefsSync.ts` | `project_prefs` (per user: the home grid's `starred`/`hidden`, Life's `layout`, and the per-project cloud-sync choice `sync` read by `syncSwitch.ts`; always syncs; open counts stay in local-only Dexie `projectStats`) |
 | `projectInvites.ts` | `project_invites`, `shareable_projects` + invite RPCs (not an engine table; per-project invite links); Learning's per-course links are `learning_invites` on the same `#/join/p/<token>` page |
@@ -89,7 +90,8 @@ queue: `ROADMAP.md` (`npm run roadmap` lists the open tasks).
   Also gated by `is_owner()` while their page is public: the events tables
   `custom_events`, `event_marks`, `event_prefs`, `event_interest` and
   `event_interest_profile`, Cucina's `cucina_recipes` (CU14), `cucina_pantry` (CU16), `cucina_manual` (CU21) and `cucina_food_notes` (CU7: the star and
-  note per glossary food, hidden on the page from a signed-in guest). On any
+  note per glossary food, hidden on the page from a signed-in guest), Esercizi's `esercizi_plan` and
+  `esercizi_sessions` (ES16). On any
   other device their pushes are rejected (42501) and dead-lettered, so the
   rows stay local there. All of these (and Learning's per-user tables) are
   the engines with a `privateScope` in `src/lib/engines.ts`, which

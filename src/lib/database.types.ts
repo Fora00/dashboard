@@ -270,6 +270,80 @@ export type Database = {
         }
         Relationships: []
       }
+      esercizi_plan: {
+        Row: {
+          adjust: NonNullable<Json>
+          created_at: number
+          days: number
+          goal: string
+          id: string
+          minutes: number
+          updated_at: number
+          workouts: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          adjust?: NonNullable<Json>
+          created_at: number
+          days: number
+          goal: string
+          id: string
+          minutes: number
+          updated_at: number
+          workouts: NonNullable<Json>
+        }
+        Update: {
+          adjust?: NonNullable<Json>
+          created_at?: number
+          days?: number
+          goal?: string
+          id?: string
+          minutes?: number
+          updated_at?: number
+          workouts?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      esercizi_sessions: {
+        Row: {
+          day: string
+          ended_at: number
+          entries: NonNullable<Json>
+          id: string
+          minutes: number
+          set_id: string | null
+          started_at: number
+          title: string
+          updated_at: number
+          workout: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          ended_at: number
+          entries: NonNullable<Json>
+          id: string
+          minutes: number
+          set_id?: string | null
+          started_at: number
+          title: string
+          updated_at: number
+          workout?: string | null
+        }
+        Update: {
+          day?: string
+          ended_at?: number
+          entries?: NonNullable<Json>
+          id?: string
+          minutes?: number
+          set_id?: string | null
+          started_at?: number
+          title?: string
+          updated_at?: number
+          workout?: string | null
+        }
+        Relationships: []
+      }
       event_interest: {
         Row: {
           features: NonNullable<Json>

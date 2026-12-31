@@ -2235,7 +2235,7 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
 - [x] ES15 **Votes** (owner, 2026-12-30) [S]: DONE 2026-12-30 (`votes.ts`): 👍 / 👎 at the end of every exercise. 👎 takes it off the
       list, "Scartati" brings it back; 👍 gets a filter (this covers the favourites of ES5). On this device only (localStorage
       `dashboard:esercizi-votes`), so it works for someone who has only the solo app.
-- [ ] ES16 **Personal workout with growing load** (owner, 2026-12-30: an idea, not started) [L]: a workout from the exercises one has,
+- [x] ES16 **Personal workout with growing load** (owner, 2026-12-30) [L] **DONE 2026-12-31** (not yet tried on real devices): a workout from the exercises one has,
       that remembers sets, reps and weight or band, and says when to go up (reps, then load, then a harder version) or back down
       after a break. No AI, offline, data on the device only, and usable in the solo app. Goes beyond "read-only": choose the owner's
       questions first (goal, days, minutes; picked by hand or proposed by simple rules) and where the data lives (Dexie + backup
@@ -2244,6 +2244,11 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       (general strength, climbing, mobility; days and minutes there too, 3 days of 30 minutes to start); the owner's data syncs
       between devices, whoever has only the solo app keeps it on the device with a backup file. **A workout timer**: one picks
       the length (e.g. "15 minutes"), the workout is built to fit it and the timer guides it to the end.
+      Done: `src/projects/esercizi/workout/` (rules in `build.ts`, `progress.ts`, `run.ts`; slots, advanced list and rests in
+      `catalog.ts`), pages `/esercizi/allenamento`, `/in-corso`, `/storico`, solo app too; `eserciziSync.ts` with `esercizi_plan` and
+      `esercizi_sessions` (owner only, `20261231150000_esercizi_workouts.sql`), Dexie v50; the running workout stays on the device.
+      The eight sets run on the same timer. The solo app has no Supabase client at all. No trainer has reviewed order, advanced list
+      or rests.
       Builds on ES13 (gear), ES14 (rule to go up), ES15 (votes); replaces "Later" below.
 - [x] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M] DONE 2026-12-31: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.

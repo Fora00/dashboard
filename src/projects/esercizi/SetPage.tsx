@@ -1,11 +1,15 @@
 import { Link, useParams } from 'react-router-dom'
+import { Button } from '../../components/Button'
 import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { MUTED } from '../../components/text'
 import { exerciseById } from './exercises'
 import { Figure } from './Figure'
+import { useGear } from './gear'
 import { setById, type SetItem } from './sets'
 import { useVotes } from './votes'
+import { setRunItem, stepsOf, stepsSeconds } from './workout/run'
+import { useStartRun } from './workout/useWorkout'
 
 function Items({ setId, items }: { setId: string; items: readonly Pick<SetItem, 'id' | 'dose'>[] }) {
   const [votes] = useVotes()
@@ -29,7 +33,7 @@ function Items({ setId, items }: { setId: string; items: readonly Pick<SetItem, 
                   {i + 1}. {e.name}
                 </span>
                 <span className="block text-sm">{item.dose}</span>
-                {votes[e.id] === 'down' && <span className={`${MUTED} block`}>👎 Scartato: saltalo, se vuoi.</span>}
+                {votes[e.id] === 'down' && <span className={`${MUTED} block`}>👎 Scartato: con il timer non c’è.</span>}
               </span>
             </Link>
           </li>
@@ -43,6 +47,9 @@ function Items({ setId, items }: { setId: string; items: readonly Pick<SetItem, 
 export function SetPage() {
   const { id } = useParams()
   const set = setById(id)
+  const [gear] = useGear()
+  const [votes] = useVotes()
+  const start = useStartRun()
   const back = { to: '/esercizi/set', label: 'Set consigliati' }
   if (!set) {
     return (
@@ -52,6 +59,10 @@ export function SetPage() {
       </div>
     )
   }
+  const items = set.items.filter((i) => votes[i.id] !== 'down').flatMap((i) => setRunItem(i, gear) ?? [])
+  // The stated time, or the longer one the sides of the held exercises really take.
+  const minutes = Math.ceil(stepsSeconds(stepsOf(items)) / 60)
+  const guided = items.length < set.items.length ? minutes : Math.max(set.minutes, minutes)
   return (
     <div>
       <PageHeader emoji="🤸" title={set.name} subtitle={set.summary} back={back} />
@@ -59,6 +70,14 @@ export function SetPage() {
         Circa {set.minutes} minuti, contando le pause e il tempo per cambiare posizione. In casa: al massimo una sedia,
         il muro, il divano o dei libri.
       </p>
+      {items.length > 0 && (
+        <Button
+          className="mb-4 min-h-12 w-full text-base"
+          onClick={() => void start({ title: set.name, workout: null, setId: set.id, minutes: guided, items })}
+        >
+          ▶ Comincia con il timer: {guided} minuti
+        </Button>
+      )}
       {set.note && <p className="mb-3 text-sm">{set.note}</p>}
       <Items setId={set.id} items={set.items} />
       {set.extras && (

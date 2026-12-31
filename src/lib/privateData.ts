@@ -9,15 +9,16 @@ import { forgetLessonPlaces } from './lessonPlace'
 // automatically. The tables come from the engine registry (lib/engines.ts):
 // every engine with a privateScope (Habits, Life incl. Life Engines, Meal Diary, Soldi,
 // Siti, Learning progress, the owner's custom events, event marks/prefs, event
-// interests and the interest profile).
+// interests and the interest profile, the Esercizi workouts).
 // Learning progress is per user since L23 (a guest's own progress is just as private on a shared device), and
 // learningAccess goes with it: whose rows they were and a guest's cached course grants (learningAccess.ts).
+// eserciziRun (the workout being done now) is on this device only and goes with the finished ones.
 // NOT here on purpose: learningSketches (learningLocal.ts). The photo diary is
 // local-only with no cloud copy, so "remove from this device" would destroy it
 // for good, and it is written signed out too.
 
 /** Local-only tables cleared with the private engines' tables. */
-const EXTRA_PRIVATE_TABLES = ['learningAccess'] as const
+const EXTRA_PRIVATE_TABLES = ['learningAccess', 'eserciziRun'] as const
 
 /** The remote tables of every private engine: their outbox entries carry the same private rows. */
 export function privateRemotes(): Set<OutboxTable> {

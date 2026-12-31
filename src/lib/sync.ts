@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { normalizeEmail } from './email'
+import { SOLO_PAGE } from './soloPage'
 
 // Cloud sync layer (Supabase).
 //
@@ -22,7 +23,8 @@ export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string 
 // Supabase layer on to test login and sync. Built apps are unaffected.
 const devOffline = import.meta.env.DEV && !import.meta.env.VITE_DEV_AUTH
 
-export const syncEnabled = Boolean(supabaseUrl && supabaseAnonKey) && !devOffline
+// A solo app (SH2) never syncs and never signs in, even where the dashboard is signed in on the same address.
+export const syncEnabled = Boolean(supabaseUrl && supabaseAnonKey) && !devOffline && !SOLO_PAGE
 
 export const supabase: SupabaseClient<Database> | null = syncEnabled
   ? createClient<Database>(supabaseUrl!, supabaseAnonKey!)

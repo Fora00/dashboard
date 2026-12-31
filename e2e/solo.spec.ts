@@ -84,3 +84,32 @@ test('votes: 👎 takes an exercise off the list for good, and it can come back'
   await page.getByRole('button', { name: '👍 Mi piacciono' }).click()
   await expect(count).toHaveText('1 esercizio')
 })
+
+test('own workout: proposed, guided, picked up again after a reload, saved, and nothing asks to sign in', async ({
+  page,
+}) => {
+  await page.goto(`${URL}#/esercizi/allenamento`)
+  await page.getByRole('button', { name: '15 min' }).click()
+  await page.getByRole('button', { name: 'Proponi l’allenamento' }).click()
+  await page.getByRole('button', { name: '10 min' }).click()
+  await page.getByRole('button', { name: /Comincia: 10 minuti/ }).click()
+  await expect(page.getByRole('timer', { name: 'Tempo totale rimasto' })).toHaveText(/^(10:00|9:5\d)$/)
+  // Position, warm-up done, position for the first exercise, first set done.
+  await page.getByRole('button', { name: 'Pronto' }).click()
+  await page.getByRole('button', { name: 'Fatto' }).click()
+  await page.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.getByText(/Serie 1 di \d/)).toBeVisible()
+  await page.getByRole('button', { name: 'Serie 1: 1 in più' }).click()
+  await page.getByRole('button', { name: 'Fatto' }).click()
+  await expect(page.getByText(/Poi la serie 2 di/)).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByText(/Poi la serie 2 di/)).toBeVisible()
+  await page.getByRole('button', { name: 'Fermati' }).click()
+  await expect(page.getByText(/2 serie in/)).toBeVisible()
+  await page.getByRole('button', { name: 'Salva' }).click()
+  await expect(page.getByText('Questa settimana: 1 di 3.')).toBeVisible()
+  await expect(page.getByText(/Accedi/)).toHaveCount(0)
+  await page.getByRole('link', { name: /Storico e backup/ }).click()
+  await expect(page.getByRole('button', { name: /Allenamento A/ })).toBeVisible()
+})

@@ -1,29 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '../../components/Button'
 import { MUTED } from '../../components/text'
 import { useWakeLock } from '../../lib/useWakeLock'
+import { allowSound, clock, endSound, ring, useCountdown } from './useCountdown'
 
 const STEP = 5
 const MIN = 5
 const MAX = 600
-
-const clock = (ms: number) => {
-  const s = Math.ceil(ms / 1000)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-
-/** A short beep and a vibration, where the device can: the context is opened by the tap on Avvia (iOS asks for that). */
-function ring(audio: AudioContext | null) {
-  navigator.vibrate?.([200, 100, 200])
-  if (!audio || audio.state !== 'running') return
-  const tone = audio.createOscillator()
-  const volume = audio.createGain()
-  tone.frequency.value = 880
-  volume.gain.value = 0.2
-  tone.connect(volume).connect(audio.destination)
-  tone.start()
-  tone.stop(audio.currentTime + 0.4)
-}
 
 interface Props {
   /** Default duration; adjustable while the timer is not running. */
@@ -34,44 +17,31 @@ interface Props {
   label?: string
 }
 
-/** Countdown that counts from timestamps, so it stays right when the screen locks or the tab sleeps. Nothing saved. */
+/** A countdown started by hand (useCountdown.ts). Nothing saved. */
 export function Timer({ seconds, perSide = false, label = 'Timer' }: Props) {
   const [duration, setDuration] = useState(seconds)
+  /** What it shows while not running. */
   const [left, setLeft] = useState(seconds * 1000)
   /** When the running countdown ends; null = not running. */
   const [endAt, setEndAt] = useState<number | null>(null)
   const [side, setSide] = useState<1 | 2>(1)
   const [message, setMessage] = useState('')
-  const audio = useRef<AudioContext | null>(null)
   const running = endAt !== null
   useWakeLock(running)
+  useEffect(() => endSound, [])
 
-  useEffect(() => () => void audio.current?.close().catch(() => {}), [])
-
-  useEffect(() => {
-    if (endAt === null) return
-    const tick = () => {
-      const rest = endAt - Date.now()
-      if (rest > 0) return setLeft(rest)
-      clearInterval(timer)
-      setEndAt(null)
-      ring(audio.current)
-      if (perSide && side === 1) {
-        setSide(2)
-        setLeft(duration * 1000)
-        setMessage('Primo lato finito: cambia lato.')
-      } else {
-        setLeft(0)
-        setMessage('Tempo finito.')
-      }
+  const live = useCountdown(endAt, () => {
+    setEndAt(null)
+    ring()
+    if (perSide && side === 1) {
+      setSide(2)
+      setLeft(duration * 1000)
+      setMessage('Primo lato finito: cambia lato.')
+    } else {
+      setLeft(0)
+      setMessage('Tempo finito.')
     }
-    const timer = setInterval(tick, 200)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', tick)
-    }
-  }, [endAt, duration, perSide, side])
+  })
 
   const reset = (next = duration) => {
     setDuration(next)
@@ -82,12 +52,7 @@ export function Timer({ seconds, perSide = false, label = 'Timer' }: Props) {
   }
 
   const start = () => {
-    try {
-      audio.current ??= new AudioContext()
-      void audio.current.resume().catch(() => {})
-    } catch {
-      // No sound here: the end is still shown.
-    }
+    allowSound()
     // From a finished countdown, Avvia starts again from the first side.
     const from = left > 0 ? left : duration * 1000
     if (left <= 0) setSide(1)
@@ -110,7 +75,7 @@ export function Timer({ seconds, perSide = false, label = 'Timer' }: Props) {
     >
       {perSide && <p className={MUTED}>{side === 1 ? 'Primo lato' : 'Secondo lato'}</p>}
       <p role="timer" className="text-5xl font-semibold tabular-nums">
-        {clock(left)}
+        {clock(running ? live : left)}
       </p>
       <p aria-live="assertive" className="min-h-6 font-semibold">
         {message}

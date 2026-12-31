@@ -83,6 +83,30 @@ const OVERRIDES: Record<string, Record<string, unknown>> = {
   event_prefs: { id: 'prefs', favourite_categories: ['concerts'] },
   event_interest_profile: { id: 'wd:6', seed: 0.5, pin: 'up' },
   project_prefs: { layout: ['a'] },
+  esercizi_plan: {
+    id: 'plan',
+    goal: 'forza',
+    days: 3,
+    minutes: 30,
+    workouts: [{ key: 'A', items: [{ id: 'squat', name: 'Squat', sets: 3, warmup: false }] }],
+    adjust: { squat: { amount: 12, load: '', at: 1_700_000_000_000 } },
+  },
+  esercizi_sessions: {
+    workout: 'B',
+    started_at: 1_700_000_000_000,
+    ended_at: 1_700_000_900_000,
+    entries: [
+      {
+        id: 'goblet-squat',
+        name: 'Goblet squat',
+        unit: 'reps',
+        per: '',
+        warmup: false,
+        sets: [{ amount: 8, load: 'kg:12' }],
+        effort: 'ok',
+      },
+    ],
+  },
 }
 
 /** Tables whose rows carry a validated JSON document: the mapper is tested
