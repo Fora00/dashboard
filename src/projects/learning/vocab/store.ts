@@ -3,7 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { db, type LearningCard } from '../../../lib/db'
-import { migrateVocabKeys, setCardsKnown } from '../../../lib/learningSync'
+import { migrateVocabKeys, setCardsKnown, setCardsLater } from '../../../lib/learningSync'
 import { wordLangs } from './merge'
 import { isOldVocabRow, VOCAB_COURSE_ID, VOCAB_MODULE_ID, vocabItemId } from './progress'
 import type { Lang, VocabWord } from './types'
@@ -39,6 +39,17 @@ export async function setWordKnown(wordId: string, langs: readonly Lang[], known
     langs.map((l) => vocabItemId(wordId, l)),
     known,
   )
+}
+
+/**
+ * "Non ancora" on a word: back in Ripasso tomorrow in the languages still to learn (the ones already known keep
+ * their schedule), or in all of them when it was known in every one (going through a finished deck again).
+ */
+export async function setWordLater(wordId: string, langs: readonly Lang[], known: ReadonlySet<string>, today: string) {
+  await migrateVocabKeys()
+  const ids = langs.map((l) => vocabItemId(wordId, l))
+  const toLearn = ids.filter((id) => !known.has(id))
+  await setCardsLater(VOCAB_COURSE_ID, VOCAB_MODULE_ID, toLearn.length > 0 ? toLearn : ids, today)
 }
 
 /** Forgets the chosen languages of a theme's words (other languages and other themes keep their marks). */

@@ -45,6 +45,7 @@ describe('moduleProgress', () => {
       quiz: [quiz('a', 0, 1), quiz('a', 1, 0)],
       cards: [card('a', 0), card('a', 3)],
       practice: [practice('a', 0, 1), practice('a', 1, 0)],
+      checks: [],
     }
     const p = moduleProgress('c', m, state)
     expect(p.quiz).toEqual({ done: 1, total: 4 })
@@ -58,6 +59,7 @@ describe('moduleProgress', () => {
       quiz: [quiz('b', 0, 1), quiz('a', 0, 1, 'other'), quiz('a', 9, 1)],
       cards: [card('a', 4), card('a', -1)],
       practice: [],
+      checks: [],
     }
     expect(moduleProgress('c', m, state).done).toBe(0)
   })
@@ -66,7 +68,7 @@ describe('moduleProgress', () => {
 describe('courseProgress', () => {
   it('is items done over items total, not an average of module percentages', () => {
     const c = course(mod('a', 1, 0, 0), mod('b', 9, 0, 0))
-    const state: CourseState = { quiz: [quiz('a', 0, 1)], cards: [], practice: [] }
+    const state: CourseState = { quiz: [quiz('a', 0, 1)], cards: [], practice: [], checks: [] }
     const p = courseProgress(c, state)
     expect(p.modules.a?.percent).toBe(100)
     expect(p.modules.b?.percent).toBe(0)
@@ -110,6 +112,7 @@ describe('sapere / saper fare', () => {
       quiz: [quiz('a', 0, 1)],
       cards: [card('a', 0)],
       practice: [practice('a', 0, 1)],
+      checks: [],
     }
     const p = courseProgress(c, state)
     expect(p.split).toBe(false)
@@ -123,6 +126,7 @@ describe('sapere / saper fare', () => {
       quiz: [quiz('a', 0, 1), quiz('a', 1, 1)],
       cards: [card('a', 0)],
       practice: [practice('a', 1, 1)],
+      checks: [],
     }
     const p = courseProgress(c, state)
     expect(p.split).toBe(true)
@@ -133,13 +137,11 @@ describe('sapere / saper fare', () => {
 
   it('a checklist exercise counts only when marked done AND at least one criterion is ticked', () => {
     const m = drawing('a')
-    const at = (practiceRows: CourseState['practice'], checks: NonNullable<CourseState['checks']>) =>
+    const at = (practiceRows: CourseState['practice'], checks: CourseState['checks']) =>
       moduleProgress('c', m, { quiz: [], cards: [], practice: practiceRows, checks }).skill.done
     expect(at([practice('a', 0, 1)], [])).toBe(0) // done, no ticks
     expect(at([practice('a', 0, 0)], [check('a', 0, [0, 1, 2])])).toBe(0) // ticks, not done
     expect(at([practice('a', 0, 1)], [check('a', 0, [2])])).toBe(1)
     expect(at([practice('a', 0, 1)], [check('a', 0, [7])])).toBe(0) // index the checklist no longer has
-    // state without `checks` (older callers) behaves as no ticks.
-    expect(moduleProgress('c', m, { quiz: [], cards: [], practice: [practice('a', 0, 1)] }).skill.done).toBe(0)
   })
 })

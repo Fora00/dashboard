@@ -23,7 +23,7 @@ import {
   vocabRekeyPlan,
   wordKnown,
 } from './progress'
-import { buildQueue, sourcesOf } from '../engine/review'
+import { dueItems, sourcesOf } from '../engine/review'
 import type { LearningCard, LearningReview } from '../../../lib/db'
 import { LANGS, type Lang, type VocabWord, type WordEntry } from './types'
 import { normalize, posMatches, searchThemes, wordMatches } from './search'
@@ -458,8 +458,8 @@ describe('vocabulary progress', () => {
       expect(themeCount(theme('saluti').words, k, ['es']).done).toBe(0)
     }
     // Ripasso: the queue item carries only the word id; the content lookup finds the word in its current theme.
-    const q = buildQueue(sourcesOf(now, []), [], '2026-12-31')
-    expect(q.items.map((i) => [i.moduleId, i.itemId])).toEqual([[VOCAB_MODULE_ID, 'pane.es']])
+    const { due } = dueItems(sourcesOf(now, [], []), [], '2026-12-31')
+    expect(due.map((i) => [i.moduleId, i.itemId])).toEqual([[VOCAB_MODULE_ID, 'pane.es']])
     await loadAllThemes()
     expect(loadedWord('pane')?.theme.id).toBe('cibo-bevande')
   })
@@ -493,8 +493,8 @@ describe('vocabulary rekey (theme-keyed rows -> word-keyed)', () => {
     expect(p.upsertReviews).toEqual([review(VOCAB_MODULE_ID, 'pane.es', 7)])
     expect(p.removeReviews).toEqual(['card:vocabolario:cibo-bevande:pane.es'])
     // The schedule still applies after the rewrite: review (7) newer than the card (5) -> due 2026-12-01, not tomorrow.
-    const q = buildQueue(sourcesOf(p.upsertCards, []), p.upsertReviews, '2026-11-25')
-    expect(q.items).toEqual([])
+    const { due } = dueItems(sourcesOf(p.upsertCards, [], p.upsertReviews), p.upsertReviews, '2026-11-25')
+    expect(due).toEqual([])
   })
   it('merges a word known in two themes into the newest row; an existing newer word-keyed row wins', () => {
     const p = vocabRekeyPlan([card('saluti', 'pane.es', 3), card('cibo-bevande', 'pane.es', 9)], [])

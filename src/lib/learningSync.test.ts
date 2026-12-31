@@ -14,6 +14,7 @@ import {
   resetQuiz,
   resetWrongQuiz,
   setCardKnown,
+  setCardsLater,
   setPracticeDone,
   setPosition,
   setPracticeNotes,
@@ -29,6 +30,7 @@ const state = async () => ({
   quiz: await db.learningQuiz.toArray(),
   cards: await db.learningCards.toArray(),
   practice: await db.learningPractice.toArray(),
+  checks: await db.learningChecks.toArray(),
 })
 const ops = async (table: string) => (await db.outbox.toArray()).filter((o) => o.table === table)
 
@@ -91,6 +93,15 @@ describe('practice', () => {
     expect(row?.notes).toHaveLength(MAX_NOTES_LENGTH)
     await setPracticeDone(C, 'http', 'p1', false)
     expect((await db.learningPractice.toArray())[0]?.done).toBe(0)
+  })
+
+  it('"Fatta" tapped while the notes are being saved keeps both', async () => {
+    await Promise.all([setPracticeNotes(C, 'http', 'p1', 'punti'), setPracticeDone(C, 'http', 'p1', true)])
+    await Promise.all([setPracticeDone(C, 'http', 'p2', true), setPracticeNotes(C, 'http', 'p2', 'punti')])
+    expect(await db.learningPractice.toArray()).toMatchObject([
+      { itemId: 'p1', done: 1, notes: 'punti' },
+      { itemId: 'p2', done: 1, notes: 'punti' },
+    ])
   })
 })
 
@@ -158,6 +169,30 @@ describe('ripasso (synced)', () => {
       reviewedOn: '2026-11-20',
     })
     expect(await ops('learning_reviews')).toHaveLength(1)
+  })
+
+  it('"Non ancora" writes a row due tomorrow, once, and keeps the known mark and the day already reviewed', async () => {
+    const id = `card:${C}:http:c1`
+    await setCardsLater(C, 'http', ['c1'], '2026-11-20')
+    await setCardsLater(C, 'http', ['c1'], '2026-11-20')
+    expect(await db.learningReviews.get(id)).toMatchObject({ kind: 'card', step: 0, due: '2026-11-21', reviewedOn: '' })
+    expect(await ops('learning_reviews')).toHaveLength(1)
+
+    await setCardKnown(C, 'http', 'c1', true)
+    await gradeReview(item('card', 'c1', 2), 'easy', '2026-11-22')
+    await setCardsLater(C, 'http', ['c1'], '2026-11-23')
+    expect(await db.learningReviews.get(id)).toMatchObject({ step: 0, due: '2026-11-24', reviewedOn: '2026-11-22' })
+    expect(await db.learningCards.count()).toBe(1)
+  })
+
+  it.each([
+    ['again', 0],
+    ['hard', 0],
+    ['easy', 1],
+  ] as const)('a card put off with "Non ancora", then graded %s: known marks = %i', async (grade, known) => {
+    await setCardsLater(C, 'http', ['c1'], '2026-11-20')
+    await gradeReview(item('card', 'c1'), grade, '2026-11-21')
+    expect(await db.learningCards.count()).toBe(known)
   })
 
   it('a wrong quiz answered right in Ripasso becomes right in the module; wrong again comes back tomorrow', async () => {

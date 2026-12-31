@@ -3,7 +3,7 @@ import type { LearningCourseWeek, LearningWeek } from '../model'
 import { CollapsibleSection } from '../../../components/CollapsibleSection'
 import { LinkRow } from './LinkRow'
 
-const activityOf = (c: LearningCourseWeek) => c.quiz + c.cards + c.practice
+const activityOf = (c: LearningCourseWeek) => c.quiz + c.cards + c.practice + c.reviews
 
 /** The week's activity in words (the export has its own English text, describeLearningActivity). */
 function activityText(c: LearningCourseWeek): string {
@@ -11,12 +11,13 @@ function activityText(c: LearningCourseWeek): string {
     c.quiz > 0 && `${c.quiz} quiz (${c.quizCorrect} giust${c.quizCorrect === 1 ? 'o' : 'i'})`,
     c.cards > 0 && `${c.cards} cart${c.cards === 1 ? 'a' : 'e'}`,
     c.practice > 0 && `${c.practice} pratic${c.practice === 1 ? 'a' : 'he'}`,
+    c.reviews > 0 && `${c.reviews} nel ripasso`,
   ]
     .filter(Boolean)
     .join(' · ')
 }
 
-// The week's Learning activity (quiz answers, cards known, practice ticked),
+// The week's Learning activity (quiz answers, cards known, practice, reviews),
 // read-only: Learning is where you study. One row on
 // the live week, the courses that moved on a past week. The
 // progress bar is overall progress NOW; the activity line is the week's.
@@ -42,7 +43,7 @@ export function LearningSection({ learning, readOnly }: { learning: LearningWeek
                 {c.percent === null ? '' : `${c.percent}%`}
               </span>
             </div>
-            {c.percent === null ? (
+            {c.noProgress ? null : c.percent === null ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Avanzamento non disponibile: il corso non è su questo dispositivo.
               </p>

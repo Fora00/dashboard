@@ -5,6 +5,7 @@ import { HtmlText } from '../engine/HtmlText'
 import { figures } from '../figures/figures'
 import { moduleProgress, type CourseState } from '../engine/progress'
 import { pickedShown } from '../engine/quizAnswer'
+import { useConfirm } from '../../../lib/confirm'
 import { answerQuiz, resetQuiz, resetWrongQuiz } from '../../../lib/learningSync'
 import type { CourseModule } from '../engine/types'
 
@@ -15,12 +16,22 @@ interface Props {
 }
 
 export function QuizTab({ courseId, mod, state }: Props) {
+  const confirm = useConfirm()
   const answers = new Map(
     state.quiz.filter((a) => a.courseId === courseId && a.moduleId === mod.id).map((a) => [a.itemId, a]),
   )
   const right = moduleProgress(courseId, mod, state).quiz.done
   const ids = new Set(mod.quiz.map((q) => q.id))
   const wrong = [...answers.values()].filter((a) => a.correct !== 1 && ids.has(a.itemId)).length
+  const resetAll = async () => {
+    const ok = await confirm({
+      title: 'Rifare tutto il quiz?',
+      body: 'Cancella tutte le risposte di questo modulo, anche quelle giuste.',
+      confirmLabel: 'Rifai tutto',
+      danger: true,
+    })
+    if (ok) await resetQuiz(courseId, mod.id)
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -33,7 +44,7 @@ export function QuizTab({ courseId, mod, state }: Props) {
               Rifai le sbagliate ({wrong})
             </Button>
           )}
-          <Button variant="ghost" onClick={() => void resetQuiz(courseId, mod.id)} disabled={answers.size === 0}>
+          <Button variant="ghost" onClick={() => void resetAll()} disabled={answers.size === 0}>
             Rifai tutto
           </Button>
         </div>

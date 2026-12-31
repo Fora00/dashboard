@@ -1,15 +1,14 @@
-// "Oggi" at the top of the Learning home: pick up where you left off (any course, any device) + Ripasso.
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState, type ReactNode } from 'react'
+// "Oggi" at the top of the Learning home: "5 minuti", pick up where you left off (any course, any device), Ripasso.
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../../../components/Card'
 import { FOCUS_RING_INSET } from '../../../components/focus'
-import { db } from '../../../lib/db'
-import { courseMetaById, loadCourse, loadedCourse } from '../courses/registry'
-import { useReviewQueue } from '../review/content'
+import { courseMetaById } from '../courses/registry'
+import { missingCount, useReviewQueue } from '../review/content'
 import { useToday } from '../../../lib/useToday'
 import { useCourseAccess } from '../../../lib/learningAccess'
-import { visibleRows } from '../engine/access'
+import { useLastPosition } from '../engine/store'
+import { useCourse } from '../engine/useCourse'
 
 const TAB_LABEL = {
   lesson: 'lezione',
@@ -51,33 +50,14 @@ function Row({
   )
 }
 
-/** The most recently opened module across all courses (synced), with its title once the course chunk loads. */
-function useLastPosition() {
-  const access = useCourseAccess()
-  const last = useLiveQuery(async () => {
-    const all = visibleRows(access, await db.learningPosition.toArray())
-    return all.filter((p) => courseMetaById(p.courseId)).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null
-  }, [access])
-  const [, setLoaded] = useState(0)
-  useEffect(() => {
-    if (!last || loadedCourse(last.courseId)) return
-    let live = true
-    void loadCourse(last.courseId)
-      .catch(() => undefined)
-      .then(() => live && setLoaded((n) => n + 1))
-    return () => {
-      live = false
-    }
-  }, [last])
-  return last
-}
-
 export function TodayBlock() {
-  const { q } = useReviewQueue(useToday())
-  const last = useLastPosition()
+  const q = useReviewQueue(useToday())
+  const last = useLastPosition(useCourseAccess())
+  const { course } = useCourse(last?.courseId)
   const n = q?.items.length ?? 0
+  const missing = q ? missingCount(q) : 0
   const meta = last ? courseMetaById(last.courseId) : undefined
-  const mod = last ? loadedCourse(last.courseId)?.modules.find((m) => m.id === last.moduleId) : undefined
+  const mod = last ? course?.modules.find((m) => m.id === last.moduleId) : undefined
   return (
     <section aria-labelledby="learning-oggi">
       <h2
@@ -87,6 +67,16 @@ export function TodayBlock() {
         Oggi
       </h2>
       <Card className="divide-y divide-slate-200 overflow-hidden p-0! dark:divide-slate-800">
+        {(n > 0 || meta) && (
+          <Row
+            to="/learning/ripasso?cinque=1"
+            icon="⏱️"
+            title="5 minuti"
+            sub={[n > 0 && 'prima il ripasso', meta && `carte nuove di ${meta.title.split(':')[0]}`]
+              .filter(Boolean)
+              .join(', poi ')}
+          />
+        )}
         {last && meta && (
           <Row
             to={`/learning/${last.courseId}/${last.moduleId}?tab=${last.tab}`}
@@ -103,10 +93,12 @@ export function TodayBlock() {
             !q
               ? '…'
               : n > 0
-                ? `${n} da ripassare oggi`
-                : q.doneToday > 0
-                  ? `Fatto per oggi ✓ (${q.doneToday})`
-                  : 'Niente da ripassare oggi'
+                ? `${n} da ripassare oggi${missing > 0 ? `, altri ${missing} non scaricati` : ''}`
+                : missing > 0
+                  ? `${missing} da ripassare, in corsi non scaricati`
+                  : q.doneToday > 0
+                    ? `Fatto per oggi ✓ (${q.doneToday})`
+                    : 'Niente da ripassare oggi'
           }
           badge={
             n > 0 ? (

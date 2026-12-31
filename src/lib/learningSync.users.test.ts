@@ -19,6 +19,7 @@ vi.mock('./sync', () => ({
 
 const { claimLearningRows, cachedGrants, refreshGrants, writeGrants } = await import('./learningAccess')
 const { answerQuiz, setCardKnown, sync, syncNow } = await import('./learningSync')
+const { setSyncGate } = await import('./cloudSync')
 
 const C = 'disegno'
 const settle = () =>
@@ -112,6 +113,29 @@ describe('account switch through the engine', () => {
     await settle()
     expect(pushes().map((c) => `${c.table} ${c.op}`)).toEqual(['learning_cards upsert'])
     expect(await db.learningCards.count()).toBe(1)
+  })
+})
+
+describe('account switch with sync off', () => {
+  it("bob signing in on alice's device does not find her rows, and nothing is sent", async () => {
+    await claimLearningRows('alice')
+    await setCardKnown(C, 'm1', 'c1', true)
+    vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} })
+    vi.stubGlobal('document', { addEventListener() {}, removeEventListener() {}, visibilityState: 'hidden' })
+    setSyncGate({ isOn: async () => false, subscribe: () => () => {} })
+    fake.signIn('bob')
+    const { startLearningSync } = await import('./learningSync')
+    const stop = startLearningSync()
+    try {
+      await drain(async () => String(await db.learningCards.count()))
+      expect(await db.learningCards.count()).toBe(0)
+      expect(await db.outbox.count()).toBe(0)
+      expect(pushes()).toEqual([])
+    } finally {
+      stop()
+      setSyncGate(null)
+      vi.unstubAllGlobals()
+    }
   })
 })
 

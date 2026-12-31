@@ -2823,11 +2823,15 @@ From round 6, Events (owner, 2026-12-27; counts from the local file of 2026-11-2
 
 From round 7, Learning (owner, 2026-12-27; sync works, but the cloud holds 4 quiz answers, 3 positions, 0 cards, 0 reviews):
 
-- [ ] RV18 **Learning: a review that works** [opus] [M]: "Da ripassare" writes a review row due tomorrow (today it writes nothing: first of
+- [x] RV18 **Learning: a review that works** [opus] [M] **DONE 2026-12-31** (not yet tried on real devices): "Da ripassare" writes a review row due tomorrow (today it writes nothing: first of
       all); due items of courses not downloaded are said, not hidden; answers saved on the tap; graded items before new ones;
       resets ask first; Vocabolario starts with one language; Life's week reads the same learner state (ticks, reviews and
       vocabulary included); a "5 minuti" button that starts from the last course opened; `claimLearningRows` at sign-in even with
       sync off (L25 needs it).
+      Done: "Non ancora" = a `learning_reviews` row at step 0 due tomorrow, no migration; `readLearnerStates` (`engine/store.ts`) is
+      the one reader and `engine/week.ts` the one week count, for Life too; "5 minuti" = 15 items at most, 10 of them new. A
+      different account signing in clears the previous one's Learning rows even if they were never synced. Small, open: at the first
+      step "Di nuovo" and "Difficile" both say "domani".
 - [ ] RV19 **Learning: daily use and cleanup** [sonnet; opus for "Letta ✓"] [M]: the tab in the URL, resume at the last heading, **"Letta ✓"**
       (owner: yes; it does not change the percentages), tables that scroll, shuffled answers in the two courses without `q()`, empty
       vault boxes out, council drafts and `extract-bil.mjs` out.

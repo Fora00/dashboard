@@ -8,9 +8,16 @@ import {
   type LearningReview,
 } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { claimLearningRows, startLearningAccess } from './learningAccess'
+import { claimForSession, claimLearningRows, startLearningAccess } from './learningAccess'
 import { itemKey } from '../projects/learning/engine/progress'
-import { MAX_STEP, reviewId, schedule, type Grade, type ReviewSource } from '../projects/learning/engine/review'
+import {
+  addDays,
+  MAX_STEP,
+  reviewId,
+  schedule,
+  type Grade,
+  type ReviewSource,
+} from '../projects/learning/engine/review'
 import { encodeSelected } from '../projects/learning/engine/quizAnswer'
 import { isOldVocabRow, VOCAB_COURSE_ID, vocabRekeyPlan } from '../projects/learning/vocab/progress'
 import type { QuizQuestion } from '../projects/learning/engine/types'
@@ -337,10 +344,11 @@ async function cardReviewIds(courseId: string, moduleId: string, itemIds: readon
   return ids.filter((_, i) => rows[i])
 }
 
-const REMOVE_TABLES = () => [db.learningQuiz, db.learningCards, db.learningReviews, db.outbox]
+/** Tables of a write that touches answers or cards together with their Ripasso rows. */
+const ITEM_TABLES = () => [db.learningQuiz, db.learningCards, db.learningReviews, db.outbox]
 
 export async function resetQuiz(courseId: string, moduleId: string): Promise<void> {
-  await db.transaction('rw', REMOVE_TABLES(), async () => {
+  await db.transaction('rw', ITEM_TABLES(), async () => {
     await engine.removeMany('learning_quiz', await idsOf('learningQuiz', courseId, moduleId))
     await engine.removeMany('learning_reviews', await moduleReviewIds('quiz', courseId, moduleId))
   })
@@ -390,7 +398,7 @@ export async function setCardsKnown(
     )
   } else {
     // Un-knowing also leaves Ripasso: the card's schedule row goes in the same batch.
-    await db.transaction('rw', REMOVE_TABLES(), async () => {
+    await db.transaction('rw', ITEM_TABLES(), async () => {
       await engine.removeMany(
         'learning_cards',
         ids.map((itemId) => itemKey(courseId, moduleId, itemId)),
@@ -400,8 +408,32 @@ export async function setCardsKnown(
   }
 }
 
+/**
+ * "Non ancora": the cards come back in Ripasso tomorrow, from the first step. Known marks are not touched, and
+ * neither is `reviewedOn` (it counts the day's Ripasso, and this is not one). Nothing is written if already so.
+ */
+export async function setCardsLater(
+  courseId: string,
+  moduleId: string,
+  itemIds: readonly string[],
+  today: string,
+): Promise<void> {
+  const due = addDays(today, 1)
+  const items = [...new Set(itemIds)].map((itemId) => ({ itemId, id: reviewId('card', courseId, moduleId, itemId) }))
+  await db.transaction('rw', db.learningReviews, db.outbox, async () => {
+    const prev = await db.learningReviews.bulkGet(items.map((i) => i.id))
+    const rows = items.flatMap(({ id, itemId }, i): LearningReview[] => {
+      const p = prev[i]
+      if (p && p.step === 0 && p.due === due) return []
+      const reviewedOn = p?.reviewedOn ?? ''
+      return [{ id, kind: 'card', courseId, moduleId, itemId, step: 0, due, reviewedOn, updatedAt: Date.now() }]
+    })
+    if (rows.length > 0) await engine.upsertMany('learning_reviews', rows)
+  })
+}
+
 export async function resetCards(courseId: string, moduleId: string): Promise<void> {
-  await db.transaction('rw', REMOVE_TABLES(), async () => {
+  await db.transaction('rw', ITEM_TABLES(), async () => {
     await engine.removeMany('learning_cards', await idsOf('learningCards', courseId, moduleId))
     await engine.removeMany('learning_reviews', await moduleReviewIds('card', courseId, moduleId))
   })
@@ -414,16 +446,19 @@ async function updatePractice(
   patch: { done?: 0 | 1; notes?: string },
 ): Promise<void> {
   const id = itemKey(courseId, moduleId, itemId)
-  const prev = await db.learningPractice.get(id)
-  await engine.upsert('learning_practice', {
-    id,
-    courseId,
-    moduleId,
-    itemId,
-    done: prev?.done ?? 0,
-    notes: prev?.notes ?? '',
-    ...patch,
-    updatedAt: Date.now(),
+  // Read and write in one transaction: "Fatta" tapped while the notes are being saved must not put the old ones back.
+  await db.transaction('rw', db.learningPractice, db.outbox, async () => {
+    const prev = await db.learningPractice.get(id)
+    await engine.upsert('learning_practice', {
+      id,
+      courseId,
+      moduleId,
+      itemId,
+      done: prev?.done ?? 0,
+      notes: prev?.notes ?? '',
+      ...patch,
+      updatedAt: Date.now(),
+    })
   })
 }
 
@@ -521,18 +556,27 @@ export async function resetCourse(courseId: string): Promise<void> {
 
 // --- Ripasso (synced) ----------------------------------------------------------
 
-/** Grade a flashcard in Ripasso: stores its next step and due day (review.ts `schedule`). */
+/**
+ * Grade an item in Ripasso: stores its next step and due day (review.ts `schedule`). A card that came in with
+ * "Non ancora" and is now "Facile" becomes known, as a wrong question answered right does.
+ */
 export async function gradeReview(item: ReviewSource & { step: number }, grade: Grade, today: string): Promise<void> {
-  const next = schedule(item.step, grade, today)
-  await engine.upsert('learning_reviews', {
-    id: item.id,
-    kind: item.kind,
-    courseId: item.courseId,
-    moduleId: item.moduleId,
-    itemId: item.itemId,
-    ...next,
-    reviewedOn: today,
-    updatedAt: Date.now(),
+  const { id, kind, courseId, moduleId, itemId } = item
+  const updatedAt = Date.now()
+  await db.transaction('rw', db.learningCards, db.learningReviews, db.outbox, async () => {
+    const cardId = itemKey(courseId, moduleId, itemId)
+    if (kind === 'card' && grade === 'easy' && !(await db.learningCards.get(cardId)))
+      await engine.upsert('learning_cards', { id: cardId, courseId, moduleId, itemId, updatedAt })
+    await engine.upsert('learning_reviews', {
+      id,
+      kind,
+      courseId,
+      moduleId,
+      itemId,
+      ...schedule(item.step, grade, today),
+      reviewedOn: today,
+      updatedAt,
+    })
   })
 }
 
@@ -547,7 +591,7 @@ export async function answerReviewQuiz(
   today: string,
 ): Promise<void> {
   const right = shown === quiz.answer
-  await db.transaction('rw', db.learningQuiz, db.learningReviews, db.outbox, async () => {
+  await db.transaction('rw', ITEM_TABLES(), async () => {
     if (right)
       await engine.upsert('learning_quiz', {
         id: itemKey(item.courseId, item.moduleId, item.itemId),
@@ -597,9 +641,11 @@ export const syncNow = engine.syncNow
 
 /** The engine instance — pass to <SyncCard sync={sync} /> for status UI. */
 export const sync = engine
-/** Start syncing (call when a session exists), plus the guest's course grants refresh: a change re-pulls, so a
+/** Start syncing (call when a session exists): the rows on the device become this account's at once, whatever the
+ *  sync switch says (with it off the engine never gets to beforeSync). Plus the guest's course grants refresh: a change re-pulls, so a
  *  newly granted course's rows arrive and a revoked one's leave. Returns a stop function. */
 export function startLearningSync(): () => void {
+  void claimForSession().catch(() => {}) // beforeSync tries again before anything is sent
   const stopEngine = engine.start()
   const stopAccess = startLearningAccess(() => void engine.syncNow())
   return () => {

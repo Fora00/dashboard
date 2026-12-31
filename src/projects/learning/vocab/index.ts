@@ -32,6 +32,10 @@ export const wordLoaders: Record<Lang, () => Promise<readonly WordEntry[]>> = {
 
 let loaded: VocabTheme[] | undefined
 let pending: Promise<VocabTheme[]> | undefined
+let missingLangs: readonly Lang[] = LANGS
+
+/** Whether this language's words are loaded (offline, one may be missing while the others are here). */
+export const langLoaded = (lang: Lang): boolean => loaded !== undefined && !missingLangs.includes(lang)
 
 export const themeMetaById = (id: string): VocabThemeMeta | undefined => themeMetas.find((m) => m.id === id)
 
@@ -63,6 +67,7 @@ export async function loadAllThemes(): Promise<VocabTheme[]> {
       LANGS.forEach((l, i) => {
         if (res[i]) lists[l] = res[i]
       })
+      missingLangs = LANGS.filter((_, i) => !res[i])
       loaded = groupThemes(themeMetas, mergeWords(lists), FALLBACK_THEME)
       pending = undefined
       return loaded

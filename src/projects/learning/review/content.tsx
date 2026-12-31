@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { courseMetaById, loadCourse, loadedCourse } from '../courses/registry'
 import { HtmlText } from '../engine/HtmlText'
-import type { Queue, QueueItem } from '../engine/review'
-import { useQueue } from './useQueue'
+import { buildQueue, type ContentStatus, type Queue, type QueueItem } from '../engine/review'
+import { useDue } from './useQueue'
 import { useCourseAccess } from '../../../lib/learningAccess'
-import { loadAllThemes, loadedWord } from '../vocab/index'
+import { useOnline } from '../../../lib/useOnline'
+import { langLoaded, loadAllThemes, loadedWord } from '../vocab/index'
 import { VOCAB_COURSE_ID } from '../vocab/progress'
 import { LANG_FLAG, LANG_LABEL, LANGS, type Lang } from '../vocab/types'
 
@@ -70,38 +71,57 @@ export function lookup(i: QueueItem): Shown | null {
     : null
 }
 
-/** Loads the course chunks (and Vocabolario) the due items need; true once done. */
-function useContent(items: QueueItem[] | undefined): boolean {
-  const need = useMemo(() => [...new Set((items ?? []).map((i) => i.courseId))].sort().join(','), [items])
-  const [ready, setReady] = useState<string | null>(null)
-  useEffect(() => {
-    if (items === undefined) return
-    let live = true
-    const ids = need ? need.split(',') : []
-    void Promise.all(
-      ids.map((id) =>
-        id === VOCAB_COURSE_ID ? loadAllThemes() : courseMetaById(id) ? loadCourse(id) : Promise.resolve(),
-      ),
-    )
-      .catch(() => undefined)
-      .then(() => live && setReady(need))
-    return () => {
-      live = false
-    }
-  }, [need, items])
-  return ready === need
+/** Whether an item can be shown, now that loading its course has been tried. */
+function contentStatus(i: QueueItem): ContentStatus {
+  if (i.courseId === VOCAB_COURSE_ID) {
+    const p = vocabParts(i)
+    if (p && !langLoaded(p.lang)) return 'missing'
+  } else if (courseMetaById(i.courseId) && !loadedCourse(i.courseId)) return 'missing'
+  return lookup(i) ? 'here' : 'gone'
 }
 
-/** The Ripasso queue without items whose content is gone; `ready` once the needed courses are loaded. */
-export function useReviewQueue(day: string): {
-  q: Queue | undefined
-  ready: boolean
-} {
-  const access = useCourseAccess()
-  const raw = useQueue(day, access)
-  const ready = useContent(raw?.items)
-  const keep = useMemo(() => (ready ? (i: QueueItem) => lookup(i) !== null : undefined), [ready])
-  const q = useQueue(day, access, keep)
-  // Undefined until the content is loaded: an unfiltered count would flash a number the page then disagrees with.
-  return { q: ready ? q : undefined, ready }
+/** A chunk that takes longer than this counts as not here: a bad connection must not hold up the other courses. */
+const LOAD_TIMEOUT_MS = 10_000
+
+const loadContent = (id: string): Promise<unknown> =>
+  id === VOCAB_COURSE_ID ? loadAllThemes() : courseMetaById(id) ? loadCourse(id) : Promise.resolve()
+
+/** Loads the course chunks (and Vocabolario) the due items need; the ids already tried, whether they loaded or not. */
+function useTriedContent(due: readonly QueueItem[] | undefined): ReadonlySet<string> {
+  const online = useOnline()
+  const need = useMemo(() => [...new Set((due ?? []).map((i) => i.courseId))].sort().join(','), [due])
+  const [tried, setTried] = useState<ReadonlySet<string>>(new Set())
+  useEffect(() => {
+    if (!need) return
+    let live = true
+    // Always a new set, so a course that lands late (or once back online) is looked up again.
+    const mark = (ids: string[]) => live && setTried((prev) => new Set([...prev, ...ids]))
+    const ids = need.split(',')
+    for (const id of ids)
+      void loadContent(id)
+        .catch(() => undefined)
+        .then(() => mark([id]))
+    const timer = setTimeout(() => mark(ids), LOAD_TIMEOUT_MS)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [need, online])
+  return tried
 }
+
+/**
+ * The Ripasso queue as the page and the Learning home both count it, so the two numbers always agree. Undefined
+ * until every course needed was tried: a partial count would flash a number the page then disagrees with.
+ */
+export function useReviewQueue(day: string, limit?: number, course?: string | null): Queue | undefined {
+  const due = useDue(day, useCourseAccess())
+  const tried = useTriedContent(due?.due)
+  return useMemo(
+    () =>
+      due?.due.every((i) => tried.has(i.courseId)) ? buildQueue(due, contentStatus, { limit, course }) : undefined,
+    [due, tried, limit, course],
+  )
+}
+
+export const missingCount = (q: Queue): number => q.missing.reduce((n, m) => n + m.count, 0)

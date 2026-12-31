@@ -217,7 +217,7 @@ export function buildExportMarkdown(
     out.push('## Learning', '')
     for (const c of learning.courses) {
       out.push(
-        `- ${c.emoji ? `${c.emoji} ` : ''}${c.title}: ${c.percent === null ? 'progress not available (course not on this device)' : `${c.percent}% overall (${c.done}/${c.total})`} · this week: ${describeLearningActivity(c)}${c.days.length ? ` on ${c.days.length} day${c.days.length === 1 ? '' : 's'}` : ''}`,
+        `- ${c.emoji ? `${c.emoji} ` : ''}${c.title}: ${c.noProgress ? '' : c.percent === null ? 'progress not available (course not on this device) · ' : `${c.percent}% overall (${c.done}/${c.total}) · `}this week: ${describeLearningActivity(c)}${c.days.length ? ` on ${c.days.length} day${c.days.length === 1 ? '' : 's'}` : ''}`,
       )
       if (c.next) out.push(`  - next: ${c.next.title} (${c.next.percent}%)`)
     }

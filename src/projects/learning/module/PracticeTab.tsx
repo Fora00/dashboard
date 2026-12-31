@@ -28,7 +28,7 @@ function Item({
   item: PracticeItem
   done: boolean
   initialNotes: string
-  /** Ticked checklist indices (local-only, saved on every tap). */
+  /** Ticked checklist indices (saved on every tap). */
   checked: readonly number[]
 }) {
   const [notes, setNotes] = useState(initialNotes)
@@ -95,7 +95,10 @@ function Item({
           <input
             type="checkbox"
             checked={done}
-            onChange={(e) => void setPracticeDone(courseId, moduleId, item.id, e.target.checked)}
+            onChange={(e) => {
+              flush() // the notes still waiting for their pause go first
+              void setPracticeDone(courseId, moduleId, item.id, e.target.checked)
+            }}
             className="size-5"
           />
           Fatta
@@ -122,7 +125,7 @@ export function PracticeTab({ courseId, mod, state }: Props) {
     state.practice.filter((r) => r.courseId === courseId && r.moduleId === mod.id).map((r) => [r.itemId, r]),
   )
   const checks = new Map(
-    (state.checks ?? []).filter((r) => r.courseId === courseId && r.moduleId === mod.id).map((r) => [r.itemId, r]),
+    state.checks.filter((r) => r.courseId === courseId && r.moduleId === mod.id).map((r) => [r.itemId, r]),
   )
   return (
     <div className="flex flex-col gap-4">

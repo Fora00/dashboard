@@ -27,7 +27,7 @@ export function FlipCard({
   )
 }
 
-/** "Lo so" / "Da ripassare" under a flipped card; the hint shows while it is face-up. */
+/** "Lo so" / "Non ancora" under a flipped card; the hint shows while it is face-up. */
 export function FlipActions({
   flipped,
   hint,
@@ -43,7 +43,7 @@ export function FlipActions({
     <div className="flex flex-wrap gap-2">
       <Button onClick={onKnown}>Lo so</Button>
       <Button variant="ghost" onClick={onLater}>
-        Da ripassare
+        Non ancora
       </Button>
     </div>
   ) : (

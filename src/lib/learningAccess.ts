@@ -15,8 +15,8 @@ import { resolveAccess, type CourseAccess } from '../projects/learning/engine/ac
 //     before); a DIFFERENT account signing in later first clears the local learning rows and their outbox
 //     entries, so the previous user's progress is never pushed as the new user's. Her own copy is on the server
 //     and comes back when she signs in again; only changes she never synced are lost (they could not be sent
-//     without her session). Runs inside the learning engine's lock (cloudSync beforeSync) before every flush
-//     and pull. The photo diary (learningSketches) is device-only and not touched.
+//     without her session). Runs at sign-in, sync on or off (startLearningSync), and inside the learning
+//     engine's lock (cloudSync beforeSync) before every flush and pull. The photo diary (learningSketches) is device-only and not touched.
 //
 //   * WHICH courses a guest was granted (learning_course_grants), cached per user so the course filter works
 //     offline after the first signed-in fetch. Signed out and the owner see everything (engine/access.ts).
@@ -60,6 +60,12 @@ export async function claimLearningRows(userId: string): Promise<'same' | 'adopt
     await db.learningAccess.put({ id: USER_ROW, userId, at: Date.now() })
     return mark ? 'cleared' : 'adopted'
   })
+}
+
+/** claimLearningRows for whoever is signed in; nothing when signed out (works offline: the session is stored). */
+export async function claimForSession(): Promise<void> {
+  const userId = supabase && (await supabase.auth.getSession()).data.session?.user.id
+  if (userId) await claimLearningRows(userId)
 }
 
 /** The cached grants of `userId`, or undefined if they were never fetched on this device. */

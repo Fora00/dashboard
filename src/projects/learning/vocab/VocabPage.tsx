@@ -8,6 +8,7 @@ import { BackLink } from '../../../components/PageHeader'
 import { SegmentedTabs } from '../../../components/SegmentedTabs'
 import type { LearningCard } from '../../../lib/db'
 import { useLazyChunk } from '../../../lib/useLazyChunk'
+import { useToday } from '../../../lib/useToday'
 import { CourseLoading } from '../ui/CourseLoading'
 import { FlipActions, FlipCard } from '../ui/FlipCard'
 import { HtmlText } from '../engine/HtmlText'
@@ -21,8 +22,9 @@ import { useAllowedLangs } from './useAllowedLangs'
 import { LEGEND, LEGEND_FULL } from './legend'
 import { POS_FILTERS, posMatches, searchThemes, type Hit, type PosFilter } from './search'
 import { knownIn, themeCount, vocabDeck, vocabItemId } from './progress'
-import { resetThemeLangs, setWordKnown, useVocabCards } from './store'
+import { resetThemeLangs, setWordKnown, setWordLater, useVocabCards } from './store'
 import { nextInDeck } from '../engine/progress'
+import { DeckDone } from '../ui/DeckDone'
 import {
   GENDER_LABEL,
   LANG_FLAG,
@@ -41,7 +43,8 @@ import {
 const LANGS_KEY = 'learning.vocab.langs'
 
 /**
- * Chosen languages: a per-device convenience (browser storage), all the viewer may see by default. A guest only
+ * Chosen languages: a per-device convenience (browser storage). One to start with (each "Lo so" enters Ripasso once
+ * per chosen language, so four would mean four reviews a word); the others are one tap away. A guest only
  * gets the languages of her granted courses (engine/access.ts visibleLangs), whatever the storage says.
  */
 function useLangs(): [Lang[], (l: Lang) => void, Lang[]] {
@@ -56,10 +59,10 @@ function useLangs(): [Lang[], (l: Lang) => void, Lang[]] {
     } catch {
       /* storage unavailable: defaults */
     }
-    return [...LANGS]
+    return []
   })
   const inAllowed = chosen.filter((l) => allowed.includes(l))
-  const langs = inAllowed.length ? inAllowed : allowed
+  const langs = inAllowed.length ? inAllowed : allowed.slice(0, 1)
   const toggle = (l: Lang) => {
     if (!allowed.includes(l)) return
     const next = langs.includes(l) ? langs.filter((x) => x !== l) : allowed.filter((x) => x === l || langs.includes(x))
@@ -385,41 +388,43 @@ function Dictionary({
 }
 
 function Flashcards({ theme, langs, known }: { theme: VocabTheme; langs: Lang[]; known: Set<string> }) {
+  const today = useToday()
   const [position, setPosition] = useState(0)
   const [flipped, setFlipped] = useState(false)
-  const deck = vocabDeck(theme.words, known, langs)
-
-  if (deck.length === 0) {
-    return (
-      <div className="flex flex-col items-start gap-3 rounded-xl border border-slate-200 p-5 dark:border-slate-800">
-        <p className="font-medium">Mazzo completato</p>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Conosci tutte le parole nelle lingue scelte: da qui in poi te le ripropone{' '}
-          <Link to="/learning/ripasso" className="font-medium underline underline-offset-2">
-            🔁 Ripasso
-          </Link>{' '}
-          quando è il momento.
-        </p>
-        <Button
-          onClick={() => {
-            void resetThemeLangs(theme.words, known, langs)
-            setPosition(0)
-            setFlipped(false)
-          }}
-        >
-          Ricomincia il mazzo
-        </Button>
-      </div>
-    )
+  // Going through a finished deck again: every word once, in order, nothing deleted.
+  const [replay, setReplay] = useState(false)
+  const deck = vocabDeck(theme.words, replay ? new Set() : known, langs)
+  const start = (again: boolean) => {
+    setReplay(again)
+    setPosition(0)
+    setFlipped(false)
   }
+
+  if (deck.length === 0)
+    return (
+      <DeckDone
+        text="Conosci tutte le parole nelle lingue scelte"
+        onReplay={() => start(true)}
+        onReset={() => {
+          void resetThemeLangs(theme.words, known, langs)
+          start(false)
+        }}
+      />
+    )
 
   const pos = Math.min(position, deck.length - 1)
   const word: VocabWord | undefined = theme.words[deck[pos]!]
   if (!word) return null
+  const present = wordLangs(word, langs)
+  const next = () => {
+    if (replay && pos === deck.length - 1) return start(false)
+    setPosition(nextInDeck(pos, deck.length))
+    setFlipped(false)
+  }
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-slate-600 tabular-nums dark:text-slate-400">
-        Parola {pos + 1} di {deck.length} da ripassare
+        Parola {pos + 1} di {deck.length} {replay ? '· ripassi il mazzo, non si cancella nulla' : 'da imparare'}
       </p>
       <FlipCard
         onFlip={() => setFlipped((f) => !f)}
@@ -429,7 +434,7 @@ function Flashcards({ theme, langs, known }: { theme: VocabTheme; langs: Lang[];
         <span className="text-xl leading-snug font-medium">{word.it}</span>
         {flipped && (
           <span className="flex flex-col gap-2 text-base">
-            {wordLangs(word, langs).map((l) => (
+            {present.map((l) => (
               <TrLine key={l} lang={l} t={word[l]} word={word} showEx={false} />
             ))}
           </span>
@@ -439,12 +444,15 @@ function Flashcards({ theme, langs, known }: { theme: VocabTheme; langs: Lang[];
         flipped={flipped}
         hint="Dilla a voce nelle lingue scelte, poi tocca la carta."
         onKnown={() => {
-          void setWordKnown(word.id, wordLangs(word, langs), true)
-          setFlipped(false)
+          const toLearn = present.filter((l) => !known.has(vocabItemId(word.id, l)))
+          if (toLearn.length > 0) void setWordKnown(word.id, toLearn, true)
+          // Outside a replay the known word leaves the deck, and the next one takes its place.
+          if (replay) next()
+          else setFlipped(false)
         }}
         onLater={() => {
-          setPosition(nextInDeck(pos, deck.length))
-          setFlipped(false)
+          void setWordLater(word.id, present, known, today)
+          next()
         }}
       />
     </div>

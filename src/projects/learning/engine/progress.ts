@@ -1,4 +1,4 @@
-import type { LearningCard, LearningCheck, LearningPractice, LearningQuizAnswer } from '../../../lib/db'
+import type { LearningCard, LearningCheck, LearningPractice, LearningQuizAnswer, LearningReview } from '../../../lib/db'
 import type { Course, CourseModule, PracticeItem } from './types'
 
 /** Row id for one item of a module (quiz question, card or practice item). */
@@ -9,8 +9,13 @@ export interface CourseState {
   quiz: LearningQuizAnswer[]
   cards: LearningCard[]
   practice: LearningPractice[]
-  /** Checklist ticks (local-only, learningLocal.ts). Optional: absent = no ticks. */
-  checks?: LearningCheck[]
+  /** Checklist ticks. */
+  checks: LearningCheck[]
+}
+
+/** The same plus the course's Ripasso schedule: everything the learner did in it (engine/store.ts reads it). */
+export interface LearnerState extends CourseState {
+  reviews: LearningReview[]
 }
 
 export const EMPTY_STATE: CourseState = { quiz: [], cards: [], practice: [], checks: [] }
@@ -82,7 +87,7 @@ export function moduleProgress(courseId: string, mod: CourseModule, state: Cours
   const q = count(mod.quiz, of(state.quiz), (r) => r.correct === 1)
   const c = count(mod.cards, of(state.cards), () => true)
   const rows = of(state.practice)
-  const checks = of(state.checks ?? [])
+  const checks = of(state.checks)
   const p: Count = {
     done: mod.practice.filter((it) => practiceDone(it, rows.get(it.id), checks.get(it.id))).length,
     total: mod.practice.length,

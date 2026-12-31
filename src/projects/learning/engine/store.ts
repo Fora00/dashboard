@@ -6,19 +6,66 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../lib/db'
 import type { LearningPosition } from '../../../lib/db'
-import type { CourseState } from './progress'
+import { courseMetas, loadedCourse } from '../courses/registry'
+import { visibleRows, VOCAB_ITEM, type CourseAccess } from './access'
+import type { LearnerState } from './progress'
+import type { LearningCourseRef } from './week'
+
+/**
+ * Everything the learner did, by course (Vocabolario included), or in one course only. THE reader of the learner's
+ * rows: the course pages use it and so does Life, so the two can never count differently.
+ */
+export async function readLearnerStates(courseId?: string): Promise<Map<string, LearnerState>> {
+  const [quiz, cards, practice, checks, reviews] = await Promise.all([
+    courseId ? db.learningQuiz.where('courseId').equals(courseId).toArray() : db.learningQuiz.toArray(),
+    courseId ? db.learningCards.where('courseId').equals(courseId).toArray() : db.learningCards.toArray(),
+    courseId ? db.learningPractice.where('courseId').equals(courseId).toArray() : db.learningPractice.toArray(),
+    courseId ? db.learningChecks.where('courseId').equals(courseId).toArray() : db.learningChecks.toArray(),
+    courseId ? db.learningReviews.where('courseId').equals(courseId).toArray() : db.learningReviews.toArray(),
+  ])
+  const out = new Map<string, LearnerState>()
+  const of = (id: string) => {
+    let s = out.get(id)
+    if (!s) out.set(id, (s = { quiz: [], cards: [], practice: [], checks: [], reviews: [] }))
+    return s
+  }
+  for (const r of quiz) of(r.courseId).quiz.push(r)
+  for (const r of cards) of(r.courseId).cards.push(r)
+  for (const r of practice) of(r.courseId).practice.push(r)
+  for (const r of checks) of(r.courseId).checks.push(r)
+  for (const r of reviews) of(r.courseId).reviews.push(r)
+  return out
+}
+
+/** What can be studied, for summarizeLearningWeek: each course (its name only until loaded), then Vocabolario. */
+export const studyRefs = (): LearningCourseRef[] => [
+  ...courseMetas.map((m) => loadedCourse(m.id) ?? { id: m.id, title: m.title, emoji: m.emoji }),
+  { ...VOCAB_ITEM, noProgress: true },
+]
 
 /** Live state of one course; `undefined` while the first read is loading. */
-export function useCourseState(courseId: string): CourseState | undefined {
+export function useCourseState(courseId: string): LearnerState | undefined {
+  return useLiveQuery(
+    async () =>
+      (await readLearnerStates(courseId)).get(courseId) ?? {
+        quiz: [],
+        cards: [],
+        practice: [],
+        checks: [],
+        reviews: [],
+      },
+    [courseId],
+  )
+}
+
+/** The module last opened in any visible course (synced); undefined while loading, null when there is none. */
+export function useLastPosition(access: CourseAccess | undefined): LearningPosition | null | undefined {
   return useLiveQuery(async () => {
-    const [quiz, cards, practice, checks] = await Promise.all([
-      db.learningQuiz.where('courseId').equals(courseId).toArray(),
-      db.learningCards.where('courseId').equals(courseId).toArray(),
-      db.learningPractice.where('courseId').equals(courseId).toArray(),
-      db.learningChecks.where('courseId').equals(courseId).toArray(),
-    ])
-    return { quiz, cards, practice, checks }
-  }, [courseId])
+    if (!access) return undefined
+    const known = new Set(courseMetas.map((m) => m.id))
+    const all = visibleRows(access, await db.learningPosition.toArray()).filter((p) => known.has(p.courseId))
+    return all.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null
+  }, [access])
 }
 
 /** Where the learner left off in a course (synced across devices); undefined until read or if never opened. */

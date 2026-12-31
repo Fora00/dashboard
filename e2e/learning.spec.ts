@@ -42,6 +42,52 @@ test('flashcards: "Lo so" removes the card from the deck and survives a reload',
   await expect(page.getByText('Carta 1 di 3 da imparare')).toBeVisible()
 })
 
+/** Lets every row of the schedule come due, as if the days had passed. */
+async function allDueToday(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('dashboard')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('learningReviews', 'readwrite')
+          const store = tx.objectStore('learningReviews')
+          const all = store.getAll()
+          all.onsuccess = () => all.result.forEach((r) => store.put({ ...r, due: '2026-11-18' }))
+          tx.oncomplete = () => {
+            open.result.close()
+            resolve()
+          }
+        }
+      }),
+  )
+  await page.reload()
+}
+
+test('"Non ancora" brings the card back in Ripasso, and "5 minuti" goes on with new cards', async ({ page }) => {
+  await page.goto('#/learning/backend-interview-lab')
+  await page
+    .getByRole('link', { name: /HTTP e REST/ })
+    .first()
+    .click()
+  await page.getByRole('tab', { name: 'Carte' }).click()
+  await page.getByRole('button', { name: 'Mostra la risposta' }).click()
+  await page.getByRole('button', { name: 'Non ancora' }).click()
+  await expect(page.getByText('Carta 2 di 4 da imparare')).toBeVisible()
+
+  await page.goto('#/learning/ripasso')
+  await expect(page.getByText('Niente da ripassare oggi')).toBeVisible()
+  await allDueToday(page)
+  await expect(page.getByText('Oggi 1 di 1')).toBeVisible()
+
+  await page.goto('#/learning')
+  await page.getByRole('link', { name: /5 minuti/ }).click()
+  await expect(page.getByText('1 di 11', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Mostra la risposta' }).click()
+  await page.getByRole('button', { name: /Facile/ }).click()
+  await expect(page.getByText('2 di 11 · carta nuova')).toBeVisible()
+})
+
 /** Presses the button, unless the page (which loads every course while idle) got there first. */
 async function downloadCourses(page: Page): Promise<void> {
   await page

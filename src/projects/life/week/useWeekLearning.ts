@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../../lib/db'
-import { courseMetas, loadCourse, loadedCourse } from '../../learning/courses/registry'
-import type { CourseState } from '../../learning/engine/progress'
+import { loadCourse } from '../../learning/courses/registry'
+import { readLearnerStates, studyRefs } from '../../learning/engine/store'
 import { learningActiveIn, summarizeLearningWeek, type LearningWeek } from '../model'
 
 // The week's study for Life. The activity comes from the learner's own rows, so it needs no course content;
@@ -19,23 +18,7 @@ const LOAD_TIMEOUT_MS = 10_000
 
 /** The week's activity in the started courses; undefined until the rows and every course asked for are settled. */
 export function useWeekLearning(week: string, load: LearningLoad): LearningWeek | undefined {
-  const states = useLiveQuery(async () => {
-    const [quiz, cards, practice] = await Promise.all([
-      db.learningQuiz.toArray(),
-      db.learningCards.toArray(),
-      db.learningPractice.toArray(),
-    ])
-    const out = new Map<string, CourseState>()
-    for (const { id } of courseMetas) {
-      const s = {
-        quiz: quiz.filter((r) => r.courseId === id),
-        cards: cards.filter((r) => r.courseId === id),
-        practice: practice.filter((r) => r.courseId === id),
-      }
-      if (s.quiz.length || s.cards.length || s.practice.length) out.set(id, s)
-    }
-    return out
-  }, [])
+  const states = useLiveQuery(() => readLearnerStates(), [])
   const wanted = useMemo(
     () =>
       !states
@@ -61,9 +44,10 @@ export function useWeekLearning(week: string, load: LearningLoad): LearningWeek 
   }, [wanted])
   return useMemo(() => {
     if (!states || wanted === null || (wanted !== '' && settled !== wanted)) return undefined
-    const courses = courseMetas
-      .filter((m) => states.has(m.id))
-      .map((m) => loadedCourse(m.id) ?? { id: m.id, title: m.title, emoji: m.emoji })
-    return summarizeLearningWeek(courses, states, week)
+    return summarizeLearningWeek(
+      studyRefs().filter((c) => states.has(c.id)),
+      states,
+      week,
+    )
   }, [states, wanted, settled, week])
 }

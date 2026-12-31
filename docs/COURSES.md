@@ -14,7 +14,7 @@ src/projects/learning/
   review/             Ripasso page, its queue hook, the home card
   vocab/              Vocabolario (dictionary, flashcards, Pronuncia)
   engine/             pure logic + data access: types, progress, html allowlist, HtmlText,
-                      search, review schedule, Dexie read hooks, useCourse
+                      search, review schedule, Dexie read hooks, useCourse, week.ts (the week's study, shown by Life)
   ui/                 small shared pieces (ProgressBar, CourseLoading, NotFound)
   figures/            SVG figures for Disegno (`<fig id="...">` in lesson HTML)
   courses/            CONTENT: one folder per course + registry + kit + tests
@@ -76,7 +76,7 @@ Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) an
 | `learningPractice` | `learning_practice` | done + notes |
 | `learningChecks` | `learning_checks` | checklist ticks |
 | `learningPosition` | `learning_position` | last module/tab per course |
-| `learningReviews` | `learning_reviews` | Ripasso schedule, written only on grading |
+| `learningReviews` | `learning_reviews` | Ripasso schedule, written on grading and by "Non ancora" (due tomorrow; the card need not be known) |
 | `learningSketches` | — | photo diary, local only |
 
 Row ids are `courseId:moduleId:itemId` (Ripasso: `kind:` in front), so devices converge by
