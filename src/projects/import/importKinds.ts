@@ -7,6 +7,7 @@ import {
   applyScreenImport,
   applyTicksImport,
   importWeek,
+  loadTicksStored,
   planOverStored,
 } from '../../lib/lifeSync'
 import { decodeAutoParam, planAutoImport, type AutoFileDay } from '../life/model/autoDays'
@@ -218,10 +219,10 @@ export const IMPORT_KINDS: Record<HubKindId, AnyImportKind> = {
       const r = await decodeTicksParam(d)
       return r.ok ? { ok: true as const, payload: r.ticks } : r
     },
-    load: () => db.lifeDayFocus.toArray(),
-    plan: (ticks, stored) => planTicks(ticks, stored, 0),
-    // Only lines still open here; 0 = already ticked.
-    writes: (plan) => plan.upserts.length,
+    load: loadTicksStored,
+    plan: (ticks, stored) => planTicks(ticks, stored, 0, ''),
+    // Only lines and ⭐ still open here; 0 = already ticked.
+    writes: (plan) => plan.upserts.length + plan.stars.length,
     Preview: TicksImportPreview,
     apply: applyTicksImport,
   }),

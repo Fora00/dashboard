@@ -2233,7 +2233,12 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       that remembers sets, reps and weight or band, and says when to go up (reps, then load, then a harder version) or back down
       after a break. No AI, offline, data on the device only, and usable in the solo app. Goes beyond "read-only": choose the owner's
       questions first (goal, days, minutes; picked by hand or proposed by simple rules) and where the data lives (Dexie + backup
-      file; sync for the owner or not). Builds on ES13 (gear), ES14 (rule to go up), ES15 (votes); replaces "Later" below.
+      file; sync for the owner or not).
+      **Owner's answers (2026-12-31)**: proposed by simple rules (gear, votes) and then editable; the goal is chosen in the app
+      (general strength, climbing, mobility; days and minutes there too, 3 days of 30 minutes to start); the owner's data syncs
+      between devices, whoever has only the solo app keeps it on the device with a backup file. **A workout timer**: one picks
+      the length (e.g. "15 minutes"), the workout is built to fit it and the timer guides it to the end.
+      Builds on ES13 (gear), ES14 (rule to go up), ES15 (votes); replaces "Later" below.
 - [ ] ES8 **Recommended sets of exercises** (owner, 2026-12-28) [M]: ready-made sets from the exercises already there, no AI, offline
       (replaces "ready-made sequences" in ES5). Read-only fixed lists; bodyweight first, band exercises only as an option.
 - [x] ES9 **Validation** (owner, 2026-12-28) [M] DONE 2026-12-31 (closed by the owner): every exercise checked against reliable sources (technique, muscles, doses, when to

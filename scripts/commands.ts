@@ -54,7 +54,11 @@ export const COMMANDS: Command[] = [
   { name: 'sync:engines', group: 'Ogni tanto', desc: 'storico engine per settimana' },
   { name: 'sync:sites', group: 'Ogni tanto', desc: 'repo con GitHub Pages → Siti' },
   { name: 'sync:things', group: 'Ogni tanto', desc: 'to-do 🚨 / 🎯 / 🐌 di Things → righe di Oggi' },
-  { name: 'sync:ticks', group: 'Ogni tanto', desc: 'to-do chiusi in Things → spunte nelle righe di Oggi' },
+  {
+    name: 'sync:ticks',
+    group: 'Ogni tanto',
+    desc: 'to-do chiusi in Things → spunte nelle righe di Oggi e nelle ⭐ della settimana',
+  },
   { name: 'sync:spesa', group: 'Ogni tanto', desc: 'Dispensa ↔ progetto Spesa di Things, nei due sensi' },
   { name: 'sync:screen', group: 'Ogni tanto', desc: 'tempo schermo misurato (giorni cambiati)' },
   { name: 'sync:auto', group: 'Ogni tanto', desc: 'sessioni Notion e persone scritte in chat (giorni cambiati)' },
@@ -95,7 +99,7 @@ export const COMMANDS: Command[] = [
   },
   { name: 'sync:screen:link', group: 'Li usa Claude', desc: 'tempo schermo per giorno' },
   { name: 'sync:auto:link', group: 'Li usa Claude', desc: 'sessioni e persone raggiunte per giorno' },
-  { name: 'sync:ticks:link', group: 'Li usa Claude', desc: 'righe di Oggi chiuse in Things' },
+  { name: 'sync:ticks:link', group: 'Li usa Claude', desc: 'righe di Oggi e ⭐ chiuse in Things' },
   { name: 'sync:sites:link', group: 'Li usa Claude', desc: 'repo con GitHub Pages' },
   {
     name: 'sync:events-seed:link',

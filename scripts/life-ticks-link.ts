@@ -1,5 +1,5 @@
-// Things → Oggi: the import link (#/import?ticks=…) that ticks the Oggi lines
-// closed in Things. The Mac pairs them (~/life/_sync/things-ticks.py, read-only
+// Things → Life: the import link (#/import?ticks=…) that ticks the Oggi lines and
+// the week's ⭐ closed in Things. The Mac pairs them (~/life/_sync/things-ticks.py, read-only
 // on both sides); this validates its file and makes the link (contract and
 // rules: src/projects/life/model/ticks.ts).
 //
@@ -31,5 +31,5 @@ await emitParts(
   'ticks',
   [{ param, from: days[0]!, to: days.at(-1)!, url: () => buildHubLink([{ kind: 'ticks', d: param }]) }],
   args,
-  `${ticks.length} ${ticks.length === 1 ? 'riga' : 'righe'}`,
+  `${ticks.length} ${ticks.length === 1 ? 'voce' : 'voci'}`,
 )

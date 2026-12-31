@@ -1,7 +1,7 @@
 import { db, type LifeDayFocus } from './db'
 import { planDayFocusLines } from '../projects/life/dayFocusPlan'
-import { LIFE_CAPS, dayFocusId, type DayFocusPlan } from '../projects/life/model'
-import { planTicks, type Tick } from '../projects/life/model/ticks'
+import { LIFE_CAPS, dayFocusId, dayKey, type DayFocusPlan } from '../projects/life/model'
+import { planTicks, type Tick, type TicksStored } from '../projects/life/model/ticks'
 import { sync as engine } from './lifeSync'
 
 // Life sync: writes to life_day_focus. Re-exported by lifeSync.ts.
@@ -49,13 +49,28 @@ export async function applyDayFocusImport(plan: DayFocusPlan): Promise<void> {
 }
 
 /**
- * Close the lines closed in Things (import hub, kind `ticks`): only lines still
+ * Close the lines and the week's ⭐ closed in Things (import hub, kind `ticks`): only those still
  * open with the same title (planTicks). Returns how many were written.
  */
 export async function applyTicksImport(ticks: readonly Tick[]): Promise<number> {
-  const { upserts } = planTicks(ticks, await db.lifeDayFocus.toArray(), Date.now())
+  const { upserts, stars } = planTicks(ticks, await loadTicksStored(), Date.now(), dayKey(new Date()))
   if (upserts.length > 0) await engine.upsertMany('life_day_focus', upserts)
-  return upserts.length
+  if (stars.length > 0)
+    await engine.upsertMany(
+      'life_entries',
+      stars.map((s) => s.entry),
+    )
+  return upserts.length + stars.length
+}
+
+/** What planTicks compares with (also read by the import hub's preview). */
+export async function loadTicksStored(): Promise<TicksStored> {
+  const [lines, weeks, entries] = await Promise.all([
+    db.lifeDayFocus.toArray(),
+    db.lifeWeeks.toArray(),
+    db.lifeEntries.filter((e) => e.kind === 'focus').toArray(),
+  ])
+  return { lines, weeks, entries }
 }
 
 /** Tick / untick a day-focus line. Returns the new state (null if it is gone). */

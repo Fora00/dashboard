@@ -22,7 +22,7 @@
 //   things   open Things to-dos tagged 🚨 / 🎯 / 🐌 → today's Oggi lines
 //            (Urgenze / focus / In ritardo; lines already there are skipped
 //            on Importa). Read-only on Things.
-//   ticks    ~/life/_sync/things-ticks.py, then sync:ticks:link --queue: Oggi lines
+//   ticks    ~/life/_sync/things-ticks.py, then sync:ticks:link --queue: Oggi lines and ⭐
 //            whose to-do was closed in Things (read-only on both sides)
 //   spesa    Cucina's pantry ↔ the Things shopping project (pantry-spesa.ts, CU18).
 //            The one step that writes directly, in Things and in the pantry: equal

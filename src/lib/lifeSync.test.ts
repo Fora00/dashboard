@@ -331,6 +331,14 @@ describe("today's focus (life_day_focus)", () => {
     expect((await ops()).length).toBe(before + 2)
   })
 
+  it('ticks a ⭐ of the week closed in Things, once', async () => {
+    await importWeek(plan({ focus: [{ id: 'f1', title: 'Esempio' }] }))
+    const ticks = [{ id: `${WEEK}:focus:f1`, title: 'Esempio', state: 'done' as const }]
+    expect(await applyTicksImport(ticks)).toBe(1)
+    expect(await applyTicksImport(ticks)).toBe(0)
+    expect(await entryOps()).toHaveLength(1)
+  })
+
   it('days are independent: nothing is carried over, and the week log is untouched', async () => {
     await addDayFocus('2026-10-20', ['Esempio A'])
     await addDayFocus(DAY, ['Esempio B'])
