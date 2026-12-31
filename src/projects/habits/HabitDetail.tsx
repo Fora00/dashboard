@@ -1,3 +1,4 @@
+import { waitingOf } from './habitVersions'
 import { useState } from 'react'
 import type { Habit, HabitDayState, LifeAutoDayData } from '../../lib/db'
 import { updateHabit } from '../../lib/habitSync'
@@ -167,7 +168,9 @@ export function HabitDetail({
 
 /** The full edit form, closed until asked (open at once when Minimo or Pieno is missing: Habits links here to fix
  *  it); stays on the page after saving. */
-function HabitSettings({ habit }: { habit: Habit }) {
+function HabitSettings({ habit: shown }: { habit: Habit }) {
+  // A change waiting for its day is edited as saved, not as shown today.
+  const habit = waitingOf(shown)
   const [saved, setSaved] = useState(false)
   const [open, setOpen] = useState(() => levelsProblem(toForm(habit)) !== null)
   return (

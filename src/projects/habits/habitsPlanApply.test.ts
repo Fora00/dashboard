@@ -4,8 +4,9 @@ import { drain } from '../../test/drain'
 import { addDays, dayKey } from '../../lib/dates'
 import { addHabit, setDayState, updateHabit } from '../../lib/habitSync'
 import { parseHabitsPlanJson, planHabitsImport, type HabitsPlan } from './habitsPlan'
-import { habitOn, withHistory } from './habitVersions'
+import { habitOn, waitingOf, withHistory } from './habitVersions'
 import { applyHabitsImport } from './habitsPlanApply'
+import { readHabits } from './readHabitChecks'
 import { FIXTURE } from './habitsPlan.fixture'
 
 // Habits import link (EN4), applying: local-first (Dexie + outbox, signed
@@ -149,6 +150,27 @@ describe('validFrom: the day the changes count from', () => {
     await updateHabit(now, now.name, now.emoji, { ...now, target: 2 })
     expect(await targetOn(h.id, today)).toBe(7)
     expect(await targetOn(h.id, start)).toBe(2)
+  })
+
+  it('name, emoji, engine and words change on that day too, with nothing to tap', async () => {
+    const h = await seed()
+    await applyHabitsImport(
+      plan({
+        validFrom: start,
+        habits: [
+          { name: 'Habit test renamed', renamedFrom: h.name, emoji: '🆕', engine: 'career', anchor: 'new', target: 4 },
+        ],
+      }),
+    )
+    const on = async (day: string) => (await readHabits(day)).find((x) => x.id === h.id)!
+    for (const day of [today, addDays(start, -1)]) {
+      const shown = await on(day)
+      expect(shown).toMatchObject({ name: h.name, emoji: '📓', anchor: 'test anchor old', target: 7 })
+      expect(shown.engine).toBeUndefined()
+      // The edit form opens on what is saved, so a save never brings the old name back.
+      expect(waitingOf(shown)).toMatchObject({ name: 'Habit test renamed', emoji: '🆕', engine: 'career', target: 4 })
+    }
+    expect(await on(start)).toMatchObject({ name: 'Habit test renamed', emoji: '🆕', engine: 'career', target: 4 })
   })
 
   it('must be a date', () => {

@@ -29,9 +29,9 @@ export function useAppsByWeek(needed: boolean): AppsByWeek | undefined {
  *  undefined while loading. One hook for the Habits page and Life. */
 export function useHabitDays(today: string): HabitDaysData | undefined {
   // Each habit with its versions attached (habitVersions.ts): the past keeps the rules valid then.
-  const habits = useLiveQuery(readHabits, [])
+  const habits = useLiveQuery(() => readHabits(today), [today])
   // Stored checks plus the automatic ones (readHabitChecks.ts).
-  const checks = useLiveQuery(async () => readHabitChecks(await readHabits(), today), [today])
+  const checks = useLiveQuery(async () => readHabitChecks(await readHabits(today), today), [today])
   const apps = useAppsByWeek(!!habits?.some((h) => everHad(h, isSlipMeasure)))
   // HB-AUTO2: the per-day counts, for today's count on the tile and the chat totals of the exports.
   const needAuto = !!habits?.some((h) => everHad(h, isAutoDaysMeasure))

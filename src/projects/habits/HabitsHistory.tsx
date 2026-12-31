@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { PageHeader } from '../../components/PageHeader'
 import { SkeletonList } from '../../components/Skeleton'
+import { useToday } from '../../lib/useToday'
 import { HabitLogBody, HabitLogSince } from './HabitHistory'
 import { habitPath, HISTORY_PATH } from './habitRoute'
 import { habitsLog, versionDate } from './habitVersions'
@@ -10,7 +11,8 @@ import { readHabits } from './readHabitChecks'
 /** `/habits/storico`: the "Storico" of every habit together (archived ones too), newest first, one row per
  *  save under its day, each linking to its habit. Never the check-offs. Dexie only. */
 export function HabitsHistory() {
-  const habits = useLiveQuery(readHabits)
+  const today = useToday()
+  const habits = useLiveQuery(() => readHabits(today), [today])
   if (!habits) return <SkeletonList />
   const { days, partial } = habitsLog(habits)
 

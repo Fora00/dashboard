@@ -1,7 +1,7 @@
 import { db, type Habit, type HabitCheck } from '../../lib/db'
 import { mealDayCounts } from './habitMealDiary'
 import { everAutomatic } from './habitAutomatic'
-import { attachHistory, everHad } from './habitVersions'
+import { attachHistory, everHad, shownOn } from './habitVersions'
 import { withAutomaticChecks } from './habitAppLimitsDays'
 import { readAutoDays, readScreenDays } from './readScreenDays'
 import { isAutoDaysMeasure } from './habitAutoDays'
@@ -32,14 +32,14 @@ export async function readHabitChecks(habits: readonly Habit[], today: string): 
 
 /** Every habit (oldest first) with its versions attached (habitVersions.ts withHistory), from Dexie: what
  *  every view judging days and weeks must read, so the past keeps the rules valid then. No version stored
- *  = the plain rows, exactly as before. Reads habitVersions too, so a live query also follows new versions. */
-export async function readHabits(): Promise<Habit[]> {
+ *  = the plain rows, exactly as before. A change saved for a later day stays out of sight until then (shownOn). Reads habitVersions too, so a live query also follows new versions. */
+export async function readHabits(today: string): Promise<Habit[]> {
   const [habits, versions] = await Promise.all([db.habits.orderBy('createdAt').toArray(), db.habitVersions.toArray()])
-  return attachHistory(habits, versions)
+  return attachHistory(habits, versions).map((h) => shownOn(h, today))
 }
 
 /** Habits (with their versions) and their checks (automatic ones included), from Dexie. */
 export async function readHabitsWithChecks(today: string): Promise<{ habits: Habit[]; checks: HabitCheck[] }> {
-  const habits = await readHabits()
+  const habits = await readHabits(today)
   return { habits, checks: await readHabitChecks(habits, today) }
 }

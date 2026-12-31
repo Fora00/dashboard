@@ -1,3 +1,5 @@
+import { readHabits } from '../../habits/readHabitChecks'
+import { useToday } from '../../../lib/useToday'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Card } from '../../../components/Card'
 import { db, type LifeEntry, type LifeWeek } from '../../../lib/db'
@@ -41,9 +43,10 @@ export function ScreenTimeChart({
   entries: LifeEntry[]
   currentWeek: string
 }) {
+  const today = useToday()
   const stored = useLiveQuery(
-    async () => ({ rows: await db.lifeScreenDays.toArray(), limited: limitedApps(await db.habits.toArray()) }),
-    [],
+    async () => ({ rows: await db.lifeScreenDays.toArray(), limited: limitedApps(await readHabits(today)) }),
+    [today],
   )
   if (!stored) return null
   const data = buildScreenTime(weeks, entries, currentWeek, MAX_WEEKS, stored.rows, stored.limited)

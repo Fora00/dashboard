@@ -1,3 +1,4 @@
+import { readHabits } from './readHabitChecks'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Habit } from '../../lib/db'
@@ -15,7 +16,7 @@ import { MAX_REST_RANGE } from '../../lib/habitSync'
  *  first, then those with one planned, then the rest (folded per habit). Dexie only. */
 export function HabitsVacations() {
   const today = useToday()
-  const habits = useLiveQuery(() => db.habits.filter((h) => !h.archivedAt).toArray())
+  const habits = useLiveQuery(async () => (await readHabits(today)).filter((h) => !h.archivedAt), [today])
   // Which habits have a pause now / ahead, to sort and to fill the summary line.
   const order = useLiveQuery(async () => {
     const rest = await db.habitChecks

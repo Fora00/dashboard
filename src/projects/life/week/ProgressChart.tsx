@@ -35,8 +35,8 @@ export function ProgressChart({
   const dayFocus = useLiveQuery(() => db.lifeDayFocus.toArray(), [])
   const today = useToday()
   // Habits with their versions (habitVersions.ts): each week judged by the rules valid on its Monday.
-  const habitRows = useLiveQuery(readHabits, [])
-  const habitChecks = useLiveQuery(async () => readHabitChecks(await readHabits(), today), [today])
+  const habitRows = useLiveQuery(() => readHabits(today), [today])
+  const habitChecks = useLiveQuery(async () => readHabitChecks(await readHabits(today), today), [today])
   const apps = useAppsByWeek(!!habitRows?.some((h) => everHad(h, isSlipMeasure)))
   const points = buildChartPoints(
     weeks,

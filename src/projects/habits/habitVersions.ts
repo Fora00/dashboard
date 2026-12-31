@@ -365,6 +365,39 @@ export function attachHistory<T extends { id: string }>(habits: readonly T[], ve
   return habits.map((h) => withHistory(h, byHabit.get(h.id)))
 }
 
+const WAITING: unique symbol = Symbol.for('dashboard.habitWaiting')
+
+/** What a habit shows, besides the judged fields, that also waits for the day of a change. The cycle fields
+ *  (kind, cycleStart, cycleEnd, verdict) do not: the current row stays their only source. */
+const SHOWN_KEYS = [
+  'name',
+  'emoji',
+  'engine',
+  'why',
+  'social',
+  'anchor',
+] as const satisfies readonly (keyof HabitRules)[]
+
+/**
+ * The habit as it is on `today`, when a change saved for a later day (habits plan `validFrom`) is waiting: its
+ * stored row already holds the new name and rules, the views keep the old ones until that day. The stored values
+ * stay readable through waitingOf (the edit form). No change waiting = the habit itself. Needs the versions
+ * attached. Pure.
+ */
+export function shownOn<T extends object>(habit: T, today: string): T {
+  const sorted = historyOf(habit)
+  const next = sorted?.find((v) => v.validFrom > today)
+  if (!next?.before) return habit
+  const out = { ...habitAsOf(habit, sorted, today), [WAITING]: habit } as Record<PropertyKey, unknown>
+  for (const k of SHOWN_KEYS) out[k] = copy(next.before[k])
+  return out as T
+}
+
+/** The habit with the values already saved for a later day (see shownOn): what an edit must start from. */
+export function waitingOf<T extends object>(habit: T): T {
+  return ((habit as { [WAITING]?: T })[WAITING] ?? habit) as T
+}
+
 const memo = new WeakMap<object, Map<number, object>>()
 
 /** habitAsOf with the habit's attached versions, memoized per habit object and version (cheap per day). */

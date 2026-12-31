@@ -1,3 +1,4 @@
+import { readHabits } from '../../habits/readHabitChecks'
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifePlan } from '../../../lib/db'
@@ -22,13 +23,13 @@ function withScreen(md: string, screen: string): string {
 }
 
 /** Everything the week export takes straight from Dexie, in one read. */
-async function readWeek(week: string) {
+async function readWeek(week: string, today: string) {
   const [all, meals, prefs, screen, habits, engineWeek] = await Promise.all([
     db.lifeEntries.toArray(),
     db.meals.where('day').between(week, addDays(week, 6), true, true).toArray(),
     db.eventPrefs.get('prefs'),
     db.lifeScreenDays.where('id').between(week, addDays(week, 6), true, true).toArray(),
-    db.habits.toArray(),
+    readHabits(today),
     db.lifeEngineWeeks.get(week),
   ])
   return { week, entries: exportEntries(all, week), meals, prefs, screen, habits, engineWeek: engineWeek ?? null }
@@ -45,7 +46,7 @@ export function useWeekExport(plan: LifePlan): string | undefined {
   // Next week's saved and "Ci vado" events (events' own reader).
   const events = usePlannedEvents(addDays(week, 7), addDays(week, 13))
   const learning = useWeekLearning(week, 'started')
-  const rows = useLiveQuery(() => readWeek(week), [week])
+  const rows = useLiveQuery(() => readWeek(week, today), [week, today])
   return useMemo(() => {
     if (!habitData || !events || !learning || !rows || rows.week !== week) return undefined
     const days = screenDaysIn(rows.screen, week, addDays(week, 6))

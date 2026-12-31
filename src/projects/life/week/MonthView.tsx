@@ -1,3 +1,4 @@
+import { readHabits } from '../../habits/readHabitChecks'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEntry, type LifeWeek } from '../../../lib/db'
@@ -194,7 +195,7 @@ export function MonthView({
       db.lifeEngines.where('month').equals(month).toArray(),
       db.lifeEngines.where('month').equals(prev).toArray(),
     ])
-    const [screenRows, allHabits] = await Promise.all([db.lifeScreenDays.toArray(), db.habits.toArray()])
+    const [screenRows, allHabits] = await Promise.all([db.lifeScreenDays.toArray(), readHabits(today)])
     const last = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
     const screenMd = screenExportLines(
       screenDaysIn(screenRows, `${month}-01`, `${month}-${String(last).padStart(2, '0')}`),

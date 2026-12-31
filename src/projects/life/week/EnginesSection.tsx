@@ -1,3 +1,5 @@
+import { readHabits } from '../../habits/readHabitChecks'
+import { useToday } from '../../../lib/useToday'
 import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LifeEngine } from '../../../lib/db'
@@ -43,7 +45,8 @@ export function EnginesSection({
 }) {
   const rows = useLiveQuery(() => db.lifeEngines.where('month').equals(month).toArray(), [month])
   const prevRows = useLiveQuery(() => db.lifeEngines.where('month').equals(prevMonth).toArray(), [prevMonth])
-  const habits = useLiveQuery(() => db.habits.orderBy('createdAt').toArray(), [])
+  const today = useToday()
+  const habits = useLiveQuery(() => readHabits(today), [today])
   const [open, setOpen] = useState<EngineKey | null>(null)
   if (!rows || !prevRows) return null
   const tagged = habitsByEngine(habits ?? [])

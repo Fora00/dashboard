@@ -1,3 +1,4 @@
+import { readHabits } from '../../habits/readHabitChecks'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { setSundayAnswer } from '../../../lib/lifeSync'
 import { db, type LifeAnswer } from '../../../lib/db'
@@ -36,7 +37,8 @@ export function ScreenTimeSection({
   readOnly: boolean
   editable?: boolean
 }) {
-  const habits = useLiveQuery(() => db.habits.toArray(), [])
+  const today = useToday()
+  const habits = useLiveQuery(() => readHabits(today), [today])
   const required = limitedApps(habits ?? [])
   const measuredDays = useLiveQuery(
     async () =>
@@ -47,7 +49,7 @@ export function ScreenTimeSection({
       ),
     [week],
   )
-  const currentWeek = weekKey(parseDayKey(useToday()))
+  const currentWeek = weekKey(parseDayKey(today))
   const screen = weekScreen(summary.screen, measuredDays ?? new Map(), required)
   const missing = missingApps(summary.screen.get('screen-apps') ?? null, required)
   const answered = SCREEN_QUESTIONS.filter((q) => summary.screen.has(q.id)).length
