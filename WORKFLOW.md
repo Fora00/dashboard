@@ -29,7 +29,7 @@ REPORT: files changed, build result, what was left out.
 
 Briefs for "add a new subproject" tasks should point the builder at
 `docs/NEW_PROJECT.md` — it is the complete 7-step recipe (registry, route,
-Dexie, sync wrapper, SQL template, SyncCard, owner-applied `db push`).
+Dexie, sync wrapper, SQL template, SyncCard; the orchestrator does `db push`).
 
 ## Parallelism rules (learned 2026-07-04, they work)
 
@@ -68,6 +68,9 @@ test catches?"** None: it does not get written (or it goes).
    touch targets, RLS `WITH CHECK`, pinned `search_path` on SECURITY DEFINER).
 3. Tick ROADMAP checkboxes, note follow-ups as new tagged tasks.
 4. Commit (no AI author/co-author) only when asked.
+5. Before a push, run the **full** e2e (CI blocks the deploy on it); with
+   several worktrees, each on its own port (`E2E_PORT=4194 npm run e2e`).
+6. The deploy is done only when the GitHub Actions run is green.
 
 ---
 
@@ -83,11 +86,9 @@ you want, because they're different requests:
 invited her" was perfect — who, what action, what happened. Screenshots and
 the exact email used help with anything auth/sharing-related.
 
-**Your two manual jobs nobody else may do:**
-1. `npx supabase db push` after migrations land (and `SMTP_PASS=… npx
-   supabase config push` if config changed). The roadmap will tell you when.
-2. Deciding to commit/push — deploy goes live on push to `main`, so say
-   "commit" / "commit and push" explicitly when you're ready.
+**Your call:** deciding to commit/push — deploy goes live on push to `main`,
+so say "commit" / "commit and push" explicitly when you're ready. Who may
+touch the hosted Supabase project: `CLAUDE.md`.
 
 **After a deploy, spot-check on your phone** (the real target): open the PWA,
 go offline (airplane mode), confirm lists still load and edits stick, then

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { dayKey } from '../../lib/dates'
 import { Link, useSearchParams } from 'react-router-dom'
 import { type MoneyTotal, type MoneyTransaction } from '../../lib/db'
 import { Card } from '../../components/Card'
@@ -7,7 +8,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { SELECT } from '../../components/field'
 import { PALETTE } from './moneyStyle'
 import { TX_CAP, TxRows } from './MoneyTxList'
-import { dateKey, spendOf } from './findRecurring'
+import { spendOf } from './findRecurring'
 import { MONTHS_IT } from './moneyPeriod'
 import { euro } from './moneyStats'
 import { payeeBuckets, payeeRows, payeeYears, type Payee, type PayeeScope } from './payees'
@@ -60,7 +61,7 @@ export function MoneyPayees() {
 }
 
 function PayeesBody({ tx, lines }: { tx: MoneyTransaction[]; lines: MoneyTotal[] }) {
-  const [today] = useState(() => dateKey(new Date()))
+  const [today] = useState(() => dayKey(new Date()))
   const spend = useMemo(() => spendOf(tx, lines, today), [tx, lines, today])
   const years = useMemo(() => payeeYears(spend), [spend])
   const [params, setParams] = useSearchParams()

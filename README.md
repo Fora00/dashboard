@@ -106,7 +106,6 @@ Owner workflows live in `.claude/commands/` (run them in Claude Code on the Mac)
 | [docs/HANDOFF-life.md](docs/HANDOFF-life.md) | Life: plan JSON schema, exports, the round trip with the private notes |
 | [docs/COURSES.md](docs/COURSES.md) | Learning: code layout and how to write a course |
 | [docs/EVENTS.md](docs/EVENTS.md), [docs/EVENTS_CENSUS.md](docs/EVENTS_CENSUS.md) | Events crawler, adapters, source research |
-| [docs/SHARING_REVIEW.md](docs/SHARING_REVIEW.md) | Analysis of the three sharing systems |
 | [docs/CI.md](docs/CI.md) | GitHub Actions workflows |
 | [docs/ROADMAP_ARCHIVE.md](docs/ROADMAP_ARCHIVE.md) | Fully-done roadmap sections |
 | [WORKFLOW.md](WORKFLOW.md), [CLAUDE.md](CLAUDE.md) | How work is delegated between models; hard rules for agents |

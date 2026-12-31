@@ -7,8 +7,8 @@
 //                                        without a terminal it never asks, it stops)
 //   npm run sync:close -- --days 7     look back N days (default 14)
 //
-// Reads life_day_focus read-only from the hosted Supabase (`npx supabase db
-// query --linked --read-only`, the CLI already logged in on the Mac). A title
+// Reads life_day_focus read-only from the hosted Supabase (supabaseQuery.ts,
+// the CLI already logged in on the Mac). A title
 // matches an OPEN to-do whose name, without emoji prefix, equals it (case
 // ignored), like `npm run sync` writes them; no match or several matches are
 // listed and left alone, never guessed — except a repeating to-do (template
@@ -19,9 +19,9 @@
 // only after the confirmation: status → completed / canceled, nothing else.
 // Shows titles: it is meant to be run by the owner in his own terminal.
 import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { planClose, type FocusRow, type OpenTodo } from './thingsCloseMatch.ts'
+import { supabaseRows } from './supabaseQuery.ts'
 import { cleanTitle } from './syncThings.ts'
 
 const args = process.argv.slice(2)
@@ -33,23 +33,18 @@ if (!Number.isInteger(days) || days < 0 || days > 365) {
   console.error('--days vuole un numero di giorni (0-365).')
   process.exit(1)
 }
-const DASH = join(import.meta.dirname, '..')
 
 function readFocus(): FocusRow[] {
   const sql = `select day::text as day, title, done, cancelled from life_day_focus where day >= current_date - ${days}`
-  let out: string
   try {
-    out = execFileSync('npx', ['supabase', 'db', 'query', '--linked', '--read-only', '-o', 'json', sql], {
-      cwd: DASH,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    return supabaseRows(sql) as unknown as FocusRow[]
   } catch (err) {
-    const e = err as { stderr?: string }
-    console.error(`Supabase non risponde (offline? CLI non loggata?):\n${(e.stderr ?? String(err)).trim()}`)
+    const e = err as { stderr?: string; message?: string }
+    console.error(
+      `Supabase non risponde (offline? CLI non loggata?):\n${(e.stderr || e.message || String(err)).trim()}`,
+    )
     process.exit(1)
   }
-  return (JSON.parse(out.slice(out.indexOf('{'))) as { rows: FocusRow[] }).rows
 }
 
 const SEP = '\u001f'

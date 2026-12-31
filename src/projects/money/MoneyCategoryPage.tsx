@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { dayKey } from '../../lib/dates'
 import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
@@ -9,7 +10,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { SectionTitle } from '../../components/SectionTitle'
 import { SELECT } from '../../components/field'
 import { MoneyBudgetSheet } from './MoneyBudgetSheet'
-import { dateKey, findRecurring } from './findRecurring'
+import { findRecurring } from './findRecurring'
 import { MoneyTrendChart } from './MoneyTrendChart'
 import { MoneyTxList } from './MoneyTxList'
 import { applyBudgets, budgetChanges } from './moneyBudgets'
@@ -44,7 +45,7 @@ export function MoneyCategoryPage() {
   const [txYear, setTxYear] = useState<number | null>(null)
   const tx = useMoneyTransactions()
   const recurringChoices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
-  const [today] = useState(() => dateKey(new Date()))
+  const [today] = useState(() => dayKey(new Date()))
   const recurring = useMemo(() => {
     if (!tx?.length || !totals || !recurringChoices) return 0
     const hidden = new Set(recurringChoices.filter((c) => c.choice === 'hidden').map((c) => c.id))

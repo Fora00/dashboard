@@ -7,9 +7,6 @@ import { kindIndex } from './yearView'
 // page (MO22) shows them; also counted by the MO14 category page (MO30).
 // spendOf: the spend transactions, also grouped by payee on /soldi/beneficiari (MO23).
 
-export const dateKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-
 /** The recurring payments found in the transactions (also used by the MO14 category page). */
 export function findRecurring(
   tx: readonly MoneyTransaction[],

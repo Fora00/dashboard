@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { fuzzyScore, normalize, rankItems, scoreItem } from './fuzzy'
 
 describe('normalize', () => {
+  it.each(['dell’orto', 'dell‘orto'])('the apostrophe an iPhone types (%s) matches the straight one', (typed) => {
+    expect(fuzzyScore(typed, "Teatro dell'Orto")).not.toBeNull()
+  })
+
   it('drops accents and case', () => {
     expect(normalize('Caffè Già')).toBe('caffe gia')
   })

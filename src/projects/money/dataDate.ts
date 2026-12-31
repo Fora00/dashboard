@@ -1,3 +1,4 @@
+import { dayKey } from '../../lib/dates'
 import { MONTHS_IT } from './moneyPeriod'
 
 // Soldi (RV12): how far the imported data goes. The figures come from the Mac now and then, so everything that
@@ -17,9 +18,7 @@ export function dataDate(
   const newest = tx.reduce((m, t) => (t.date <= today && t.date > m ? t.date : m), '')
   const stamp = rows.reduce((m, r) => Math.max(m, r.updatedAt), 0)
   if (stamp === 0) return newest || null
-  const d = new Date(stamp)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const written = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const written = dayKey(new Date(stamp))
   const at = written < today ? written : today
   return at > newest ? at : newest
 }

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { INPUT } from '../../components/field'
 import { FOCUS_RING } from '../../components/focus'
 import { MoreMenu } from '../../components/MoreMenu'
 import { MUTED } from '../../components/text'
@@ -108,7 +109,7 @@ export function Glossario() {
             setQuery(e.target.value)
             setParams({ q: e.target.value })
           }}
-          className={`min-h-10 w-full min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
+          className={`${INPUT} min-w-0 flex-1`}
         />
         <button
           type="button"

@@ -30,8 +30,8 @@ import { deliverWeeks } from './lifeSync.weekDelivery'
 //   life_auto_days  per-day counts for the automatic habits (HB-AUTO2: Notion
 //                 sessions, chats reached): one row per day, merged per key,
 //                 upserted by the import hub (sync:auto:link), never deleted.
-//   life_entries  one row per logged thing. Tracker and playbook +1s are append-only rows
-//                 with random ids; focus-done / Sunday answer / task-sent /
+//   life_entries  one row per logged thing. Playbook +1s (and old tracker +1s) are
+//                 append-only rows with random ids; focus-done / Sunday answer / task-sent /
 //                 check-in done+note use
 //                 a deterministic id `${week}:${kind}:${ref}` and are flipped
 //                 in place (never deleted), so two devices toggling the same
@@ -47,9 +47,9 @@ import { deliverWeeks } from './lifeSync.weekDelivery'
 //   lifeSync.weeks.ts     life_weeks writers (import, quick week, weekly focus)
 //   lifeSync.weekMerge.ts    quick week + imported plan = one plan (pure)
 //   lifeSync.weekDelivery.ts life_weeks to the server: read, merge, write if unchanged
-//   lifeSync.entries.ts   life_entries writers (trackers, playbook,
-//                         focus done, Sunday, whys, check-ins, tasks sent)
-//   lifeSync.lists.ts     life_entries free lists (habit ideas, upgrades)
+//   lifeSync.entries.ts   life_entries writers (playbook, focus done,
+//                         Sunday, check-ins, tasks sent)
+//   lifeSync.lists.ts     life_entries free lists (upgrades, notes)
 //   lifeSync.dayFocus.ts  life_day_focus writers ("Focus di oggi")
 //   lifeSync.engines.ts   life_engines + life_engine_weeks writers
 //   lifeSync.screen.ts    life_screen_days writer (the import)

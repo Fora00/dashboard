@@ -1,15 +1,16 @@
 # Stamp out a new (optionally synced) project
 
-> **Shortcut:** `npm run new-project -- <id> [--synced]` stamps out steps 4-6
+> **Shortcut:** `npm run new-project -- <id> [--synced] [--shared]` stamps out steps 4-6
 > below (the page, the sync wrapper, the SQL migration) from these exact
 > templates, and prints the remaining manual edits (steps 1, 2, 3) as
 > paste-ready snippets — it never rewrites an existing file. The generated page
-> is a `ListPage` config (see step 6). This checklist
+> is minimal (step 6) and the project is **private, the owner only**, unless
+> `--shared`. This checklist
 > stays the source of truth for what "correct" looks like; run
 > `node scripts/new-project.mjs` with no args for usage.
 >
 > **The `--` before `<id>` is required.** Without it, `npm run` swallows
-> `--synced`/`--name`/`--emoji`/`--area`/`--icon`/`--color` as npm's own (unknown) config flags instead of
+> `--synced`/`--shared`/`--name`/`--emoji`/`--area`/`--icon`/`--color` as npm's own (unknown) config flags instead of
 > forwarding them to the script — you silently get a local-only page with the
 > default 📦 emoji and only an easy-to-miss `npm warn` as a clue.
 >
@@ -37,8 +38,12 @@ a cascade delete).
 
 Local-first is non-negotiable: **every step below must leave the page fully
 usable signed out, against Dexie only.** Cloud sync is a layer on top, never a
-requirement to use the page. A local-only project simply skips steps 4, 5, 6
+requirement to use the page. A local-only project simply skips steps 4, 5
 and 7 (no `*Sync.ts`, no SQL, no `SyncCard`).
+
+**Private by default.** A new project is the owner's only: `ownerOnly: true`,
+`is_owner()` in SQL, `privateScope: 'owner'`. Share it with guests (`--shared`,
+`is_member('<id>')`, an invite link) only when a named person will use it.
 
 Throughout, replace `<id>` with your project id (kebab-case, e.g. `reading`),
 `<Name>` with the component name (PascalCase, e.g. `Reading`), and
@@ -62,7 +67,7 @@ Add an object to the `projects` array. The home grid renders this list.
   path: '/<id>',
   status: 'live',
   layout: 'narrow',     // content width from 1024px up: 'narrow' (max-w-3xl) or 'wide' (max-w-6xl)
-  // ownerOnly: true,   // only if the whole project is owner-only
+  ownerOnly: true,      // the default; leave out only for a shared project
   // public: true,      // local-only public data: no login, no invite link
 },
 ```
@@ -218,7 +223,7 @@ const <things>Table: TableSync<<Thing>, <Thing>Row> = {
 }
 
 const engine = createCloudSync({
-  projectId: '<id>',        // MUST match the registry id AND is_member('<id>') in SQL
+  projectId: '<id>',        // MUST match the registry id (AND is_member('<id>') in SQL, if shared)
   tables: [<things>Table],
 })
 
@@ -265,7 +270,7 @@ the sync kick after an invite, and the private-data removal after sign-out.
 ```ts
 import { sync as <idCamel> } from './<idCamel>Sync'
 // …in the `engines` array …
-{ label: '<Name>', path: '/<id>', sync: <idCamel> },
+{ label: '<Name>', path: '/<id>', sync: <idCamel>, privateScope: 'owner' },
 ```
 
 - `privateScope: 'owner'` for an owner-only project (`ownerOnly` in the
@@ -274,7 +279,7 @@ import { sync as <idCamel> } from './<idCamel>Sync'
   be listed in `delete_my_cloud_copy` (migration
   `20261129150000_sync_switch.sql`, replaced by a new migration) and in
   `OWNER_ONLY_SYNCED` in `syncSwitch.ts`. `'user'` = each user's own rows
-  (Learning). Omit it for shared projects.
+  (Learning). Omit it for shared projects (`--shared`).
 - `start` only when starting needs more than `sync.start` (see Learning).
 - `src/lib/engines.test.ts` fails if a `*Sync.ts` that calls `createCloudSync`
   is missing here, or if a private scope disagrees with the RPC.
@@ -327,8 +332,7 @@ Create a **new datestamped file** `supabase/migrations/<YYYYMMDDHHMMSS>_<id>.sql
 UTC time and `<id>` is your project id; pick a timestamp later than the newest
 file in `supabase/migrations/`). Copy the shape from
 `20260704160000_sync_parity.sql`. Timestamps are `bigint` (epoch ms) to match
-the client. RLS is per-project via `is_member('<id>')`, with a `with check` so
-guests can't write rows they can't read.
+the client. RLS is `is_owner()`, with a `with check` on the write side.
 
 ```sql
 -- <id>: <one-line description>. Columns mirror the Dexie shape in src/lib/db.ts;
@@ -346,12 +350,11 @@ create table public.<things> (
 
 alter table public.<things> enable row level security;
 
--- One policy for all ops. WITH CHECK on the write side is required so a guest
--- can't insert/update rows for a project she isn't a member of.
-create policy "members full access" on public.<things>
+-- One policy for all ops, the owner only.
+create policy "owner full access" on public.<things>
   for all
-  using (public.is_member('<id>'))
-  with check (public.is_member('<id>'));
+  using (public.is_owner())
+  with check (public.is_owner());
 
 -- Server-side last-writer-wins: an update carrying an OLDER updated_at than
 -- the stored row is silently ignored (a phone flushing a days-old outbox
@@ -366,20 +369,34 @@ create trigger ignore_stale_update before update on public.<things>
 --   created_at bigint not null
 -- );
 -- alter table public.<children> enable row level security;
--- create policy "members full access" on public.<children>
---   for all using (public.is_member('<id>')) with check (public.is_member('<id>'));
+-- create policy "owner full access" on public.<children>
+--   for all using (public.is_owner()) with check (public.is_owner());
 
 -- Realtime, so edits reach other devices live. One line per synced table.
 alter publication supabase_realtime add table public.<things>;
+```
+
+The same migration then replaces `delete_my_cloud_copy` (copy its latest
+definition, add `when '<id>' then array['<things>']`, children first), and
+`'<id>'` joins `OWNER_ONLY_SYNCED` in `src/lib/syncSwitch.ts`
+(`engines.test.ts` checks both).
+
+**Shared project instead** (`--shared`): no `privateScope`, no `ownerOnly`, the
+policy is per project, and the two lines below replace the paragraph above.
+
+```sql
+create policy "members full access" on public.<things>
+  for all
+  using (public.is_member('<id>'))
+  with check (public.is_member('<id>'));
 
 -- Let /sharing hand out a per-project invite link (#/join/p/<token>).
--- Omit for owner-only projects.
 insert into public.shareable_projects (id) values ('<id>') on conflict do nothing;
 ```
 
 Notes:
-- `projectId` in step 4, the registry `id` in step 1, and the string in
-  `is_member('<id>')` here **must all be identical.**
+- `projectId` in step 4, the registry `id` in step 1, and, if shared, the string
+  in `is_member('<id>')` **must all be identical.**
 - A guest only gains access once the owner adds a `project_members` row for them
   (the /sharing page), or once they redeem the project's invite link. The owner
   bypasses `is_member` for every project. The `shareable_projects` row is the
@@ -404,62 +421,12 @@ Notes:
   migration. Owner-only RPCs still check `is_owner()` in the body — the grant
   is defence in depth, not a replacement.
 
-## 6. Page component — a `ListPage` config
+## 6. Page component
 
-A simple list project needs **no page component of its own**: the page is one
-`ListPageConfig` object passed to `<ListPage>`
-(`src/components/ListPage.tsx`). ListPage renders the header with the
-☁️ sync sheet, the add field, the list (skeleton while loading, swipe right =
-done, swipe left = delete, Undo snackbar), the empty state (with the guest
-copy, via `ListEmptyState`) and the `/` and `n` hotkeys. Every mutation is a
-function from step 4, so the page stays local-first.
-
-```tsx
-import { db, type <Thing> } from '../../lib/db'
-import { add<Thing>, delete<Thing>, MAX_TEXT_LENGTH, sync } from '../../lib/<idCamel>Sync'
-import { ListPage, type ListPageConfig } from '../../components/ListPage'
-
-const config: ListPageConfig<<Thing>> = {
-  emoji: '📖',
-  title: '<Name>',
-  subtitle: 'One line. Works offline, syncs when signed in.',
-  addPlaceholder: 'Add a <thing>…',
-  empty: { title: 'No <things> yet', hint: '<Things> you add work offline and sync when you sign in.' },
-  query: () => db.<things>.orderBy('createdAt').reverse().toArray(), // display order
-  maxTextLength: MAX_TEXT_LENGTH, // the server cap (step 5)
-  add: add<Thing>,
-  remove: delete<Thing>,
-  sync, // the ☁️ beside the title
-  table: '<things>', // Undo re-inserts a deleted row with sync.upsert(table, row)
-}
-
-export function <Name>() {
-  return <ListPage config={config} />
-}
-```
-
-Rows need `id` and `text`. Optional config keys:
-
-| Key | What it adds |
-| --- | --- |
-| `done` | open/done sections, tap or swipe right toggles, optional "Clear done" with Undo |
-| `notes` | notes textarea in the expanded row, one-line preview under the title |
-| `updateText` | editable title in the expanded row |
-| `layout` | `'grid'` (default, 1/2/3 columns) or `'stack'` |
-| `kbdHint`, `addLabel` | the `/` key hint, a custom accessible name for the add field |
-
-Tags, people, groups, a random pick and translated labels existed until KS5
-removed them with the projects that used them (git history has them): add an
-option back only when a project needs it.
-
-A **local-only project** omits `sync`/`table` (no `SyncCard`) and passes
-`restore: (row) => …put(row)` for Undo; the scaffolder generates exactly that.
-If a project needs something ListPage can't express, prefer adding an option
-to ListPage over forking the page (same engine-debt principle as the sync).
-
-A page that is **not** a simple list (Habits, Links, Life…) renders
-the shared header with its sync engine (the ☁️ beside the title), and uses
-`ListEmptyState` (it swaps in the guest hint) for its empty list:
+The generator writes a minimal page: `PageHeader` (with the ☁️ sync sheet), an
+add field, the list and `ListEmptyState`. Grow it from there; the shared parts
+for a fuller list are `SwipeableRow`, `useUndoSnackbar` + `Snackbar` (delete
+with Undo) and `useListHotkeys`.
 
 ```tsx
 import { PageHeader } from '../../components/PageHeader'
@@ -470,6 +437,8 @@ import { sync } from '../../lib/<idCamel>Sync'
 <PageHeader emoji="🌱" title="<Name>" sync={sync} />
 <ListEmptyState emoji="🌱" title="No <things> yet" hint="<Things> you add work offline." />
 ```
+
+`ListEmptyState` swaps in the guest hint for a signed-in guest.
 
 The ☁️ opens a sheet with `SyncCard`, a drop-in: it renders local-only messaging when sync isn't
 configured, the OTP sign-in form when signed out, and the synced status when
@@ -515,7 +484,7 @@ existing one, so the build stays green until the owner pushes and regenerates.
 
 ## Checklist
 
-- [ ] 1. Registry entry in `src/lib/projects.ts`
+- [ ] 1. Registry entry in `src/lib/projects.ts` (`ownerOnly` unless shared)
 - [ ] 2. Route in `src/App.tsx`
 - [ ] 3. Row interface, one `OutboxMap` line, table + bumped
        `db.version(N)` (with a backfill `.upgrade()` if adding a field) in
@@ -523,11 +492,12 @@ existing one, so the build stays green until the owner pushes and regenerates.
 - [ ] 4. `src/lib/<id>Sync.ts` — `TableSync` config, engine, mutation helpers,
        `sync` export; 4b. one line for it in `src/lib/engines.ts`
 - [ ] 5. `supabase/migrations/<datestamp>_<id>.sql` — table, RLS via
-       `is_member('<id>')` with `with check`, `ignore_stale_update` trigger
-       (tables with `updated_at`), realtime publication, `shareable_projects`
-       row
-- [ ] 6. Page = a `ListPageConfig` for `<ListPage>` (or a custom page that reads Dexie via
-       `useLiveQuery`, passes `sync` to its `PageHeader` and uses `ListEmptyState`)
+       `is_owner()` with `with check`, `ignore_stale_update` trigger
+       (tables with `updated_at`), realtime publication,
+       `delete_my_cloud_copy` + `OWNER_ONLY_SYNCED` (shared: `is_member('<id>')`
+       and the `shareable_projects` row instead)
+- [ ] 6. Page reads Dexie via `useLiveQuery`, passes `sync` to its `PageHeader`
+       and uses `ListEmptyState`
 - [ ] 7. Owner runs `npx supabase db push`, then `npm run db:types` — in that
        order (workers never do either; they hand-write the types block instead)
 

@@ -1,4 +1,5 @@
 import { CategoryName } from './CategoryName'
+import { dayKey } from '../../lib/dates'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../../components/Card'
@@ -67,9 +68,6 @@ interface Props {
 
 const short = (m: string) => MONTHS_IT[Number(m.slice(5, 7)) - 1]!
 const dayLabel = (date: string) => `${Number(date.slice(8, 10))} ${short(date.slice(0, 7))}`
-const dateKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-
 export function MoneyYear(props: Props) {
   const { lines, groups, months, year, setYear, tab, setTab, onOpenMonth } = props
   const [now] = useState(() => new Date())
@@ -88,13 +86,12 @@ export function MoneyYear(props: Props) {
   const yearTx = useMoneyTransactions(`${year}-01`, `${year}-12`)
   const kinds = useMemo(() => kindIndex(lines), [lines])
   const top = useMemo(
-    () =>
-      yearTx === undefined ? [] : topSpend(yearTx, year, groups, kinds, 10, span.inProgress ? dateKey(now) : null),
+    () => (yearTx === undefined ? [] : topSpend(yearTx, year, groups, kinds, 10, span.inProgress ? dayKey(now) : null)),
     [yearTx, year, groups, kinds, span, now],
   )
   const budgets = useMemo(() => yearBudgets(lines, span.from, span.to), [lines, span])
   const ubers = useMemo(() => new Map([...groups].map(([c, g]) => [c, g.uber])), [groups])
-  const spend = useMemo(() => spendTx(yearTx ?? [], dateKey(now), kinds, ubers), [yearTx, now, kinds, ubers])
+  const spend = useMemo(() => spendTx(yearTx ?? [], dayKey(now), kinds, ubers), [yearTx, now, kinds, ubers])
   const yearSpend = useMemo(() => spend.filter((t) => t.date.startsWith(`${year}-`)), [spend, year])
   const yearMonths = useMemo(() => Array.from({ length: 12 }, (_, k) => addMonths(`${year}-01`, k)), [year])
   const kept = useMemo(() => monthlyTotals(lines, { from: `${year}-01`, to: `${year}-12` }), [lines, year])
@@ -151,7 +148,7 @@ export function MoneyYear(props: Props) {
               canPick={(m) => withData.has(m)}
             />
           </Card>
-          <SpendCalendar key={year} year={year} spend={yearSpend} today={dateKey(now)} />
+          <SpendCalendar key={year} year={year} spend={yearSpend} today={dayKey(now)} />
           <Card>
             <h2 className="mb-2 text-sm font-semibold">Messo da parte, mese per mese</h2>
             <MoneyMonthChart months={yearMonths} values={kept} label={String(year)} compare={null} />

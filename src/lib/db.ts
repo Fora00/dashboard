@@ -1102,17 +1102,15 @@ export interface LifeStreakValue {
   asOf: string
 }
 
-// A Streaks habit, received with the week's JSON (never edited here). Id
-// `streak:${ref}`, ref = a stable slug of the habit name. Like 'upgrade' it is
-// not tied to a week: `week` = the week it was first imported in. Replaced in
-// place on each import that carries `streaks`; deleted when the habit leaves it.
+// A Streaks habit, id `streak:${ref}`: retired (2026-11-18). Nothing writes or
+// shows these rows; the ones already stored stay and keep syncing.
 export interface LifeStreakEntry extends LifeEntryBase {
   kind: 'streak'
   value: LifeStreakValue
 }
 
-// A household chore: retired (RV11, 2026-12-30). Nothing writes or shows them
-// any more; the rows already stored stay where they are and are skipped.
+// A retired kind (2026-12-30). Nothing writes or shows these rows; the ones
+// already stored stay where they are and are skipped.
 export interface LifeChoreEntry extends LifeEntryBase {
   kind: 'chore'
   value: { name: string }

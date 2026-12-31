@@ -20,8 +20,7 @@ export function encodeDayFocusLink(plan: DayFocusPlan, base: string = IMPORT_BAS
 
 /**
  * Validate a decoded link / pasted JSON: a YYYY-MM-DD day and 1-3 non-empty
- * lines (`streaks` and `chores` fields from an old link are ignored: both are
- * retired).
+ * lines (any other field, as an old link may carry, is ignored).
  */
 export function parseDayFocusJson(text: string): { ok: true; plan: DayFocusPlan } | { ok: false; errors: string[] } {
   let raw: unknown

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
+import { dayKey } from '../../lib/dates'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
-import { dateKey, findRecurring, spendOf } from './findRecurring'
+import { findRecurring, spendOf } from './findRecurring'
 import { FORECAST_MONTHS, enteredLater, forecastShown, monthForecast, roughEuro } from './monthForecast'
 import { MONTHS_IT, addMonths } from './moneyPeriod'
 import { euro, totalsOf, type Line } from './moneyStats'
@@ -33,7 +34,7 @@ export function ForecastRow({
   const tx = useMoneyTransactions()
   const totals = useMoneyTotals()
   const choices = useLiveQuery(() => db.moneyRecurringChoices.toArray())
-  const [today] = useState(() => dateKey(new Date()))
+  const [today] = useState(() => dayKey(new Date()))
   const [open, setOpen] = useState(false)
   const f = useMemo(() => {
     if (!tx || !totals || !choices || tx.length === 0) return null

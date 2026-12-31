@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
+import { dayKey } from '../../lib/dates'
 import { Card } from '../../components/Card'
 import { MUTED } from '../../components/text'
-import { dateKey } from './findRecurring'
 import { groupIndex } from './moneyGroups'
 import { addMonths, availableMonths, monthLabel, shortMonth } from './moneyPeriod'
 import { categoryRows, type Line } from './moneyStats'
@@ -32,7 +32,7 @@ export function YearVersus({ year, lines }: { year: number; lines: readonly Line
   const changeTx = useMemo(() => {
     if (tx === undefined) return undefined
     const ubers = new Map([...groupIndex(lines)].map(([c, g]) => [c, g.uber]))
-    return spanTx(spendTx(tx, dateKey(now), kindIndex(lines), ubers), span)
+    return spanTx(spendTx(tx, dayKey(now), kindIndex(lines), ubers), span)
   }, [tx, lines, now, span])
   const spendRows = (ls: readonly Line[]) => [...categoryRows(ls, 'spend', null), ...categoryRows(ls, 'oneoff', null)]
   if (!cmp || !status) return null

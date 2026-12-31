@@ -3,7 +3,8 @@ import { Link, Route, Routes, useParams } from 'react-router-dom'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
 import { Chip } from '../../../components/Chip'
-import { FOCUS_RING_FIELD, FOCUS_RING_INSET } from '../../../components/focus'
+import { INPUT } from '../../../components/field'
+import { FOCUS_RING_INSET } from '../../../components/focus'
 import { BackLink } from '../../../components/PageHeader'
 import { SegmentedTabs } from '../../../components/SegmentedTabs'
 import type { LearningCard } from '../../../lib/db'
@@ -141,7 +142,7 @@ function ThemeList() {
         }}
         placeholder="Cerca in italiano o nelle lingue scelte"
         aria-label="Cerca una parola"
-        className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_FIELD}`}
+        className={INPUT}
       />
       <PosPicker pos={pos} setPos={setPos} />
       {searching ? (

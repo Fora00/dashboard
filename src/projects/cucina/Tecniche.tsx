@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
+import { INPUT } from '../../components/field'
 import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { CollapsibleSection } from '../../components/CollapsibleSection'
@@ -67,7 +68,7 @@ export function Tecniche() {
           setQ(e.target.value)
           setParams({ q: e.target.value })
         }}
-        className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800/50 ${FOCUS_RING}`}
+        className={INPUT}
       />
       <div className="mt-4">
         {q.trim() ? (

@@ -1,4 +1,5 @@
 import { saveTextFile } from '../../lib/share'
+import { downloadBlob } from '../../lib/downloadBlob'
 import { FALLBACK_DPI } from './pdfRetry'
 import { FONT_FACES } from './looks'
 import { flushSave, markEdited } from './history'
@@ -23,14 +24,8 @@ export const isStandalone = () =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true ||
   window.matchMedia('(display-mode: standalone)').matches
 
-export function downloadBlob(name: string, blob: Blob) {
-  const url = URL.createObjectURL(blob)
-  const a = h('a', { href: url, download: name })
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
+/** iOS asks before it downloads: the file stays readable for a minute. */
+const download = (blob: Blob, name: string) => downloadBlob(blob, name, 60_000)
 
 // Builds the imposed sheets into `into`; returns the sheet size in mm. Used by print and by the PDF.
 export function buildSheets(opt: PrintOptions, into: HTMLElement) {
@@ -268,7 +263,7 @@ export function deliverPdf(blob: Blob, name: string, lowered = 0) {
     : ''
   const ready = `PDF pronto: ${name} (${mb} MB).${low}`
   if (!isTouchDevice()) {
-    downloadBlob(name, blob)
+    download(blob, name)
     progress(`${ready} Controlla i download.`, 1, [closeBtn('OK')])
     return
   }
@@ -318,7 +313,7 @@ export function deliverPdf(blob: Blob, name: string, lowered = 0) {
     return
   }
   if (!standalone) {
-    const dl = h('button', { class: ui.primary, type: 'button', onclick: () => downloadBlob(name, blob) }, 'Scarica')
+    const dl = h('button', { class: ui.primary, type: 'button', onclick: () => download(blob, name) }, 'Scarica')
     progress(`${ready} Scarica lo mette nei download; Apri lo mostra in una nuova scheda.`, 1, [closeBtn(), open, dl])
     return
   }
@@ -337,5 +332,5 @@ export async function exportJson() {
     text = JSON.stringify(ed.zine),
     type = 'application/json'
   if (isTouchDevice()) await saveTextFile(text, name, { type })
-  else downloadBlob(name, new Blob([text], { type }))
+  else download(new Blob([text], { type }), name)
 }

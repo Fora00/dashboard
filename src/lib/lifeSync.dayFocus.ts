@@ -1,6 +1,6 @@
 import { db, type LifeDayFocus } from './db'
 import { planDayFocusLines } from '../projects/life/dayFocusPlan'
-import { LIFE_CAPS, dayFocusId, dayKey, type DayFocusPlan } from '../projects/life/model'
+import { dayFocusId, dayKey, type DayFocusPlan } from '../projects/life/model'
 import { planTicks, type Tick, type TicksStored } from '../projects/life/model/ticks'
 import { sync as engine } from './lifeSync'
 
@@ -95,21 +95,4 @@ export async function toggleDayFocusCancelled(id: string): Promise<void> {
     ...(row.cancelled ? {} : { cancelled: true, done: false }),
     updatedAt: Date.now(),
   })
-}
-
-/** Rename a day-focus line. An empty title is ignored (use removeDayFocus). */
-export async function editDayFocus(id: string, title: string): Promise<void> {
-  const row = await db.lifeDayFocus.get(id)
-  const next = title.trim().slice(0, LIFE_CAPS.dayFocusTitle)
-  if (!row || !next || next === row.title) return
-  await engine.upsert('life_day_focus', {
-    ...row,
-    title: next,
-    updatedAt: Date.now(),
-  })
-}
-
-/** Delete a day-focus line (its slot becomes free). */
-export async function removeDayFocus(id: string): Promise<void> {
-  await engine.remove('life_day_focus', id)
 }

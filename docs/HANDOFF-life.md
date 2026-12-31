@@ -41,8 +41,9 @@ trackers. What that means for `~/life` and `/settimana`:
   `why` and `idea` rows in `life_entries` stay stored and synced; an older
   week's Sunday question linked to a tracker keeps its computed answer.
 
-The sections below that describe trackers, the Spock test and the habit
-history sheet are kept as history of how it worked.
+**Streaks** (the iOS app) is retired too (2026-11-18): an old week JSON or
+link that still carries `streaks` is accepted and the field dropped
+(`validate.ts`); stored `streak` rows stay, synced and never shown.
 
 ## What Life is
 
@@ -181,30 +182,6 @@ movable like every block and collapses per device. The export gets a
 a card's row is written when it is marked known, so a card re-marked later
 counts in the later week.
 
-### Spock test: why not + habit ideas (retired 2026-12-01 with the trackers)
-
-Added 2026-10-26. In the **Sunday check** (`week/SpockWhy.tsx`) every habit
-with a target that is under it this week asks "why not?" (one line, max 500).
-Next to every habit (Habits block and the Sunday list) a 📈 button opens its
-history sheet (`week/HabitHistory.tsx`): the last 12 weeks (done/target and the
-reason given) and the **ideas to make it work**, which the owner adds, edits,
-moves through To try / Trying / Works / Dropped, or deletes. Both are
-`life_entries` rows, no new table:
-- `why`: keyed `${week}:why:${trackerId}`, `value: { reason }`, edited in place
-  (an emptied reason keeps the row with `reason: ""`). Shown in
-  `summarizeWeek().whys` and the export under the habit as `why not:`.
-- `idea`: random uuid id, `ref` = tracker id, `week` = the week it was written
-  in, `value: { text, status }` (text max 300, status `open|trying|done|dropped`).
-  It belongs to the habit, not to a week: never part of a week summary, read
-  across weeks by `useHabitHistory` / `buildHabitHistory` (`habitStory.ts`).
-  The export lists the live ones (not `dropped`) under the habit as `ideas:`,
-  whatever week they were written in.
-History follows the **tracker id**, which `/settimana` keeps stable for a habit
-that continues (renaming the label loses nothing; a new id starts a new story).
-Migration `20261026140000_life_habit_why_ideas.sql` widens the kind check and
-caps both values. Code: `setWhy` / `addIdea` / `updateIdea` / `removeIdea` in
-`lifeSync.ts`.
-
 ### Upgrade list
 
 Added 2026-10-26. A persistent list of small annoyances to fix (a friction
@@ -240,25 +217,6 @@ handle". Items are `life_entries` rows of kind `upgrade`, no new table:
   `lifeSync.ts`.
 - Not in v1: a weekly reminder slot (optional later: `"upgrade": { "slot": … }`
   in the plan).
-
-### Streaks (iOS app, read-only)
-
-**Retired 2026-11-18.** The owner no longer uses the Streaks app. Removed: the
-`/streaks` command, the `#/life/streaks` route, `scripts/life-streaks-link.ts`,
-the streaks part of the `/oggi` link, the "Old habits" box and `StreakRow` on
-the live week, and (second pass, same day) the whole weekly round trip: the
-`streaks` field of the week JSON is no longer read into Dexie, exported
-(`## Streaks`, `streaks` array) or added by `scripts/life-link.ts` and
-`/settimana`; `importStreaks`, `planStreakImport`, `model/streaks.ts`, the
-Spock "why not?" rows for Streaks habits, the Month view / `/month` export
-Streaks rows and the Streaks ratios in the History progress chart are gone.
-An old week JSON or link that still carries `streaks` is accepted: the field is
-validated as a known key and dropped (`validate.ts`). Existing `streak`
-`life_entries` stay in Dexie and Supabase untouched (no migration; the SQL kind
-check from `20261026170000_life_streaks.sql` and the `LifeStreakEntry` type
-in `db.ts` stay so those rows keep syncing and pulling); nothing renders them
-any more and they never enter a summary or export. The slug helper that lived
-in `model/streaks.ts` is now `choreRef` in `model/chores.ts`.
 
 ### Playbook of the week (optional)
 
@@ -353,7 +311,7 @@ the **installed iOS PWA**.
 ## 2.4 Export the week
 
 "Export week" → Markdown (plus the JSON in a collapsible block): focus
-done/not, tracker counts per day with energy pairs, Sunday answers, entries
+done/not, Sunday answers, entries
 removed from the plan. When the Events page has saved or "Ci vado" events overlapping the
 **following** week (Mon..Sun after the exported one; max 30, by start), a
 `## Saved events next week` section lists them (`- Sat 2026-10-17 21:00 ·

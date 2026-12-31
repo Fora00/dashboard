@@ -1,4 +1,5 @@
 import { CategoryName } from './CategoryName'
+import { dayKey } from '../../lib/dates'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -14,7 +15,7 @@ import { TX_CAP, TxRows } from './MoneyTxList'
 import { MONTHS_IT, monthLabel } from './moneyPeriod'
 import { useMoneyTotals, useMoneyTransactions } from './useMoneyRows'
 import { euro, euroCents } from './moneyStats'
-import { dateKey, findRecurring } from './findRecurring'
+import { findRecurring } from './findRecurring'
 import { CADENCE_LABEL, recurringSections, type PriceChange, type RecurringRow } from './recurring'
 import { MUTED } from '../../components/text'
 
@@ -75,7 +76,7 @@ function RecurringBody({
   lines: MoneyTotal[]
   choices: MoneyRecurringChoice[]
 }) {
-  const [today] = useState(() => dateKey(new Date()))
+  const [today] = useState(() => dayKey(new Date()))
   const [open, setOpen] = useState<string | null>(null)
   const [showHidden, setShowHidden] = useState(false)
   const [showOld, setShowOld] = useState(false)

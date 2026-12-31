@@ -1,5 +1,4 @@
 // Prints the "Oggi" link (#/life/oggi?d=…): the day's lines. Used by /oggi.
-// Streaks (2026-11-18) and the chores (2026-12-30) are retired.
 //
 //   npm run sync:oggi:link -- <YYYY-MM-DD> "line 1" "line 2" ...  [--queue]
 // Exit 1 with one error per line if the input is invalid — nothing to open.

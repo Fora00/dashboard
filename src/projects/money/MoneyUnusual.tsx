@@ -1,10 +1,11 @@
 import { CategoryName } from './CategoryName'
+import { dayKey } from '../../lib/dates'
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { Button } from '../../components/Button'
 import { dismissUnusual, restoreUnusual } from '../../lib/moneySync'
-import { dateKey, spendOf } from './findRecurring'
+import { spendOf } from './findRecurring'
 import { MONTHS_IT, monthLabel } from './moneyPeriod'
 import { euro, euroCents } from './moneyStats'
 import { QUIET_MONTHS, UNUSUAL_FACTOR, findUnusual, type Unusual } from './unusual'
@@ -24,7 +25,7 @@ export function UnusualRow({ month }: { month: string }) {
   const tx = useMoneyTransactions()
   const totals = useMoneyTotals()
   const dismissed = useLiveQuery(() => db.moneyUnusualDismissals.toArray())
-  const [today] = useState(() => dateKey(new Date()))
+  const [today] = useState(() => dayKey(new Date()))
   const [showHidden, setShowHidden] = useState(false)
   const flags = useMemo(
     () => (tx && totals && tx.length ? findUnusual(spendOf(tx, totals, today), month) : []),

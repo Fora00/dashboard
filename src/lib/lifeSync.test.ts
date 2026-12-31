@@ -6,16 +6,11 @@ import type { LifePlan } from './db'
 import { LIFE_CAPS } from '../projects/life/model'
 import {
   addDayFocus,
-  addIdea,
   addUpgrade,
   applyTicksImport,
-  editDayFocus,
   importWeek,
   logPlaybook,
-  logTracker,
   markTasksSent,
-  removeDayFocus,
-  removeIdea,
   removeTrackerEntry,
   removeUpgrade,
   restoreEntry,
@@ -23,11 +18,8 @@ import {
   setFocusDone,
   setPlaybookNote,
   setSundayAnswer,
-  setWhy,
-  setTrackerEnergy,
   toggleDayFocus,
   toggleFocus,
-  updateIdea,
   updateUpgrade,
 } from './lifeSync'
 
@@ -111,36 +103,6 @@ describe('playbook', () => {
   })
 })
 
-describe('spock test: why not + habit ideas', () => {
-  it('a reason is one keyed row per week and habit, edited in place; blank with no row writes nothing', async () => {
-    await setWhy(WEEK, 'water', '  not accessible  ')
-    await setWhy(WEEK, 'water', 'bottle in the other room')
-    expect(await db.lifeEntries.count()).toBe(1)
-    expect(await db.lifeEntries.get(`${WEEK}:why:water`)).toMatchObject({
-      kind: 'why',
-      ref: 'water',
-      value: { reason: 'bottle in the other room' },
-    })
-    await setWhy(WEEK, 'water', ' ')
-    expect((await db.lifeEntries.get(`${WEEK}:why:water`))?.value).toEqual({ reason: '' })
-    await setWhy(WEEK, 'run', ' ')
-    expect(await db.lifeEntries.count()).toBe(1)
-    await expect(setWhy(WEEK, 'water', 'x'.repeat(LIFE_CAPS.whyReason + 1))).rejects.toThrow()
-  })
-
-  it('ideas start open, can change text and status, and are deleted for real', async () => {
-    expect(await addIdea(WEEK, 'water', '  ')).toBeNull()
-    const idea = await addIdea(WEEK, 'water', ' 1 L bottle at 08:00 ')
-    expect(idea).toMatchObject({ kind: 'idea', ref: 'water', value: { text: '1 L bottle at 08:00', status: 'open' } })
-    await updateIdea(idea!, { status: 'trying' })
-    expect((await db.lifeEntries.get(idea!.id))?.value).toEqual({ text: '1 L bottle at 08:00', status: 'trying' })
-    await updateIdea(idea!, { text: ' ' })
-    expect((await db.lifeEntries.get(idea!.id))?.value).toMatchObject({ text: '1 L bottle at 08:00' })
-    await removeIdea(idea!.id)
-    expect(await db.lifeEntries.count()).toBe(0)
-  })
-})
-
 describe('upgrade list', () => {
   it('starts open and quick, ignores blank text, enforces the cap', async () => {
     expect(await addUpgrade(WEEK, '  ')).toBeNull()
@@ -184,42 +146,13 @@ describe('upgrade list', () => {
   })
 })
 
-describe('trackers', () => {
-  it('each +1 is a new random-id row; energy is validated', async () => {
-    const a = await logTracker(WEEK, 't1', {
-      day: '2026-09-29',
-      energyBefore: 2,
-      energyAfter: 4,
-    })
-    const b = await logTracker(WEEK, 't1')
-    expect(a.id).not.toBe(b.id)
-    expect(a).toMatchObject({
-      kind: 'tracker',
-      ref: 't1',
-      day: '2026-09-29',
-      value: { energyBefore: 2, energyAfter: 4 },
-    })
-    expect(b.value).toEqual({})
-    await expect(logTracker(WEEK, 't1', { energyBefore: 6 })).rejects.toThrow()
-    await expect(logTracker(WEEK, 't1', { energyAfter: 1.5 })).rejects.toThrow()
-    expect(await db.lifeEntries.count()).toBe(2)
-  })
-
-  it('setTrackerEnergy merges into the existing value and bumps updatedAt', async () => {
-    const e = await logTracker(WEEK, 't1', { energyBefore: 2 })
-    await new Promise((r) => setTimeout(r, 5))
-    await setTrackerEnergy(e, { energyAfter: 5 })
-    const row = (await db.lifeEntries.get(e.id))!
-    expect(row.value).toEqual({ energyBefore: 2, energyAfter: 5 })
-    expect(row.updatedAt).toBeGreaterThan(e.updatedAt)
-  })
-
+describe('undo', () => {
   it('remove then restore brings back the same id', async () => {
-    const e = await logTracker(WEEK, 't1')
-    await removeTrackerEntry(e.id)
+    const u = (await addUpgrade(WEEK, 'a'))!
+    await removeUpgrade(u.id)
     expect(await db.lifeEntries.count()).toBe(0)
-    await restoreEntry(e)
-    expect((await db.lifeEntries.get(e.id))?.ref).toBe('t1')
+    await restoreEntry(u)
+    expect((await db.lifeEntries.get(u.id))?.ref).toBe('upgrade')
     expect((await entryOps()).map((o) => o.op)).toEqual(['upsert', 'delete', 'upsert'])
   })
 })
@@ -294,21 +227,13 @@ describe("today's focus (life_day_focus)", () => {
     expect(await ops()).toHaveLength(3)
   })
 
-  it('toggle, edit and delete; a freed slot is reused', async () => {
+  it('toggles a line; a missing one is null', async () => {
     await addDayFocus(DAY, ['Esempio A', 'Esempio B'])
     expect(await toggleDayFocus(`${DAY}:0`)).toBe(true)
     expect(await toggleDayFocus(`${DAY}:0`)).toBe(false)
     await toggleDayFocus(`${DAY}:0`)
     expect((await db.lifeDayFocus.get(`${DAY}:0`))?.done).toBe(true)
-    await editDayFocus(`${DAY}:1`, ' Esempio B2 ')
-    await editDayFocus(`${DAY}:1`, '   ')
-    expect((await db.lifeDayFocus.get(`${DAY}:1`))?.title).toBe('Esempio B2')
-    await removeDayFocus(`${DAY}:0`)
-    expect(await db.lifeDayFocus.get(`${DAY}:0`)).toBeUndefined()
-    expect(await toggleDayFocus(`${DAY}:0`)).toBeNull()
-    await addDayFocus(DAY, ['Esempio F'])
-    expect((await db.lifeDayFocus.get(`${DAY}:0`))?.title).toBe('Esempio F')
-    expect((await ops()).some((o) => o.op === 'delete')).toBe(true)
+    expect(await toggleDayFocus(`${DAY}:9`)).toBeNull()
   })
 
   it('applies the ticks made in Things to open lines only, once', async () => {

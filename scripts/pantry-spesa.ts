@@ -21,26 +21,16 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { MARKER, planSpesa, type PantryRow, type SpesaAction, type SpesaTodo } from './spesaMatch.ts'
+import { supabaseRows } from './supabaseQuery.ts'
 
 const dryRun = process.argv.includes('--dry-run')
 const json = process.argv.includes('--json')
-const DASH = join(import.meta.dirname, '..')
 const LISTS = join(homedir(), 'life/_sync/things-lists.tsv')
 const THINGS = join(homedir(), 'Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac')
 
-function sql(query: string, mode: '--read-only' | '--yes'): Record<string, unknown>[] {
-  const out = execFileSync('npx', ['supabase', 'db', 'query', '--remote', mode, '-o', 'json', query], {
-    cwd: DASH,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  return (JSON.parse(out.slice(out.indexOf('{'))) as { rows: Record<string, unknown>[] }).rows
-}
-
 function readPantry(): PantryRow[] {
-  return sql(
+  return supabaseRows(
     'select id, name, status, expires, updated_at, state_at from public.cucina_pantry order by id',
-    '--read-only',
   ).map((r) => ({
     id: String(r.id),
     name: String(r.name),
@@ -100,7 +90,7 @@ function readSpesa(project: string): SpesaTodo[] {
 function restock(item: PantryRow): boolean {
   if (!/^[a-z0-9-]+$/.test(item.id)) throw new Error('Id della dispensa non valido.')
   return (
-    sql(
+    supabaseRows(
       `update public.cucina_pantry set status = 'ok', expires = null, updated_at = greatest((extract(epoch from now()) * 1000)::bigint, updated_at + 1) where id = '${item.id}' and updated_at = ${item.updatedAt} returning id`,
       '--yes',
     ).length === 1

@@ -1,62 +1,12 @@
-import type {
-  LifeIdeaEntry,
-  LifeIdeaStatus,
-  LifeNoteEntry,
-  LifeNoteTarget,
-  LifeUpgradeEntry,
-  LifeUpgradeSize,
-  LifeUpgradeStatus,
-} from './db'
+import type { LifeNoteEntry, LifeNoteTarget, LifeUpgradeEntry, LifeUpgradeSize, LifeUpgradeStatus } from './db'
 import { LIFE_CAPS, dayKey } from '../projects/life/model'
 import { sync as engine } from './lifeSync'
 
-// Life sync: the two free lists kept in life_entries, habit ideas and the
-// upgrade list. Re-exported by lifeSync.ts.
+// Life sync: the two free lists kept in life_entries, the upgrade list
+// and the notes for later. Re-exported by lifeSync.ts.
 // The engine is created in lifeSync.ts (the project's one *Sync.ts wrapper);
 // this import is circular on purpose and only used inside function bodies,
 // never at module load, so either module may be loaded first.
-
-/** Add an idea for a habit (status 'open'). Blank text is ignored (returns null). */
-export async function addIdea(week: string, trackerId: string, textIn: string): Promise<LifeIdeaEntry | null> {
-  const text = textIn.trim()
-  if (!text) return null
-  if (text.length > LIFE_CAPS.ideaText) throw new Error(`Keep the idea under ${LIFE_CAPS.ideaText} characters`)
-  const now = Date.now()
-  const entry: LifeIdeaEntry = {
-    id: crypto.randomUUID(),
-    week,
-    kind: 'idea',
-    ref: trackerId,
-    day: dayKey(new Date()),
-    value: { text, status: 'open' },
-    createdAt: now,
-    updatedAt: now,
-  }
-  await engine.upsert('life_entries', entry)
-  return entry
-}
-
-/** Change an idea's text and/or status. An empty text is ignored (use removeIdea). */
-export async function updateIdea(
-  entry: LifeIdeaEntry,
-  change: { text?: string; status?: LifeIdeaStatus },
-): Promise<void> {
-  const text = change.text === undefined ? entry.value.text : change.text.trim()
-  if (!text) return
-  if (text.length > LIFE_CAPS.ideaText) throw new Error(`Keep the idea under ${LIFE_CAPS.ideaText} characters`)
-  const status = change.status ?? entry.value.status
-  if (text === entry.value.text && status === entry.value.status) return
-  await engine.upsert('life_entries', {
-    ...entry,
-    value: { text, status },
-    updatedAt: Date.now(),
-  })
-}
-
-/** Delete an idea for real. */
-export async function removeIdea(id: string): Promise<void> {
-  await engine.remove('life_entries', id)
-}
 
 /**
  * Upgrade list: add an item (status 'open'; size defaults to 'quick'). Blank

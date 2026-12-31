@@ -1,17 +1,12 @@
 import type { MoneyTransaction } from '../../lib/db'
+import { normalize } from '../../lib/fuzzy'
 
 // MO26: search the transactions. One field over all years: every word of the
 // query must appear in the title, the note, the category or the account
 // (accents and case ignored). Pure, tested on fakes.
 
-/** Lowercase, accents stripped, spaces collapsed. */
-export const foldText = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{M}+/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+/** The app's matching form (lib/fuzzy), spaces collapsed. */
+export const foldText = (s: string) => normalize(s).replace(/\s+/g, ' ').trim()
 
 /** Shortest query that searches (shorter lists everything, which helps no one). */
 export const MIN_QUERY = 2

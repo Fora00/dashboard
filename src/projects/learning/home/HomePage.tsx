@@ -1,6 +1,6 @@
 // The Learning home: Oggi (continue + Ripasso), search across courses, then every course by area (UR1: one tap each).
 import { EmptyState } from '../../../components/EmptyState'
-import { FOCUS_RING_FIELD } from '../../../components/focus'
+import { INPUT } from '../../../components/field'
 import { PageHeader } from '../../../components/PageHeader'
 import { sync } from '../../../lib/learningSync'
 import { useListParams, useSearchText } from '../../../lib/listState'
@@ -49,7 +49,7 @@ export function HomePage() {
             }}
             placeholder={vocab ? 'Cerca nei corsi e nel Vocabolario' : 'Cerca in tutti i corsi'}
             aria-label={vocab ? 'Cerca nei corsi e nel Vocabolario' : 'Cerca in tutti i corsi'}
-            className={`min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base dark:border-slate-700 dark:bg-slate-800 ${FOCUS_RING_FIELD}`}
+            className={INPUT}
           />
           {searching ? <SearchResults query={query} ready={ready} /> : <CourseList />}
         </div>

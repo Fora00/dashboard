@@ -8,64 +8,19 @@ import {
   type LifePlaybookLevel,
   type LifeSentEntry,
   type LifeSundayEntry,
-  type LifeTrackerEntry,
-  type LifeWhyEntry,
 } from './db'
-import { LIFE_CAPS, dayKey, entryId, isEnergy } from '../projects/life/model'
+import { LIFE_CAPS, dayKey, entryId } from '../projects/life/model'
 import { sync as engine } from './lifeSync'
 
-// Life sync: writes to life_entries (tracker and playbook +1s, focus
-// done, Sunday answers, whys, check-ins, tasks sent). Ideas and upgrades are in
-// lifeSync.lists.ts. Re-exported by lifeSync.ts.
+// Life sync: writes to life_entries (playbook +1s, focus done, Sunday
+// answers, check-ins, tasks sent). Upgrades and notes are in lifeSync.lists.ts. Re-exported by lifeSync.ts.
 // The engine is created in lifeSync.ts (the project's one *Sync.ts wrapper);
 // this import is circular on purpose and only used inside function bodies,
 // never at module load, so either module may be loaded first.
 
-export interface LogTrackerOptions {
-  /** Local day key to log on; defaults to today. */
-  day?: string
-  /** Energy before/after, integers 1–5 (only for trackers with energy: true). */
-  energyBefore?: number
-  energyAfter?: number
-}
-
-function energyValue(opts: { energyBefore?: number | undefined; energyAfter?: number | undefined }) {
-  const value: LifeTrackerEntry['value'] = {}
-  if (opts.energyBefore !== undefined) {
-    if (!isEnergy(opts.energyBefore)) throw new Error('energyBefore must be an integer 1–5')
-    value.energyBefore = opts.energyBefore
-  }
-  if (opts.energyAfter !== undefined) {
-    if (!isEnergy(opts.energyAfter)) throw new Error('energyAfter must be an integer 1–5')
-    value.energyAfter = opts.energyAfter
-  }
-  return value
-}
-
-/** A tracker +1: a new append-only row. Returns it (keep it for Undo). */
-export async function logTracker(
-  week: string,
-  trackerId: string,
-  opts: LogTrackerOptions = {},
-): Promise<LifeTrackerEntry> {
-  const now = Date.now()
-  const entry: LifeTrackerEntry = {
-    id: crypto.randomUUID(),
-    week,
-    kind: 'tracker',
-    ref: trackerId,
-    day: opts.day ?? dayKey(new Date()),
-    value: energyValue(opts),
-    createdAt: now,
-    updatedAt: now,
-  }
-  await engine.upsert('life_entries', entry)
-  return entry
-}
-
 /**
  * "Used it today" for the week's playbook practice: a new append-only row
- * (like a tracker +1; random id, deleted on Undo). The optional note is
+ * (random id, deleted on Undo). The optional note is
  * trimmed and capped at LIFE_CAPS.playbookNote (throws if longer).
  */
 export async function logPlaybook(
@@ -111,18 +66,6 @@ export async function setPlaybookNote(week: string, day: string, noteIn: string)
       updatedAt: Date.now(),
     })
     return true
-  })
-}
-
-/** Set (or replace) the energy pair on an existing tracker +1. */
-export async function setTrackerEnergy(
-  entry: LifeTrackerEntry,
-  energy: { energyBefore?: number; energyAfter?: number },
-): Promise<void> {
-  await engine.upsert('life_entries', {
-    ...entry,
-    value: energyValue({ ...entry.value, ...energy }),
-    updatedAt: Date.now(),
   })
 }
 
@@ -199,31 +142,6 @@ export async function setSundayAnswer(week: string, questionId: string, answer: 
     ref: questionId,
     day: dayKey(new Date()),
     value: { answer },
-    createdAt: prev?.createdAt ?? now,
-    updatedAt: now,
-  }
-  await engine.upsert('life_entries', entry)
-}
-
-/**
- * Spock test: why a habit missed its weekly target. A keyed entry
- * (`${week}:why:${trackerId}`), updated in place; an empty reason clears it
- * (the row is kept with an empty reason, so two devices converge by LWW).
- */
-export async function setWhy(week: string, trackerId: string, reasonIn: string): Promise<void> {
-  const reason = reasonIn.trim()
-  if (reason.length > LIFE_CAPS.whyReason) throw new Error(`Keep the reason under ${LIFE_CAPS.whyReason} characters`)
-  const id = entryId(week, 'why', trackerId)
-  const prev = await existing<LifeWhyEntry>(id)
-  if (!prev && !reason) return
-  const now = Date.now()
-  const entry: LifeWhyEntry = {
-    id,
-    week,
-    kind: 'why',
-    ref: trackerId,
-    day: dayKey(new Date()),
-    value: { reason },
     createdAt: prev?.createdAt ?? now,
     updatedAt: now,
   }

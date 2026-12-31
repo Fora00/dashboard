@@ -3,11 +3,12 @@
 // separated token of the query must match; a token scores by how it matches:
 // prefix of the text > start of a word > substring > subsequence.
 
-/** Lower-case, accent-free form used for comparing. */
+/** Lower-case, accent-free form used for comparing; the curly apostrophe the iPhone types is the straight one. */
 export function normalize(s: string): string {
   return s
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    .replace(/[‘’]/g, "'")
     .toLowerCase()
 }
 

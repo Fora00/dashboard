@@ -16,34 +16,17 @@
 // it holds the owner's private data and never goes to git or the cloud.
 //
 // Weekly run: the launchd agent described in docs/ARCHITECTURE.md.
-import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { dayKey } from '../src/lib/dates.ts'
+import { supabaseRows } from './supabaseQuery.ts'
 
 const KEEP = 12
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dest = process.env.DASHBOARD_BACKUP_DIR ?? join(homedir(), 'Backups', 'dashboard-cloud')
 
-function query(sql: string): Record<string, unknown>[] {
-  const out = execFileSync('npx', ['supabase', 'db', 'query', '--remote', '--read-only', '-o', 'json', sql], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 512 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  // A plain shell gets a bare array; an agent session (AI_AGENT set) gets
-  // { boundary, rows, warning }.
-  const parsed = JSON.parse(out) as unknown
-  const rows = Array.isArray(parsed) ? parsed : (parsed as { rows?: unknown }).rows
-  if (!Array.isArray(rows)) throw new Error('unexpected CLI output (no rows)')
-  return rows as Record<string, unknown>[]
-}
-
 const now = new Date()
-const pad = (n: number) => String(n).padStart(2, '0')
-const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+const day = dayKey(now)
 
 mkdirSync(dest, { recursive: true, mode: 0o700 })
 chmodSync(dest, 0o700)
@@ -52,7 +35,7 @@ rmSync(tmp, { recursive: true, force: true })
 mkdirSync(tmp, { mode: 0o700 })
 
 try {
-  const tables = query(
+  const tables = supabaseRows(
     "select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1",
   ).map((r) => String(r.table_name))
   if (tables.length === 0) throw new Error('no tables found')
@@ -60,7 +43,7 @@ try {
   const counts: Record<string, number> = {}
   for (const t of tables) {
     if (!/^[a-z_][a-z0-9_]*$/.test(t)) throw new Error(`unexpected table name: ${t}`)
-    const rows = query(`select * from public."${t}" order by 1`)
+    const rows = supabaseRows(`select * from public."${t}" order by 1`)
     writeFileSync(join(tmp, `${t}.json`), JSON.stringify(rows, null, 1) + '\n', { mode: 0o600 })
     counts[t] = rows.length
   }

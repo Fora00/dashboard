@@ -253,7 +253,7 @@ export function buildExportMarkdown(
 
   // Trackers are retired (2026-12-01): the plan goes out without them, and
   // their +1s, Spock whys and ideas stay stored but are never exported
-  // (upgrades, streaks and chores have their own sections or none).
+  // (upgrades and streaks have their own sections; the other old kinds none).
   const NOT_IN_JSON: readonly LifeEntry['kind'][] = ['tracker', 'why', 'idea', 'upgrade', 'streak', 'chore', 'note']
   const json = {
     plan: {
@@ -367,7 +367,7 @@ function describeRemoved(e: LifeEntry): string {
     case 'streak':
       return `streak ${e.ref}: ${oneLine(e.value.name)}`
     case 'chore':
-      return `chore ${e.ref}: ${oneLine(e.value.name)}`
+      return e.ref // retired: summarizeWeek never lists these old rows
     case 'idea':
       return `idea ${e.ref}: ${oneLine(e.value.text)}`
     case 'note':
