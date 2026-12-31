@@ -423,12 +423,16 @@ export interface HabitChangeOptions {
   source?: Exclude<HabitVersionSource, 'ricostruito'>
   /** "Nota (perché)": a short reason kept with the change. */
   note?: string | undefined
+  /** The day an edit counts from, when later than today (habits plan `validFrom`). */
+  validFrom?: string | undefined
 }
 
 /**
  * Record a change in the habit's history (habits/habitVersions.ts planVersionWrite): a row only when the
  * rules or a logged field (name, cycle, why…) changed (create / archive / unarchive always). Today is the day
- * the change counts from. Runs after the habit row's own write.
+ * the change counts from, or a later `validFrom`. An edit made while a change is still waiting for its day joins
+ * it on that day: the habit row already holds the waiting rules, and an earlier row would be undone by them.
+ * Runs after the habit row's own write.
  */
 async function recordVersion(
   habitId: string,
@@ -438,9 +442,12 @@ async function recordVersion(
   opts: HabitChangeOptions = {},
 ): Promise<void> {
   const existing = await db.habitVersions.where('habitId').equals(habitId).toArray()
+  const today = dayKey(new Date())
+  const day =
+    kind === 'edit' ? [today, opts.validFrom ?? today, ...existing.map((v) => v.validFrom)].sort().at(-1)! : today
   const row = planVersionWrite({
     habitId,
-    day: dayKey(new Date()),
+    day,
     kind,
     before,
     after,

@@ -26,7 +26,10 @@ export async function applyHabitsImport(plan: HabitsPlan, selected?: ReadonlySet
       await addHabit(row.name, row.emoji, row.details, { source: 'import' })
       result.created++
     } else if (row.kind === 'update') {
-      await updateHabit(row.habit, row.name, row.emoji, row.details, { source: 'import' })
+      await updateHabit(row.habit, row.name, row.emoji, row.details, {
+        source: 'import',
+        validFrom: plan.validFrom,
+      })
       result.updated++
     } else if (row.kind === 'remove') {
       const checks = await db.habitChecks.where('habitId').equals(row.habit.id).count()

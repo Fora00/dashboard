@@ -28,11 +28,14 @@ import { isDateKey } from '../../lib/dates.ts'
 // habitsPlanApply.ts). Copies the streaks link (streaksLink.ts). Pure: no
 // React, no Dexie, loadable by plain node.
 //
-// Plan JSON: { asOf?: 'YYYY-MM-DD', habits: [{ name, emoji?, ...fields }] }
+// Plan JSON: { asOf?: 'YYYY-MM-DD', validFrom?: 'YYYY-MM-DD', habits: [{ name, emoji?, ...fields }] }
 // where fields are HabitDetails (src/lib/habitSync.ts). A row matches an
 // existing, non-archived habit by name (trimmed, case-insensitive): then only
 // the fields present change ("" or null clears one); otherwise it is a new
 // habit and `emoji` is required. Invalid values are reported, never clipped.
+//
+// validFrom (2026-12-31): the day the changes to existing habits count from, whatever day the import is
+// tapped (a past day = the day of the tap). New habits start on their own cycleStart; archive and delete act at once.
 //
 // Renames: `renamedFrom: "<old name>"` matches the live habit of that old name
 // and gives it `name`, keeping its id, checks and history (the change lands in
@@ -99,6 +102,8 @@ export type HabitPlanItem = { name: string; emoji?: string; renamedFrom?: string
 
 export interface HabitsPlan {
   asOf?: string
+  /** The day the changes to existing habits count from (absent or past = the day of the tap). */
+  validFrom?: string
   habits: HabitPlanItem[]
 }
 
@@ -374,11 +379,16 @@ export function parseHabitsPlanJson(text: string): { ok: true; plan: HabitsPlan 
   const errors: string[] = []
   const err = (m: string) => errors.push(m)
   if (!isObj(raw)) return { ok: false, errors: ['The plan must be an object with a "habits" array'] }
-  for (const k of Object.keys(raw)) if (k !== 'asOf' && k !== 'habits') err(`${k} is not a plan field`)
+  for (const k of Object.keys(raw))
+    if (k !== 'asOf' && k !== 'validFrom' && k !== 'habits') err(`${k} is not a plan field`)
   const plan: HabitsPlan = { habits: [] }
   if (raw.asOf !== undefined) {
     if (isDateKey(raw.asOf)) plan.asOf = raw.asOf
     else err('asOf must be YYYY-MM-DD')
+  }
+  if (raw.validFrom !== undefined) {
+    if (isDateKey(raw.validFrom)) plan.validFrom = raw.validFrom
+    else err('validFrom must be YYYY-MM-DD')
   }
   if (!Array.isArray(raw.habits)) err('habits must be an array')
   else if (raw.habits.length === 0) err('habits is empty')
@@ -638,6 +648,7 @@ export function planHabitsImport(plan: HabitsPlan, habits: readonly Habit[]): Im
 export interface HabitsImportView {
   rows: ImportRow[]
   asOf?: string
+  validFrom?: string
   /** Active habits the plan does not mention: they stay as they are. */
   untouched: number
 }
@@ -649,6 +660,7 @@ export function habitsImportView(plan: HabitsPlan, habits: readonly Habit[]): Ha
   return {
     rows,
     ...(plan.asOf ? { asOf: plan.asOf } : {}),
+    ...(plan.validFrom ? { validFrom: plan.validFrom } : {}),
     untouched: habits.filter((h) => h.archivedAt === undefined).length - matched,
   }
 }

@@ -15,7 +15,7 @@ export function HabitsImportPreview({
   /** Per-row ticking (the single page); absent = rows without checkboxes. */
   onToggle?: (key: string) => void
 }) {
-  const { rows, asOf, untouched } = view
+  const { rows, asOf, validFrom, untouched } = view
   const count = (kind: ImportRow['kind']) => rows.filter((r) => r.kind === kind).length
   return (
     <>
@@ -25,6 +25,11 @@ export function HabitsImportPreview({
         {count('invalid') > 0 ? `, ${count('invalid')} invalid` : ''}
         {asOf ? ` (plan of ${asOf})` : ''}
       </p>
+      {validFrom && (
+        <p className="text-sm" data-testid="habits-import-valid-from">
+          Changes count from {validFrom}, or from today if that day has passed.
+        </p>
+      )}
       <ul className="space-y-2">
         {rows.map((row) => (
           <ImportRowItem

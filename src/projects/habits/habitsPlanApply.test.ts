@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db, resetDb } from '../../test/fakeDb'
 import { drain } from '../../test/drain'
-import { addHabit, setDayState } from '../../lib/habitSync'
+import { addDays, dayKey } from '../../lib/dates'
+import { addHabit, setDayState, updateHabit } from '../../lib/habitSync'
 import { parseHabitsPlanJson, planHabitsImport, type HabitsPlan } from './habitsPlan'
+import { habitOn, withHistory } from './habitVersions'
 import { applyHabitsImport } from './habitsPlanApply'
 import { FIXTURE } from './habitsPlan.fixture'
 
@@ -112,5 +114,44 @@ describe('applyHabitsImport', () => {
   it('an action row takes only the name', () => {
     expect(parseHabitsPlanJson(JSON.stringify({ habits: [{ name: 'A', action: 'delete', target: 3 }] })).ok).toBe(false)
     expect(parseHabitsPlanJson(JSON.stringify({ habits: [{ name: 'A', action: 'erase' }] })).ok).toBe(false)
+  })
+})
+
+describe('validFrom: the day the changes count from', () => {
+  const today = dayKey(new Date())
+  const start = addDays(today, 4)
+  const targetOn = async (id: string, day: string) =>
+    habitOn(withHistory((await db.habits.get(id))!, await db.habitVersions.where('habitId').equals(id).toArray()), day)
+      .target
+
+  it('keeps the old rules until that day, whatever day it is tapped', async () => {
+    const h = await seed()
+    await applyHabitsImport(plan({ validFrom: start, habits: [{ name: h.name, target: 4 }] }))
+    expect(await targetOn(h.id, today)).toBe(7)
+    expect(await targetOn(h.id, addDays(start, -1))).toBe(7)
+    expect(await targetOn(h.id, start)).toBe(4)
+  })
+
+  it('a past or missing day counts from today', async () => {
+    const h = await seed()
+    await applyHabitsImport(plan({ validFrom: addDays(today, -3), habits: [{ name: h.name, target: 4 }] }))
+    expect(await targetOn(h.id, addDays(today, -1))).toBe(7)
+    expect(await targetOn(h.id, today)).toBe(4)
+    await applyHabitsImport(plan({ habits: [{ name: 'Habit test other', target: 3 }] }))
+    const other = (await db.habits.toArray()).find((x) => x.name === 'Habit test other')!
+    expect(await targetOn(other.id, today)).toBe(3)
+  })
+
+  it('an edit by hand while the change waits is not undone on its day', async () => {
+    const h = await seed()
+    await applyHabitsImport(plan({ validFrom: start, habits: [{ name: h.name, target: 4 }] }))
+    const now = (await db.habits.get(h.id))!
+    await updateHabit(now, now.name, now.emoji, { ...now, target: 2 })
+    expect(await targetOn(h.id, today)).toBe(7)
+    expect(await targetOn(h.id, start)).toBe(2)
+  })
+
+  it('must be a date', () => {
+    expect(parseHabitsPlanJson(JSON.stringify({ validFrom: '4 gennaio', habits: [{ name: 'A' }] })).ok).toBe(false)
   })
 })
