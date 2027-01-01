@@ -7,6 +7,7 @@ import { Calculator } from './Calculator'
 import { filterPlays, type Company, type Filter } from './history'
 import { ImportBox } from './ImportBox'
 import { Ladder } from './Ladder'
+import { Numbers } from './Numbers'
 import { Plays } from './Plays'
 import { Spirits } from './Spirits'
 import { usePlays } from './store'
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'scala', label: 'Scala' },
   { id: 'spiriti', label: 'Spiriti' },
   { id: 'partite', label: 'Partite' },
+  { id: 'numeri', label: 'Numeri' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
@@ -94,6 +96,7 @@ export function SpiritIsland() {
           )}
           {here.length > 0 && tab === 'scala' && <Ladder plays={here} onPick={(f) => show({ ...f, company })} />}
           {here.length > 0 && tab === 'spiriti' && <Spirits plays={here} onPick={(f) => show({ ...f, company })} />}
+          {here.length > 0 && tab === 'numeri' && <Numbers plays={here} />}
           {plays.length > 0 && tab === 'partite' && (
             <Plays plays={plays} filter={filter} onFilter={(f) => show(f, true)} />
           )}
