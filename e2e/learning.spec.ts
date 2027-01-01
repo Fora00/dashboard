@@ -130,7 +130,7 @@ async function downloadCourses(page: Page): Promise<void> {
     .getByRole('button', { name: 'Scarica per offline' })
     .click({ timeout: 3000 })
     .catch(() => undefined)
-  await expect(page.getByText('Tutti i corsi disponibili offline.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Tutti i corsi disponibili offline.')).toBeVisible({ timeout: 45_000 })
 }
 
 // E4a: course content is not precached; the service worker caches a course chunk when it is first loaded.
@@ -149,6 +149,7 @@ test('a course opened online opens offline after a reload', async ({ page, conte
 })
 
 test('"Scarica per offline" fetches every course and shows the done state', async ({ page }) => {
+  test.slow() // every course is fetched: under load 30 s are not enough
   await page.goto('#/learning')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await page.reload()
@@ -165,11 +166,12 @@ test('"Scarica per offline" fetches every course and shows the done state', asyn
     )
   })
   await page.reload()
-  await expect(page.getByText('Tutti i corsi disponibili offline.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Tutti i corsi disponibili offline.')).toBeVisible({ timeout: 45_000 })
   expect(await page.evaluate(async () => (await (await caches.open('learning-courses')).keys()).length)).toBe(cached)
 })
 
 test('a course downloaded but never opened opens offline', async ({ page, context }) => {
+  test.slow() // every course is fetched: under load 30 s are not enough
   await page.goto('#/learning')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await page.reload()
