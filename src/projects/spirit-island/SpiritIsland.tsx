@@ -8,6 +8,7 @@ import { MUTED } from '../../components/text'
 import { usePersistedState } from '../../lib/safeStorage'
 import {
   ADVERSARIES,
+  BOXES,
   difficulty,
   MAP_DIFFICULTY,
   MAPS,
@@ -111,39 +112,40 @@ export function SpiritIsland() {
     <div>
       <PageHeader emoji="🏝️" title="Spirit Island" subtitle="Il punteggio della partita, secondo il regolamento." />
       <div className="space-y-4">
-        <SegmentedTabs
-          kind="choice"
-          label="Esito"
-          options={[
-            { id: 'won', label: 'Vittoria' },
-            { id: 'lost', label: 'Sconfitta' },
-          ]}
-          value={game.won ? 'won' : 'lost'}
-          onChange={(v) => set({ won: v === 'won' })}
-        />
-
         <Card className="space-y-4">
-          <h2 className="font-semibold">Difficoltà: {signed(d).replace('+', '')}</h2>
+          <h2 className="font-semibold">Inizio partita: difficoltà {signed(d).replace('+', '')}</h2>
           <Field label="Avversario">
             <select className={SELECT} value={game.adversary} onChange={(e) => set({ adversary: e.target.value })}>
               <option value="">Nessuno</option>
-              {ADVERSARIES.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
+              {BOXES.map((box) => (
+                <optgroup key={box} label={box}>
+                  {ADVERSARIES.filter((a) => a.box === box).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </Field>
-          {adversary && (
-            <Field label="Livello">
-              <select className={SELECT} value={game.level} onChange={(e) => set({ level: Number(e.target.value) })}>
-                {adversary.levels.map((n, level) => (
-                  <option key={level} value={level}>
-                    Livello {level} (difficoltà {n})
-                  </option>
-                ))}
-              </select>
-            </Field>
+          {adversary ? (
+            <div>
+              <p className="mb-1 text-sm font-medium">Livello</p>
+              <SegmentedTabs
+                kind="choice"
+                variant="chips"
+                label="Livello"
+                className="grid grid-cols-7 gap-1"
+                options={adversary.levels.map((_, level) => ({ id: String(level), label: level }))}
+                value={String(game.level)}
+                onChange={(v) => set({ level: Number(v) })}
+              />
+              <p className={`${MUTED} mt-1`}>
+                Livello {game.level}: difficoltà {adversary.levels[game.level]}. Il livello 0 è quello base.
+              </p>
+            </div>
+          ) : (
+            <p className={MUTED}>Scegli l’avversario, poi il livello da 0 a 6.</p>
           )}
           {adversary?.id === 'england' && game.level === 6 && (
             <p className={MUTED}>La scheda dice 10. Molti la contano 11: se vuoi, metti +1 nella correzione.</p>
@@ -151,10 +153,14 @@ export function SpiritIsland() {
           <Field label="Scenario">
             <select className={SELECT} value={game.scenario} onChange={(e) => set({ scenario: e.target.value })}>
               <option value="">Nessuno</option>
-              {SCENARIOS.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name} ({signed(x.difficulty)})
-                </option>
+              {BOXES.map((box) => (
+                <optgroup key={box} label={box}>
+                  {SCENARIOS.filter((x) => x.box === box).map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name} ({signed(x.difficulty)})
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </Field>
@@ -186,6 +192,16 @@ export function SpiritIsland() {
 
         <Card className="space-y-4">
           <h2 className="font-semibold">Fine partita</h2>
+          <SegmentedTabs
+            kind="choice"
+            label="Esito"
+            options={[
+              { id: 'won', label: 'Vittoria' },
+              { id: 'lost', label: 'Sconfitta' },
+            ]}
+            value={game.won ? 'won' : 'lost'}
+            onChange={(v) => set({ won: v === 'won' })}
+          />
           <Counter label="Giocatori" value={game.players} min={1} max={6} onChange={(players) => set({ players })} />
           {game.won ? (
             <Counter

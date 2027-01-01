@@ -6,49 +6,55 @@
 // cover; the expansions from mindwanderer.net/si/stats.html and scepheo.com/tools/spirit-island, which agree.
 // England 6 is printed as 10 (many players count it 11: that is what the correction is for).
 
+/** The boxes, in order of release: the menus are grouped by them. */
+export const BOXES = ['Gioco base', 'Branch & Claw', 'Promo Pack 2', 'Jagged Earth', 'Nature Incarnate'] as const
+export type Box = (typeof BOXES)[number]
+
 export interface Adversary {
   id: string
   name: string
+  box: Box
   /** Difficulty at levels 0 to 6. */
   levels: readonly [number, number, number, number, number, number, number]
 }
 
 export const ADVERSARIES: readonly Adversary[] = [
-  { id: 'prussia', name: 'Brandeburgo-Prussia', levels: [1, 2, 4, 6, 7, 9, 10] },
-  { id: 'england', name: 'Inghilterra', levels: [1, 3, 4, 6, 7, 9, 10] },
-  { id: 'sweden', name: 'Svezia', levels: [1, 2, 3, 5, 6, 7, 8] },
-  { id: 'france', name: 'Francia (piantagioni)', levels: [2, 3, 5, 7, 8, 9, 10] },
-  { id: 'habsburg', name: 'Asburgo (bestiame)', levels: [2, 3, 5, 6, 8, 9, 10] },
-  { id: 'russia', name: 'Russia', levels: [1, 3, 4, 6, 7, 9, 11] },
-  { id: 'scotland', name: 'Scozia', levels: [1, 3, 4, 6, 7, 8, 10] },
-  { id: 'mining', name: 'Asburgo (spedizione mineraria)', levels: [1, 3, 4, 5, 7, 9, 10] },
+  { id: 'prussia', name: 'Brandeburgo-Prussia', box: 'Gioco base', levels: [1, 2, 4, 6, 7, 9, 10] },
+  { id: 'england', name: 'Inghilterra', box: 'Gioco base', levels: [1, 3, 4, 6, 7, 9, 10] },
+  { id: 'sweden', name: 'Svezia', box: 'Gioco base', levels: [1, 2, 3, 5, 6, 7, 8] },
+  { id: 'france', name: 'Francia (piantagioni)', box: 'Branch & Claw', levels: [2, 3, 5, 7, 8, 9, 10] },
+  { id: 'habsburg', name: 'Asburgo (bestiame)', box: 'Jagged Earth', levels: [2, 3, 5, 6, 8, 9, 10] },
+  { id: 'russia', name: 'Russia', box: 'Jagged Earth', levels: [1, 3, 4, 6, 7, 9, 11] },
+  { id: 'scotland', name: 'Scozia', box: 'Promo Pack 2', levels: [1, 3, 4, 6, 7, 8, 10] },
+  { id: 'mining', name: 'Asburgo (spedizione mineraria)', box: 'Nature Incarnate', levels: [1, 3, 4, 5, 7, 9, 10] },
 ]
 
 export interface Scenario {
   id: string
   name: string
+  box: Box
   difficulty: number
   /** The printed difficulty depends on how it is played: the page asks to check it. */
   varies?: true
 }
 
 export const SCENARIOS: readonly Scenario[] = [
-  { id: 'blitz', name: 'Blitz', difficulty: 0 },
-  { id: 'heart', name: 'Guard the Isle’s Heart', difficulty: 0 },
-  { id: 'terror', name: 'Rituals of Terror', difficulty: 3 },
-  { id: 'insurrection', name: 'Dahan Insurrection', difficulty: 4 },
-  { id: 'second-wave', name: 'Second Wave', difficulty: 0, varies: true },
-  { id: 'forgotten', name: 'Powers Long Forgotten', difficulty: 1, varies: true },
-  { id: 'shores', name: 'Ward the Shores', difficulty: 2 },
-  { id: 'flame', name: 'Rituals of the Destroying Flame', difficulty: 3 },
-  { id: 'elemental', name: 'Elemental Invocation', difficulty: 1, varies: true },
-  { id: 'theft', name: 'Despicable Theft', difficulty: 2 },
-  { id: 'river', name: 'The Great River', difficulty: 3 },
-  { id: 'diversity', name: 'A Diversity of Spirits', difficulty: 0 },
-  { id: 'terrains', name: 'Varied Terrains', difficulty: 2 },
-  { id: 'destiny', name: 'Destiny Unfolds', difficulty: -1, varies: true },
-  { id: 'surges', name: 'Surges of Colonization', difficulty: 2 },
-  { id: 'surges-large', name: 'Surges of Colonization (ondate grandi)', difficulty: 7 },
+  { id: 'blitz', name: 'Blitz', box: 'Gioco base', difficulty: 0 },
+  { id: 'heart', name: 'Guard the Isle’s Heart', box: 'Gioco base', difficulty: 0 },
+  { id: 'terror', name: 'Rituals of Terror', box: 'Gioco base', difficulty: 3 },
+  { id: 'insurrection', name: 'Dahan Insurrection', box: 'Gioco base', difficulty: 4 },
+  { id: 'second-wave', name: 'Second Wave', box: 'Branch & Claw', difficulty: 0, varies: true },
+  { id: 'forgotten', name: 'Powers Long Forgotten', box: 'Branch & Claw', difficulty: 1, varies: true },
+  { id: 'shores', name: 'Ward the Shores', box: 'Branch & Claw', difficulty: 2 },
+  { id: 'flame', name: 'Rituals of the Destroying Flame', box: 'Branch & Claw', difficulty: 3 },
+  { id: 'elemental', name: 'Elemental Invocation', box: 'Jagged Earth', difficulty: 1, varies: true },
+  { id: 'theft', name: 'Despicable Theft', box: 'Jagged Earth', difficulty: 2 },
+  { id: 'river', name: 'The Great River', box: 'Jagged Earth', difficulty: 3 },
+  { id: 'diversity', name: 'A Diversity of Spirits', box: 'Promo Pack 2', difficulty: 0 },
+  { id: 'terrains', name: 'Varied Terrains', box: 'Promo Pack 2', difficulty: 2 },
+  { id: 'destiny', name: 'Destiny Unfolds', box: 'Nature Incarnate', difficulty: -1, varies: true },
+  { id: 'surges', name: 'Surges of Colonization', box: 'Nature Incarnate', difficulty: 2 },
+  { id: 'surges-large', name: 'Surges of Colonization (ondate grandi)', box: 'Nature Incarnate', difficulty: 7 },
 ]
 
 export const MAPS = ['standard', 'thematic-tokens', 'thematic'] as const
