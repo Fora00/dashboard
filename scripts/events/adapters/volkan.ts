@@ -1,15 +1,14 @@
-// Volkan TDG (board games / RPG association, Trento). WordPress + The Events
-// Calendar; robots.txt allows everything. The site-wide iCal export
-// https://volkantdg.it/events/?ical=1 lists the upcoming events (each
-// occurrence is its own VEVENT). The calendar is often stale: when nothing
-// is scheduled the export is an empty body, which is a valid "0 events".
+// Volkan TDG (board games / RPG association, Trento). Since December 2026 the
+// events live on their own site, eventi.volkantdg.it, which links a public
+// calendar feed (calendario.ics); robots.txt closes only the sign-up pages.
+// When nothing is scheduled the feed has no VEVENT: a valid "0 events".
 import { ical } from './ical.ts'
 
 export const volkan = ical({
   id: 'volkan',
   name: 'Volkan TDG',
-  feed: 'https://volkantdg.it/events/?ical=1',
-  home: 'https://volkantdg.it/',
+  feed: 'https://eventi.volkantdg.it/calendario.ics',
+  home: 'https://eventi.volkantdg.it/',
   city: 'Trento',
   mayBeEmpty: true,
 })

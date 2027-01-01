@@ -52,7 +52,9 @@ export function MealRow({
             )}
             {moodFace(entry.mood) && ` ${moodFace(entry.mood)}`}
           </span>
-          {entry.kcal !== null && (
+          {entry.kcal === null ? (
+            <span className="shrink-0 text-xs leading-5 text-amber-700 dark:text-amber-300">senza calorie</span>
+          ) : (
             <span
               className="shrink-0 text-xs leading-5 text-slate-500 tabular-nums dark:text-slate-400"
               title={entry.estimated ? 'Stima' : undefined}

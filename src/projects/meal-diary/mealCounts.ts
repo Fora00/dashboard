@@ -15,6 +15,8 @@ export interface MealCounts {
   longestGap: number
   /** Entries of the last 30 days with no calories yet: the size of the next /meal-reconcile. */
   toEstimate: number
+  /** The days holding them, newest first. */
+  toEstimateDays: string[]
 }
 
 export function mealCounts(entries: readonly MealEntry[], today: string): MealCounts {
@@ -24,6 +26,7 @@ export function mealCounts(entries: readonly MealEntry[], today: string): MealCo
   const days = new Set(recent.map((e) => e.day))
   const byKind: Record<MealKind, number> = { breakfast: 0, lunch: 0, dinner: 0, snack: 0 }
   for (const e of recent) byKind[e.meal]++
+  const missing = recent.filter((e) => e.kcal === null)
   let longestGap = 0
   const first = [...days].sort()[0]
   if (first) {
@@ -39,6 +42,7 @@ export function mealCounts(entries: readonly MealEntry[], today: string): MealCo
     perDay: days.size ? Math.round((10 * recent.length) / days.size) / 10 : null,
     byKind,
     longestGap,
-    toEstimate: recent.filter((e) => e.kcal === null).length,
+    toEstimate: missing.length,
+    toEstimateDays: [...new Set(missing.map((e) => e.day))].sort().reverse(),
   }
 }

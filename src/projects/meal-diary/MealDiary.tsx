@@ -8,6 +8,7 @@ import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { Card } from '../../components/Card'
 import { CollapsibleSection } from '../../components/CollapsibleSection'
 import { EmptyState } from '../../components/EmptyState'
+import { FOCUS_RING } from '../../components/focus'
 import { PageHeader } from '../../components/PageHeader'
 import { Snackbar } from '../../components/Snackbar'
 import { SkeletonList } from '../../components/Skeleton'
@@ -32,7 +33,7 @@ export function MealDiary() {
   const recipes = useLiveQuery(() => db.cucinaRecipes.toArray())
   const { pending, trigger, confirmUndo } = useUndoSnackbar()
   const groups = useMemo(() => groupByDay(entries ?? []), [entries])
-  const toEstimate = useMemo(() => mealCounts(entries ?? [], today).toEstimate, [entries, today])
+  const { toEstimate, toEstimateDays } = useMemo(() => mealCounts(entries ?? [], today), [entries, today])
 
   // Days whose state the user flipped from the default (open since yesterday, closed before).
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set())
@@ -44,6 +45,20 @@ export function MealDiary() {
       if (!next.delete(d)) next.add(d)
       return next
     })
+
+  // Opens every day with an entry still without calories and goes to the newest one.
+  function showToEstimate() {
+    setFlipped((prev) => {
+      const next = new Set(prev)
+      for (const d of toEstimateDays) {
+        if (d >= yesterday) next.delete(d)
+        else next.add(d)
+      }
+      return next
+    })
+    const first = toEstimateDays[0]
+    if (first) document.getElementById(`day-${first}`)?.scrollIntoView({ block: 'start' })
+  }
 
   async function remove(entry: MealEntry) {
     await deleteMeal(entry.id)
@@ -58,10 +73,14 @@ export function MealDiary() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0">
           {toEstimate > 0 && (
-            <p className="mb-3 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="meals-to-estimate">
-              {toEstimate === 1 ? '1 voce senza calorie' : `${toEstimate} voci senza calorie`}: tocca una voce per
-              scriverle
-            </p>
+            <button
+              type="button"
+              onClick={showToEstimate}
+              data-testid="meals-to-estimate"
+              className={`mb-1 min-h-10 rounded text-left text-xs font-medium text-amber-700 underline underline-offset-4 dark:text-amber-300 ${FOCUS_RING}`}
+            >
+              {toEstimate === 1 ? '1 voce senza calorie: mostrala' : `${toEstimate} voci senza calorie: mostrale`}
+            </button>
           )}
           {entries === undefined ? (
             <SkeletonList rows={4} rowClassName="h-12" />
@@ -72,7 +91,7 @@ export function MealDiary() {
               {groups.map((g) => {
                 const open = isOpen(g.day)
                 return (
-                  <section key={g.day} aria-label={dayLabel(g.day, now)}>
+                  <section key={g.day} id={`day-${g.day}`} className="scroll-mt-20" aria-label={dayLabel(g.day, now)}>
                     <div className="flex flex-wrap items-center justify-between gap-x-3">
                       <h2 className="text-sm font-medium text-slate-600 dark:text-slate-300">
                         <button

@@ -607,6 +607,7 @@ sync can come later).
       trentogiovani and Verona (capped extra object reads); fuzzier dedup
       (e.g. "Pietre di pane" on mart and comune-trento); more keywords
       per category; shorter horizon for Verona if its roughly 30 MB per run is too heavy;
+      volkan 2027-01-01: feed moved to eventi.volkantdg.it/calendario.ics, check the first real event;
       a visitrovereto source if it ever exposes a feed.
 - [ ] **Events: Cinema tab** (owner, 2026-10-20). Phase 1 [x] DONE 2026-10-20
       (`screenings.ts` + `Cinema.tsx`, own page `/events/shows` ("Spettacoli": cinema + theatre + concerts, kind chips; theatre and concerts also stay in Events) with an Events | Spettacoli nav (`EventsNav`), `showList.ts`, the same `EventCard` as the list (Save, Go, Hide, Like, Nope, Things, Calendar, Share; `useEventActions`), a film is one card on its first screening of the day (card UI to be refined with the owner): the 100 hall
@@ -943,6 +944,7 @@ From the pilot, approved by the owner 2026-12-27 (points in each Things checklis
 
 - [ ] RV3 **iPhone annoyances in the shared base** [sonnet] [M]: header and safe area (owner checks on the phone first),
       Riprova / Scarta reachable from the warning, visible outcomes, snackbar under the update toast, contrast, leftover English.
+      2027-01-01: the undo snackbar sits above the update toast, wraps to two lines, role=status.
 - [x] RV4 **Cleanup of the base** [sonnet] [M] **DONE 2026-12-31**: one Supabase query helper for the scripts, `WORKFLOW.md`, this file lighter, dead Life
       writers and old docs, `ListPage` out (owner, 2026-12-27: replaces the KS5 choice), generator owner-only by default.
       Done: `scripts/supabaseQuery.ts`; `ListPage` and `ListRow` gone, the generator writes a minimal page (`--shared` for

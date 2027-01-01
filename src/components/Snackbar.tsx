@@ -1,6 +1,7 @@
 // Fixed-bottom, safe-area-aware toast with an "Annulla" action — same visual
 // family as UpdateToast.tsx. Pair with useUndoSnackbar.ts: render
 // `pending && <Snackbar label={pending.label} onUndo={confirmUndo} />`.
+// It sits above UpdateToast (same spot, z-30): Annulla lasts a few seconds, the update can wait.
 
 interface SnackbarProps {
   label: string
@@ -10,11 +11,14 @@ interface SnackbarProps {
 export function Snackbar({ label, onUndo }: SnackbarProps) {
   return (
     <div
-      className="fixed inset-x-0 z-20 flex justify-center px-4"
+      className="fixed inset-x-0 z-40 flex justify-center px-4"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
     >
-      <div className="flex items-center gap-2 rounded-full bg-white py-2 pl-4 pr-2 text-sm font-medium text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700">
-        <span className="min-w-0 truncate">{label}</span>
+      <div
+        role="status"
+        className="flex min-w-0 items-center gap-2 rounded-3xl bg-white py-2 pl-4 pr-2 text-sm font-medium text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"
+      >
+        <span className="line-clamp-2 min-w-0 break-words">{label}</span>
         <button
           type="button"
           onClick={onUndo}

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Site, SiteNoteKind } from '../../lib/db'
 import { MAX_NOTE_PATH_LENGTH, MAX_NOTE_TEXT_LENGTH, addSiteNote } from '../../lib/sitiSync'
-import { readString, writeString } from '../../lib/safeStorage'
+import { readJSON, readString, removeKey, writeJSON, writeString } from '../../lib/safeStorage'
 import { Button } from '../../components/Button'
 import { Chip } from '../../components/Chip'
 import { INPUT, SELECT, TEXTAREA } from '../../components/field'
@@ -15,6 +15,27 @@ import { KIND_LABEL, siteName } from './sitesView'
 // Nothing is ever loaded by the websites themselves.
 
 const LAST_SITE_KEY = 'siti:last-note-site'
+// The note not saved yet, with its site and page, on this device only: closing the sheet by mistake, or iOS closing
+// the app, loses nothing.
+const DRAFT_KEY = 'siti:note-draft'
+
+interface Draft {
+  siteId: string
+  kind: SiteNoteKind
+  path: string
+  text: string
+}
+
+function toDraft(raw: unknown): Draft | null {
+  const { siteId, kind, path, text } = (raw ?? {}) as Partial<Record<keyof Draft, unknown>>
+  if (typeof siteId !== 'string' || typeof path !== 'string' || typeof text !== 'string' || !text.trim()) return null
+  return {
+    siteId,
+    kind: kind === 'idea' ? 'idea' : 'change',
+    path: path.slice(0, MAX_NOTE_PATH_LENGTH),
+    text: text.slice(0, MAX_NOTE_TEXT_LENGTH),
+  }
+}
 
 interface Props {
   open: boolean
@@ -34,19 +55,30 @@ export function AddNoteSheet({ open, onClose, sites, currentSiteId, initialPath 
 
 /** Mounted only while open, so every opening starts from fresh defaults. */
 function SheetBody({ onClose, sites, currentSiteId, initialPath }: Omit<Props, 'open'>) {
+  const [draft] = useState(() => {
+    const d = readJSON(DRAFT_KEY, toDraft, null)
+    return d && sites.some((s) => s.id === d.siteId) ? d : null
+  })
   const [siteId, setSiteId] = useState(() => {
+    if (draft) return draft.siteId
     const known = (id: string | null) => (id && sites.some((s) => s.id === id) ? id : null)
     return known(currentSiteId) ?? known(readString(LAST_SITE_KEY)) ?? sites[0]?.id ?? ''
   })
-  const [kind, setKind] = useState<SiteNoteKind>('change')
-  const [path, setPath] = useState(() => (initialPath ?? '').slice(0, MAX_NOTE_PATH_LENGTH))
-  const [text, setText] = useState('')
+  const [kind, setKind] = useState<SiteNoteKind>(draft?.kind ?? 'change')
+  const [path, setPath] = useState(() => draft?.path ?? (initialPath ?? '').slice(0, MAX_NOTE_PATH_LENGTH))
+  const [text, setText] = useState(draft?.text ?? '')
   const canSave = Boolean(siteId) && Boolean(text.trim())
+
+  useEffect(() => {
+    if (text.trim()) writeJSON(DRAFT_KEY, { siteId, kind, path, text } satisfies Draft)
+    else removeKey(DRAFT_KEY)
+  }, [siteId, kind, path, text])
 
   async function save() {
     if (!canSave) return
     if (await addSiteNote(siteId, kind, text, path.trim())) {
       writeString(LAST_SITE_KEY, siteId)
+      removeKey(DRAFT_KEY)
       onClose()
     }
   }

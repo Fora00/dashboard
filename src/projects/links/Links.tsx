@@ -67,7 +67,10 @@ export function Links() {
   const [showRead, setShowRead] = useState(false)
   const guest = useGuestViewer()
 
-  const canAdd = normalizeUrl(text) !== null
+  const url = normalizeUrl(text)
+  // Already saved: say it instead of adding a second copy.
+  const saved = url === null ? undefined : links?.find((l) => l.url === url)
+  const canAdd = url !== null && !saved
 
   // Every distinct tag in use, most-used first then alphabetically. Computed
   // over the same live query result — no second Dexie round-trip.
@@ -325,6 +328,27 @@ export function Links() {
           Aggiungi
         </Button>
       </form>
+
+      <div role="status">
+        {saved && (
+          <p className="mb-4 flex flex-wrap items-center gap-x-3 text-sm text-slate-600 dark:text-slate-300">
+            <span className="min-w-0 break-words">
+              Già salvato{saved.read === 1 ? ', tra i letti' : ''}: {saved.title}
+            </span>
+            {saved.read === 1 && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  void toggle(saved)
+                  setText('')
+                }}
+              >
+                Rimetti da leggere
+              </Button>
+            )}
+          </p>
+        )}
+      </div>
 
       {/* Autocomplete source for every add-tag field, so a repeat tag is
           picked rather than retyped into a near-duplicate. */}
