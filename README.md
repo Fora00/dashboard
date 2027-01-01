@@ -105,6 +105,7 @@ owner's private notes, where their text is; their code side is [docs/LIFE_COMMAN
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code map, sync engines, table visibility |
 | [docs/NEW_PROJECT.md](docs/NEW_PROJECT.md) | Add a project in 7 steps (SQL template included) |
 | [docs/LIFE_COMMANDS.md](docs/LIFE_COMMANDS.md) | The code side of the daily commands: sync, links, queue, queries |
+| [docs/DATA_FORMATS.md](docs/DATA_FORMATS.md) | The files the dashboard reads: columns, units, invented samples |
 | [docs/HANDOFF-life.md](docs/HANDOFF-life.md) | Life: plan JSON schema, exports, the round trip with the private notes |
 | [docs/COURSES.md](docs/COURSES.md) | Learning: code layout and how to write a course |
 | [docs/EVENTS.md](docs/EVENTS.md), [docs/EVENTS_CENSUS.md](docs/EVENTS_CENSUS.md) | Events crawler, adapters, source research |

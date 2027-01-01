@@ -276,6 +276,7 @@ comes back on screen, at most hourly). It limits what is shown, it is not access
 | Touching events (adapters, tags, spot) | `docs/EVENTS.md`; coverage notes in `docs/EVENTS_CENSUS.md` |
 | Touching CI / deploy | `docs/CI.md` |
 | Touching Life | `docs/HANDOFF-life.md` |
+| Writing or changing a file the dashboard imports (money, screen time, sessions) | `docs/DATA_FORMATS.md` |
 | Changing a sync command, link or table used by /oggi, /settimana, /month, /meal-reconcile, /pantry-reconcile | `docs/LIFE_COMMANDS.md` |
 | Going offline / back online | `docs/OFFLINE.md` |
 | Delegating work | `WORKFLOW.md` |
