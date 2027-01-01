@@ -147,9 +147,6 @@ export function SpiritIsland() {
           ) : (
             <p className={MUTED}>Scegli l’avversario, poi il livello da 0 a 6.</p>
           )}
-          {adversary?.id === 'england' && game.level === 6 && (
-            <p className={MUTED}>La scheda dice 10. Molti la contano 11: se vuoi, metti +1 nella correzione.</p>
-          )}
           <Field label="Scenario">
             <select className={SELECT} value={game.scenario} onChange={(e) => set({ scenario: e.target.value })}>
               <option value="">Nessuno</option>

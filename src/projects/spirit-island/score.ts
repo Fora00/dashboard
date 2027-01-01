@@ -2,9 +2,10 @@
 //   Victory: 5 x Difficulty + 10 + 2 per Invader Card left in the deck.
 //   Defeat:  2 x Difficulty + 1 per Invader Card not in the deck (discard + face-up under the actions).
 //   Both:    +1 per X living Dahan, -1 per X Blight on the island (X = players; whole groups only).
-// Difficulties: the rulebooks' Difficulty Charts (base game and Branch & Claw) for what they
+// Adversary difficulties: the owner's printed table (2027-01-01) is the law, also where a source
+// disagrees (England 6 is 11 there, 10 in the rulebook).
+// Scenarios: the rulebooks' Difficulty Charts (base game and Branch & Claw) for what they
 // cover; the expansions from mindwanderer.net/si/stats.html and scepheo.com/tools/spirit-island, which agree.
-// England 6 is printed as 10 (many players count it 11: that is what the correction is for).
 
 /** The boxes, in order of release: the menus are grouped by them. */
 export const BOXES = ['Gioco base', 'Branch & Claw', 'Promo Pack 2', 'Jagged Earth', 'Nature Incarnate'] as const
@@ -20,7 +21,7 @@ export interface Adversary {
 
 export const ADVERSARIES: readonly Adversary[] = [
   { id: 'prussia', name: 'Brandeburgo-Prussia', box: 'Gioco base', levels: [1, 2, 4, 6, 7, 9, 10] },
-  { id: 'england', name: 'Inghilterra', box: 'Gioco base', levels: [1, 3, 4, 6, 7, 9, 10] },
+  { id: 'england', name: 'Inghilterra', box: 'Gioco base', levels: [1, 3, 4, 6, 7, 9, 11] },
   { id: 'sweden', name: 'Svezia', box: 'Gioco base', levels: [1, 2, 3, 5, 6, 7, 8] },
   { id: 'france', name: 'Francia (piantagioni)', box: 'Branch & Claw', levels: [2, 3, 5, 7, 8, 9, 10] },
   { id: 'habsburg', name: 'Asburgo (bestiame)', box: 'Jagged Earth', levels: [2, 3, 5, 6, 8, 9, 10] },
