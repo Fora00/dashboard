@@ -13,7 +13,7 @@ const PAGES: Record<SoloId, [path: string, heading: RegExp][]> = {
     ['/esercizi/set', /Set consigliati/],
     ['/esercizi/allenamento', /Il mio allenamento/],
   ],
-  'spirit-island': [['/spirit-island', /Spirit Island/]],
+  'spirit-island': [['/giochi/spirit-island', /Spirit Island/]],
   zine: [['/zine', /Zine/]],
   events: [
     ['/events', /Events/],
@@ -76,7 +76,7 @@ for (const id of SOLO_IDS) {
     }
     for (const other of ['life', 'strumenti', 'settings', 'cucina/ricettario', '']) {
       await page.goto(`${url}#/${other}`)
-      await expect(page).toHaveURL(new RegExp(`/app/only/${id}/#/${id}(/glossario)?$`))
+      await expect(page).toHaveURL(new RegExp(`/app/only/${id}/#${PAGES[id][0]![0]}$`))
     }
     expect(errors).toEqual([])
   })

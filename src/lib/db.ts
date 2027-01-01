@@ -422,6 +422,23 @@ export interface HeadsRound {
   updatedAt: number
 }
 
+// Spirit Island history (/giochi/spirit-island): on this device only, replaced whole by each import of the BG Stats file
+// (projects/spirit-island/bgstats.ts). It holds the names of the people at the table: no cloud table without asking.
+export interface SpiritPlay {
+  id: string // the play's uuid in BG Stats
+  at: string // local time as BG Stats writes it, YYYY-MM-DD HH:mm
+  won: boolean
+  adversary: string // an id of ADVERSARIES (projects/spirit-island/score.ts); '' = not known
+  level: number | null // with the adversary
+  difficulty: number | null
+  thematic: boolean
+  score: number | null
+  minutes: number | null
+  seats: { player: string; spirits: string[] }[]
+  place: string
+  note: string // what was written in BG Stats: variant and comment
+}
+
 // Tarocchi (tarocchi, owner-only sync by tarocchiSync.ts): one reading of the
 // Major Arcana. cards[i] = card id 0..21 in position i of the spread,
 // reversed[i] = that card came out upside down (same length as cards).
@@ -1450,6 +1467,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   headsCards: EntityTable<HeadsCardState, 'id'>
   headsAnswers: EntityTable<HeadsAnswer, 'id'>
   headsRounds: EntityTable<HeadsRound, 'day'>
+  spiritPlays: EntityTable<SpiritPlay, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1939,6 +1957,11 @@ db.version(51).stores({
   headsCards: 'id',
   headsAnswers: 'id',
   headsRounds: 'day',
+})
+
+// v52: spiritPlays, the Spirit Island games read from a BG Stats export: this device only. Brand-new and empty.
+db.version(52).stores({
+  spiritPlays: 'id, at',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

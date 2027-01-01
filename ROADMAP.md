@@ -1178,12 +1178,17 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       texts**; then sync (`docs/NEW_PROJECT.md` steps 4-5) before step 2, or the removal.
 - **🍲 Meal planner**: CANCELLED (owner, 2026-12-24). The recipe box is done (CU14).
 - **🥫 Pantry inventory**: now CU16 in Cucina.
-- [ ] **🎲 Games collection** [to define] (noted 2026-12-08; second home/hobby
-      project, decided 2026-12-01 in /month). Nothing decided yet: first a
-      talk with the owner (one question at a time) on what it tracks (board
-      games owned? plays, wishlist, loans?), who it is shared with, and
-      whether it ties into Events (board game nights). Then a brief here and
-      the build via `docs/NEW_PROJECT.md`.
+- [ ] **🎲 Board games** (`/giochi`, owner-only) [sonnet] (noted 2026-12-08; started by the owner 2027-01-01). One section per game.
+      (1) BUILT 2027-01-01, **waits for the owner's test on the phone**: Spirit Island (`/giochi/spirit-island`, code in
+      `src/projects/spirit-island/`): the calculator that was at `/spirit-island` (that address redirects; the solo app is still
+      the calculator alone) plus Scala, Spiriti and Partite, read from a BG Stats JSON export (`bgstats.ts`). The adversary and
+      level come from the play's variant, else from the comment; spirit names typed by hand are matched in `spiritNames.ts`. The owner's solo
+      games are all logged at one place, under several player names (owner, 2027-01-01): `soloPlace()` finds it, and every seat
+      there is the owner (150 solo games, 49 in company). Dexie
+      v52 `spiritPlays`: this device only, because it holds other people's names; each import replaces it. BG Stats stays the only
+      place where games are logged. (2) To decide with the owner: sync between devices (`docs/NEW_PROJECT.md` steps 4-5), with or
+      without the names. (3) To decide: the shelf ("what do we play tonight", games never played) from the same export; the
+      BoardGameGeek API needs a token since autumn 2025 (suggested player count, weight).
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.

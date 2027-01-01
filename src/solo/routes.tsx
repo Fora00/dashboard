@@ -39,7 +39,7 @@ export const SOLO_ROUTES: Record<SoloId, { path: string; element: ReactElement }
     { path: '/esercizi/allenamento/in-corso', element: <RunPage /> },
     { path: '/esercizi/allenamento/storico', element: <HistoryPage /> },
   ],
-  'spirit-island': [{ path: '/spirit-island', element: <SpiritIsland /> }],
+  'spirit-island': [{ path: '/giochi/spirit-island', element: <SpiritIsland /> }],
   zine: [{ path: '/zine', element: <Zine /> }],
   events: [
     { path: '/events', element: <Events /> },
