@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { formatBytes } from '../../lib/format'
-import { projectUrl } from '../../lib/projectInvites'
+import { projectLinks } from '../../lib/projectLinks'
 import { shareOrCopy } from '../../lib/share'
 import { projects, type ProjectMeta } from '../../lib/projects'
 import { runSafe } from '../../lib/runSafe'
@@ -14,8 +14,9 @@ import { ProjectIcon } from '../../components/ProjectIcon'
 import { FOCUS_RING_INSET } from '../../components/focus'
 
 // Picker for the small self-contained tools (registry entries with `tool: true`).
-// Each works offline and signed out, so the share button hands out the plain
-// app link (no invite). Dexie only, no network.
+// Each works offline and signed out, so the share button hands out its first
+// link without an invite: the solo app when there is one, else the page in the
+// dashboard (the choice is on /sharing). Dexie only, no network.
 const tools = projects.filter((p) => p.tool && p.status === 'live')
 
 function useToolStat(id: string): string | null {
@@ -33,7 +34,9 @@ function ToolRow({ tool }: { tool: ProjectMeta }) {
   const [notice, setNotice] = useState<string | null>(null)
 
   async function share() {
-    const outcome = await shareOrCopy(`${tool.emoji} ${tool.name}: ${projectUrl(tool.path)}`)
+    const url = projectLinks(tool).find((l) => l.url)?.url
+    if (!url) return
+    const outcome = await shareOrCopy(`${tool.emoji} ${tool.name}: ${url}`)
     if (outcome === 'copied') setNotice('Link copiato')
     else if (outcome === 'shared') setNotice('Condiviso')
     else setNotice(null)

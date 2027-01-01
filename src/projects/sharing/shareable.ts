@@ -1,8 +1,9 @@
+import { projectLinks } from '../../lib/projectLinks'
 import { isInvitable, projects } from '../../lib/projects'
 
-// Generic project chips (project_members) and per-project invite links. Public
-// projects (events)
-// need no grant at all and get a plain link instead; settings is device-only.
-// isInvitable() mirrors public.shareable_projects in SQL.
+// What a guest can be given (project_members); isInvitable() mirrors public.shareable_projects in SQL.
 export const shareable = projects.filter(isInvitable)
-export const publicProjects = projects.filter((p) => p.public && p.status === 'live')
+
+// Everything with a link to hand out. Learning has its own per-course links (LearningInvites.tsx).
+export const LEARNING_ID = 'learning'
+export const linkable = projects.filter((p) => p.id !== LEARNING_ID && projectLinks(p).length > 0)

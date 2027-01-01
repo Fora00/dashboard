@@ -268,6 +268,11 @@ plugin in `vite.config.ts` emits `app.webmanifest` (scope = the solo folder) and
 dashboard's own, so updates and offline work the same (`UpdateToast`, which also asks for a new version when the app
 comes back on screen, at most hourly). It limits what is shown, it is not access control: RLS is.
 
+Which links a project can be shared with is decided in one place, `projectLinks()` in `src/lib/projectLinks.ts`: solo
+(in `SOLO_IDS`), in the dashboard (public projects and tools without a solo app yet), invite (`isInvitable`). The Sharing page lists them per
+project with what the person will see; a Strumenti row hands out the first one without an invite. A new solo project
+gets its link in both for free.
+
 ## Which doc for which job
 
 | If you are... | Read |

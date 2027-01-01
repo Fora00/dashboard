@@ -9,6 +9,8 @@ import type { ProjectMeta } from './projects'
 export const SOLO_IDS = ['esercizi'] as const
 export type SoloId = (typeof SOLO_IDS)[number]
 
+export const isSolo = (id: string): id is SoloId => (SOLO_IDS as readonly string[]).includes(id)
+
 export const soloPath = (id: SoloId) => `app/only/${id}/`
 
 /** The scope is the solo folder, so the installed app cannot wander into the dashboard. */

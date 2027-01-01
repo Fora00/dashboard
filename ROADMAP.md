@@ -1061,6 +1061,15 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
       + routes in `src/solo/routes.tsx` + icons (`"solo": true` in `scripts/icons/choice.json`). No menu, sign-in or sync; any other
       route goes back to the project. Next: Zine, Cucina (foods and techniques only), Events. Known cost: the offline copy
       downloads the whole dashboard's files (~4.7 MB), not only the project's.
+      2027-01-01: links to hand out on /sharing, per project: solo, invite, or the dashboard page where there is no solo app yet,
+      each with what the person sees (`projectLinks()` in `src/lib/projectLinks.ts`); Strumenti rows give the same link.
+- [ ] SH3 **Sharing, two kinds, per person** (owner, 2027-01-01) [opus] [M], design first. (1) By email: the guest sees the dashboard
+      with only the projects granted, chosen finely where a project allows it (Learning courses). (2) Solo: no account, only the
+      projects shared, also several in one link. Different for each person and changeable afterwards, from /sharing.
+      Today: `project_members` can be changed per person at any time; `project_invites` is one link per project, the same for all;
+      a `learning_invites` link's courses cannot be edited; access is copied at join. Missing: a table of links (label, projects,
+      courses, revoked), the link id on the member and grant rows, RPCs to create / edit / revoke. A solo link carries no identity,
+      so changing one already sent needs a code looked up on the server.
 - [x] TS1 **Fewer tests, and less time spent writing them** (owner, 2026-12-31) [M] **DONE 2027-01-01**. Rule in `WORKFLOW.md` and
       in the builders' briefs (owner: only the essential things that break without them; tests needed while building are
       throwaways in `tests.local/`, gitignored). From 273 files and 3,491 tests to 194 and ~3,070 (-4,500 lines): gone are the ones on

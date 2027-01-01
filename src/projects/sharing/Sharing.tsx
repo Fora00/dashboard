@@ -6,8 +6,10 @@ import { supabase, syncEnabled } from '../../lib/sync'
 import { useAuth } from '../../lib/useAuth'
 import { useOwner } from '../../lib/useOwner'
 import type { ProjectMeta } from '../../lib/projects'
-import { publicProjects, shareable } from './shareable'
-import { APP_URL, projectInviteUrl, projectUrl, shareOrCopy } from '../../lib/projectInvites'
+import { LEARNING_ID, linkable, shareable } from './shareable'
+import { projectInviteUrl } from '../../lib/projectInvites'
+import { APP_URL, type ProjectLink } from '../../lib/projectLinks'
+import { shareOrCopy } from '../../lib/share'
 import { Button } from '../../components/Button'
 import { MoreMenu } from '../../components/MoreMenu'
 import { SectionTitle } from '../../components/SectionTitle'
@@ -16,8 +18,8 @@ import { ProjectIcon } from '../../components/ProjectIcon'
 import { runSafe } from '../../lib/runSafe'
 import { grantLabel } from '../learning/engine/access'
 import { GuestCard } from './GuestCard'
-import { ProjectInviteRow, PublicLinkRow } from './InviteRows'
 import { LearningInvites } from './LearningInvites'
+import { linkNoticeId, ProjectLinks } from './ProjectLinks'
 import { listBox, type Guest, type LearningInvite } from './shared'
 import { Card } from '../../components/Card'
 import { Chip } from '../../components/Chip'
@@ -32,9 +34,7 @@ import { SyncCard } from '../../components/SyncCard'
 
 // Learning is shared per course (learning_course_grants) with its own per-course links (learning_invites), not
 // the single project link; every other invitable project keeps one link each.
-const LEARNING_ID = 'learning'
 const hasLearning = shareable.some((p) => p.id === LEARNING_ID)
-const singleLinkProjects = shareable.filter((p) => p.id !== LEARNING_ID)
 
 const learningInviteText = (courses: string, token: string) =>
   `Entra nel mio 🎓 Learning (${courses}) sulla mia dashboard: apri il link e accedi con la tua email: ${projectInviteUrl(token)}`
@@ -205,7 +205,7 @@ export function Sharing() {
       })
       if (err) throw err
       if (!data) throw new Error('Non riesco a ottenere il link d’invito.')
-      await shareFor(p.id, projectInviteText(p, data))
+      await shareFor(linkNoticeId(p.id, 'invite'), projectInviteText(p, data))
     })
   }
 
@@ -223,8 +223,8 @@ export function Sharing() {
       const { data, error: err } = await supabase!.rpc('rotate_project_invite', { pid: p.id })
       if (err) throw err
       if (!data) throw new Error('Non riesco a reimpostare il link d’invito.')
-      setNotice({ id: p.id, text: 'Vecchio link annullato' })
-      await shareFor(p.id, projectInviteText(p, data))
+      setNotice({ id: linkNoticeId(p.id, 'invite'), text: 'Vecchio link annullato' })
+      await shareFor(linkNoticeId(p.id, 'invite'), projectInviteText(p, data))
     })
   }
 
@@ -278,8 +278,11 @@ export function Sharing() {
     })
   }
 
-  async function sharePublic(p: ProjectMeta) {
-    await shareFor(p.id, `${p.emoji} ${p.name}: ${projectUrl(p.path)}`).catch((err) => setError(friendlyError(err)))
+  async function shareLink(p: ProjectMeta, link: ProjectLink) {
+    if (!link.url) return shareInvite(p)
+    await shareFor(linkNoticeId(p.id, link.kind), `${p.emoji} ${p.name}: ${link.url}`).catch((err) =>
+      setError(friendlyError(err)),
+    )
   }
 
   const header = <PageHeader emoji="👥" title="Sharing" />
@@ -400,27 +403,23 @@ export function Sharing() {
         </div>
 
         <section className="min-w-0">
-          <SectionTitle>Link</SectionTitle>
+          <SectionTitle>Link da mandare</SectionTitle>
+          <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+            Scegli un progetto o uno strumento, poi che cosa vedrà chi apre il link.
+          </p>
           <div className={FOLD_CARD}>
-            <Fold title="Invito a un progetto" summary="un link ciascuno">
-              <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
-                Chi apre il link scrive la sua email e riceve solo quel progetto. Rimuovere un ospite reimposta il link.
-              </p>
-              <ul className="-mx-4 divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-                {singleLinkProjects.map((p) => (
-                  <ProjectInviteRow
-                    key={p.id}
-                    project={p}
-                    notice={notice?.id === p.id ? notice.text : null}
-                    busy={busy}
-                    onReset={() => void safe(resetInvite)(p)}
-                    onInvite={() => void safe(shareInvite)(p)}
-                  />
-                ))}
-              </ul>
-            </Fold>
+            {linkable.map((p) => (
+              <ProjectLinks
+                key={p.id}
+                project={p}
+                notice={notice}
+                busy={busy}
+                onShare={(link) => void safe(shareLink)(p, link)}
+                onResetInvite={() => void safe(resetInvite)(p)}
+              />
+            ))}
             {hasLearning && (
-              <Fold title="Invito a Learning" summary={`per corso · ${learningInvites.length} link`}>
+              <Fold title="🎓 Learning" summary={`invito per corso · ${learningInvites.length} link`}>
                 <LearningInvites
                   invites={learningInvites}
                   busy={busy}
@@ -430,23 +429,6 @@ export function Sharing() {
                   onReset={(inv) => void safe(resetLearningInvite)(inv)}
                   onDelete={(inv) => void safe(deleteLearningInvite)(inv)}
                 />
-              </Fold>
-            )}
-            {publicProjects.length > 0 && (
-              <Fold title="Pubblici, senza invito">
-                <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
-                  Chiunque abbia il link li usa, senza accedere.
-                </p>
-                <ul className="-mx-4 divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-                  {publicProjects.map((p) => (
-                    <PublicLinkRow
-                      key={p.id}
-                      project={p}
-                      notice={notice?.id === p.id ? notice.text : null}
-                      onShare={() => void safe(sharePublic)(p)}
-                    />
-                  ))}
-                </ul>
               </Fold>
             )}
           </div>
