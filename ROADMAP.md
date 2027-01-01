@@ -1065,6 +1065,9 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
       each with what the person sees (`projectLinks()` in `src/lib/projectLinks.ts`); Strumenti rows give the same link.
       2027-01-01: solo apps also for Spirit Island, Zine, Events and Cucina (foods and techniques only, `SOLO_PART`); what a project
       leaves out there is behind `SOLO_PAGE`. To try on the phone: install, icon, offline.
+      2027-01-01: several solo projects in one link, `app/only/?p=esercizi,zine`, ticked on /sharing (`SoloPicker.tsx`,
+      `soloIdsFrom()`): a list of just those, also offline. Public projects only, the address can be edited. Not an installable
+      app (no manifest); that Add to Home Screen on iPhone keeps the address is to be tried.
 - [ ] SH3 **Sharing, two kinds, per person** (owner, 2027-01-01) [opus] [M], design first. (1) By email: the guest sees the dashboard
       with only the projects granted, chosen finely where a project allows it (Learning courses). (2) Solo: no account, only the
       projects shared, also several in one link. Different for each person and changeable afterwards, from /sharing.

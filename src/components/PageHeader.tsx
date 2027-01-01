@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type { CloudSync } from '../lib/cloudSync'
 import { projectForPath } from '../lib/accent'
-import { SOLO_PAGE } from '../lib/soloPage'
+import { SOLO_BACK, SOLO_PAGE } from '../lib/soloPage'
 import { useProjectAccent } from '../lib/useProjectAccent'
 import { SyncCloud } from './SyncCloud'
 
@@ -53,8 +53,9 @@ function defaultBack(pathname: string): BackTarget | null {
   const project = projectForPath(pathname)
   if (!project) return { to: '/', label: 'Progetti' }
   if (pathname !== project.path) return { to: project.path, label: project.name }
-  // Tools are not in the menu: they are listed on Strumenti (a solo app has neither).
-  return project.tool && !SOLO_PAGE ? { to: '/strumenti', label: 'Strumenti' } : null
+  if (SOLO_PAGE) return SOLO_BACK
+  // Tools are not in the menu: they are listed on Strumenti.
+  return project.tool ? { to: '/strumenti', label: 'Strumenti' } : null
 }
 
 export function PageHeader({ emoji, title, subtitle, back, sync, children }: Props) {

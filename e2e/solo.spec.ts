@@ -90,6 +90,28 @@ for (const id of SOLO_IDS) {
   })
 }
 
+test('several projects in one link: a list of just those, also offline', async ({ page, context }) => {
+  const url = 'app/only/?p=esercizi,zine,cucina,life'
+  await page.goto(url)
+  await expect(page.locator('main a')).toHaveText([/Esercizi/, /Zine/, /Cucina/])
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0)
+  await expect(page.getByText(/Installa l'app|Accedi/)).toHaveCount(0)
+  for (const name of [/^Esercizi/, /^Zine/, /^Cucina/]) {
+    await page.getByRole('link', { name }).click()
+    await expect(page.locator('h1, .logo').first()).toHaveText(new RegExp(name.source.slice(1)))
+    await page.getByRole('link', { name: 'Progetti' }).click()
+    await expect(page.locator('main a')).toHaveCount(3)
+  }
+  for (const other of ['life', 'events', 'cucina/ricettario']) {
+    await page.goto(`${url}#/${other}`)
+    await expect(page).toHaveURL(/cucina,life#\/$/)
+  }
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('main a')).toHaveCount(3)
+})
+
 test('Events alone: the events the owner picked by hand are not "saved" by the visitor', async ({ page }) => {
   await withEvents(page)
   await page.goto('app/only/events/')

@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
 import { projects } from './src/lib/projects'
-import { SOLO_IDS, soloManifest, soloPath } from './src/lib/soloProject'
+import { SOLO_IDS, SOLO_LIST_PATH, soloManifest, soloPath } from './src/lib/soloProject'
 import { projectManifest, projectManifestHref, type AppManifestBase } from './src/lib/projectManifest'
 
 function gitCommit(): string {
@@ -117,7 +117,8 @@ function projectManifests(): Plugin {
 
 /**
  * Solo apps (SH2, src/lib/soloProject.ts): emits app/only/<id>/app.webmanifest and links it from that page in
- * place of the dashboard's manifest, which VitePWA adds to every html file (so this plugin comes after it).
+ * place of the dashboard's manifest, which VitePWA adds to every html file (so this plugin comes after it). The page
+ * for several projects (app/only/?p=) has none: a manifest has one fixed start address and would lose the list.
  */
 function soloApps(): Plugin {
   return {
@@ -138,6 +139,11 @@ function soloApps(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
+        if (ctx.path === `/${SOLO_LIST_PATH}index.html`) {
+          const out = html.replace(/<link rel="manifest"[^>]*>/, '')
+          if (out === html) throw new Error('solo list: no manifest link to remove')
+          return out
+        }
         const id = SOLO_IDS.find((x) => ctx.path === `/${soloPath(x)}index.html`)
         if (!id) return html
         const main = `href="${BASE}manifest.webmanifest"`
@@ -157,7 +163,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      input: ['index.html', ...SOLO_IDS.map((id) => `${soloPath(id)}index.html`)],
+      input: ['index.html', `${SOLO_LIST_PATH}index.html`, ...SOLO_IDS.map((id) => `${soloPath(id)}index.html`)],
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/@supabase')) return 'vendor-supabase'
@@ -229,6 +235,8 @@ export default defineConfig({
         ],
         // A solo app address never falls back to the dashboard's page (its own page is precached).
         navigateFallbackDenylist: [/\/app\/only\//],
+        // workbox's own two, and the projects of a solo list: app/only/?p=... is the precached page, also offline.
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^p$/],
         globIgnores: ['**/assets/zine-heic-*.js'],
         // Course content is cached on demand, not on install (see learningContentPrecache).
         manifestTransforms: [learningContent.manifestTransform],

@@ -270,6 +270,12 @@ comes back on screen, at most hourly). Inside a project, `SOLO_PAGE` (`src/lib/s
 out or is the owner's: the ☁️, the back link of a tool, in Events the Things button, the seed and the hand-picked events
 under Salvati, in Cucina everything but foods and techniques (`SOLO_PART` says so to who gets the link). It limits what is shown, it is not access control: RLS is.
 
+Several projects in one link: `app/only/?p=esercizi,zine` (`soloIdsFrom()`, unknown ids dropped) opens on a list of just
+those (`src/solo/SoloList.tsx`); picked on the Sharing page. That page has no manifest and no install tip, because a
+manifest has one fixed start address and would lose the list; that "Add to Home Screen" on an iPhone then keeps the whole
+address is **not proven**. Workbox ignores `p` (`ignoreURLParametersMatching`), so it opens offline. The list is in the
+address and anyone can change it: public projects only.
+
 Which links a project can be shared with is decided in one place, `projectLinks()` in `src/lib/projectLinks.ts`: solo
 (in `SOLO_IDS`), in the dashboard (public projects and tools without a solo app yet), invite (`isInvitable`). The Sharing page lists them per
 project with what the person will see; a Strumenti row hands out the first one without an invite. A new solo project

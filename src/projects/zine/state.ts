@@ -1,4 +1,4 @@
-import { SOLO_PAGE } from '../../lib/soloPage'
+import { SOLO_BACK, SOLO_PAGE } from '../../lib/soloPage'
 import type { Edge, MarginSide, Margins } from './margins'
 import type { Targets } from './snap'
 import { COLORS } from './looks'
@@ -330,13 +330,21 @@ const newState = (): EditorState => ({
   followTimer: undefined,
 })
 
+/** The bar's ←: Strumenti, or the list of a link with several projects; a solo app has none. */
+function backLink(): string {
+  const back = SOLO_PAGE ? SOLO_BACK : { to: '/strumenti', label: 'Strumenti' }
+  return back
+    ? `<a class="z-back ${ui.icon}" href="#${back.to}" aria-label="${back.label}" title="${back.label}">←</a>`
+    : ''
+}
+
 /** Starts a fresh editor inside `root`: state, skeleton and the roots print and PDF are built in. */
 export function openEditor(root: HTMLElement): void {
   ed = newState()
   // DOM skeleton (ids of the original became classes, queried inside root).
   root.innerHTML = `
     <header class="z-bar">
-      ${SOLO_PAGE ? '' : `<a class="z-back ${ui.icon}" href="#/strumenti" aria-label="Strumenti" title="Strumenti">←</a>`}
+      ${backLink()}
       <span class="logo"><span aria-hidden="true">✂️</span> Zine</span>
       <button data-act="text" class="z-add ${ui.btn}">+ Testo</button>
       <button data-act="image" class="z-add ${ui.btn}">+ Immagine</button>

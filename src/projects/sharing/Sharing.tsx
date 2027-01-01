@@ -20,6 +20,7 @@ import { grantLabel } from '../learning/engine/access'
 import { GuestCard } from './GuestCard'
 import { LearningInvites } from './LearningInvites'
 import { linkNoticeId, ProjectLinks } from './ProjectLinks'
+import { SoloPicker } from './SoloPicker'
 import { listBox, type Guest, type LearningInvite } from './shared'
 import { Card } from '../../components/Card'
 import { Chip } from '../../components/Chip'
@@ -408,6 +409,10 @@ export function Sharing() {
             Scegli un progetto o uno strumento, poi che cosa vedrà chi apre il link.
           </p>
           <div className={FOLD_CARD}>
+            <SoloPicker
+              notice={notice?.id === 'solo:list' ? notice.text : null}
+              onShare={(text) => void safe(shareFor)('solo:list', text)}
+            />
             {linkable.map((p) => (
               <ProjectLinks
                 key={p.id}

@@ -16,6 +16,14 @@ export const isSolo = (id: string): id is SoloId => (SOLO_IDS as readonly string
 
 export const soloPath = (id: SoloId) => `app/only/${id}/`
 
+/** Several projects in one link: app/only/?p=<id>,<id>. The address says which; it is a list, not a protection. */
+export const SOLO_LIST_PATH = 'app/only/'
+
+/** The projects of a list address (`?p=`): known ones only, each once. */
+export function soloIdsFrom(search: string): SoloId[] {
+  return [...new Set((new URLSearchParams(search).get('p') ?? '').split(','))].filter(isSolo)
+}
+
 /** The scope is the solo folder, so the installed app cannot wander into the dashboard. */
 export function soloManifest(
   p: Pick<ProjectMeta, 'name' | 'description'> & { id: SoloId },

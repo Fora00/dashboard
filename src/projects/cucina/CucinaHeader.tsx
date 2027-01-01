@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { segmentClass } from '../../components/SegmentedTabs'
 import { sync } from '../../lib/cucinaSync'
-import { SOLO_PAGE } from '../../lib/soloPage'
+import { SOLO_BACK, SOLO_PAGE } from '../../lib/soloPage'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 
 // Five sections must fit an iPhone's width: tighter there, scrolling if the text is larger.
@@ -58,7 +58,7 @@ export function CucinaHeader({ children }: { children?: ReactNode }) {
   const guest = useGuestViewer()
   return (
     <>
-      <PageHeader emoji="🍳" title="Cucina" back={null} sync={guest ? undefined : sync}>
+      <PageHeader emoji="🍳" title="Cucina" back={SOLO_BACK} sync={guest ? undefined : sync}>
         {/* Always there, so the sections stay at the same height on every page. */}
         <div className="flex min-h-10 items-center gap-2">{children}</div>
       </PageHeader>

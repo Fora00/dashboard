@@ -1,5 +1,5 @@
 import { isInvitable, type ProjectMeta } from './projects'
-import { isSolo, SOLO_PART, soloPath } from './soloProject'
+import { isSolo, SOLO_LIST_PATH, SOLO_PART, soloPath, type SoloId } from './soloProject'
 
 // The links a project can be shared with. Pure: one place decides, for the Sharing page and the Strumenti rows.
 
@@ -14,6 +14,10 @@ export interface ProjectLink {
   url?: string
 }
 
+/** One address for the chosen solo projects; for a single one, its own solo app. */
+export const soloUrl = (ids: readonly [SoloId, ...SoloId[]]): string =>
+  APP_URL + (ids.length === 1 ? soloPath(ids[0]) : `${SOLO_LIST_PATH}?p=${ids.join(',')}`)
+
 /** The kinds of link that exist for `p`, the narrowest first. Sharing is solo or by invite (owner, 2027-01-01): the plain
  *  dashboard link only stands in where there is no solo app yet. */
 export function projectLinks(p: ProjectMeta): ProjectLink[] {
@@ -25,7 +29,7 @@ export function projectLinks(p: ProjectMeta): ProjectLink[] {
       kind: 'solo',
       label: `Solo ${p.name}`,
       sees: `Vede solo ${p.name}${part ? ` (${part.replace(/\.$/, '').toLowerCase()})` : ''}, da installare anche come app. Senza account: i suoi dati restano sul suo dispositivo.`,
-      url: `${APP_URL}${soloPath(p.id)}`,
+      url: soloUrl([p.id]),
     })
   } else if (p.public || p.tool) {
     links.push({
