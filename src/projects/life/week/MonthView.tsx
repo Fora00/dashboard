@@ -300,7 +300,7 @@ export function MonthView({
             </Card>
           )}
 
-          <MoneyMonthRow month={month} />
+          <MoneyMonthRow month={month} partial={report.partial} />
 
           <div className={FOLD_CARD}>
             {liveHabits > 0 && (

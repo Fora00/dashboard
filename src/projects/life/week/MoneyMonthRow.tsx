@@ -3,8 +3,9 @@ import { useMonthClose } from '../../money/monthClose'
 import { euro } from '../../money/moneyStats'
 import { LinkRow } from './LinkRow'
 
-/** The month's money in three facts (money's own reader); a tap opens that month in Soldi. Nothing without data. */
-export function MoneyMonthRow({ month }: { month: string }) {
+/** The month's money in three facts (money's own reader); a tap opens that month in Soldi. Nothing without data;
+ *  a month not over yet says "finora". */
+export function MoneyMonthRow({ month, partial }: { month: string; partial: boolean }) {
   const m = useMonthClose(month)
   if (!m) return null
   const named = m.over.slice(0, 2).map((o) => `${o.category} +${euro(o.by)}`)
@@ -18,7 +19,9 @@ export function MoneyMonthRow({ month }: { month: string }) {
       title="💶 Soldi"
       summary={
         <>
-          <span className="block">messo da parte {signedEuro(m.kept)}</span>
+          <span className="block">
+            {partial && 'finora '}messo da parte {signedEuro(m.kept)}
+          </span>
           <span className="block">{budgets}</span>
           {m.change !== null && <span className="block">Patrimonio {signedEuro(m.change)}</span>}
         </>
