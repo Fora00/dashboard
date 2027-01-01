@@ -1,3 +1,4 @@
+import { ImportRedirect } from './projects/import/ImportRedirect'
 import { lazy, useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { rememberRoute } from './lib/lastRoute'
@@ -32,11 +33,8 @@ const YearPixels = page(() => import('./projects/life/year/YearPixels'), 'YearPi
 const Insieme = page(() => import('./projects/life/insieme/Insieme'), 'Insieme')
 const Learning = page(() => import('./projects/learning/Learning'), 'Learning')
 const Money = page(() => import('./projects/money/Money'), 'Money')
-const MoneyImport = page(() => import('./projects/money/MoneyImport'), 'MoneyImport')
 const MoneyCategoryPage = page(() => import('./projects/money/MoneyCategoryPage'), 'MoneyCategoryPage')
 const MoneyBalances = page(() => import('./projects/money/MoneyBalances'), 'MoneyBalances')
-const MoneyBalancesImport = page(() => import('./projects/money/MoneyBalancesImport'), 'MoneyBalancesImport')
-const MoneyTxImport = page(() => import('./projects/money/MoneyTxImport'), 'MoneyTxImport')
 const MoneyRecurring = page(() => import('./projects/money/MoneyRecurring'), 'MoneyRecurring')
 const MoneyPayees = page(() => import('./projects/money/MoneyPayees'), 'MoneyPayees')
 const MoneySearch = page(() => import('./projects/money/MoneySearch'), 'MoneySearch')
@@ -152,11 +150,11 @@ export default function App() {
           <Route path="/life/anno" element={<YearPixels />} />
           <Route path="/life/insieme" element={<Insieme />} />
           <Route path="/soldi" element={<Money />} />
-          <Route path="/soldi/import" element={<MoneyImport />} />
+          <Route path="/soldi/import" element={<ImportRedirect kind="money" />} />
           <Route path="/soldi/categoria/:name" element={<MoneyCategoryPage />} />
           <Route path="/soldi/patrimonio" element={<MoneyBalances />} />
-          <Route path="/soldi/patrimonio/import" element={<MoneyBalancesImport />} />
-          <Route path="/soldi/transazioni/import" element={<MoneyTxImport />} />
+          <Route path="/soldi/patrimonio/import" element={<ImportRedirect kind="balances" />} />
+          <Route path="/soldi/transazioni/import" element={<ImportRedirect kind="transactions" />} />
           <Route path="/soldi/ricorrenti" element={<MoneyRecurring />} />
           <Route path="/soldi/beneficiari" element={<MoneyPayees />} />
           <Route path="/soldi/confronta" element={<MoneyCompare />} />

@@ -1,3 +1,4 @@
+import { FROM_MAC } from './fromMac'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -21,7 +22,7 @@ import { availableMonths, monthLabel } from './moneyPeriod'
 
 // Soldi (/soldi): monthly totals per GreenBooks category, mirrored from
 // ~/life/money/data/monthly-totals.csv by the import link (npm run
-// sync:soldi:link → /soldi/import). The totals are read-only here: the CSV is
+// sync:soldi → /import). The totals are read-only here: the CSV is
 // the source of truth. Budgets (MO8): GreenBooks budgets come with the CSV, and
 // a tap on a category sets dashboard budgets on top (moneyBudgets.ts
 // applyBudgets, applied right after the "escludi il mese in corso" filter, so
@@ -58,7 +59,7 @@ export function Money() {
               { label: 'Confronta periodi', to: '/soldi/confronta' },
               { label: 'Ricorrenti', to: '/soldi/ricorrenti' },
               { label: 'Beneficiari', to: '/soldi/beneficiari' },
-              { label: 'Importa transazioni', to: '/soldi/transazioni/import' },
+              { label: 'Importa dal Mac', to: '/import' },
             ]}
           />
         </div>
@@ -68,11 +69,7 @@ export function Money() {
       choices === undefined ||
       balances === undefined ? null : lines.length === 0 ? (
         <div className="mt-6">
-          <EmptyState
-            emoji="💶"
-            title="Ancora nessun dato"
-            hint="Apri il link stampato da npm run sync:soldi:link (in ~/life) per importare i totali mensili."
-          />
+          <EmptyState emoji="💶" title="Ancora nessun dato" hint={FROM_MAC} />
         </div>
       ) : (
         <MoneyMonthBody lines={lines} rules={rules} choices={choices} balances={balances} />

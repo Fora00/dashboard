@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BudgetedLine } from './moneyBudgets'
 import { UBER_LABEL, type Group } from './moneyGroups'
 import { monthLabel, shortMonth } from './moneyPeriod'
@@ -6,7 +6,8 @@ import { euro } from './moneyStats'
 import { needWantBars } from './yearView'
 import { MUTED } from '../../components/text'
 
-// Andamento tab: Need / Want bars, month by month.
+// Andamento tab: Need / Want bars, month by month. Drawn at the width it has on the page (RV13), so the text keeps
+// its size on a phone; every month reads its figures to VoiceOver.
 
 export function NeedWantChart({
   lines,
@@ -31,7 +32,26 @@ export function NeedWantChart({
     () => needWantBars(lines, groups, months, withOneoff).map((b) => ({ ...b, m: b.month, inc: b.income })),
     [lines, groups, months, withOneoff],
   )
-  const W = 700
+  const box = useRef<HTMLDivElement>(null)
+  const [W, setW] = useState(700)
+  useEffect(() => {
+    if (!box.current) return
+    const seen = new ResizeObserver(([e]) => {
+      if (e && e.contentRect.width > 0) setW(Math.round(e.contentRect.width))
+    })
+    seen.observe(box.current)
+    return () => seen.disconnect()
+  }, [])
+  const figures = (d: (typeof data)[number]) =>
+    [
+      `Need ${euro(d.need)}`,
+      `Want ${euro(d.want)}`,
+      d.none > 0 && `fuori da Need/Want ${euro(d.none)}`,
+      d.one > 0 && `una tantum ${euro(d.one)}`,
+      `entrate ${euro(d.inc)}`,
+    ]
+      .filter(Boolean)
+      .join(', ')
   const H = 240
   const L = 44
   const B = 24
@@ -52,7 +72,7 @@ export function NeedWantChart({
     ['one', 'url(#money-hatch)', 'Una tantum'],
   ] as const
   return (
-    <div data-testid={testId}>
+    <div ref={box} data-testid={testId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">{title}</h2>
         <label className="flex min-h-10 items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
@@ -68,7 +88,7 @@ export function NeedWantChart({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="mt-1 block h-auto w-full"
-        role={onPick ? 'group' : 'img'}
+        role="group"
         aria-label={`Uscite Need e Want ed entrate, ${title.toLowerCase()}`}
       >
         <defs>
@@ -79,7 +99,7 @@ export function NeedWantChart({
         {ticks.map((v) => (
           <g key={v}>
             <line x1={L} x2={W} y1={y(v)} y2={y(v)} className="stroke-slate-200 dark:stroke-slate-700" />
-            <text x={L - 6} y={y(v) + 4} textAnchor="end" className="fill-slate-500 text-[11px]">
+            <text x={L - 6} y={y(v) + 4} textAnchor="end" className="fill-slate-500 text-[11px] dark:fill-slate-400">
               {v / 100 >= 1000 ? `${v / 100000}k` : Math.round(v / 100)}
             </text>
           </g>
@@ -88,7 +108,7 @@ export function NeedWantChart({
           const x = L + i * bw + (bw - barW) / 2
           let base = 0
           return (
-            <g key={d.m}>
+            <g key={d.m} {...(onPick ? {} : { role: 'img', 'aria-label': `${monthLabel(d.m)}: ${figures(d)}` })}>
               {KEYS.map(([k, fill, name]) => {
                 const v = d[k]
                 if (v <= 0) return null
@@ -111,7 +131,12 @@ export function NeedWantChart({
               >
                 <title>{`${monthLabel(d.m)} · entrate: ${euro(d.inc)}`}</title>
               </line>
-              <text x={x + barW / 2} y={H - 6} textAnchor="middle" className="fill-slate-500 text-[11px]">
+              <text
+                x={x + barW / 2}
+                y={H - 6}
+                textAnchor="middle"
+                className="fill-slate-500 text-[11px] dark:fill-slate-400"
+              >
                 {shortMonth(d.m)}
               </text>
               {onPick && (canPick?.(d.m) ?? true) && (
@@ -123,7 +148,7 @@ export function NeedWantChart({
                   fill="transparent"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Apri ${monthLabel(d.m)}`}
+                  aria-label={`Apri ${monthLabel(d.m)}: ${figures(d)}`}
                   className="cursor-pointer outline-none hover:fill-slate-500/10 focus-visible:fill-slate-500/15"
                   onClick={() => onPick(d.m)}
                   onKeyDown={(e) => {
@@ -132,7 +157,7 @@ export function NeedWantChart({
                     onPick(d.m)
                   }}
                 >
-                  <title>{`${monthLabel(d.m)}: Need ${euro(d.need)}, Want ${euro(d.want)}, entrate ${euro(d.inc)}`}</title>
+                  <title>{`${monthLabel(d.m)}: ${figures(d)}`}</title>
                 </rect>
               )}
             </g>

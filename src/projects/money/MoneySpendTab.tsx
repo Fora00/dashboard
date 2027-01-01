@@ -150,7 +150,7 @@ export function SpendTab({
       {depth === 0 && tree.some((n) => n.id === 'none') && (
         <p className={`mt-2 ${MUTED}`}>
           «Fuori da Need/Want»: uscite di macro senza uber (es. Investimenti) e categorie senza macro («Da assegnare»).
-          La mappa è in ~/life (money/data/category-macros.tsv); arriva con il prossimo link.
+          I gruppi si decidono sul Mac e arrivano con il prossimo import.
         </p>
       )}
       <p className={`mt-2 ${MUTED}`}>

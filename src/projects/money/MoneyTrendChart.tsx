@@ -1,3 +1,4 @@
+import { FOCUS_RING_INSET } from '../../components/focus'
 import { useState } from 'react'
 import { MONTHS_IT } from './moneyPeriod'
 
@@ -133,7 +134,7 @@ export function MoneyTrendChart({ months, line, bars, fit = false, format, title
             <button
               key={m}
               type="button"
-              className="relative h-full min-w-0 flex-1 focus-visible:bg-slate-100/60 focus-visible:outline-none dark:focus-visible:bg-slate-800/60"
+              className={`relative h-full min-w-0 flex-1 rounded-md ${FOCUS_RING_INSET}`}
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
               onBlur={() => setActive(null)}

@@ -1,5 +1,5 @@
+import { FROM_MAC } from './fromMac'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useListParams, useSearchText } from '../../lib/listState'
 import { useToday } from '../../lib/useToday'
 import { Card } from '../../components/Card'
@@ -39,17 +39,7 @@ export function MoneySearch() {
       />
       {tx !== undefined && tx.length === 0 ? (
         <div className="mt-6">
-          <EmptyState
-            emoji="🔎"
-            title="Ancora nessuna transazione"
-            hint="Sul Mac, in ~/life, _sync/greenbooks-sync.sh (oppure npm run sync:transazioni:link -- --open nel dashboard), poi Importa."
-          />
-          <Link
-            to="/soldi/transazioni/import"
-            className="mt-3 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-2"
-          >
-            Importa transazioni →
-          </Link>
+          <EmptyState emoji="🔎" title="Ancora nessuna transazione" hint={FROM_MAC} />
         </div>
       ) : (
         <div className="mt-6 space-y-4">

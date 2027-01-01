@@ -15,7 +15,7 @@ import { TICKS_LINK_MAX_PARAM } from '../life/model/ticks.ts'
 // that previews every queued import at once. Each value is EXACTLY the `d`
 // param of the kind's own page (/life/oggi, /life/import, /habits/import,
 // /siti/import, /soldi/import, /soldi/patrimonio/import, /soldi/transazioni/import): same codec, same
-// max length. `engines` (EA1b) has no page of its own: the hub is its page. This file is the
+// max length. The three Soldi ones have no page any more (RV13): their links redirect here (ImportRedirect.tsx). `engines` (EA1b) has no page of its own: the hub is its page. This file is the
 // pure part shared by the page (ImportHub.tsx) and the Mac scripts
 // (scripts/importQueue.ts, scripts/import-open.ts): no React, no Dexie.
 //

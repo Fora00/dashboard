@@ -1,7 +1,8 @@
+import { FROM_MAC } from './fromMac'
 import { CategoryName } from './CategoryName'
 import { dayKey } from '../../lib/dates'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type MoneyRecurringChoice, type MoneyTotal, type MoneyTransaction } from '../../lib/db'
 import { Button } from '../../components/Button'
@@ -46,19 +47,7 @@ export function MoneyRecurring() {
       />
       <div className="mt-6">
         {tx === undefined || lines === undefined || choices === undefined ? null : tx.length === 0 ? (
-          <>
-            <EmptyState
-              emoji="🔁"
-              title="Ancora nessuna transazione"
-              hint="I pagamenti ricorrenti si trovano nelle transazioni: sul Mac, in ~/life, _sync/greenbooks-sync.sh (oppure npm run sync:transazioni:link -- --open nel dashboard), poi Importa."
-            />
-            <Link
-              to="/soldi/transazioni/import"
-              className="mt-3 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-2"
-            >
-              Importa transazioni →
-            </Link>
-          </>
+          <EmptyState emoji="🔁" title="Ancora nessuna transazione" hint={FROM_MAC} />
         ) : (
           <RecurringBody tx={tx} lines={lines} choices={choices} />
         )}
@@ -120,6 +109,10 @@ function RecurringBody({
         hint="Serve lo stesso titolo in almeno 4 mesi (o nello stesso mese di 2 anni), con importi simili."
       />
     )
+  // The big ones to expect: a yearly payment is easy to forget.
+  const yearly = [...s.active, ...s.fresh]
+    .filter((r) => r.cadence === 'yearly')
+    .sort((a, b) => a.next.localeCompare(b.next))
   const live = s.active.length + s.fresh.length
   return (
     <div className="space-y-6">
@@ -128,6 +121,20 @@ function RecurringBody({
         <Stat label="all'anno" value={euro(s.perYear)} sub={`${live} ${live === 1 ? 'ricorrente' : 'ricorrenti'}`} />
         <Stat label="al mese, in media" value={euro(Math.round(s.perYear / 12))} />
       </div>
+      {yearly.length > 0 && (
+        <section aria-label="Pagamenti annuali in arrivo" data-testid="recurring-yearly">
+          <SectionTitle>Annuali in arrivo</SectionTitle>
+          <Card className="divide-y divide-slate-200 !py-1 dark:divide-slate-700">
+            {yearly.map((r) => (
+              <div key={r.key} className="flex min-h-10 items-center gap-3 text-sm">
+                <span className="min-w-0 flex-1 break-words">{r.name}</span>
+                <span className={MUTED}>{dayLabel(r.next, today)}</span>
+                <span className="shrink-0 tabular-nums">{euro(r.amount)}</span>
+              </div>
+            ))}
+          </Card>
+        </section>
+      )}
       <Section title="Attivi" testId="recurring-active" rows={s.active} render={row} />
       <Section
         title="Nuovi"

@@ -1,6 +1,7 @@
+import { FROM_MAC } from './fromMac'
 import { useMemo, useState } from 'react'
 import { dayKey } from '../../lib/dates'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { type MoneyTotal, type MoneyTransaction } from '../../lib/db'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
@@ -39,19 +40,7 @@ export function MoneyPayees() {
       />
       <div className="mt-6">
         {tx === undefined || lines === undefined ? null : tx.length === 0 ? (
-          <>
-            <EmptyState
-              emoji="🏪"
-              title="Ancora nessuna transazione"
-              hint="Sul Mac, in ~/life, _sync/greenbooks-sync.sh (oppure npm run sync:transazioni:link -- --open nel dashboard), poi Importa."
-            />
-            <Link
-              to="/soldi/transazioni/import"
-              className="mt-3 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-2"
-            >
-              Importa transazioni →
-            </Link>
-          </>
+          <EmptyState emoji="🏪" title="Ancora nessuna transazione" hint={FROM_MAC} />
         ) : (
           <PayeesBody tx={tx} lines={lines} />
         )}

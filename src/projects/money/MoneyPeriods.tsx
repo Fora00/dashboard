@@ -1,6 +1,6 @@
+import { FROM_MAC } from './fromMac'
 import { CategoryName } from './CategoryName'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import type { MoneyBudget, MoneyBudgetChoice, MoneyGoal } from '../../lib/db'
 import { Card } from '../../components/Card'
 import { SectionTitle } from '../../components/SectionTitle'
@@ -332,13 +332,7 @@ function MoneyView(props: {
 
       <CopyBudgets rules={rules} />
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        Dati da <code>monthly-totals.csv</code>: aggiorna con <code>npm run sync:soldi:link</code> e apri il link (
-        <Link to="/soldi/import" className="underline">
-          importa
-        </Link>
-        ).
-      </p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">{FROM_MAC}</p>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { keptOf, totalsOf, type Line } from './moneyStats'
 import type { BalanceGroup } from '../../lib/db'
 import { BALANCE_GROUPS } from './balancesCsv'
 import { addMonths, monthsIn } from './moneyPeriod'
@@ -87,6 +88,17 @@ export function monthSummary(rows: readonly BalanceRow[], month: string): MonthS
     prev: of(addMonths(month, -1)),
     yearAgo: of(addMonths(month, -12)),
   }
+}
+
+/** Why the total moved in `month`: messo da parte + loans and refunds (pass) should be the whole change; `rest` is
+ *  what they do not explain. null without the month before, or without that month's totals. */
+export function changeParts(s: MonthSummary, totals: readonly Line[], month: string) {
+  const lines = totals.filter((l) => l.month === month)
+  if (!s.prev || lines.length === 0) return null
+  const t = totalsOf(lines)
+  const change = s.now.total - s.prev.total
+  const kept = keptOf(t)
+  return { change, kept, pass: t.pass, rest: change - kept - t.pass }
 }
 
 export interface AccountRow {

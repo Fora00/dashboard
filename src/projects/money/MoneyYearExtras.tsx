@@ -2,6 +2,7 @@ import { CategoryName } from './CategoryName'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { MoneyTransaction } from '../../lib/db'
 import { Card } from '../../components/Card'
+import { FOCUS_RING } from '../../components/focus'
 import { MUTED } from '../../components/text'
 import { FoldRow } from './MoneyParts'
 import { TxRows } from './MoneyTxList'
@@ -130,13 +131,14 @@ function PayeeChanges({
   )
 }
 
-// Light to dark, one class per level 0..HEAT_LEVELS.
+// One class per level 0..HEAT_LEVELS: darker = more on light, lighter = more on dark. Level 1 stands well apart
+// from a day without spend (U2-6).
 const HEAT = [
   'bg-slate-100 dark:bg-slate-800',
-  'bg-sky-200 dark:bg-sky-950',
-  'bg-sky-400 dark:bg-sky-800',
-  'bg-sky-600 dark:bg-sky-600',
-  'bg-sky-800 dark:bg-sky-400',
+  'bg-sky-300 dark:bg-sky-700',
+  'bg-sky-500 dark:bg-sky-500',
+  'bg-sky-700 dark:bg-sky-300',
+  'bg-sky-950 dark:bg-sky-100',
 ]
 
 export function SpendCalendar({
@@ -174,7 +176,7 @@ export function SpendCalendar({
                     <button
                       key={date}
                       type="button"
-                      className={`aspect-square rounded-[2px] ${HEAT[scale.level(v)]} ${picked === date ? 'ring-2 ring-slate-900 dark:ring-slate-100' : ''}`}
+                      className={`aspect-square rounded-[2px] focus-visible:relative focus-visible:z-10 ${FOCUS_RING} ${HEAT[scale.level(v)]} ${picked === date ? 'ring-2 ring-slate-900 dark:ring-slate-100' : ''}`}
                       aria-label={`${di + 1} ${name}: ${v ? euro(v) : 'nessuna spesa'}`}
                       aria-pressed={picked === date}
                       title={`${di + 1} ${name}: ${euro(v)}`}
@@ -209,8 +211,8 @@ export function SpendCalendar({
         </div>
       )}
       <p className={`mt-2 ${MUTED}`}>
-        Colori per quarti dei giorni con spese: i giorni enormi (affitto, viaggi) sono i più scuri senza schiacciare gli
-        altri. Senza debiti e Gestione.
+        Colori per quarti dei giorni con spese: i giorni enormi (affitto, viaggi) hanno il colore più forte senza
+        schiacciare gli altri. Senza debiti e Gestione.
       </p>
     </Card>
   )

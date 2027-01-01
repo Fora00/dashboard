@@ -1,3 +1,4 @@
+import { FOCUS_RING_INSET } from '../../components/focus'
 import { useState } from 'react'
 import { MONTHS_IT, euro, euroShort, keptOf, type Totals } from './moneyStats'
 
@@ -103,7 +104,7 @@ export function MoneyMonthChart({ months, values, label, compare }: Props) {
               <button
                 key={m}
                 type="button"
-                className="relative h-full min-w-0 flex-1 rounded-md hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800"
+                className={`relative h-full min-w-0 flex-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 ${FOCUS_RING_INSET}`}
                 onMouseEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}

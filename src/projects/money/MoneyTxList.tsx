@@ -1,3 +1,4 @@
+import { FROM_MAC } from './fromMac'
 import { useState } from 'react'
 import type { MoneyTransaction } from '../../lib/db'
 import { MONTHS_IT } from './moneyPeriod'
@@ -36,8 +37,7 @@ export function MoneyTxList({ id, scope, category }: { id: string; scope: TxScop
         className={`mx-2 mb-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60 ${MUTED}`}
         data-testid="tx-none"
       >
-        Nessuna transazione importata per {label}. Sul Mac, in ~/life: _sync/greenbooks-sync.sh (oppure{' '}
-        <code>npm run sync:transazioni:link -- --open</code> nel dashboard), poi Importa.
+        Nessuna transazione importata per {label}. {FROM_MAC}
       </div>
     )
   const { list, total } = categoryTx(monthTx, category)

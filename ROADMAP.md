@@ -985,6 +985,10 @@ From round 4, Soldi (owner, 2026-12-27):
       **First half DONE 2027-01-01** (not yet tried on real devices): the open Budget row lists every category with a budget, left or
       over; the percentages say what they are a share of; Cerca takes amounts and dates and shows the last 20 when empty; tab,
       level and open category are in the URL, so Back from a category finds the month as it was.
+      **Second half DONE 2027-01-01** (not yet tried on real devices): one import page (the three old links redirect to /import);
+      one sentence says where the data comes from; Patrimonio says messo da parte + loans = change; Entrate says "di cui rimborsi";
+      the Need/Want chart is drawn at its real width and read month by month; calendar colours and focus marks; yearly payments to come.
+      Left: the month close (kept, categories over budget, change of Patrimonio).
 
 From round 5, Cucina + Meal Diary (owner, 2026-12-27):
 

@@ -1,3 +1,4 @@
+import { FROM_MAC } from './fromMac'
 import { useMemo, useState } from 'react'
 import { dayKey } from '../../lib/dates'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -62,9 +63,7 @@ export function ForecastRow({
   if (f === null)
     return (
       <FoldRow title="A fine mese" testId="money-forecast" summary="servono le transazioni">
-        <p className={MUTED}>
-          Per la previsione servono le transazioni: sul Mac, in ~/life, _sync/greenbooks-sync.sh, poi Importa.
-        </p>
+        <p className={MUTED}>Per la previsione servono le transazioni. {FROM_MAC}</p>
       </FoldRow>
     )
   return (

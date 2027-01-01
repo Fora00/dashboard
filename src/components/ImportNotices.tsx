@@ -1,7 +1,7 @@
 import { Card } from './Card'
 
-// Bits shared by the "link → preview → Importa" screens (/siti/import,
-// /soldi/import, /soldi/patrimonio/import and the import hub /import).
+// Bits shared by the "link → preview → Importa" screens (/siti/import
+// and the import hub /import).
 
 /** Shown when signed out: the import still works, on this device only. */
 export function SignedOutNotice() {

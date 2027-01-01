@@ -136,7 +136,7 @@ export function MoneyMonth(props: Props) {
           left={month === currentMonth() ? 'restano' : 'avanzati'}
         />
       )}
-      {tab === 'entrate' && <IncomeTab key={month} rows={rows.income} scope={{ month }} />}
+      {tab === 'entrate' && <IncomeTab key={month} rows={rows.income} groups={groups} scope={{ month }} />}
       {tab === 'andamento' && (
         <>
           <Card>

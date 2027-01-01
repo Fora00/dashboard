@@ -1,3 +1,4 @@
+import { FROM_MAC } from './fromMac'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
 import { EmptyState } from '../../components/EmptyState'
@@ -23,11 +24,7 @@ export function MoneyCompare() {
       rules === undefined ||
       choices === undefined ||
       goals === undefined ? null : lines.length === 0 ? (
-        <EmptyState
-          emoji="⚖️"
-          title="Ancora nessun dato"
-          hint="Apri il link stampato da npm run sync:soldi:link (in ~/life) per importare i totali mensili."
-        />
+        <EmptyState emoji="⚖️" title="Ancora nessun dato" hint={FROM_MAC} />
       ) : (
         <div className={PALETTE} data-testid="money-compare">
           <MoneyPeriods lines={lines} rules={rules} choices={choices} goals={goals} />

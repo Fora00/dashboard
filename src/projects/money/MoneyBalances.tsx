@@ -1,3 +1,4 @@
+import { FROM_MAC } from './fromMac'
 import { useMemo, useState } from 'react'
 import type { MoneyBalance } from '../../lib/db'
 import { useToday } from '../../lib/useToday'
@@ -15,6 +16,7 @@ import {
   GROUP_LABEL,
   accountRows,
   balanceHistory,
+  changeParts,
   monthSummary,
   signedEuro,
   type GroupTotals,
@@ -22,7 +24,7 @@ import {
 import { monthLabel } from './moneyPeriod'
 import { euro } from './moneyStats'
 import { dataDate, dataLabel } from './dataDate'
-import { useMoneyBalances } from './useMoneyRows'
+import { useMoneyBalances, useMoneyTotals } from './useMoneyRows'
 import { MUTED } from '../../components/text'
 
 // Soldi Patrimonio (/soldi/patrimonio, MO17): month-end balances per
@@ -44,11 +46,7 @@ export function MoneyBalances() {
       />
       <div className="mt-6">
         {rows === undefined ? null : rows.length === 0 ? (
-          <EmptyState
-            emoji="🏦"
-            title="Ancora nessun saldo"
-            hint="Apri il link stampato da npm run sync:patrimonio:link (in ~/life) per importare i saldi di fine mese."
-          />
+          <EmptyState emoji="🏦" title="Ancora nessun saldo" hint={FROM_MAC} />
         ) : (
           <BalancesBody rows={rows} />
         )}
@@ -69,6 +67,8 @@ function BalancesBody({ rows }: { rows: MoneyBalance[] }) {
 
   const summary = useMemo(() => monthSummary(rows, month), [rows, month])
   const accounts = useMemo(() => accountRows(rows, month), [rows, month])
+  const totals = useMoneyTotals()
+  const parts = useMemo(() => (totals ? changeParts(summary, totals, month) : null), [summary, totals, month])
   const zero = accounts.filter((a) => a.balance === 0).length
   const shown = showZero ? accounts : accounts.filter((a) => a.balance !== 0)
 
@@ -104,6 +104,14 @@ function BalancesBody({ rows }: { rows: MoneyBalance[] }) {
           <Stat key={g} label={GROUP_LABEL[g]} value={euro(summary.now[g])} sub={sub(g)} />
         ))}
       </section>
+
+      {parts && (
+        <p className={MUTED} data-testid="balances-change">
+          Nel mese: messo da parte {signedEuro(parts.kept)}, prestiti e rimborsi {signedEuro(parts.pass)} · variazione{' '}
+          {signedEuro(parts.change)}
+          {Math.abs(parts.rest) >= 100 && ` (${signedEuro(parts.rest)} non spiegati)`}
+        </p>
+      )}
 
       <section aria-label="Andamento">
         <SectionTitle>Andamento</SectionTitle>

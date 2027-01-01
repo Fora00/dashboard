@@ -1,5 +1,5 @@
 import { deflateRawSync } from 'node:zlib'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // Soldi Patrimonio (MO17): local-first, signed out, against the production
 // build. An empty page, a link previewed and imported on tap, the tiles and
@@ -13,6 +13,12 @@ type Row = [string, string, 'liquidita' | 'risparmi' | 'investimenti', number]
 const param = (json: unknown) => deflateRawSync(Buffer.from(JSON.stringify(json), 'utf8')).toString('base64url')
 const link = (from: string, to: string, rows: Row[]) =>
   `#/soldi/patrimonio/import?d=${param({ v: 'balances-1', from, to, rows })}`
+
+/** The old page's link opens the one import page (RV13); then to Patrimonio from the result. */
+async function importIt(page: Page) {
+  await page.getByRole('button', { name: 'Importa', exact: true }).click()
+  await page.getByRole('link', { name: 'Apri Patrimonio' }).click()
+}
 
 const first = link('2025-01', '2026-02', [
   ['2025-01', 'Conto test', 'liquidita', 100000],
@@ -40,7 +46,7 @@ const second = link('2026-01', '2026-02', [
 test('empty page, import on tap, tiles and table, zero accounts, a replacing import', async ({ page }) => {
   await page.goto('#/soldi/patrimonio')
   await expect(page.getByText('Ancora nessun saldo')).toBeVisible()
-  await expect(page.getByText('npm run sync:patrimonio:link')).toBeVisible()
+  await expect(page.getByText('npm run sync:soldi')).toBeVisible()
 
   await page.goto(first)
   await expect(page.getByTestId('balances-import-summary')).toHaveText(
@@ -48,7 +54,7 @@ test('empty page, import on tap, tiles and table, zero accounts, a replacing imp
   )
   await expect(page.getByTestId('balances-import-row')).toHaveCount(4)
   await expect(page.getByTestId('balances-import-row').first()).toContainText('+ nuovo')
-  await page.getByRole('button', { name: 'Importa (12 righe)' }).click()
+  await importIt(page)
 
   // The page: newest month by default.
   await expect(page).toHaveURL(/#\/soldi\/patrimonio$/)
@@ -82,7 +88,7 @@ test('empty page, import on tap, tiles and table, zero accounts, a replacing imp
   await expect(page.getByTestId('balances-import-summary')).toHaveText(
     'gen 2026 → feb 2026: 0 nuovi, 1 cambiati, 0 invariati, 1 da svuotare',
   )
-  await page.getByRole('button', { name: 'Importa (5 righe)' }).click()
+  await importIt(page)
   await expect(page).toHaveURL(/#\/soldi\/patrimonio$/)
   await expect(page.getByRole('region', { name: 'Totali' })).toContainText(/11\.100\s€/)
   await expect(page.getByLabel('Mese', { exact: true }).locator('option')).toHaveText([
@@ -93,7 +99,7 @@ test('empty page, import on tap, tiles and table, zero accounts, a replacing imp
 
   // Same link again: nothing to write.
   await page.goto(second)
-  await expect(page.getByTestId('balances-import-nothing')).toBeVisible()
+  await expect(page.getByTestId('import-nothing')).toBeVisible()
 })
 
 test('a damaged link and a monthly-totals link are refused, nothing written', async ({ page }) => {
@@ -117,7 +123,7 @@ test('scheduled months to come stay hidden, and the data says how old it is (RV1
       ['2099-02', 'Conto test', 'liquidita', 999900],
     ]),
   )
-  await page.getByRole('button', { name: /^Importa \(/ }).click()
+  await importIt(page)
   await expect(page).toHaveURL(/#\/soldi\/patrimonio$/)
   await expect(page.getByLabel('Mese', { exact: true }).locator('option')).toHaveText(['feb 2026'])
   await expect(page.getByRole('region', { name: 'Totali' })).toContainText(/1\.?700\s€/)

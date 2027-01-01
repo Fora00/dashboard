@@ -1,3 +1,4 @@
+import { FROM_MAC } from './fromMac'
 import { CategoryName } from './CategoryName'
 import { dayKey } from '../../lib/dates'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -135,7 +136,7 @@ export function MoneyYear(props: Props) {
         onChange={setTab}
       />
       {tab === 'spese' && <SpendTab key={year} rows={rows.spend} groups={groups} scope={{ year }} />}
-      {tab === 'entrate' && <IncomeTab key={year} rows={rows.income} scope={{ year }} />}
+      {tab === 'entrate' && <IncomeTab key={year} rows={rows.income} groups={groups} scope={{ year }} />}
       {tab === 'andamento' && (
         <>
           <Card>
@@ -284,8 +285,7 @@ function TopSpendRow({
     >
       {tx === undefined ? null : tx.length === 0 ? (
         <p className={`mt-1 ${MUTED}`} data-testid="money-year-top-none">
-          Nessuna transazione importata per il {year}. Sul Mac, in ~/life: _sync/greenbooks-sync.sh (oppure{' '}
-          <code>npm run sync:transazioni:link -- --open</code> nel dashboard), poi Importa.
+          Nessuna transazione importata per il {year}. {FROM_MAC}
         </p>
       ) : top.length === 0 ? (
         <p className={`mt-1 ${MUTED}`}>Nessuna spesa nel {year}.</p>

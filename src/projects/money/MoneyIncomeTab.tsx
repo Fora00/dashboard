@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useListParams } from '../../lib/listState'
 import { Card } from '../../components/Card'
-import { foldSmall, type SpendNode } from './moneyGroups'
+import { euro } from './moneyStats'
+import { foldSmall, type Group, type SpendNode } from './moneyGroups'
 import type { CategoryRow } from './moneyStats'
 import { scopeLabel, type TxScope } from './txView'
 import { MUTED } from '../../components/text'
@@ -9,9 +10,18 @@ import { colorize, ROW } from './moneyStyle'
 import { Donut, SliceList } from './MoneyDonut'
 import { MoneyCategoryRow } from './MoneyCategoryRow'
 
-// Entrate tab of the month and year views: donut per source.
+// Entrate tab of the month and year views: donut per source. RV13: a Need/Want category that took in more than it
+// spent is a refund, not a pay: the tab says how much of the total that is.
 
-export function IncomeTab({ rows, scope }: { rows: readonly CategoryRow[]; scope: TxScope }) {
+export function IncomeTab({
+  rows,
+  groups,
+  scope,
+}: {
+  rows: readonly CategoryRow[]
+  groups: ReadonlyMap<string, Group>
+  scope: TxScope
+}) {
   const [active, setActive] = useState<number | null>(null)
   const [params, change] = useListParams()
   const openCat = params.get('cat')
@@ -33,8 +43,17 @@ export function IncomeTab({ rows, scope }: { rows: readonly CategoryRow[]; scope
     )
   const slices = colorize(foldSmall(nodes), 1)
   const total = nodes.reduce((a, n) => a + n.value, 0)
+  const refunds = nodes.reduce((a, n) => {
+    const uber = groups.get(n.id)?.uber
+    return uber === 'need' || uber === 'want' ? a + n.value : a
+  }, 0)
   return (
     <Card data-testid="money-income">
+      {refunds > 0 && (
+        <p className={`mb-2 ${MUTED}`} data-testid="money-refunds">
+          {euro(total)}, di cui rimborsi {euro(refunds)}
+        </p>
+      )}
       <div className="flex flex-col items-center gap-4 sm:flex-row">
         <Donut slices={slices} total={total} title="Entrate" active={active} onHover={setActive} onPick={() => {}} />
         <SliceList
