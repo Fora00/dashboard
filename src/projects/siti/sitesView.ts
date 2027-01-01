@@ -1,5 +1,6 @@
 import type { Site, SiteNote, SiteNoteKind, SiteStatus } from '../../lib/db.ts'
 import { displayHost } from '../../lib/idn.ts'
+import { thingsUrl } from '../../lib/things.ts'
 import { repoShortName } from './sitesLink.ts'
 
 // Pure view helpers for /siti (SI1): the name a card shows, the order, the
@@ -78,4 +79,12 @@ export function openNoteCounts(notes: readonly SiteNote[]): Map<string, number> 
   const out = new Map<string, number>()
   for (const n of notes) if (!n.done) out.set(n.siteId, (out.get(n.siteId) ?? 0) + 1)
   return out
+}
+
+/** A site's note as a new to-do in Things: nothing is added until he saves it there. */
+export function noteThingsUrl(note: Pick<SiteNote, 'text' | 'path'>, siteLabel: string, siteUrl: string): string {
+  const [first = '', ...rest] = note.text.trim().split('\n')
+  const more = rest.join('\n').trim()
+  const notes = [more, note.path && `Pagina: ${note.path}`, siteUrl].filter(Boolean).join('\n')
+  return thingsUrl('add', { title: `${siteLabel}: ${first}`, notes, 'show-quick-entry': 'true' })
 }

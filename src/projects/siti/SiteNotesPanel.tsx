@@ -4,23 +4,25 @@ import { MAX_NOTE_TEXT_LENGTH, addSiteNote, deleteSiteNote, restoreSiteNote, set
 import { Button, ICON_BUTTON } from '../../components/Button'
 import { Chip } from '../../components/Chip'
 import { TEXTAREA } from '../../components/field'
-import { KIND_LABEL, agoIt } from './sitesView'
+import { FOCUS_RING } from '../../components/focus'
+import { KIND_LABEL, agoIt, noteThingsUrl } from './sitesView'
 
 // The changes and ideas of one site (SI3), inside its card's edit view on
 // /siti: open ones grouped by kind, newest first, with the page path; done
-// ones collapsed below; tick, delete with Undo, add.
+// ones collapsed below; tick, send to Things, delete with Undo, add.
 
 const GROUP_LABEL: Record<SiteNoteKind, string> = { change: 'Modifiche', idea: 'Idee' }
 
 interface Props {
   siteId: string
   siteLabel: string
+  siteUrl: string
   /** This site's notes (any order). */
   notes: SiteNote[]
   onUndoable: (label: string, undo: () => Promise<void>) => void
 }
 
-export function SiteNotesPanel({ siteId, siteLabel, notes, onUndoable }: Props) {
+export function SiteNotesPanel({ siteId, siteLabel, siteUrl, notes, onUndoable }: Props) {
   const [kind, setKind] = useState<SiteNoteKind>('change')
   const [text, setText] = useState('')
   const [showDone, setShowDone] = useState(false)
@@ -59,6 +61,16 @@ export function SiteNotesPanel({ siteId, siteLabel, notes, onUndoable }: Props) 
           </span>
         </span>
       </label>
+      {!n.done && (
+        <a
+          href={noteThingsUrl(n, siteLabel, siteUrl)}
+          aria-label={`Aggiungi a Things: ${n.text}`}
+          title="Aggiungi a Things"
+          className={`inline-flex min-h-10 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-slate-600 underline decoration-dotted hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${FOCUS_RING}`}
+        >
+          Things
+        </a>
+      )}
       <button type="button" onClick={() => void remove(n)} aria-label={`Elimina: ${n.text}`} className={ICON_BUTTON}>
         ✕
       </button>

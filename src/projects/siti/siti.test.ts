@@ -13,7 +13,7 @@ import {
   type SitesPayload,
 } from './sitesLink'
 import { defaultStatusForRepo, planSitesImport, siteIdForRepo } from './sitesMerge'
-import { agoIt, filterSites, siteName, sortSites } from './sitesView'
+import { agoIt, filterSites, noteThingsUrl, siteName, sortSites } from './sitesView'
 
 // Invented repos and urls only.
 const gh = (repo: string, over: Partial<SiteFromGithub> = {}): SiteFromGithub => ({
@@ -274,5 +274,15 @@ describe('sites view', () => {
     expect(agoIt(now - 4 * 86_400_000, now)).toBe('4 giorni fa')
     expect(agoIt(now - 65 * 86_400_000, now)).toBe('2 mesi fa')
     expect(agoIt(now - 800 * 86_400_000, now)).toBe('2 anni fa')
+  })
+})
+
+describe('noteThingsUrl', () => {
+  it('puts the first line in the title, the rest, the page and the site in the notes', () => {
+    const url = new URL(
+      noteThingsUrl({ text: 'Titolo & foto\npiù grandi', path: '/contatti' }, 'Sito prova', 'https://example.org/'),
+    )
+    expect(url.searchParams.get('title')).toBe('Sito prova: Titolo & foto')
+    expect(url.searchParams.get('notes')).toBe('più grandi\nPagina: /contatti\nhttps://example.org/')
   })
 })

@@ -284,6 +284,7 @@ export function Siti() {
                 <SiteNotesPanel
                   siteId={site.id}
                   siteLabel={name}
+                  siteUrl={site.url}
                   notes={(allNotes ?? []).filter((n) => n.siteId === site.id)}
                   onUndoable={trigger}
                 />

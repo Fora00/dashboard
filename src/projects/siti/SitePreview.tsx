@@ -230,7 +230,13 @@ export function SitePreview() {
             className="max-h-[45dvh] shrink-0 overflow-y-auto overscroll-contain border-t border-slate-200 px-4 pt-3 lg:max-h-none lg:w-96 lg:border-t-0 lg:border-l dark:border-slate-700"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
           >
-            <SiteNotesPanel siteId={site.id} siteLabel={name} notes={notes ?? []} onUndoable={trigger} />
+            <SiteNotesPanel
+              siteId={site.id}
+              siteLabel={name}
+              siteUrl={site.url}
+              notes={notes ?? []}
+              onUndoable={trigger}
+            />
           </aside>
         )}
       </div>
