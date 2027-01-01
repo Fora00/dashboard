@@ -982,6 +982,9 @@ From round 4, Soldi (owner, 2026-12-27):
       month and place, one import page (the three old routes redirect), plain texts instead of Mac commands, the line that joins
       Messo da parte, loans and Patrimonio, readable Need/Want chart. **Nothing is removed** (owner): savings goal, "Nel tempo" and
       "Tabella" stay. No new views before MO33. No sharing; no Soldi step needs AI to collect or show.
+      **First half DONE 2027-01-01** (not yet tried on real devices): the open Budget row lists every category with a budget, left or
+      over; the percentages say what they are a share of; Cerca takes amounts and dates and shows the last 20 when empty; tab,
+      level and open category are in the URL, so Back from a category finds the month as it was.
 
 From round 5, Cucina + Meal Diary (owner, 2026-12-27):
 

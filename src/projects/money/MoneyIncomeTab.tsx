@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useListParams } from '../../lib/listState'
 import { Card } from '../../components/Card'
 import { foldSmall, type SpendNode } from './moneyGroups'
 import type { CategoryRow } from './moneyStats'
@@ -12,7 +13,8 @@ import { MoneyCategoryRow } from './MoneyCategoryRow'
 
 export function IncomeTab({ rows, scope }: { rows: readonly CategoryRow[]; scope: TxScope }) {
   const [active, setActive] = useState<number | null>(null)
-  const [openCat, setOpenCat] = useState<string | null>(null)
+  const [params, change] = useListParams()
+  const openCat = params.get('cat')
   const nodes: SpendNode[] = rows
     .filter((r) => r.value > 0)
     .map((r) => ({
@@ -48,7 +50,7 @@ export function IncomeTab({ rows, scope }: { rows: readonly CategoryRow[]; scope
                 category={s.node.id}
                 scope={scope}
                 open={openCat === s.node.id}
-                onToggle={() => setOpenCat(openCat === s.node.id ? null : s.node.id)}
+                onToggle={() => change({ cat: openCat === s.node.id ? null : s.node.id })}
               >
                 {body}
               </MoneyCategoryRow>

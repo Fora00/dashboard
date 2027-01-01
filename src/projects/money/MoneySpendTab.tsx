@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useListParams } from '../../lib/listState'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
 import { foldSmall, spendTree, type Group, type SpendNode } from './moneyGroups'
@@ -10,23 +11,29 @@ import { Donut, SliceList } from './MoneyDonut'
 import { MoneyCategoryRow } from './MoneyCategoryRow'
 
 // Spese tab of the month and year views: donut Need/Want → macro → category.
+// The level (?dove=, ids joined by /) and the open category (?cat=) are in the URL.
 
 export function SpendTab({
   rows,
   groups,
   scope,
   onBudget,
+  left,
 }: {
   rows: readonly CategoryRow[]
   groups: ReadonlyMap<string, Group>
   scope: TxScope
   /** MO25: the month view's Budget button in an open category row. */
   onBudget?: ((category: string) => void) | undefined
+  /** One month: the word for what is left of a category's budget. */
+  left?: 'restano' | 'avanzati' | undefined
 }) {
   const tree = useMemo(() => spendTree(rows, groups), [rows, groups])
-  const [path, setPath] = useState<string[]>([])
+  const [params, change] = useListParams()
+  const path = (params.get('dove') ?? '').split('/').filter(Boolean).map(decodeURIComponent)
+  const goTo = (ids: readonly string[]) => change({ dove: ids.map(encodeURIComponent).join('/'), cat: null })
   const [active, setActive] = useState<number | null>(null)
-  const [openCat, setOpenCat] = useState<string | null>(null)
+  const openCat = params.get('cat')
   // Tapping "Altro" unfolds the level: every item gets its own slice and row.
   const [showAll, setShowAll] = useState(false)
   // Walk the path; a level that no longer exists (other month) falls back to the top.
@@ -54,9 +61,8 @@ export function SpendTab({
     setActive(null)
     if (n.id === '__altro__') return setShowAll(true)
     if (depth >= 2) return
-    setOpenCat(null)
     setShowAll(false)
-    setPath([...path.slice(0, depth), n.id])
+    goTo([...path.slice(0, depth), n.id])
   }
   return (
     <Card data-testid="money-spend">
@@ -71,9 +77,8 @@ export function SpendTab({
               <button
                 type="button"
                 onClick={() => {
-                  setOpenCat(null)
                   setShowAll(false)
-                  setPath(path.slice(0, i))
+                  goTo(path.slice(0, i))
                 }}
                 className={`min-h-9 rounded-full bg-slate-100 px-3 dark:bg-slate-800 ${FOCUS_RING}`}
               >
@@ -100,6 +105,8 @@ export function SpendTab({
           total={total}
           active={active}
           onHover={setActive}
+          left={left}
+          shareOf={depth === 0 ? undefined : `di ${title}`}
           row={(s, _i, body) =>
             s.node.id === '__altro__' ? (
               <button
@@ -115,7 +122,7 @@ export function SpendTab({
                 category={s.node.id}
                 scope={scope}
                 open={openCat === s.node.id}
-                onToggle={() => setOpenCat(openCat === s.node.id ? null : s.node.id)}
+                onToggle={() => change({ cat: openCat === s.node.id ? null : s.node.id })}
                 onBudget={onBudget}
               >
                 {body}

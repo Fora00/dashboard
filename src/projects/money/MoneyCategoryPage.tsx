@@ -3,6 +3,7 @@ import { dayKey } from '../../lib/dates'
 import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../lib/db'
+import { useBack } from '../../lib/listState'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
@@ -37,6 +38,7 @@ const short = (m: string) => `${MONTHS_IT[Number(m.slice(5, 7)) - 1]} ${m.slice(
 export function MoneyCategoryPage() {
   const { name = '' } = useParams()
   const category = name
+  const back = useBack({ to: '/soldi', label: 'Soldi' })
   const totals = useMoneyTotals()
   const rules = useLiveQuery(() => db.moneyBudgets.toArray())
   const choices = useLiveQuery(() => db.moneyBudgetChoices.toArray())
@@ -63,21 +65,12 @@ export function MoneyCategoryPage() {
   }, [totals, rules, choices, category])
   const ma = useMemo(() => (data?.history ? movingAverage(data.history.values, win) : []), [data, win])
 
-  const back = (
-    <Link
-      to="/soldi"
-      className="inline-flex min-h-10 items-center text-sm text-slate-600 underline dark:text-slate-300"
-    >
-      ← Soldi
-    </Link>
-  )
   if (data === undefined) return null
   const h = data.history
   if (!h) {
     return (
       <div>
-        {back}
-        <PageHeader emoji="💶" title={category} />
+        <PageHeader emoji="💶" title={category} back={back} />
         <EmptyState emoji="💶" title="Nessun dato per questa categoria" hint="Controlla il nome o importa i totali." />
       </div>
     )
@@ -93,10 +86,10 @@ export function MoneyCategoryPage() {
 
   return (
     <div>
-      {back}
       <PageHeader
         emoji="💶"
         title={category}
+        back={back}
         subtitle={`Storia completa · ${word} · ${periodLabel({ from: h.months[0]!, to: h.months[h.months.length - 1]! })}`}
       />
       <div className="mt-4 space-y-6">

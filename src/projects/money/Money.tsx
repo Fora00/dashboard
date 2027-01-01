@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type MoneyBalance, type MoneyBudget, type MoneyBudgetChoice, type MoneyTotal } from '../../lib/db'
+import { useListParams } from '../../lib/listState'
 import { sync } from '../../lib/moneySync'
 import { buttonClass } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
@@ -35,6 +36,8 @@ import { availableMonths, monthLabel } from './moneyPeriod'
 // MO21: a Mese | Anno switch beside the navigation; Anno (MoneyYear.tsx) keeps
 // its mode and year in the URL (#/soldi?vista=anno&anno=2025), so a reload or
 // coming back from a category page keeps them. Mese stays at plain #/soldi.
+// RV13: the tab (?scheda=), the level of Spese (?dove=) and the open category (?cat=) are in the URL too: Back
+// from a category page finds the month as it was.
 // UR1 (2026-12-23): Cerca and the other pages are in the header (⋯).
 
 export function Money() {
@@ -78,6 +81,9 @@ export function Money() {
   )
 }
 
+/** Another period or tab opens at the top level, every category closed. */
+const TOP = { dove: null, cat: null }
+
 /** The month view (default) or the year view. */
 function MoneyMonthBody(props: {
   lines: MoneyTotal[]
@@ -95,20 +101,21 @@ function MoneyMonthBody(props: {
   // MO25: the budget sheet opened from the month view, for the shown month.
   const [budgetCat, setBudgetCat] = useState<string | null>(null)
   const navMonths = useMemo(() => availableMonths(applied), [applied])
-  const [tab, setTab] = useState<MonthTab>('spese')
-  const [params, setParams] = useSearchParams()
+  const [params, change] = useListParams()
+  const asked = params.get('scheda')
+  const tab: MonthTab = asked === 'entrate' || asked === 'andamento' ? asked : 'spese'
+  const setTab = (t: MonthTab) => change({ scheda: t === 'spese' ? null : t, ...TOP })
   // MO31: the month shown in Mese mode lives in the URL (?mese=YYYY-MM), so a reload keeps it.
   const month = params.get('mese')
-  const setMonth = (m: string) => setParams({ mese: m }, { replace: true })
+  const setMonth = (m: string) => change({ mese: m, ...TOP })
   const shown = month !== null && navMonths.includes(month) ? month : navMonths[navMonths.length - 1]!
   const years = useMemo(() => navYears(navMonths), [navMonths])
   const yearMode = params.get('vista') === 'anno'
-  const asked = Number(params.get('anno'))
-  const year = years.includes(asked) ? asked : Number(shown.slice(0, 4))
+  const askedYear = Number(params.get('anno'))
+  const year = years.includes(askedYear) ? askedYear : Number(shown.slice(0, 4))
   // The Anno view keeps ?mese, so back to Mese in the same year returns to that month.
-  const keep = month ? { mese: month } : {}
-  const toYear = (y: number) => setParams({ vista: 'anno', anno: String(y), ...keep }, { replace: true })
-  const toMonth = (m: string | null) => setParams(m === null ? keep : { mese: m }, { replace: true })
+  const toYear = (y: number) => change({ vista: 'anno', anno: String(y), ...TOP })
+  const toMonth = (m: string | null) => change({ vista: null, anno: null, mese: m ?? month, ...TOP })
   const switcher = (
     <SegmentedTabs
       label="Mostra per"

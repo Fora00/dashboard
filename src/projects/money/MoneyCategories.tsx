@@ -1,6 +1,7 @@
 import { CategoryName } from './CategoryName'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { backTo } from '../../lib/listState'
 import { FOCUS_RING } from '../../components/focus'
 import { budgetMonthsLabel, euro, type CategoryRow } from './moneyStats'
 
@@ -83,6 +84,7 @@ export function MoneyCategories({ rows, compareLabel, multiYear = false, empty, 
                   </button>
                   <Link
                     to={`/soldi/categoria/${encodeURIComponent(r.category)}`}
+                    state={backTo('Confronta periodi')}
                     aria-label={`Storia di ${r.category}`}
                     title="Storia della categoria"
                     className={`flex size-10 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100 ${FOCUS_RING}`}

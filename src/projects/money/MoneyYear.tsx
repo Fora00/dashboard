@@ -2,6 +2,7 @@ import { CategoryName } from './CategoryName'
 import { dayKey } from '../../lib/dates'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { backTo } from '../../lib/listState'
 import { Card } from '../../components/Card'
 import { FOCUS_RING } from '../../components/focus'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
@@ -295,6 +296,7 @@ function TopSpendRow({
               <li key={t.id} data-testid="money-year-top-row">
                 <Link
                   to={`/soldi/categoria/${encodeURIComponent(t.category)}`}
+                  state={backTo('Soldi')}
                   className={`flex min-h-11 items-start gap-2 rounded-lg px-1 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${FOCUS_RING}`}
                 >
                   <span className={`w-12 shrink-0 pt-0.5 tabular-nums ${MUTED}`}>{dayLabel(t.date)}</span>

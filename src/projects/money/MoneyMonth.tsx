@@ -17,6 +17,7 @@ import { useMoneyStatus } from './moneyStatus'
 import { useToday } from '../../lib/useToday'
 import { ForecastRow } from './MoneyForecast'
 import { UnusualRow } from './MoneyUnusual'
+import { FOCUS_RING } from '../../components/focus'
 import { MUTED } from '../../components/text'
 import { FoldRow, type MonthTab, NavButton, Tile } from './MoneyParts'
 import { PALETTE } from './moneyStyle'
@@ -36,8 +37,8 @@ import { NeedWantChart } from './MoneyNeedWantChart'
 // its history page (MO14) is the chart button at the row's end.
 // MO21: the tabs (MoneySpendTab, MoneyIncomeTab, MoneyNeedWantChart) and the small parts (MoneyParts)
 // are shared with the year view (MoneyYear.tsx), which passes a year scope.
-// MO25: an open spend category row has a "Budget" button and the over-budget chips of
-// Quanto mi resta are buttons: both open the MO8 sheet for the shown month (Money.tsx).
+// MO25: an open spend category row has a "Budget" button and the rows of
+// Budget (RV13: every category with one, what is left or over) are buttons: both open the MO8 sheet for the shown month (Money.tsx).
 // MO28: "Spese insolite" for the shown month (MoneyUnusual.tsx), under Quanto mi resta.
 // MO27: the month in progress shows "A fine mese" (MoneyForecast.tsx) under the tiles.
 // Gestione recap (MoneyAdjust.tsx): the month's net and entries, and the year so far, under Spese insolite.
@@ -132,6 +133,7 @@ export function MoneyMonth(props: Props) {
           groups={groups}
           scope={{ month }}
           onBudget={props.onBudget}
+          left={month === currentMonth() ? 'restano' : 'avanzati'}
         />
       )}
       {tab === 'entrate' && <IncomeTab key={month} rows={rows.income} scope={{ month }} />}
@@ -239,13 +241,10 @@ function LeftRow({
     asOf === today
       ? 'alla fine del mese, oggi compreso'
       : `dal ${dayText(covered ? asOf : `${month}-01`, today)} alla fine del mese`
-  const over = budgeted.filter((r) => r.value > r.budget!).sort((a, b) => b.value - b.budget! - (a.value - a.budget!))
   // Spending faster than the month's pace (budgetAlerts.ts): only the month in progress has a pace.
   const fast = isCur ? (status?.alerts ?? []).filter((a) => a.state === 'fast') : []
-  const near = budgeted
-    .filter((r) => !fast.some((a) => a.category === r.category))
-    .filter((r) => r.value <= r.budget! && r.value >= r.budget! * 0.8)
-    .sort((a, b) => b.value / b.budget! - a.value / a.budget!)
+  // Over budget first, then the most used.
+  const byUse = [...budgeted].sort((a, b) => b.value / b.budget! - a.value / a.budget!)
   return (
     <FoldRow
       title="Budget"
@@ -274,38 +273,38 @@ function LeftRow({
           ? `${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'} ${span}${R > 0 ? ` · ${euro(R / daysLeft)} al giorno` : ''}`
           : `${budgeted.length} categorie con budget`}
       </p>
-      {(over.length > 0 || near.length > 0) && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {over.slice(0, 4).map((r) =>
-            onBudget ? (
-              <button
-                key={r.category}
-                type="button"
-                className="min-h-10 rounded-full bg-red-100 px-3 text-xs text-red-800 underline-offset-2 hover:underline dark:bg-red-900/40 dark:text-red-200"
-                aria-label={`Budget ${r.category}: +${euro(r.value - r.budget!)} oltre`}
-                onClick={() => onBudget(r.category)}
-              >
-                <CategoryName name={r.category} />: +{euro(r.value - r.budget!)}
-              </button>
-            ) : (
-              <span
-                key={r.category}
-                className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 dark:bg-red-900/40 dark:text-red-200"
-              >
-                <CategoryName name={r.category} />: +{euro(r.value - r.budget!)}
+      <ul className="mt-2 divide-y divide-slate-200 dark:divide-slate-700" aria-label="Budget per categoria">
+        {byUse.map((r) => {
+          const rest = r.budget! - r.value
+          const row = (
+            <>
+              <span className="min-w-0 flex-1 break-words">
+                <CategoryName name={r.category} />
               </span>
-            ),
-          )}
-          {near.slice(0, 3).map((r) => (
-            <span
-              key={r.category}
-              className="flex min-h-10 items-center rounded-full bg-slate-100 px-3 text-xs dark:bg-slate-800"
-            >
-              <CategoryName name={r.category} />: {Math.round((r.value / r.budget!) * 100)}%
-            </span>
-          ))}
-        </div>
-      )}
+              <span
+                className={`shrink-0 tabular-nums ${rest < 0 ? 'font-semibold text-red-700 dark:text-red-400' : 'text-slate-600 dark:text-slate-300'}`}
+              >
+                {rest < 0 ? `${euro(-rest)} oltre` : `${isCur ? 'restano' : 'avanzati'} ${euro(rest)}`}
+              </span>
+            </>
+          )
+          return (
+            <li key={r.category}>
+              {onBudget ? (
+                <button
+                  type="button"
+                  className={`flex min-h-10 w-full items-center gap-3 rounded-lg text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800 ${FOCUS_RING}`}
+                  onClick={() => onBudget(r.category)}
+                >
+                  {row}
+                </button>
+              ) : (
+                <div className="flex min-h-10 items-center gap-3 text-sm">{row}</div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
       {fast.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm" aria-label="Troppo veloci">
           {fast.map((a) => (

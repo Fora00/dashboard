@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { backTo } from '../../lib/listState'
 import { FOCUS_RING } from '../../components/focus'
 import { MoneyTxList } from './MoneyTxList'
 import type { TxScope } from './txView'
@@ -18,9 +19,15 @@ export function MoneyCategoryRow(props: {
   children: ReactNode
 }) {
   const listId = useId()
+  const row = useRef<HTMLDivElement>(null)
+  // Open from the start = the page came back to it (Back, a reload): show it, or it may be below the fold.
+  const openAtStart = useRef(props.open)
+  useEffect(() => {
+    if (openAtStart.current) row.current?.scrollIntoView({ block: 'center' })
+  }, [])
   return (
     <>
-      <div className="flex items-center gap-1">
+      <div ref={row} className="flex items-center gap-1">
         <button
           type="button"
           aria-expanded={props.open}
@@ -32,6 +39,7 @@ export function MoneyCategoryRow(props: {
         </button>
         <Link
           to={`/soldi/categoria/${encodeURIComponent(props.category)}`}
+          state={backTo('Soldi')}
           aria-label={`Storico ${props.category}`}
           title={`Storico ${props.category}`}
           className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${FOCUS_RING}`}

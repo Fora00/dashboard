@@ -9,6 +9,7 @@ import { euroCents } from './moneyStats'
 import { changedTxMonths, isDayKey, parseTxCsv, txRows, type TxLine } from './txCsv'
 import { planTxImport, txMonthCounts, txPlanTotals } from './txDiff'
 import { decodeTxParam, encodeTxLink, encodeTxParam, parseTxPayloadJson } from './txLink'
+import { searchTx } from './txSearch'
 import { categoryTx } from './txView'
 
 // Soldi single transactions (MO20): CSV, link, plan, the month view's list and
@@ -245,5 +246,35 @@ describe('applyTxImport (local-first, signed out)', () => {
     const plan = await applyTxImport(payload)
     expect(plan.upserts).toEqual([])
     expect(plan.deletes).toEqual([])
+  })
+})
+
+describe('searchTx: amounts and dates (RV13)', () => {
+  const rows = txRows(
+    [
+      tx('2026-03-12', 'Negozio test', -4550),
+      tx('2026-12-03', 'Bar test', -4500),
+      tx('2025-03-12', 'Viaggio 2026', -123450),
+      tx('2026-04-01', 'Rimborso test', 4550),
+    ],
+    0,
+  )
+  it.each([
+    ['45', ['Rimborso test', 'Negozio test', 'Bar test'].sort()],
+    ['45,50', ['Negozio test', 'Rimborso test']],
+    ['45.5 rimborso', ['Rimborso test']],
+    ['1.234,50', ['Viaggio 2026']],
+    ['12/3', ['Negozio test', 'Viaggio 2026']],
+    ['12/3/2026', ['Negozio test']],
+    ['3/2026', ['Negozio test']],
+    ['marzo 2025', ['Viaggio 2026']],
+    ['2026', ['Bar test', 'Negozio test', 'Rimborso test', 'Viaggio 2026']],
+    ['99', []],
+  ])('%s', (query, titles) => {
+    expect(
+      searchTx(rows, query)!
+        .list.map((t) => t.title)
+        .sort(),
+    ).toEqual(titles)
   })
 })

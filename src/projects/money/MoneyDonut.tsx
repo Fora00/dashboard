@@ -81,12 +81,19 @@ export function SliceList({
   active,
   onHover,
   row,
+  left,
+  shareOf = 'del totale',
 }: {
   slices: readonly Slice[]
   total: number
   active: number | null
   onHover: (i: number | null) => void
   row: (s: Slice, i: number, body: ReactNode) => ReactNode
+  /** One month: say what is left of each category's budget, with this word. A year's budget may cover only some
+   *  months, so there the budget itself is shown. */
+  left?: 'restano' | 'avanzati' | undefined
+  /** What the percentages are a share of: below the first level it is the group, not everything. */
+  shareOf?: string | undefined
 }) {
   return (
     <ul className="w-full min-w-0 space-y-0.5">
@@ -104,20 +111,19 @@ export function SliceList({
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                 <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: s.color }} />
               </span>
-            </span>
-            <span className="shrink-0 text-right tabular-nums">
-              <span className="block text-sm">{euro(s.node.value)}</span>
-              <span className={`block ${MUTED}`}>
-                {pct}%
+              <span className={`mt-0.5 block tabular-nums ${MUTED}`}>
+                {pct}% {shareOf}
                 {/* A group's overrun is the sum of its categories': beside the group's budget it would not add up. */}
-                {s.node.children.length === 0 && b !== null && b > 0 ? ` · budget ${euro(b)}` : ''}
+                {s.node.children.length === 0 &&
+                  b !== null &&
+                  b > 0 &&
+                  (left ? s.node.over <= 0 && ` · ${left} ${euro(b - s.node.value)}` : ` · budget ${euro(b)}`)}
                 {s.node.over > 0 && (
-                  <span className="text-red-600 dark:text-red-400">
-                    {s.node.children.length === 0 ? ` +${euro(s.node.over)}` : ` · ${euro(s.node.over)} oltre budget`}
-                  </span>
+                  <span className="text-red-600 dark:text-red-400"> · {euro(s.node.over)} oltre budget</span>
                 )}
               </span>
             </span>
+            <span className="shrink-0 self-start text-right text-sm tabular-nums">{euro(s.node.value)}</span>
           </>
         )
         return (
