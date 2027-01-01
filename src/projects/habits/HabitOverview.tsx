@@ -95,7 +95,7 @@ function PlainNumbers({ habit, states, wins, today }: Props) {
                     style={{ height: `${Math.min(100, (w.done / Math.max(1, s.target)) * 100)}%` }}
                   />
                 </div>
-                <span className="text-[10px] text-slate-500">{w.start.slice(8)}</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">{w.start.slice(8)}</span>
               </div>
             ))}
           </div>
@@ -152,7 +152,7 @@ function MeasuredNumbers(input: SummaryInput) {
                   >
                     {w.status === 'progress' ? '…' : w.hit === null ? '?' : w.atMinimo ? '🌱' : w.hit ? '✓' : '✕'}
                   </div>
-                  <span className="text-[10px] text-slate-500">{w.week.slice(8)}</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">{w.week.slice(8)}</span>
                 </div>
               )
             })}

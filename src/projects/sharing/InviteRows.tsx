@@ -35,7 +35,7 @@ export function ProjectInviteRow({ project: p, notice, busy, onReset, onInvite }
           className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left ${FOCUS_RING_INSET}`}
         >
           <Label project={p} notice={notice} />
-          <span aria-hidden="true" className="shrink-0 text-slate-500">
+          <span aria-hidden="true" className="shrink-0 text-slate-500 dark:text-slate-400">
             {open ? '▾' : '▸'}
           </span>
         </button>

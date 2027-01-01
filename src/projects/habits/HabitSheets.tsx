@@ -46,10 +46,12 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
       <Sheet open={slipHabit !== null} onClose={close} title={slipHabit ? `${slipHabit.emoji} ${slipHabit.name}` : ''}>
         {slipHabit && (
           <div className="space-y-3">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Uno scivolone è un dato, non un verdetto. L’obiettivo è mai due di fila.
             </p>
-            {slipHabit.anchor && <p className="text-sm text-slate-500">Invece: {slipHabit.anchor}</p>}
+            {slipHabit.anchor && (
+              <p className="text-sm text-slate-500 dark:text-slate-400">Invece: {slipHabit.anchor}</p>
+            )}
             {(slipHabit.grace ?? 0) > 0 &&
               (() => {
                 const st = habitStats(slipHabit, statesOf(slipHabit.id), today)
@@ -73,7 +75,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                 🌱 Nel mio limite: {slipHabit.floor}
               </Button>
             )}
-            <p className="text-sm text-slate-500">O, se l’ho superato, cos’è stato?</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">O, se l’ho superato, cos’è stato?</p>
             <div className="grid grid-cols-2 gap-2">
               {MISS_REASONS.map(([reason, label]) => (
                 <Button
@@ -208,7 +210,7 @@ export function HabitSheets({ data, today, sheet, dispatch }: Props) {
                     🌱 Fai il minimo invece
                   </Button>
                 )}
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   {reasonFor === 'skip'
                     ? 'Un giorno di riposo va bene. Com’era?'
                     : 'Un problema di sistema, non un difetto. Cosa è andato storto?'}{' '}

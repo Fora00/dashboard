@@ -70,7 +70,7 @@ export function HabitsYesterday({ data, today }: { data: HabitDaysData; today: s
               >
                 <span aria-hidden="true">{habit.emoji}</span>
                 <span className="min-w-0 flex-1 break-words">{habit.name}</span>
-                <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                <span className="shrink-0 text-xs text-slate-600 dark:text-slate-300">
                   {state && <span aria-hidden="true">{STATE_ICON[state]} </span>}
                   {text}
                 </span>

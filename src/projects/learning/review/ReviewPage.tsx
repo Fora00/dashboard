@@ -78,7 +78,7 @@ function Item({
   const quiz = shown.quiz
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         {shown.context}
         {quiz ? ' · quiz sbagliato' : ''}
       </p>

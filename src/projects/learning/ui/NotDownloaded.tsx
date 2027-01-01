@@ -17,7 +17,10 @@ export function NotDownloaded() {
       <div className="mt-4 flex items-center justify-center gap-4">
         {/* A full reload: a failed import() can stay failed for the life of the page. */}
         <Button onClick={() => window.location.reload()}>Riprova</Button>
-        <Link to="/learning" className="inline-flex min-h-10 items-center text-sm text-slate-500 underline">
+        <Link
+          to="/learning"
+          className="inline-flex min-h-10 items-center text-sm text-slate-500 dark:text-slate-400 underline"
+        >
           ← Learning
         </Link>
       </div>

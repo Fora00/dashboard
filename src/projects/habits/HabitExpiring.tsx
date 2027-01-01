@@ -78,7 +78,7 @@ export function HabitExpiring({ habits, states, today, onOpen }: Props) {
           )
         })}
       </ul>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
         Tocca una habit per aprirla e decidere: continua, aumenta, riduci o chiudi.
       </p>
     </section>

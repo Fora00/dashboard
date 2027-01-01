@@ -41,7 +41,7 @@ export function BackLink({
         e.preventDefault()
         onClick()
       }}
-      className="mb-3 inline-block text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+      className="-mt-2.5 mb-0.5 inline-flex min-h-10 items-center text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
     >
       ← {children}
     </Link>

@@ -187,7 +187,7 @@ function Tiles(props: { t: ReturnType<typeof totalsOf>; bal: ReturnType<typeof m
           bal && bal.now.total !== 0 ? (
             <Link
               to="/soldi/patrimonio"
-              className="mt-1 block text-[11px] text-slate-600 underline underline-offset-2 dark:text-slate-300"
+              className="-mb-1 block py-1.5 text-[11px] text-slate-600 underline underline-offset-2 dark:text-slate-300"
             >
               Patrimonio {euro(bal.now.total)}
             </Link>

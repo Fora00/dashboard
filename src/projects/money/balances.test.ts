@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db, resetDb } from '../../test/fakeDb'
+import { monthClose } from './monthClose'
 import { drain } from '../../test/drain'
 import { applyBalancesImport } from '../../lib/moneySync'
 import type { MoneyBalance } from '../../lib/db'
@@ -241,5 +242,37 @@ describe('applyBalancesImport (local-first, signed out)', () => {
     expect(await ops()).toContain('delete 2026-01:Via')
     const again = await applyBalancesImport(payload)
     expect(again.upserts.length + again.deletes.length).toBe(0)
+  })
+})
+
+describe('monthClose (RV13): Soldi in the month review', () => {
+  const total = (month: string, category: string, kind: 'income' | 'spend', amount: number, budget: number | null) => ({
+    ...{ id: `${month}|${category}`, month, category, kind, amount, budget, updatedAt: 0 },
+  })
+  const balance = (month: string, amount: number) => ({
+    ...{ id: month, month, account: 'Conto test', group: 'liquidita' as const, balance: amount, updatedAt: 0 },
+  })
+  const input = {
+    totals: [
+      total('2026-12', 'Paga test', 'income', 200000, null),
+      total('2026-12', 'Spesa test', 'spend', -35000, -30000),
+      total('2026-12', 'Bar test', 'spend', -5000, -6000),
+      total('2026-11', 'Spesa test', 'spend', -99999, -1),
+    ],
+    rules: [],
+    choices: [],
+    balances: [balance('2026-11', 100000), balance('2026-12', 260000)],
+  }
+  it('reads only that month: kept, what is over budget, the change of Patrimonio', () => {
+    expect(monthClose(input, '2026-12')).toEqual({
+      kept: 160000,
+      budgeted: 2,
+      over: [{ category: 'Spesa test', by: 5000 }],
+      change: 160000,
+    })
+  })
+  it('a month without data is not zero', () => {
+    expect(monthClose(input, '2026-10')).toBeNull()
+    expect(monthClose(input, '2026-11')).toMatchObject({ change: null })
   })
 })

@@ -43,7 +43,9 @@ export function CheckinRow({ week, status, readOnly }: { week: string; status: C
             {done && '✓'}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className={`break-words ${done ? 'text-slate-500 line-through' : ''}`}>{checkin.label}</span>
+            <span className={`break-words ${done ? 'text-slate-500 dark:text-slate-400 line-through' : ''}`}>
+              {checkin.label}
+            </span>
             {note && !expanded && (
               <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">{note}</span>
             )}

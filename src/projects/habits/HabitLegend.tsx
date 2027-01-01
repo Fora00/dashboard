@@ -33,9 +33,9 @@ const TILE = [
 /** Cosa significano colori e icone. Usata under the tiles and the calendar. */
 export function HabitLegend() {
   return (
-    <details className="mt-3 rounded-xl border border-slate-200 p-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
-      <summary className="cursor-pointer font-medium">Legenda: colori e icone</summary>
-      <ul className="mt-2 space-y-1.5">
+    <details className="mt-3 rounded-xl border border-slate-200 px-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+      <summary className="cursor-pointer py-3 font-medium">Legenda: colori e icone</summary>
+      <ul className="space-y-1.5 pb-3">
         {DAYS.map(([state, label]) => (
           <li key={state} className="flex items-center gap-2">
             <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${STATE_CELL[state]}`}>

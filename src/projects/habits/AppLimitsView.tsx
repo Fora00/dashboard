@@ -76,24 +76,26 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
             : ''}
           .
         </p>
-        {weeks.length === 0 && <p className="text-sm text-slate-500">Nessuna settimana ancora.</p>}
+        {weeks.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">Nessuna settimana ancora.</p>}
         <ul className="space-y-2">
           {weeks.map((w) => (
             <li key={w.week} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="font-medium">
                   Sett. {fmtWeek(w.week)}
-                  {w.week === monday && <span className="ml-1 text-xs text-slate-500">(questa)</span>}
+                  {w.week === monday && (
+                    <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">(questa)</span>
+                  )}
                 </span>
                 <span
                   className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
                     w.hit === null
-                      ? 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                       : w.atMinimo
                         ? 'bg-lime-300/30 text-lime-800 dark:text-lime-300'
                         : w.hit
                           ? 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
+                          : 'bg-amber-400/20 text-amber-800 dark:text-amber-300'
                   }`}
                 >
                   {w.status === 'progress'
@@ -138,7 +140,7 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs text-slate-500">Nessun dato: da verificare.</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Nessun dato: da verificare.</p>
               )}
             </li>
           ))}

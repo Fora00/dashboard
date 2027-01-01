@@ -31,6 +31,7 @@ import {
 import { saveTextFile } from '../../../lib/share'
 import { useUndoSnackbar } from '../../../lib/useUndoSnackbar'
 import { Snackbar } from '../../../components/Snackbar'
+import { MoneyMonthRow } from './MoneyMonthRow'
 import { MonthVerdicts } from './MonthVerdicts'
 import { NotesForLater } from './NotesForLater'
 import { loadInsieme } from '../insieme/loadInsieme'
@@ -102,7 +103,7 @@ function HabitsMonthCard({ month, today, data }: { month: string; today: string;
 
 /** Month check ("Rivedi il mese", opened from the Timeline): what the month
  * said per habit (the Habits page), the progress lines against last month,
- * screen time, the Life Engines audit and the monthly question. Read-only
+ * the month's money (MoneyMonthRow), screen time, the Life Engines audit and the monthly question. Read-only
  * except the Engines (scores, lead, iceberg: lifeEngines) and the go up / stay /
  * go down verdict, saved on the habit (MonthVerdicts). The month's attention bars are in the Timeline itself. */
 export function MonthView({
@@ -274,7 +275,7 @@ export function MonthView({
           {hasLines && (
             <Card className="space-y-2">
               <p className="text-sm font-medium text-slate-800 dark:text-slate-100">In breve</p>
-              <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="grid grid-cols-3 gap-2 text-center">
                 {LINES.map((l) => {
                   const now = lineMean(points, month, l.key)
                   const before = lineMean(points, prev, l.key)
@@ -298,6 +299,8 @@ export function MonthView({
               </div>
             </Card>
           )}
+
+          <MoneyMonthRow month={month} />
 
           <div className={FOLD_CARD}>
             {liveHabits > 0 && (

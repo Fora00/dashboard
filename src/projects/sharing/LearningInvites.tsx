@@ -41,7 +41,7 @@ export function LearningInvites({ invites, busy, notice, onCreate, onShare, onRe
 
       {picking && (
         <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-          <p className="text-xs text-slate-500">Scegli i corsi che questo link dà.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Scegli i corsi che questo link dà.</p>
           <CoursePicker selected={selected} disabled={busy} onChange={setSelected} />
           <div className="flex flex-wrap justify-end gap-2">
             <Button
@@ -93,7 +93,7 @@ export function LearningInvites({ invites, busy, notice, onCreate, onShare, onRe
                         <span className="block text-xs text-emerald-600 dark:text-emerald-400">{notice.text}</span>
                       )}
                     </span>
-                    <span aria-hidden="true" className="shrink-0 text-slate-500">
+                    <span aria-hidden="true" className="shrink-0 text-slate-500 dark:text-slate-400">
                       {open ? '▾' : '▸'}
                     </span>
                   </button>

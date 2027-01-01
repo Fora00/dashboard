@@ -39,7 +39,8 @@ export function lookup(i: QueueItem): Shown | null {
       context: `🗂️ Vocabolario · ${theme.title} · ${LANG_FLAG[p.lang]} ${LANG_LABEL[p.lang]}`,
       front: (
         <>
-          {word.it} <span className="text-base font-normal text-slate-500">→ {LANG_FLAG[p.lang]}</span>
+          {word.it}{' '}
+          <span className="text-base font-normal text-slate-500 dark:text-slate-400">→ {LANG_FLAG[p.lang]}</span>
         </>
       ),
       back: (

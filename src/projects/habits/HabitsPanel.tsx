@@ -176,7 +176,7 @@ export function HabitsPanel({ data, today, view, onView, empty, recapOpens = 'sh
               <HabitTodayTiles data={data} today={today} habits={active} dispatch={dispatch} />
               {onView && (
                 <>
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                     Tocca = Pieno. Tieni premuto = Minimo, Over, riposo o saltato. ⋯ = scheda rapida e “Apri dettaglio”.
                     {active.length > MAX_OPEN &&
                       ` ${active.length} aperte: oltre ${MAX_OPEN} non se ne finisce nessuna. Ne chiudi una?`}

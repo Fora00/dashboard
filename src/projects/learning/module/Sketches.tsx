@@ -67,8 +67,10 @@ export function SketchThumb({
           <span>{when}</span>
           {sketch.selfScore && <span className="tabular-nums">{sketch.selfScore}/5</span>}
         </span>
-        {caption && <span className="truncate text-xs text-slate-500">{caption}</span>}
-        {sketch.note && <span className="truncate text-xs text-slate-500 italic">{sketch.note}</span>}
+        {caption && <span className="truncate text-xs text-slate-500 dark:text-slate-400">{caption}</span>}
+        {sketch.note && (
+          <span className="truncate text-xs text-slate-500 dark:text-slate-400 italic">{sketch.note}</span>
+        )}
       </div>
     </button>
   )
@@ -202,7 +204,7 @@ export function ItemSketches({ courseId, moduleId, itemId }: { courseId: string;
         <Button variant="ghost" disabled={busy} onClick={() => library.current?.click()}>
           Dalla galleria
         </Button>
-        {busy && <span className="text-sm text-slate-500">Salvo…</span>}
+        {busy && <span className="text-sm text-slate-500 dark:text-slate-400">Salvo…</span>}
         <input
           ref={camera}
           type="file"

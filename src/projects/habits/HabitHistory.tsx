@@ -14,7 +14,9 @@ export function HabitLogBody({ entry: e, head }: { entry: HabitLogEntry; head?: 
             {versionDate(e.day)}
           </time>
         )}
-        {e.at !== undefined && <span className="text-xs text-slate-500 tabular-nums">{time(e.at)}</span>}
+        {e.at !== undefined && (
+          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{time(e.at)}</span>
+        )}
         {e.source === 'ricostruito' && (
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
             ricostruito da Life
@@ -62,7 +64,9 @@ export function HabitHistory({ habit }: { habit: Habit }) {
           ›
         </span>
         <span className="font-medium">🕘 Storico</span>
-        <span className="ml-auto text-xs text-slate-500">ultima modifica {versionDate(entries[0]!.day)}</span>
+        <span className="ml-auto text-xs text-slate-500 dark:text-slate-400">
+          ultima modifica {versionDate(entries[0]!.day)}
+        </span>
       </summary>
       <ol className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
         {entries.map((e) => (
@@ -72,7 +76,7 @@ export function HabitHistory({ habit }: { habit: Habit }) {
         ))}
       </ol>
       {partial && (
-        <p className="border-t border-slate-200 px-3 py-2.5 text-xs text-slate-500 dark:border-slate-800">
+        <p className="border-t border-slate-200 px-3 py-2.5 text-xs text-slate-500 dark:text-slate-400 dark:border-slate-800">
           <HabitLogSince />
         </p>
       )}

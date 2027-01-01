@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { FOCUS_RING, FOCUS_RING_INSET } from '../../components/focus'
-import { MUTED } from '../../components/text'
 
 // Small parts shared by the month view (MoneyMonth.tsx) and the year view (MoneyYear.tsx).
 
@@ -35,10 +34,10 @@ export function Tile(props: {
         : ''
   return (
     <div className="min-w-0 rounded-xl bg-slate-100 p-2.5 dark:bg-slate-800">
-      <div className={MUTED}>{props.label}</div>
+      <div className="text-xs text-slate-600 dark:text-slate-300">{props.label}</div>
       <div className={`truncate text-lg font-semibold tabular-nums sm:text-xl ${tone}`}>{props.value}</div>
       {props.sub ? (
-        <div className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">{props.sub}</div>
+        <div className="text-[11px] leading-tight text-slate-600 dark:text-slate-300">{props.sub}</div>
       ) : null}
       {props.extra}
     </div>
@@ -76,7 +75,7 @@ export function FoldRow(props: {
         >
           <span className="shrink-0 font-semibold">{props.title}</span>
           <span className={`min-w-0 flex-1 truncate text-right tabular-nums ${tone}`}>{props.summary}</span>
-          <span aria-hidden className="shrink-0 text-slate-500">
+          <span aria-hidden className="shrink-0 text-slate-500 dark:text-slate-400">
             {open ? '▾' : '▸'}
           </span>
         </button>

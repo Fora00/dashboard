@@ -85,7 +85,7 @@ export function SearchResults({ query, ready }: { query: string; ready: number }
   return (
     <div className="flex flex-col gap-2">
       {vocab && <VocabResults query={query} />}
-      <p className="text-sm text-slate-500" aria-live="polite">
+      <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
         {query.trim().length < 2
           ? 'Scrivi almeno 2 lettere.'
           : `${total} risultati nei corsi${total > hits.length ? ` (primi ${hits.length})` : ''}${loading ? ` · carico i corsi ${ready}/${metas.length}…` : ''}`}
@@ -95,7 +95,7 @@ export function SearchResults({ query, ready }: { query: string; ready: number }
           <li key={i}>
             <Link to={hitLink(h)} state={backTo('Risultati')} className="block rounded-xl focus-visible:outline-none">
               <Card className="flex flex-col gap-1 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800">
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {h.course.emoji} {h.course.title} · {h.module.title} · {KIND_LABEL[h.kind]}
                 </p>
                 <p className="text-sm font-medium">{h.label}</p>

@@ -19,7 +19,7 @@ export function Fold({ title, summary, children }: { title: string; summary?: st
         >
           <span className="min-w-0 flex-1 font-medium text-slate-800 dark:text-slate-200">{title}</span>
           {summary && <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{summary}</span>}
-          <span aria-hidden="true" className="shrink-0 text-slate-500">
+          <span aria-hidden="true" className="shrink-0 text-slate-500 dark:text-slate-400">
             {open ? '▾' : '▸'}
           </span>
         </button>

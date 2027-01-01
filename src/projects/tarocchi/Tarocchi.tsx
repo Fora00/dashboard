@@ -72,7 +72,7 @@ function CardMeaning({ id, reversed }: { id: number; reversed: boolean }) {
     <>
       <p className="text-base font-semibold">
         {card.roman} · {card.name}
-        {reversed && <span className="ml-1 text-sm font-normal text-slate-500"> (rovesciata)</span>}
+        {reversed && <span className="ml-1 text-sm font-normal text-slate-500 dark:text-slate-400"> (rovesciata)</span>}
       </p>
       <p className="text-xs text-slate-500 dark:text-slate-400">{card.keywords.join(' · ')}</p>
       <p className="text-slate-700 dark:text-slate-200">{reversed ? card.reversed : card.upright}</p>

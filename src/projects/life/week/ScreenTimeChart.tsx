@@ -25,7 +25,11 @@ const COLORS: Record<string, Color> = {
   'screen-info': { stroke: 'stroke-rose-400', fill: 'fill-rose-400', text: 'text-rose-500' },
   'screen-education': { stroke: 'stroke-indigo-400', fill: 'fill-indigo-400', text: 'text-indigo-500' },
   'screen-health': { stroke: 'stroke-lime-500', fill: 'fill-lime-500', text: 'text-lime-600' },
-  'screen-utilities': { stroke: 'stroke-slate-400', fill: 'fill-slate-400', text: 'text-slate-500' },
+  'screen-utilities': {
+    stroke: 'stroke-slate-400',
+    fill: 'fill-slate-400',
+    text: 'text-slate-500 dark:text-slate-400',
+  },
   'screen-travel': { stroke: 'stroke-cyan-400', fill: 'fill-cyan-400', text: 'text-cyan-500' },
   'screen-shopping': { stroke: 'stroke-pink-400', fill: 'fill-pink-400', text: 'text-pink-500' },
   'screen-other': { stroke: 'stroke-emerald-400', fill: 'fill-emerald-400', text: 'text-emerald-500' },
@@ -156,7 +160,9 @@ export function ScreenTimeChart({
                     {formatDuration(r.minutes)}
                     {delta !== null && delta !== 0 && (
                       <span
-                        className={delta > 0 ? 'text-rose-500' : 'text-emerald-500'}
+                        className={
+                          delta > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-400'
+                        }
                       >{` ${delta > 0 ? '+' : '−'}${formatDuration(Math.abs(delta))}`}</span>
                     )}
                   </span>

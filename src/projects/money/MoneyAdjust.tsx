@@ -119,7 +119,7 @@ export function MoneyMonthAdjust(props: { month: string; t: Totals; ytd: Totals 
       title={ADJUST_CATEGORY}
       testId="money-month-adjust"
       tone={status?.level === 'off' ? 'bad' : status?.level === 'watch' ? 'warn' : undefined}
-      summary={`${signed(ytd.adjust)} nell’anno${status ? ` · ${LEVEL[status.level].text}` : ''}`}
+      summary={`${signed(ytd.adjust)} nell’anno${status ? ` · ${LEVEL[status.level].text.split(':')[0]}` : ''}`}
     >
       <div className="grid grid-cols-2 gap-3">
         <div>

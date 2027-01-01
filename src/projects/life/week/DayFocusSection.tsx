@@ -35,7 +35,7 @@ export function DayFocusRow({ item, age }: { item: LifeDayFocus; age?: number | 
         <span
           className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-sm ${
             cancelled
-              ? 'border-slate-400 text-slate-500 dark:border-slate-600'
+              ? 'border-slate-400 text-slate-500 dark:text-slate-400 dark:border-slate-600'
               : done
                 ? 'border-amber-500 bg-gradient-to-br from-amber-300 to-amber-500 text-slate-900'
                 : 'border-amber-400 dark:border-amber-400/70'
@@ -43,7 +43,9 @@ export function DayFocusRow({ item, age }: { item: LifeDayFocus; age?: number | 
         >
           {cancelled ? '✕' : done && '✓'}
         </span>
-        <span className={`min-w-0 flex-1 break-words ${done || cancelled ? 'text-slate-500 line-through' : ''}`}>
+        <span
+          className={`min-w-0 flex-1 break-words ${done || cancelled ? 'text-slate-600 dark:text-slate-300 line-through' : ''}`}
+        >
           {title}
         </span>
         {age !== undefined && age >= 2 && !done && !cancelled && (

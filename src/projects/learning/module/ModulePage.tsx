@@ -52,18 +52,18 @@ function ModuleNav({ course, mod }: { course: Course; mod: CourseModule }) {
     >
       {prev && (
         <Link to={`/learning/${course.id}/${prev.id}`} className={cls}>
-          <span className="text-xs text-slate-500">← Modulo precedente</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">← Modulo precedente</span>
           <span className="font-medium">{prev.title}</span>
         </Link>
       )}
       {next ? (
         <Link to={`/learning/${course.id}/${next.id}`} className={`${cls} sm:text-right`}>
-          <span className="text-xs text-slate-500">Modulo successivo →</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Modulo successivo →</span>
           <span className="font-medium">{next.title}</span>
         </Link>
       ) : (
         <Link to={`/learning/${course.id}`} className={`${cls} sm:text-right`}>
-          <span className="text-xs text-slate-500">Ultimo modulo</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Ultimo modulo</span>
           <span className="font-medium">Torna al corso</span>
         </Link>
       )}

@@ -67,7 +67,7 @@ export function MoodPicker({
         <div
           role="group"
           aria-label="Umore"
-          className="absolute top-full right-0 max-sm:-right-16 z-10 mt-1 flex gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          className="z-10 mt-1 flex w-max gap-1 sm:absolute sm:top-full sm:right-0 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
         >
           {MOODS.map((m) => (
             <Button

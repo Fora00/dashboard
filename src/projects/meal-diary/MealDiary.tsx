@@ -79,7 +79,7 @@ export function MealDiary() {
                           type="button"
                           onClick={() => toggleDay(g.day)}
                           aria-expanded={open}
-                          className="flex min-h-10 items-center gap-1.5"
+                          className="flex min-h-10 min-w-10 items-center gap-1.5"
                         >
                           <span aria-hidden="true" className="text-xs">
                             {open ? '▾' : '▸'}

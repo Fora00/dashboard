@@ -24,6 +24,8 @@ test('one line adds a meal; opening it edits, deletes and undoes', async ({ page
 
   await row.click()
   await page.getByRole('button', { name: 'Elimina' }).click()
+  // The open form has its own Annulla (and hides the row): wait for it to close.
+  await expect(form).toHaveCount(0)
   await expect(row).toHaveCount(0)
   await page.getByRole('button', { name: 'Annulla' }).click()
   await expect(row).toBeVisible()

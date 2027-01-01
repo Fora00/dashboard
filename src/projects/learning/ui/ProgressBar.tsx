@@ -43,7 +43,7 @@ export function ProgressBars({
       <div className="flex-1">
         <ProgressBar percent={b.percent} label={aria} />
       </div>
-      <span className="text-sm text-slate-500 tabular-nums">
+      <span className="text-sm text-slate-500 dark:text-slate-400 tabular-nums">
         {b.total === 0 ? '—' : `${b.percent}%`}
         {counts && b.total > 0 && ` · ${b.done}/${b.total}`}
       </span>
@@ -55,7 +55,7 @@ export function ProgressBars({
         <div className="flex-1">
           <ProgressBar percent={overall.percent} label={label} />
         </div>
-        <span className="text-sm text-slate-500 tabular-nums">
+        <span className="text-sm text-slate-500 dark:text-slate-400 tabular-nums">
           {overall.percent}%{counts && ` · ${overall.done}/${overall.total}`}
         </span>
       </div>

@@ -97,11 +97,11 @@ export function HabitCalendar({ habit, states, storedDays, slips, apps, today, d
       )}
       <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_2.75rem] gap-1 text-center text-xs">
         {WEEKDAYS.map((d, i) => (
-          <span key={i} className="text-slate-500">
+          <span key={i} className="text-slate-500 dark:text-slate-400">
             {d}
           </span>
         ))}
-        <span className="text-slate-500" title="Risultato della settimana">
+        <span className="text-slate-500 dark:text-slate-400" title="Risultato della settimana">
           sett.
         </span>
         {weeks.flatMap((w) => [

@@ -58,6 +58,6 @@ export function FlipActions({
       </Button>
     </div>
   ) : (
-    <p className="text-sm text-slate-500">{hint}</p>
+    <p className="text-sm text-slate-500 dark:text-slate-400">{hint}</p>
   )
 }

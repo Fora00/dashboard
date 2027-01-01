@@ -218,7 +218,7 @@ export function LifePeriods() {
                         className={`flex min-h-10 items-center gap-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 ${FOCUS_RING}`}
                       >
                         <span aria-hidden>{h.emoji}</span>
-                        <span className="min-w-0 flex-1 truncate">{h.name}</span>
+                        <span className="min-w-0 flex-1 break-words">{h.name}</span>
                         <span className="h-2 w-20 overflow-hidden rounded bg-slate-200 dark:bg-slate-700" aria-hidden>
                           <span
                             className="block h-full bg-(color:--accent-selected)"

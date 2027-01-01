@@ -46,7 +46,7 @@ export function CycleSection({ v, set }: SectionProps) {
       <div className="space-y-1">
         <span className="text-sm font-medium">Ciclo</span>
         <div className="flex gap-2">
-          <label className="flex-1 text-xs text-slate-500">
+          <label className="flex-1 text-xs text-slate-500 dark:text-slate-400">
             Inizio
             <input
               type="date"
@@ -56,7 +56,7 @@ export function CycleSection({ v, set }: SectionProps) {
             />
           </label>
           {hasEnd && (
-            <label className="flex-1 text-xs text-slate-500">
+            <label className="flex-1 text-xs text-slate-500 dark:text-slate-400">
               Fine
               <input
                 type="date"

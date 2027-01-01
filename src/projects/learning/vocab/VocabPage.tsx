@@ -169,7 +169,7 @@ function ThemeList() {
                       <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{info || '…'}</span>
                     </span>
                     <span className="flex w-12 shrink-0 flex-col items-end gap-1">
-                      <span className="text-sm text-slate-500 tabular-nums">{p}%</span>
+                      <span className="text-sm text-slate-500 dark:text-slate-400 tabular-nums">{p}%</span>
                       <ProgressBar percent={p} label={`${m.title}: parole conosciute`} />
                     </span>
                   </Link>
@@ -206,8 +206,8 @@ function SearchResults({
   cards: LearningCard[]
   loading: boolean
 }) {
-  if (loading) return <p className="text-sm text-slate-500">Caricamento…</p>
-  if (hits.length === 0) return <p className="text-sm text-slate-500">Nessuna parola trovata.</p>
+  if (loading) return <p className="text-sm text-slate-500 dark:text-slate-400">Caricamento…</p>
+  if (hits.length === 0) return <p className="text-sm text-slate-500 dark:text-slate-400">Nessuna parola trovata.</p>
   const known = knownIn(cards)
   return (
     <ul className="flex flex-col gap-2" aria-label="Risultati">
@@ -239,7 +239,9 @@ function PronunciationPage() {
               {LANG_FLAG[l]} {LANG_LABEL[l]}
             </h2>
             <HtmlText html={LEGEND[l]} block />
-            <h3 className="mt-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">Tutte le regole</h3>
+            <h3 className="mt-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
+              Tutte le regole
+            </h3>
             <HtmlText html={LEGEND_FULL[l]} block />
           </Card>
         </section>
@@ -306,13 +308,13 @@ function TrLine({ lang, t, word, showEx }: { lang: Lang; t: WordEntry | undefine
             {t.w}
           </span>{' '}
           <span className="text-slate-500 dark:text-slate-400">[{t.pron}]</span>
-          {g && <span className="ml-1.5 text-xs text-slate-500">{g}</span>}
-          {t.it !== word.it && <span className="ml-1.5 text-sm text-slate-500">= {t.it}</span>}
+          {g && <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-400">{g}</span>}
+          {t.it !== word.it && <span className="ml-1.5 text-sm text-slate-500 dark:text-slate-400">= {t.it}</span>}
         </p>
         {t.pl && (
           <p className="text-sm text-slate-600 dark:text-slate-400">
             pl. <span lang={lang}>{t.pl}</span>
-            {t.plPron && <span className="text-slate-500"> [{t.plPron}]</span>}
+            {t.plPron && <span className="text-slate-500 dark:text-slate-400"> [{t.plPron}]</span>}
           </p>
         )}
         {t.note && <p className="text-sm text-slate-600 dark:text-slate-400">{t.note}</p>}
@@ -351,7 +353,7 @@ function WordRow({
       <Card className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-semibold">{w.it}</h3>
-          <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
+          <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             {allKnown && <span>✓ la sai</span>}
             {theme && (
               <Link
@@ -386,7 +388,8 @@ function Dictionary({
   pos: PosFilter
 }) {
   const words = theme.words.filter((w) => posMatches(w, pos))
-  if (words.length === 0) return <p className="text-sm text-slate-500">Nessuna parola di questo tipo nel tema.</p>
+  if (words.length === 0)
+    return <p className="text-sm text-slate-500 dark:text-slate-400">Nessuna parola di questo tipo nel tema.</p>
   return (
     <ul className="flex flex-col gap-2">
       {words.map((w) => (
@@ -498,7 +501,7 @@ function ThemeView({ theme }: { theme: VocabTheme }) {
           <div className="flex-1">
             <ProgressBar percent={p} label={`${theme.title}: parole conosciute`} />
           </div>
-          <span className="text-sm text-slate-500 tabular-nums">
+          <span className="text-sm text-slate-500 dark:text-slate-400 tabular-nums">
             {p}% · {c.done}/{c.total}
           </span>
         </div>

@@ -74,7 +74,7 @@ function HabitVacationCard({ habit, today, open }: { habit: Habit; today: string
           {habit.emoji} {habit.name}
         </span>
         <span
-          className={`ml-auto text-xs ${status?.now ? 'font-medium text-(color:--accent-ring)' : 'text-slate-500'}`}
+          className={`ml-auto text-xs ${status?.now ? 'font-medium text-(color:--accent-ring)' : 'text-slate-500 dark:text-slate-400'}`}
         >
           {restStatusText(runs, today)}
         </span>
@@ -84,7 +84,7 @@ function HabitVacationCard({ habit, today, open }: { habit: Habit; today: string
         <Link
           to={habitPath(habit.id)}
           state={{ from: VACATIONS_PATH }}
-          className="block py-1 text-right text-xs text-slate-500 underline decoration-dotted"
+          className="block py-3 text-right text-xs text-slate-500 dark:text-slate-400 underline decoration-dotted"
         >
           Apri abitudine →
         </Link>

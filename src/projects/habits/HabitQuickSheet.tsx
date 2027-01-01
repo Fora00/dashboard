@@ -65,7 +65,7 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
         <span>{targetLine(habit)}</span>
         <MeasureBadge habit={habit} />
       </div>
-      {habit.floor && <p className="-mt-2 text-xs text-slate-500">Minimo: {habit.floor}</p>}
+      {habit.floor && <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">Minimo: {habit.floor}</p>}
       {experiment.length > 0 && (
         <section
           aria-label="Esperimento"

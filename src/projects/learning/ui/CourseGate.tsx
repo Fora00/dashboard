@@ -18,7 +18,10 @@ export function CourseGate({ courseId, children }: { courseId?: string; children
     return (
       <div>
         <EmptyState emoji="🔒" title="Questo corso non è condiviso con te" />
-        <Link to="/learning" className="mt-4 inline-flex min-h-11 items-center text-sm text-slate-500 underline">
+        <Link
+          to="/learning"
+          className="mt-4 inline-flex min-h-11 items-center text-sm text-slate-500 dark:text-slate-400 underline"
+        >
           ← Learning
         </Link>
       </div>

@@ -37,7 +37,7 @@ function CourseRow({ meta }: { meta: CourseMeta }) {
         </span>
       </span>
       <span className="flex w-12 shrink-0 flex-col items-end gap-1" aria-label={`${percent}% completato`}>
-        <span className="text-sm text-slate-500 tabular-nums">{percent}%</span>
+        <span className="text-sm text-slate-500 dark:text-slate-400 tabular-nums">{percent}%</span>
         <span className="h-1 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden>
           <span className="block h-full bg-(color:--accent)" style={{ width: `${percent}%` }} />
         </span>

@@ -48,7 +48,9 @@ export function SiteNotesPanel({ siteId, siteLabel, notes, onUndoable }: Props) 
           className="mt-0.5 size-5 shrink-0"
         />
         <span className="min-w-0">
-          <span className={`block text-sm whitespace-pre-wrap ${n.done ? 'text-slate-500 line-through' : ''}`}>
+          <span
+            className={`block text-sm whitespace-pre-wrap ${n.done ? 'text-slate-500 dark:text-slate-400 line-through' : ''}`}
+          >
             {n.text}
           </span>
           <span className="block text-xs break-all text-slate-500 dark:text-slate-400">

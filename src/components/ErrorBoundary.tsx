@@ -39,7 +39,9 @@ export class ErrorBoundary extends Component<Props, State> {
       >
         <span className="text-4xl">💥</span>
         <p className="font-medium text-slate-600 dark:text-slate-300">Qualcosa è andato storto</p>
-        <p className="max-w-full break-words text-sm text-slate-500">{error.message || 'Errore sconosciuto'}</p>
+        <p className="max-w-full break-words text-sm text-slate-500 dark:text-slate-400">
+          {error.message || 'Errore sconosciuto'}
+        </p>
         <Button className="mt-3 min-h-11 px-5" onClick={() => window.location.reload()}>
           Ricarica
         </Button>

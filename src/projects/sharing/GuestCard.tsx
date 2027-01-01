@@ -46,7 +46,7 @@ export function GuestCard({ guest: g, busy, onRemove, onToggleMembership, onSetC
             {access(g)}
           </span>
         </span>
-        <span aria-hidden="true" className="shrink-0 text-slate-500">
+        <span aria-hidden="true" className="shrink-0 text-slate-500 dark:text-slate-400">
           {open ? '▾' : '▸'}
         </span>
       </button>

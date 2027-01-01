@@ -58,8 +58,8 @@ export const CHIP_TONE: Record<'hit' | 'miss' | 'progress' | 'minimo' | 'unverif
   hit: 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300',
   minimo: 'bg-lime-300/30 text-lime-800 dark:text-lime-300',
   miss: 'bg-rose-400/20 text-rose-700 dark:text-rose-300',
-  progress: 'bg-amber-400/20 text-amber-700 dark:text-amber-300',
-  unverified: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+  progress: 'bg-amber-400/20 text-amber-800 dark:text-amber-300',
+  unverified: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
 }
 
 /** More open forever habits than this and none gets finished. */

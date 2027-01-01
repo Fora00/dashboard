@@ -64,7 +64,7 @@ export function FocusSection({
                 <span
                   className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-sm ${
                     cancelled
-                      ? 'border-slate-400 text-slate-500 dark:border-slate-600'
+                      ? 'border-slate-400 text-slate-500 dark:text-slate-400 dark:border-slate-600'
                       : done
                         ? 'border-emerald-400 bg-emerald-400 text-slate-900'
                         : 'border-slate-400 dark:border-slate-500'
@@ -72,7 +72,9 @@ export function FocusSection({
                 >
                   {cancelled ? '✕' : done && '✓'}
                 </span>
-                <span className={`min-w-0 flex-1 ${done || cancelled ? 'text-slate-500 line-through' : ''}`}>
+                <span
+                  className={`min-w-0 flex-1 ${done || cancelled ? 'text-slate-500 dark:text-slate-400 line-through' : ''}`}
+                >
                   {f.title}
                 </span>
               </button>

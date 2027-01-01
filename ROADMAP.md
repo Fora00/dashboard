@@ -913,6 +913,11 @@ Order: OF5's runbook first (docs only); then OF4, OF11, OF7, OF6; the views OF9,
       Studio, Cibo and Budget are one line that opens their project (`week/LinkRow.tsx`). Riordina is in ⋯. Timeline:
       Anno in pixel and Insieme in ⋯; Mese: habits day by day and screen time closed. Editing a week by hand no longer
       drops its engines. e2e `life-tabs.spec.ts`. Every page is done: the owner tries them, then UR1 closes.
+      Second look (2027-01-01), measured from the DOM on every main page (390 and 1280 px, light and dark) with the
+      demo data; not the detail pages (a recipe, a habit, a site preview) nor the inside of the courses. Fixed: grey text without a dark variant (42 files), "← back" links 20 px high (now 40), labels on grey tiles, tinted badges and
+      Elimina below 4.5:1, the mood faces past the phone's edge, small links in the habit recap, legend and vacations, cut habit
+      names in Periodi. Nothing removed, no new look. Left as they are: the columns of the charts and the
+      year's pixels (narrow by nature), and small contrast misses on the ✕ of a link's tag and in the Zine editor (Copertina, ⠿).
 
 ## Revisione a più voci (owner, 2026-12-27)
 
@@ -981,7 +986,7 @@ From round 4, Soldi (owner, 2026-12-27):
       import: `sync:open -- --again` (RV10), only the last opened batch. A recurring payment already entered with a later date
       this month no longer counts twice in the forecast (`enteredLater`). 2027-01-01: the owner wrote the 2027
       budgets in GreenBooks. The February choice (one source of budgets or two) has its own to-do in Things.
-- [ ] RV13 **Soldi: daily use** [sonnet] [M]: "restano N €" for every budgeted category, search by amount and date, back keeps the
+- [x] RV13 **Soldi: daily use** [sonnet] [M]: "restano N €" for every budgeted category, search by amount and date, back keeps the
       month and place, one import page (the three old routes redirect), plain texts instead of Mac commands, the line that joins
       Messo da parte, loans and Patrimonio, readable Need/Want chart. **Nothing is removed** (owner): savings goal, "Nel tempo" and
       "Tabella" stay. No new views before MO33. No sharing; no Soldi step needs AI to collect or show.
@@ -991,7 +996,8 @@ From round 4, Soldi (owner, 2026-12-27):
       **Second half DONE 2027-01-01** (not yet tried on real devices): one import page (the three old links redirect to /import);
       one sentence says where the data comes from; Patrimonio says messo da parte + loans = change; Entrate says "di cui rimborsi";
       the Need/Want chart is drawn at its real width and read month by month; calendar colours and focus marks; yearly payments to come.
-      Left: the month close (kept, categories over budget, change of Patrimonio).
+      The month review (Life, `MoneyMonthRow.tsx`) says kept, categories over budget and the change of Patrimonio.
+      **DONE 2027-01-01.**
 
 From round 5, Cucina + Meal Diary (owner, 2026-12-27):
 

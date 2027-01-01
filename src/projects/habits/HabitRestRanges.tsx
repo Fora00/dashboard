@@ -56,11 +56,14 @@ export function HabitRestRanges({ habit, today }: { habit: Habit; today: string 
           ›
         </span>
         <span className="font-medium">🏖 Vacanza o pausa</span>
-        <span className="ml-auto text-xs text-slate-500">{restStatusText(runs, today)}</span>
+        <span className="ml-auto text-xs text-slate-500 dark:text-slate-400">{restStatusText(runs, today)}</span>
       </summary>
       <div className="space-y-2 px-3 pb-3">
         <HabitPauses habit={habit} today={today} runs={runs} />
-        <Link to={VACATIONS_PATH} className="block py-2 text-center text-sm text-slate-500 underline decoration-dotted">
+        <Link
+          to={VACATIONS_PATH}
+          className="block py-2 text-center text-sm text-slate-500 dark:text-slate-400 underline decoration-dotted"
+        >
           Tutte le abitudini in pausa →
         </Link>
       </div>
@@ -97,9 +100,9 @@ export function HabitPauses({ habit, today, runs }: { habit: Habit; today: strin
                   {r.from <= today && today <= r.to && (
                     <span className="ml-1.5 rounded bg-(color:--accent)/15 px-1.5 text-xs">ora</span>
                   )}
-                  {r.to < today && <span className="ml-1.5 text-xs text-slate-500">finita</span>}
+                  {r.to < today && <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-400">finita</span>}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   {short(r.from)} → {short(r.to)} · {r.days} giorni
                 </div>
               </div>
@@ -187,16 +190,16 @@ function RestRangeForm({
     <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-800">
       <p className="text-sm font-medium">{run ? 'Modifica pausa' : 'Nuova pausa'}</p>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs text-slate-500">
+        <label className="text-xs text-slate-500 dark:text-slate-400">
           Dal
           <input type="date" className={DATE} value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
-        <label className="text-xs text-slate-500">
+        <label className="text-xs text-slate-500 dark:text-slate-400">
           Al
           <input type="date" className={DATE} value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
       </div>
-      <label className="block text-xs text-slate-500">
+      <label className="block text-xs text-slate-500 dark:text-slate-400">
         Motivo
         <select className={SELECT} value={reason} onChange={(e) => setReason(e.target.value)}>
           {REST_REASONS.map(([k, label]) => (

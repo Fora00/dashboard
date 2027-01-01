@@ -15,8 +15,8 @@ export function Stat({
   return (
     <div className="rounded-xl bg-slate-100 p-2 dark:bg-slate-800">
       <div className="text-xl font-semibold">{value}</div>
-      <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
-      {sub && <div className="text-[10px] text-slate-500">{sub}</div>}
+      <div className="text-xs text-slate-600 dark:text-slate-300">{label}</div>
+      {sub && <div className="text-[11px] text-slate-600 dark:text-slate-300">{sub}</div>}
       {children}
     </div>
   )

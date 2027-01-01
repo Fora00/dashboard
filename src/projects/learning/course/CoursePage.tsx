@@ -46,12 +46,12 @@ function AboutCourse({ course }: { course: Course }) {
       <div className="flex flex-col gap-3 px-3 pb-3">
         <p className="text-sm text-slate-600 dark:text-slate-400">{course.intro}</p>
         {course.notes?.map((n) => (
-          <p key={n} className="text-xs text-slate-500">
+          <p key={n} className="text-xs text-slate-500 dark:text-slate-400">
             {n}
           </p>
         ))}
         {course.references?.map((r) => (
-          <p key={r.path} className="text-xs break-words text-slate-500">
+          <p key={r.path} className="text-xs break-words text-slate-500 dark:text-slate-400">
             <strong>{r.label}:</strong> <code>{r.path}</code>
             {r.note && <> — {r.note}</>}
           </p>

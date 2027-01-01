@@ -126,7 +126,9 @@ export function HabitRecap({
         <h2 className="text-sm font-medium">
           {label}
           {offset === 0 && !anchor && (
-            <span className="ml-2 text-xs text-slate-500">({kind === 'week' ? 'questa' : 'questo'})</span>
+            <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
+              ({kind === 'week' ? 'questa' : 'questo'})
+            </span>
           )}
         </h2>
         {anchor ? (
@@ -181,7 +183,7 @@ export function HabitRecap({
                 <div className="font-medium">
                   {r.habit.name} <MeasureBadge habit={r.habit} className="ml-1 align-middle" />
                 </div>
-                {r.habit.why && <div className="text-xs text-slate-500 italic">{r.habit.why}</div>}
+                {r.habit.why && <div className="text-xs text-slate-500 dark:text-slate-400 italic">{r.habit.why}</div>}
                 {r.measured && (
                   <div className="text-xs text-slate-600 dark:text-slate-300">
                     {kind === 'week'
@@ -272,12 +274,12 @@ export function HabitRecap({
               <span
                 className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
                   r.hit === null
-                    ? 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                    ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                     : r.atMinimo
                       ? 'bg-lime-300/30 text-lime-800 dark:text-lime-300'
                       : r.hit
                         ? 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
+                        : 'bg-amber-400/20 text-amber-800 dark:text-amber-300'
                 }`}
               >
                 {r.status === 'none'
@@ -458,14 +460,18 @@ export function HabitRecap({
               })[0]
               return tip ? <p className="mt-2 text-xs text-sky-700 dark:text-sky-300">💡 {tip.text}</p> : null
             })()}
-            <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
+            <div className="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
               <span>
                 {r.floor ? `${r.floor} al minimo · ` : ''}
                 {r.skip ? `${r.skip} di riposo · ` : ''}
                 {r.fail ? `${r.fail} saltati · ` : ''}
                 {r.empty ? `${r.empty} non segnati` : ''}
               </span>
-              <button type="button" onClick={() => onOpen(r.habit.id)} className="min-h-8 underline decoration-dotted">
+              <button
+                type="button"
+                onClick={() => onOpen(r.habit.id)}
+                className="min-h-10 min-w-10 underline decoration-dotted"
+              >
                 Apri
               </button>
             </div>
@@ -510,7 +516,7 @@ export function HabitRecap({
                 <button
                   type="button"
                   onClick={() => onOpen(r.habit.id)}
-                  className="min-h-8 shrink-0 underline decoration-dotted"
+                  className="min-h-10 shrink-0 underline decoration-dotted"
                 >
                   Sistema l’impostazione
                 </button>

@@ -24,7 +24,9 @@ export function HabitsHistory() {
         subtitle="Tutte le modifiche alle abitudini, dalla più recente. Le spunte dei giorni non ci sono."
         back={{ to: '/habits', label: 'Habits' }}
       />
-      {days.length === 0 && <p className="text-sm text-slate-500">Nessuna abitudine, nessuna modifica.</p>}
+      {days.length === 0 && (
+        <p className="text-sm text-slate-500 dark:text-slate-400">Nessuna abitudine, nessuna modifica.</p>
+      )}
       <div className="space-y-5">
         {days.map(({ day, rows }) => (
           <section key={day} aria-label={versionDate(day)} className="space-y-2">
@@ -60,7 +62,7 @@ export function HabitsHistory() {
         ))}
       </div>
       {partial && (
-        <p className="mt-4 text-xs text-slate-500">
+        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
           <HabitLogSince />
         </p>
       )}

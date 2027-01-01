@@ -196,7 +196,7 @@ export function HabitTile({
         <span
           data-testid={risk && !cycleOver ? 'tile-risk' : 'tile-line'}
           className={`line-clamp-2 w-full text-xs leading-tight ${
-            oneLine.warn ? 'font-medium text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400'
+            oneLine.warn ? 'font-medium text-amber-700 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'
           }`}
         >
           {oneLine.text}
@@ -206,7 +206,7 @@ export function HabitTile({
         type="button"
         onClick={onOpen}
         aria-label={`Scheda rapida per ${habit.name}`}
-        className="absolute top-1 right-1 flex size-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-700/60"
+        className="absolute top-1 right-1 flex size-10 items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60"
       >
         ⋯
       </button>
