@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MealEntry } from '../../lib/db'
-import { pastNumbers } from './mealPast'
+import { pastNumbers, usualLines } from './mealPast'
 
 // RV5: numbers are copied by themselves, so a wrong match would put wrong calories in the diary unseen.
 
@@ -40,5 +40,25 @@ describe('pastNumbers', () => {
 
   it('always an estimate, even when copied from typed numbers', () => {
     expect(pastNumbers('80g pasta al pesto', past)).toMatchObject({ proteinG: 14, estimated: true })
+  })
+})
+
+describe('usualLines', () => {
+  it('this meal only, lately, written twice or more, and not already in the day', () => {
+    const entries = [
+      entry('2026-12-01', 'riso e ceci', null),
+      entry('2026-12-09', 'Riso  e ceci', null),
+      entry('2026-12-02', 'minestrone', null),
+      entry('2026-12-03', 'minestrone', null),
+      entry('2026-12-04', 'minestrone', null),
+      entry('2026-12-05', 'una volta sola', null),
+      entry('2026-12-06', 'yogurt', null, { meal: 'snack' }),
+      entry('2026-12-07', 'yogurt', null, { meal: 'snack' }),
+      entry('2026-08-01', 'gazpacho', null),
+      entry('2026-08-02', 'gazpacho', null),
+    ]
+    expect(usualLines('lunch', '2026-12-10', entries)).toEqual(['minestrone', 'Riso  e ceci'])
+    const today = entry('2026-12-10', 'Minestrone', null)
+    expect(usualLines('lunch', '2026-12-10', [...entries, today])).toEqual(['Riso  e ceci'])
   })
 })

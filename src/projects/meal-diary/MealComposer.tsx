@@ -7,7 +7,7 @@ import { Chip } from '../../components/Chip'
 import { INPUT } from '../../components/field'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { MoodPicker, WeighedToggle } from './MealParts'
-import { pastNumbers, recipePortions, similarLines } from './mealPast'
+import { pastNumbers, recipePortions, similarLines, usualLines } from './mealPast'
 import { MACRO_EMOJI } from './nutrition'
 import { MEALS, dayLabel, defaultMeal } from './model'
 
@@ -77,7 +77,12 @@ export function MealComposer({
   const [mood, setMood] = useState<number | null>(null)
 
   const same = useMemo(() => pastNumbers(text, entries), [text, entries])
-  const similar = useMemo(() => similarLines(text, entries), [text, entries])
+  const empty = !text.trim()
+  // Nothing typed yet: the usual lines of this meal; then the past ones like what is typed.
+  const similar = useMemo(
+    () => (empty ? usualLines(meal, day, entries) : similarLines(text, entries)),
+    [empty, meal, day, text, entries],
+  )
   const portions = useMemo(() => recipePortions(text, recipes), [text, recipes])
   const [portionId, setPortionId] = useState<string | null>(null)
   const portion = portions.find((p) => p.id === portionId)
@@ -121,9 +126,10 @@ export function MealComposer({
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Suggerimenti"
+          aria-label={empty ? 'I soliti' : 'Suggerimenti'}
           data-testid="meal-hints"
         >
+          {empty && <span className="text-xs text-slate-600 dark:text-slate-300">I soliti:</span>}
           {numbers && (
             <span className="text-xs text-slate-600 tabular-nums dark:text-slate-300" role="status">
               {MACRO_EMOJI.kcal} ≈ {numbers.kcal} {portion ? '' : 'come l’altra volta'}
