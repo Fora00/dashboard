@@ -41,7 +41,7 @@ when space runs out, so use the installed app.
 5. `/meal-reconcile N` for the days missed, then `/pantry-reconcile N`.
 6. The commands oldest first: `/settimana` once per missed week (it reads the exports in
    `~/life/_sync/inbox/offline/` when the clipboard is empty), then `/oggi` (it can backfill past
-   days with one link per day; see `.claude/commands/oggi.md`), `/month` if a month closed.
+   days with one link per day; see `docs/LIFE_COMMANDS.md` section 2), `/month` if a month closed.
 
 Shortcut: a phone hotspot for 10 minutes covers steps 1–4.
 

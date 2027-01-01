@@ -85,14 +85,15 @@ Workflows are described in [docs/CI.md](docs/CI.md).
 
 ## Claude Code commands
 
-Owner workflows live in `.claude/commands/` (run them in Claude Code on the Mac):
+Owner workflows live in `.claude/commands/` (run them in Claude Code on the Mac). The first five only point to the
+owner's private notes, where their text is; their code side is [docs/LIFE_COMMANDS.md](docs/LIFE_COMMANDS.md):
 
 | Command | What it does |
 |---|---|
 | `/settimana` | Weekly round trip: dashboard export into the private notes, the next week's plan back as an import link |
 | `/month` | Monthly check per habit and area, go up / stay / go down proposals |
 | `/oggi` | Pick today's focus and show it on the dashboard |
-| `/meal-reconcile` | Estimate calories and macros for meal-diary entries, confirm before writing |
+| `/meal-reconcile` | Estimate calories and macros for meal-diary entries; values typed by hand are never touched |
 | `/pantry-reconcile` | Update the Dispensa from the meal diary and from what was bought or finished, confirm before writing |
 | `/add-spot-event`, `/add-recurring-activity` | Add hand-curated events to the crawler's sources |
 | `/events-source-check` | Diagnose one failing or empty events source |
@@ -103,6 +104,7 @@ Owner workflows live in `.claude/commands/` (run them in Claude Code on the Mac)
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code map, sync engines, table visibility |
 | [docs/NEW_PROJECT.md](docs/NEW_PROJECT.md) | Add a project in 7 steps (SQL template included) |
+| [docs/LIFE_COMMANDS.md](docs/LIFE_COMMANDS.md) | The code side of the daily commands: sync, links, queue, queries |
 | [docs/HANDOFF-life.md](docs/HANDOFF-life.md) | Life: plan JSON schema, exports, the round trip with the private notes |
 | [docs/COURSES.md](docs/COURSES.md) | Learning: code layout and how to write a course |
 | [docs/EVENTS.md](docs/EVENTS.md), [docs/EVENTS_CENSUS.md](docs/EVENTS_CENSUS.md) | Events crawler, adapters, source research |

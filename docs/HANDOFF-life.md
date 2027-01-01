@@ -102,8 +102,8 @@ Up to 3 free-text lines for the current day, shown as an amber "☀️ Oggi" car
 right above the weekly Focus on `#/life` (also when the week has no plan).
 There is no input: the `/oggi` command picks the lines from Things and prints a
 link `#/life/oggi?d=<base64url {day,lines}>` (`npm run sync:oggi:link`). The
-owner opens it on the Mac, previews, taps Save (replaces that day's lines,
-keeps ticks of unchanged lines); sync carries it to the phone. On the page the
+owner opens it on the Mac, previews, taps Save (adds to that day's lines, never
+replaces them; prefixes `!` and `~` in `docs/LIFE_COMMANDS.md` §2); sync carries it to the phone. On the page the
 lines can be ticked or deleted. Only today's list is shown; nothing carries
 over. Own table `life_day_focus` (migration `20261021120000_life_day_focus.sql`,
 RLS `is_owner()`), id `${day}:${slot}` with slot 0-2 so a day never exceeds 3

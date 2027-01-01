@@ -391,11 +391,10 @@ data, routes and sync are untouched, and a hidden project's URL still opens.
         `migration list` shows all ten migrations local and remote, and
         `npm run db:types` regenerated a file identical to the hand-written
         blocks.
-  - [x] `/settimana` command: `.claude/commands/settimana.md` (canonical;
-        `.claude/` is gitignored, so it lives only on the owner's Mac) and
+  - [x] `/settimana` command (since 2027-01-01 its text is in `~/life`, the code side in
+        `docs/LIFE_COMMANDS.md`) and
         the committed `scripts/life-link.ts`, which validates with the real
-        `parseWeekJson` and prints the import link. `~/life` has a
-        same-named pointer command. `~/life` itself never leaves the Mac.
+        `parseWeekJson` and prints the import link. `~/life` itself never leaves the Mac.
   - [x] Phase 2, done 2026-09-28: `Life.tsx` + `LifeImport.tsx`, driven
         end-to-end in headless Chromium with fake data (21 assertions, no
         console errors, 375px without horizontal scroll). The orchestrator
