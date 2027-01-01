@@ -33,6 +33,8 @@ import { ManageTagsSheet } from './ManageTagsSheet'
 import { displayHost } from '../../lib/idn'
 import { useListParams, useSearchText } from '../../lib/listState'
 import { searchLinks } from './linkSearch'
+import { shareOrCopy } from '../../lib/share'
+import { ShareIcon } from '../events/icons'
 
 // Mirrors MAX_TAGS in linksSync.ts / the links_tags_max_count SQL constraint —
 // the UI stops at the same wall the mutation and the server enforce.
@@ -68,6 +70,7 @@ export function Links() {
   useListHotkeys({ onSearch: () => (searchRef.current ?? addRef.current)?.focus(), onNew: focusAdd })
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [copiedId, flashCopied] = useFlash<string>(1500)
+  const [sharedId, flashShared] = useFlash<string>(1500)
   // Filter selection is deliberately component state — never persisted.
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const raw = useLiveQuery(() => db.links.orderBy('createdAt').reverse().toArray())
@@ -187,6 +190,17 @@ export function Links() {
     flashCopied(link.id)
   }
 
+  // The share sheet where there is one (phone), the clipboard otherwise. Title and address only: notes and tags are private.
+  async function share(link: LinkItem) {
+    const named = !link.url.includes(link.title)
+    try {
+      const outcome = await (named ? shareOrCopy(link.title, { url: link.url }) : shareOrCopy(link.url))
+      if (outcome === 'copied') flashShared(link.id)
+    } catch {
+      // Clipboard denied: nothing to recover.
+    }
+  }
+
   // Delete executes immediately (same call as always); the snapshot lets
   // Undo re-insert the exact same row via a normal engine upsert.
   async function remove(link: LinkItem) {
@@ -246,6 +260,15 @@ export function Links() {
                 {hiddenTagCount > 0 && <span className="shrink-0 text-[10px]">+{hiddenTagCount}</span>}
               </span>
             </a>
+            <button
+              type="button"
+              onClick={() => void share(link)}
+              aria-label={`Condividi ${link.title}`}
+              title="Condividi"
+              className={ROW_BUTTON}
+            >
+              {sharedId === link.id ? '✓' : <ShareIcon />}
+            </button>
             <button
               type="button"
               onClick={() => toggleExpand(link.id)}
@@ -316,6 +339,9 @@ export function Links() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <span role="status" className="sr-only">
+        {sharedId && 'Link copiato'}
+      </span>
       <PageHeader sync={sync} emoji="🔗" title="Links">
         {allTags.length > 0 && <MoreMenu items={[{ label: 'Gestisci tag', onSelect: () => setManageOpen(true) }]} />}
       </PageHeader>
