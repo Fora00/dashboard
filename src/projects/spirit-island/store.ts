@@ -1,15 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type SpiritPlay } from '../../lib/db'
+import { db } from '../../lib/db'
+import { readSpiritPlay, SPIRIT_ISLAND, type SpiritPlay } from './reader'
 
-/** The history, newest first; undefined while loading. */
+/** The Spirit Island games of the board games history, newest first; undefined while loading. */
 export function usePlays(): SpiritPlay[] | undefined {
-  return useLiveQuery(() => db.spiritPlays.orderBy('at').reverse().toArray())
-}
-
-/** The export always holds every game, so it takes the place of what was here. */
-export async function replacePlays(plays: SpiritPlay[]): Promise<void> {
-  await db.transaction('rw', db.spiritPlays, async () => {
-    await db.spiritPlays.clear()
-    await db.spiritPlays.bulkPut(plays)
+  return useLiveQuery(async () => {
+    const plays = await db.boardPlays.where('game').equals(SPIRIT_ISLAND).sortBy('at')
+    return plays.reverse().map(readSpiritPlay)
   })
 }

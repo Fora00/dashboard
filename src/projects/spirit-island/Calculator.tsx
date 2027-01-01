@@ -4,7 +4,7 @@ import { Card } from '../../components/Card'
 import { INPUT, SELECT } from '../../components/field'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { MUTED } from '../../components/text'
-import type { SpiritPlay } from '../../lib/db'
+import type { SpiritPlay } from './reader'
 import { usePersistedState } from '../../lib/safeStorage'
 import { filterPlays, tally } from './history'
 import {

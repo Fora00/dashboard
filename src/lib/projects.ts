@@ -174,7 +174,7 @@ export const projects: ProjectMeta[] = [
     area: 'svago',
     icon: 'dice-5',
     color: '#ca8a04',
-    description: 'Spirit Island: punteggio, scala degli avversari e storico.',
+    description: 'Storico, statistiche e curiosità; una sezione per Spirit Island.',
     path: '/giochi',
     status: 'live',
     layout: 'narrow',

@@ -2,11 +2,11 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { Stat } from '../../components/Stat'
 import { MUTED } from '../../components/text'
-import type { SpiritPlay } from '../../lib/db'
+import type { SpiritPlay } from './reader'
 import { companions, filterPlays, tally, type Filter } from './history'
 import { bySpirit } from './insights'
 import { LadderGrid } from './Ladder'
-import { SPIRIT_INFO } from './spiritNames'
+import { POWERS, SPIRIT_INFO } from './spiritNames'
 import { WikiLink } from './WikiLink'
 
 /** One spirit: what is printed on its board, its games, and who it was played with. */
@@ -42,6 +42,29 @@ export function SpiritPage(props: {
             <WikiLink name={name}>Wiki ↗</WikiLink>
           </span>
         </div>
+        {info && (
+          <div>
+            <ul className="space-y-1.5">
+              {POWERS.map((label, i) => (
+                <li key={label} className="flex items-center gap-3 text-sm">
+                  <span className="w-20 shrink-0">{label}</span>
+                  <span aria-hidden="true" className="flex flex-1 gap-0.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <span
+                        key={n}
+                        className={`h-2 flex-1 rounded-full ${n <= info.powers[i]! ? 'bg-(--accent-border)' : 'bg-slate-100 dark:bg-slate-800'}`}
+                      />
+                    ))}
+                  </span>
+                  <span className="w-4 shrink-0 text-right tabular-nums">{info.powers[i]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className={`mt-2 ${MUTED}`}>
+              Dalla plancia: dice in cosa è più forte, non se lo è più di un altro spirito.
+            </p>
+          </div>
+        )}
         {t.plays === 0 ? (
           <p className="text-sm">Qui non ci sono partite con questo spirito.</p>
         ) : (

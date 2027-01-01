@@ -1,4 +1,4 @@
-import type { SpiritPlay } from '../../lib/db'
+import type { SpiritPlay } from './reader'
 import { SPIRITS } from './spiritNames'
 
 // What the history says. Pure; every list of plays is newest first.

@@ -1,4 +1,5 @@
-import type { SpiritPlay } from '../../lib/db'
+import { median, type Versus } from '../giochi/stats'
+import type { SpiritPlay } from './reader'
 import { spiritRows } from './history'
 
 // What goes with winning. Pure. Difficulty explains most of it, so years and spirits are compared with the wins to
@@ -27,14 +28,7 @@ export function byDifficulty(plays: readonly SpiritPlay[]) {
   })
 }
 
-export interface Versus {
-  name: string
-  plays: number
-  won: number
-  /** Wins to expect from the win rate at each difficulty, over all the plays given. */
-  expected: number
-}
-
+/** Expected: from the win rate at each difficulty, over all the plays given. */
 function versus(name: string, some: readonly SpiritPlay[], rates: readonly number[]): Versus {
   const mine = known(some)
   return { name, plays: mine.length, won: wins(mine), expected: mine.reduce((sum, p) => sum + rates[bandOf(p)]!, 0) }
@@ -74,8 +68,6 @@ export function bySpirit(plays: readonly SpiritPlay[]): Versus[] {
 
 /** The middle length in minutes of the games won or lost; null without any. */
 export function usualMinutes(plays: readonly SpiritPlay[], won: boolean): number | null {
-  const m = plays.flatMap((p) => (p.won === won && p.minutes !== null ? p.minutes : [])).sort((a, b) => a - b)
-  const mid = Math.floor(m.length / 2)
-  if (m.length === 0) return null
-  return m.length % 2 === 1 ? m[mid]! : Math.round((m[mid - 1]! + m[mid]!) / 2)
+  const m = median(plays.flatMap((p) => (p.won === won && p.minutes !== null ? p.minutes : [])))
+  return m === null ? null : Math.round(m)
 }

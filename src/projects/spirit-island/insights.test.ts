@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { SpiritPlay } from '../../lib/db'
+import type { SpiritPlay } from './reader'
 import { byDifficulty, byYear } from './insights'
 
 const play = (year: number, difficulty: number | null, won: boolean): SpiritPlay => ({

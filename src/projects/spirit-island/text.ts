@@ -1,4 +1,4 @@
-import type { SpiritPlay } from '../../lib/db'
+import type { SpiritPlay } from './reader'
 import { ADVERSARIES } from './score'
 
 /** "Svezia 4 (difficoltà 6)" */

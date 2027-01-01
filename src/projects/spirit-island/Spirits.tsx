@@ -2,7 +2,7 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { FOCUS_RING_INSET } from '../../components/focus'
 import { MUTED } from '../../components/text'
-import type { SpiritPlay } from '../../lib/db'
+import type { SpiritPlay } from './reader'
 import { spiritRows } from './history'
 import { adversaryText } from './text'
 

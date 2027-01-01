@@ -422,21 +422,21 @@ export interface HeadsRound {
   updatedAt: number
 }
 
-// Spirit Island history (/giochi/spirit-island): on this device only, replaced whole by each import of the BG Stats file
-// (projects/spirit-island/bgstats.ts). It holds the names of the people at the table: no cloud table without asking.
-export interface SpiritPlay {
+// Board games history (/giochi): on this device only, replaced whole by each import of the BG Stats file
+// (projects/giochi/bgstats.ts). Games are kept as they were logged; each game's section reads its own meaning out of them
+// (projects/spirit-island/reader.ts). It holds the names of the people at the table: no cloud table without asking.
+export interface BoardPlay {
   id: string // the play's uuid in BG Stats
+  game: string // the game's BoardGameGeek id, else its name
+  name: string // the game's name
   at: string // local time as BG Stats writes it, YYYY-MM-DD HH:mm
-  won: boolean
-  adversary: string // an id of ADVERSARIES (projects/spirit-island/score.ts); '' = not known
-  level: number | null // with the adversary
-  difficulty: number | null
-  thematic: boolean
-  score: number | null
   minutes: number | null
-  seats: { player: string; spirits: string[] }[]
   place: string
-  note: string // what was written in BG Stats: variant and comment
+  coop: boolean // everyone wins or loses together
+  alone: boolean // the owner's alone, also when the other seats have a name
+  seats: { player: string; role: string; score: string; winner: boolean }[]
+  variant: string
+  comment: string
 }
 
 // Tarocchi (tarocchi, owner-only sync by tarocchiSync.ts): one reading of the
@@ -1467,7 +1467,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   headsCards: EntityTable<HeadsCardState, 'id'>
   headsAnswers: EntityTable<HeadsAnswer, 'id'>
   headsRounds: EntityTable<HeadsRound, 'day'>
-  spiritPlays: EntityTable<SpiritPlay, 'id'>
+  boardPlays: EntityTable<BoardPlay, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1962,6 +1962,13 @@ db.version(51).stores({
 // v52: spiritPlays, the Spirit Island games read from a BG Stats export: this device only. Brand-new and empty.
 db.version(52).stores({
   spiritPlays: 'id, at',
+})
+
+// v53: boardPlays, the games of every title from the same export (this device only), in place of spiritPlays: a new
+// import fills it, and each game's section reads its own.
+db.version(53).stores({
+  spiritPlays: null,
+  boardPlays: 'id, at, game',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

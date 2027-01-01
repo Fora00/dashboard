@@ -1,11 +1,12 @@
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { buttonClass } from '../../components/Button'
+import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { SkeletonList } from '../../components/Skeleton'
 import { SOLO_PAGE } from '../../lib/soloPage'
 import { Calculator } from './Calculator'
 import { filterPlays, type Company, type Filter } from './history'
-import { ImportBox } from './ImportBox'
 import { Ladder } from './Ladder'
 import { Numbers } from './Numbers'
 import { Plays } from './Plays'
@@ -28,7 +29,7 @@ const COMPANY: readonly { id: Company; label: string }[] = [
   { id: 'group', label: 'In compagnia' },
 ]
 
-/** Spirit Island (/giochi/spirit-island): the score calculator and the history read from BG Stats. The solo app is the
+/** Spirit Island (/giochi/spirit-island): the score calculator and its games from the board games history. The solo app is the
  *  calculator alone. The tab and the filters are in the address, so Back undoes a tap on the ladder. */
 export function SpiritIsland() {
   const plays = usePlays()
@@ -113,7 +114,14 @@ export function SpiritIsland() {
           {plays.length > 0 && tab === 'partite' && (
             <Plays plays={plays} filter={filter} onFilter={(f) => show(f, true)} />
           )}
-          {(plays.length === 0 || tab === 'partite') && <ImportBox plays={plays} />}
+          {plays.length === 0 && (
+            <>
+              <EmptyState emoji="🏝️" title="Nessuna partita" hint="Lo storico si importa in Giochi da tavolo." />
+              <Link to="/giochi" className={buttonClass()}>
+                Vai a Giochi da tavolo
+              </Link>
+            </>
+          )}
         </div>
       )}
     </div>

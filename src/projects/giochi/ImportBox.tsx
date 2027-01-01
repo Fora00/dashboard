@@ -3,14 +3,13 @@ import { buttonClass } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { MUTED } from '../../components/text'
 import { confirm } from '../../lib/confirm'
-import type { SpiritPlay } from '../../lib/db'
+import type { BoardPlay } from '../../lib/db'
 import { parseBgStats } from './bgstats'
 import { replacePlays } from './store'
-
-const count = (n: number) => (n === 1 ? '1 partita' : `${n} partite`)
+import { countText as count } from './text'
 
 /** Reads the BG Stats export. Each import replaces the history, so the games stay written in one place. */
-export function ImportBox({ plays }: { plays: readonly SpiritPlay[] }) {
+export function ImportBox({ plays }: { plays: readonly BoardPlay[] }) {
   const [message, setMessage] = useState('')
   const load = async (file: File) => {
     try {
@@ -36,7 +35,7 @@ export function ImportBox({ plays }: { plays: readonly SpiritPlay[] }) {
     <Card>
       <h2 className="font-semibold">{plays.length === 0 ? 'Importa lo storico' : 'Aggiorna lo storico'}</h2>
       <p className="mt-1 text-sm">
-        In BG Stats esporta tutti i dati in un file JSON, poi sceglilo qui. Entrano solo le partite di Spirit Island.
+        In BG Stats esporta tutti i dati in un file JSON, poi sceglilo qui. Entrano le partite di tutti i giochi.
       </p>
       <label className={`${buttonClass()} mt-3 cursor-pointer focus-within:ring-2`}>
         Scegli il file
