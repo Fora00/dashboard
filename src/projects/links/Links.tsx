@@ -31,6 +31,8 @@ import { ChipFilterBar, TagEditor } from './LinkTagParts'
 import { FOCUS_RING_INSET } from '../../components/focus'
 import { ManageTagsSheet } from './ManageTagsSheet'
 import { displayHost } from '../../lib/idn'
+import { useListParams, useSearchText } from '../../lib/listState'
+import { searchLinks } from './linkSearch'
 
 // Mirrors MAX_TAGS in linksSync.ts / the links_tags_max_count SQL constraint —
 // the UI stops at the same wall the mutation and the server enforce.
@@ -53,9 +55,17 @@ function hostname(url: string): string {
 export function Links() {
   const [text, setText] = useState('')
   const addRef = useRef<HTMLInputElement>(null)
-  // No search here: '/' and 'n' both jump to the add field.
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [params, setParams] = useListParams()
+  const [query, setQuery] = useSearchText(params.get('q') ?? '')
+  const searching = query.trim() !== ''
+  const search = (q: string) => {
+    setQuery(q)
+    setParams({ q })
+  }
   const focusAdd = () => addRef.current?.focus()
-  useListHotkeys({ onSearch: focusAdd, onNew: focusAdd })
+  // With no links there is no search field yet: '/' goes to the add field.
+  useListHotkeys({ onSearch: () => (searchRef.current ?? addRef.current)?.focus(), onNew: focusAdd })
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [copiedId, flashCopied] = useFlash<string>(1500)
   // Filter selection is deliberately component state — never persisted.
@@ -83,10 +93,13 @@ export function Links() {
 
   // AND semantics: a link shows only if it carries EVERY selected tag.
   const filtering = selectedTags.length > 0
-  const visible = links?.filter((l) => selectedTags.every((t) => (l.tags ?? []).includes(t)))
+  const visible =
+    links && searchLinks(links, query).filter((l) => selectedTags.every((t) => (l.tags ?? []).includes(t)))
   // Unread on top; read links sit in a closed section at the bottom. Both keep the query's newest-first order.
   const unread = visible?.filter((l) => l.read !== 1) ?? []
   const done = visible?.filter((l) => l.read === 1) ?? []
+  // A search never hides what it found in the closed section.
+  const readOpen = showRead || searching
 
   function toggleTagFilter(tag: string) {
     setSelectedTags((current) => (current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]))
@@ -122,6 +135,8 @@ export function Links() {
     if (!canAdd) return
     await addLink(text)
     setText('')
+    // The new link must be in sight, not left out by an old search.
+    if (searching) search('')
   }
 
   function toggleExpand(id: string) {
@@ -322,7 +337,7 @@ export function Links() {
             placeholder="Incolla un indirizzo…"
             className={INPUT}
           />
-          {!text && <Kbd>/</Kbd>}
+          {!text && <Kbd>n</Kbd>}
         </div>
         <Button type="submit" disabled={!canAdd}>
           Aggiungi
@@ -358,6 +373,25 @@ export function Links() {
         ))}
       </datalist>
 
+      {links !== undefined && links.length > 0 && (
+        <div className="relative mb-4">
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-label="Cerca nei link"
+            placeholder="Cerca titolo, indirizzo, note…"
+            className={INPUT}
+          />
+          {!query && <Kbd>/</Kbd>}
+        </div>
+      )}
+
       <ChipFilterBar
         chips={allTags.map((tag) => ({
           key: tag,
@@ -392,39 +426,48 @@ export function Links() {
       ) : visible.length === 0 ? (
         <div className="space-y-3">
           <EmptyState
-            emoji="🏷️"
-            title="Nessun link con questi tag"
-            hint={`Niente ha ${selectedTags.map((t) => `"${t}"`).join(' + ')}.`}
+            emoji={searching ? '🔍' : '🏷️'}
+            title={searching ? 'Nessun link trovato' : 'Nessun link con questi tag'}
+            hint={
+              searching
+                ? `Niente contiene "${query.trim()}"${filtering ? ' con i tag scelti' : ''}.`
+                : `Niente ha ${selectedTags.map((t) => `"${t}"`).join(' + ')}.`
+            }
           />
           <div className="flex justify-center">
-            <Button variant="ghost" onClick={clearFilters}>
-              ✕ Togli filtri
+            <Button
+              variant="ghost"
+              onClick={() => {
+                clearFilters()
+                if (searching) search('')
+              }}
+            >
+              {searching ? '✕ Mostra tutti' : '✕ Togli filtri'}
             </Button>
           </div>
         </div>
       ) : (
         <>
-          {unread.length > 0 ? (
-            renderList(unread)
-          ) : (
-            <p className="text-sm text-slate-500 dark:text-slate-400">Niente da leggere.</p>
-          )}
+          {unread.length > 0
+            ? renderList(unread)
+            : !searching && <p className="text-sm text-slate-500 dark:text-slate-400">Niente da leggere.</p>}
           {done.length > 0 && (
             <section className="mt-4">
               <h2 className="text-sm font-medium text-slate-600 dark:text-slate-300">
                 <button
                   type="button"
                   onClick={() => setShowRead((v) => !v)}
-                  aria-expanded={showRead}
+                  aria-expanded={readOpen}
+                  disabled={searching}
                   className="flex min-h-10 items-center gap-1.5"
                 >
                   <span aria-hidden="true" className="text-xs">
-                    {showRead ? '▾' : '▸'}
+                    {readOpen ? '▾' : '▸'}
                   </span>
                   Letti ({done.length})
                 </button>
               </h2>
-              {showRead && renderList(done)}
+              {readOpen && renderList(done)}
             </section>
           )}
         </>
