@@ -34,9 +34,14 @@ import { db, type CourseId, type CucinaRecipe } from '../../lib/db'
 import { inMenu } from '../../lib/cucinaMenu'
 import { dayKey } from '../../lib/dates'
 import { shareOrCopy } from '../../lib/share'
+import { sameText } from '../../lib/fuzzy'
+import { addMeal, deleteMeal } from '../../lib/mealDiarySync'
+import { useToday } from '../../lib/useToday'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import { useUndoSnackbar } from '../../lib/useUndoSnackbar'
 import { useWakeLock } from '../../lib/useWakeLock'
+import { portionNumbers } from '../meal-diary/mealPast'
+import { defaultMeal, mealMeta } from '../meal-diary/model'
 import { mayDiscard } from './discard'
 import { monthRanges } from './foods'
 import { CHIP, CHIP_OFF, CHIP_ON } from './glossarioKit'
@@ -176,6 +181,33 @@ function CooksCard({ recipe }: { recipe: CucinaRecipe }) {
   )
 }
 
+/** One portion into the Meal Diary, at the meal of this hour. Only the diary changes, never the pantry (owner). */
+function EatenToday({ recipe }: { recipe: CucinaRecipe }) {
+  const today = useToday()
+  const text = `1 porzione di ${recipe.name}`
+  const written = useLiveQuery(
+    async () => (await db.meals.where('day').equals(today).toArray()).some((e) => sameText(e.text, text)),
+    [today, text],
+  )
+  const { pending, trigger, confirmUndo } = useUndoSnackbar()
+
+  async function eat() {
+    const meal = defaultMeal(new Date().getHours())
+    const id = crypto.randomUUID()
+    const numbers = portionNumbers(recipe)
+    if (await addMeal(today, meal, text, { id, ...(numbers ? { nutrition: numbers } : {}) }))
+      trigger(`Nel diario di oggi: ${mealMeta(meal).label.toLowerCase()}`, () => deleteMeal(id))
+  }
+  return (
+    <div className="mt-2">
+      <Button variant="ghost" disabled={written !== false} onClick={() => void eat()}>
+        {written ? '✓ Nel diario di oggi' : '🍽️ Mangiata oggi'}
+      </Button>
+      {pending && <Snackbar label={pending.label} onUndo={confirmUndo} />}
+    </div>
+  )
+}
+
 function MacrosCard({ recipe }: { recipe: CucinaRecipe }) {
   const m = recipeMacros(recipe)
   return (
@@ -197,6 +229,7 @@ function MacrosCard({ recipe }: { recipe: CucinaRecipe }) {
             : 'Stima dagli ingredienti.'}
         {m !== null && m.missing.length > 0 && ` Non contati: ${m.missing.join(' · ')}.`}
       </p>
+      <EatenToday recipe={recipe} />
     </Card>
   )
 }

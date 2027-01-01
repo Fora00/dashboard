@@ -93,13 +93,15 @@ export async function addMeal(
     weighed?: boolean
     mood?: number | null
     nutrition?: Partial<Nutrition>
+    /** To undo it (deleteMeal); random when left out. */
+    id?: string
   } = {},
 ): Promise<boolean> {
   const trimmed = text.trim().slice(0, MAX_TEXT_LENGTH)
   if (!trimmed) return false
   const now = Date.now()
   await engine.upsert('meal_entries', {
-    id: crypto.randomUUID(),
+    id: options.id ?? crypto.randomUUID(),
     day,
     meal,
     text: trimmed,
