@@ -263,7 +263,7 @@ function FavouriteButton({ foodId, on }: { foodId: string; on: boolean }) {
       data-testid="food-favourite"
       onClick={() => void toggleFavourite(foodId)}
       className={`flex size-10 items-center justify-center rounded-lg text-2xl ${FOCUS_RING} ${
-        on ? 'text-amber-500' : 'text-slate-400 dark:text-slate-500'
+        on ? 'text-amber-500' : 'text-slate-500 dark:text-slate-400'
       }`}
     >
       {on ? '★' : '☆'}

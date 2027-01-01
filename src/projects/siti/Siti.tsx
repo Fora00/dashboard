@@ -140,7 +140,7 @@ export function Siti() {
                   📌
                 </span>
               )}
-              <span className="min-w-0 truncate font-semibold" data-testid="site-name">
+              <span className="line-clamp-2 min-w-0 font-semibold break-words" data-testid="site-name">
                 {name}
               </span>
               {site.private && (

@@ -36,7 +36,7 @@ export function TasksSection({ tasks, setTasks }: { tasks: TaskRow[]; setTasks: 
                 value={t.whenMode}
                 onChange={(e) => setTasks(updateAt(tasks, i, { whenMode: e.target.value as WhenMode }))}
                 aria-label="Quando"
-                className={`${INPUT} w-32`}
+                className={`${INPUT} w-40`}
               >
                 <option value="none">Nessuna data</option>
                 <option value="date">Data</option>

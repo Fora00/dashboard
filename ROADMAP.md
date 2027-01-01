@@ -913,10 +913,14 @@ Order: OF5's runbook first (docs only); then OF4, OF11, OF7, OF6; the views OF9,
       Anno in pixel and Insieme in ⋯; Mese: habits day by day and screen time closed. Editing a week by hand no longer
       drops its engines. e2e `life-tabs.spec.ts`. Every page is done: the owner tries them, then UR1 closes.
       Second look (2027-01-01), measured from the DOM on every main page (390 and 1280 px, light and dark) with the
-      demo data; not the detail pages (a recipe, a habit, a site preview) nor the inside of the courses. Fixed: grey text without a dark variant (42 files), "← back" links 20 px high (now 40), labels on grey tiles, tinted badges and
+      demo data. Fixed: grey text without a dark variant (42 files), "← back" links 20 px high (now 40), labels on grey tiles, tinted badges and
       Elimina below 4.5:1, the mood faces past the phone's edge, small links in the habit recap, legend and vacations, cut habit
       names in Periodi. Nothing removed, no new look. Left as they are: the columns of the charts and the
       year's pixels (narrow by nature), and small contrast misses on the ✕ of a link's tag and in the Zine editor (Copertina, ⠿).
+      Then the detail pages (a recipe, a food, a lesson, a manual card, the habits, an exercise and a set, a site preview) and
+      the inside of two courses, same day. The one real defect: `INPUT`/`SELECT` were `w-full` and beat any narrower width
+      next to them, so an app's name in the limits and a question or check-in in the week editor had 30 px to write in;
+      fixed once in `components/field.ts`. Not done: VoiceOver, a real iPhone or iPad.
 
 ## Revisione a più voci (owner, 2026-12-27)
 

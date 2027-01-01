@@ -28,14 +28,14 @@ export function SundaySection({
       <Card className="space-y-3">
         {sundayCheck.map((q, i) => (
           <div key={q.id} className="space-y-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
               <input
                 value={q.label}
                 onChange={(e) => setSundayCheck(updateAt(sundayCheck, i, { label: e.target.value }))}
                 maxLength={LIFE_CAPS.questionLabel}
                 placeholder="Domanda…"
                 aria-label="Testo della domanda"
-                className={`${INPUT} flex-1`}
+                className={`${INPUT} flex-1 basis-full sm:basis-0`}
               />
               <select
                 value={q.type}
@@ -47,7 +47,7 @@ export function SundaySection({
                   )
                 }
                 aria-label="Tipo di domanda"
-                className={`${INPUT} w-32`}
+                className={`${INPUT} w-56`}
               >
                 {QUESTION_TYPE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>

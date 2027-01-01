@@ -35,7 +35,7 @@ export function AppLimitsEditor({
             value={r.minutes || ''}
             onChange={(e) => patch(i, { minutes: Number(e.target.value) || 0 })}
             aria-label={`App ${i + 1}: minuti al giorno`}
-            className={`${INPUT} w-20`}
+            className={`${INPUT} w-20 shrink-0`}
           />
           <span className="shrink-0">min/g</span>
           <button

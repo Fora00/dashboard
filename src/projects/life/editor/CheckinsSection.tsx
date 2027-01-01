@@ -17,7 +17,7 @@ export function CheckinsSection({
       <SectionTitle>Check-ins</SectionTitle>
       <Card className="space-y-2">
         {checkins.map((c, i) => (
-          <div key={c.id} className="flex items-center gap-2">
+          <div key={c.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <input
               type="date"
               value={c.date}
@@ -31,7 +31,7 @@ export function CheckinsSection({
               maxLength={LIFE_CAPS.checkinLabel}
               placeholder="Etichetta…"
               aria-label="Etichetta del check-in"
-              className={`${INPUT} flex-1`}
+              className={`${INPUT} order-last flex-1 basis-full sm:order-none sm:basis-0`}
             />
             <button
               type="button"

@@ -14,7 +14,7 @@ import { MUTED } from '../../components/text'
 // Cucina "Tecniche" (CU6): lesson sheets, word index. Local-only typed data (techniques.ts),
 // no Dexie, no sync, no network: works offline and signed out. Public.
 
-const LINK = `inline-flex min-h-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`
+const LINK = `inline-flex min-h-10 min-w-10 items-center rounded-lg px-2 text-sm text-emerald-700 underline dark:text-emerald-300 ${FOCUS_RING}`
 const BACK = '/cucina/tecniche'
 
 function LessonList({ lessons }: { lessons: readonly Lesson[] }) {

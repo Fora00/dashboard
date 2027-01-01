@@ -130,7 +130,7 @@ export function AppLimitsView({ habit, states, slips, apps, today }: Props) {
                     <li key={a.app} className="flex min-h-6 items-center justify-between gap-2">
                       <span className="truncate">{a.app}</span>
                       <span
-                        className={`shrink-0 tabular-nums ${a.extensions > 0 ? 'font-medium text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}
+                        className={`shrink-0 tabular-nums ${a.extensions > 0 ? 'font-medium text-rose-700 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}
                       >
                         {a.weekly === null
                           ? 'non inserita: nessun dato'

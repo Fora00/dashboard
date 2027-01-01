@@ -162,7 +162,7 @@ export function Controls(props: {
         <Field>
           Confronta con
           <select
-            className={`${SELECT} mt-1 block w-56`}
+            className={`${SELECT} mt-1 block w-60`}
             value={sel.compare}
             onChange={(e) => pickCompare(e.target.value as CompareMode)}
           >

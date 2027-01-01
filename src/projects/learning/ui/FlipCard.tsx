@@ -24,7 +24,7 @@ export function FlipCard({
       className="flex min-h-48 w-full cursor-pointer flex-col justify-center gap-3 rounded-xl border border-slate-200 bg-white px-6 pt-6 pb-2 dark:border-slate-700 dark:bg-slate-800/50"
     >
       <div aria-live="polite" aria-atomic className="flex flex-1 flex-col justify-center gap-3">
-        <p className="text-xs font-semibold tracking-wide text-(color:--accent-border) uppercase">{tag}</p>
+        <p className="text-xs font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-300">{tag}</p>
         {children}
       </div>
       {/* No handler of its own: its click reaches the card. */}
