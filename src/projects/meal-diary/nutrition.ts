@@ -1,6 +1,6 @@
 // Pure nutrition helpers for the meal diary: input parsing/clamping and daily
-// totals. The numbers themselves usually come from /meal-reconcile (an AI
-// estimate written back as `estimated`), or are typed when editing an entry.
+// totals. The numbers are typed, copied from the same line written before (mealPast.ts),
+// or written back by /meal-reconcile (optional, AI); the last two are `estimated`.
 // No React, no Dexie.
 import type { MealEntry } from '../../lib/db'
 

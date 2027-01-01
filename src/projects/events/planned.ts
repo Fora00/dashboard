@@ -58,10 +58,14 @@ export function plannedBetween(marked: readonly MarkedEvent[], from: string, to:
   return all.filter((p) => p.state === 'going' || room-- > 0)
 }
 
-/** The "Ci vado" events of one day. Long runs and series whose dates are not known are left out: no guessing. */
-export function goingOn(marked: readonly MarkedEvent[], day: string): PlannedEvent[] {
+/** The "Ci vado" (or only saved) events of one day. Long runs and series whose dates are not known are left out: no guessing. */
+export function goingOn(
+  marked: readonly MarkedEvent[],
+  day: string,
+  wanted: PlannedEvent['state'] = 'going',
+): PlannedEvent[] {
   return plannedBetween(marked, day, day).filter(({ state, event }) => {
-    if (state !== 'going') return false
+    if (state !== wanted) return false
     if (event.occurrences > 1) return realDates(event) !== null || !isSparseSeries(event)
     return daysBetweenUtc(localDay(event.start), localDay(event.end ?? event.start)) < MAX_DAY_SPAN
   })

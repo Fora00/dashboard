@@ -53,13 +53,14 @@ export function MealDiary() {
   return (
     <div>
       <PageHeader sync={sync} emoji="🍽️" title="Meal Diary" />
-      <MealComposer today={today} now={now} />
+      <MealComposer today={today} now={now} entries={entries ?? []} recipes={recipes ?? []} />
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0">
           {toEstimate > 0 && (
             <p className="mb-3 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="meals-to-estimate">
-              {toEstimate === 1 ? '1 voce da stimare' : `${toEstimate} voci da stimare`} (prossimo /meal-reconcile)
+              {toEstimate === 1 ? '1 voce senza calorie' : `${toEstimate} voci senza calorie`}: tocca una voce per
+              scriverle
             </p>
           )}
           {entries === undefined ? (

@@ -939,10 +939,13 @@ From the pilot, approved by the owner 2026-12-27 (points in each Things checklis
       writers and old docs, `ListPage` out (owner, 2026-12-27: replaces the KS5 choice), generator owner-only by default.
       Done: `scripts/supabaseQuery.ts`; `ListPage` and `ListRow` gone, the generator writes a minimal page (`--shared` for
       guests); iPhone apostrophes match in every search. `sync:spesa` / `sync:close` not yet run from a plain terminal.
-- [ ] RV5 **Usable without AI** [opus for the meal rules, sonnet for the rest] [M]: written rule in `docs/NEW_PROJECT.md`. Meal Diary
+- [x] RV5 **Usable without AI** [opus for the meal rules, sonnet for the rest] [M] **DONE 2027-01-01** (not yet tried on real devices): written rule in `docs/NEW_PROJECT.md`. Meal Diary
       (owner, 2026-12-27, replaces "numbers from AI only"): copy an identical past entry, marked "≈"; similar entries and one
       portion of a named recipe only as suggestions to tap (see round 5); else blank; `/meal-reconcile` optional. `/oggi` only picks the focus. Oggi: today's saved events
       and expiring food, one line each, only when there are any.
+      Done: `meal-diary/mealPast.ts` (only the same words copy by themselves; past lines and "≈ 1 porzione di X" are chips under the
+      field); the rule is in `docs/NEW_PROJECT.md`; `/oggi` no longer runs the meal and pantry flows; Oggi shows events saved for
+      today (not the long runs) and food expired or within three days. The month's verdict per habit was done in RV9.
 - [x] RV7 **Check of the published sites** [orchestrator] [S]: analysis, then the owner decides. **Checked 2026-12-30**, live pages
       of the five sites on the address (amarti, angelo, annina-preview, arianna, letizia-website): **no external script loads**.
       One embedded form (Tally, an iframe of another origin: it cannot read the dashboard's data). **Closed: the sites

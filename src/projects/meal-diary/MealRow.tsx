@@ -55,7 +55,7 @@ export function MealRow({
           {entry.kcal !== null && (
             <span
               className="shrink-0 text-xs leading-5 text-slate-500 tabular-nums dark:text-slate-400"
-              title={entry.estimated ? 'Stima dell’AI' : undefined}
+              title={entry.estimated ? 'Stima' : undefined}
             >
               {MACRO_EMOJI.kcal} {entry.estimated ? '≈ ' : ''}
               {entry.kcal}

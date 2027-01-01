@@ -36,6 +36,11 @@ cannot. The engine's own tests use a made-up table the same way
 `linksSync.ts` (one table), `sitiSync.ts` / `habitSync.ts` (parent + child with
 a cascade delete).
 
+**It must work without AI** (owner, 2026-12-27): data is entered and seen with the
+app alone, or with a plain script on the Mac. AI is an optional extra: a number it
+would fill stays blank or comes from a simple written rule marked "≈", and no text
+in the app sends to a Claude command as the only way.
+
 Local-first is non-negotiable: **every step below must leave the page fully
 usable signed out, against Dexie only.** Cloud sync is a layer on top, never a
 requirement to use the page. A local-only project simply skips steps 4, 5

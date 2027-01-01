@@ -6,8 +6,8 @@ import { toggleDayFocus, toggleDayFocusCancelled } from '../../../lib/lifeSync'
 import { runSafe } from '../../../lib/runSafe'
 import { LIFE_CAPS, focusStreaks, isLateSlot, isUrgentSlot } from '../model'
 
-// "Oggi": the current day's lines (up to 3), filled by the /oggi command, here
-// only ticked or cancelled (Things-style: kept, struck through, restorable). Shows only `day`'s list; yesterday's lines are never
+// "Oggi": the current day's lines (up to 3), written here or by the /oggi command,
+// ticked or cancelled (Things-style: kept, struck through, restorable). Shows only `day`'s list; yesterday's lines are never
 // carried over (they can still be closed in the Ieri tab). Amber, so it reads apart from the weekly Focus.
 // Local-first via Dexie; writes go through lifeSync.ts.
 
@@ -111,9 +111,7 @@ export function DayFocusSection({ day, className = 'mb-6' }: { day: string; clas
           ) : (
             urgent.length === 0 &&
             late.length === 0 && (
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Niente per oggi. Aggiungi qui sotto o lancia <code>/oggi</code>.
-              </p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Niente per oggi: aggiungi qui sotto.</p>
             )
           )}
           {urgent.length > 0 && (

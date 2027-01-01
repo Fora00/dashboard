@@ -1,6 +1,6 @@
 import { db, type MealEntry, type MealKind } from './db'
 import { createCloudSync, type TableSync } from './cloudSync'
-import { normalize } from './fuzzy'
+import { sameText } from './fuzzy'
 import { NO_NUTRITION, sanitizeNutrition, type Nutrition } from '../projects/meal-diary/nutrition'
 
 // Local-first sync for the Meal Diary (owner-only), built on the generic
@@ -111,9 +111,6 @@ export async function addMeal(
   })
   return true
 }
-
-/** Same words, whatever the case, accents and spaces: not a different meal. */
-const sameText = (a: string, b: string) => normalize(a).replace(/\s+/g, ' ') === normalize(b).replace(/\s+/g, ' ')
 
 /**
  * Change only the given fields, on the row as it is stored now: `/meal-reconcile` or another device may have written

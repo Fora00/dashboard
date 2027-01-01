@@ -25,7 +25,7 @@ export function shortDate(day: string): string {
 
 /** The line under "Chiusa: archiviala a fine settimana": when, or that it is overdue. */
 export function closedArchiveWhen(sunday: string, today: string): string {
-  if (today < sunday) return `Alla /settimana di domenica ${shortDate(sunday)}.`
-  if (today === sunday) return 'Oggi, alla /settimana.'
-  return `Era da archiviare alla /settimana di domenica ${shortDate(sunday)}.`
+  if (today < sunday) return `Alla chiusura della settimana, domenica ${shortDate(sunday)}.`
+  if (today === sunday) return 'Oggi, alla chiusura della settimana.'
+  return `Era da archiviare domenica ${shortDate(sunday)}.`
 }

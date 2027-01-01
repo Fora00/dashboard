@@ -13,7 +13,10 @@ export function usePlannedEvents(from: string, to: string): PlannedEvent[] | und
   )
 }
 
-/** The "Ci vado" events of `day`; undefined while loading. */
-export function useGoingOn(day: string): PlannedEvent[] | undefined {
-  return useLiveQuery(async () => goingOn((await loadMarked(Date.now(), { likes: true })).marked, day), [day])
+/** The "Ci vado" events of `day`, or the ones only saved; undefined while loading. */
+export function useGoingOn(day: string, state: PlannedEvent['state'] = 'going'): PlannedEvent[] | undefined {
+  return useLiveQuery(
+    async () => goingOn((await loadMarked(Date.now(), { likes: true })).marked, day, state),
+    [day, state],
+  )
 }

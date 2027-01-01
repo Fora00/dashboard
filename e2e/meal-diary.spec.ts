@@ -8,7 +8,7 @@ test('one line adds a meal; opening it edits, deletes and undoes', async ({ page
   await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
   const row = page.getByRole('button', { name: `Apri ${TEXT}` })
   await expect(row).toBeVisible()
-  await expect(page.getByTestId('meals-to-estimate')).toContainText('1 voce da stimare')
+  await expect(page.getByTestId('meals-to-estimate')).toContainText('1 voce senza calorie')
 
   await row.click()
   await page.getByLabel(/Calorie/).fill('700')

@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import type { MealKind } from '../../lib/db'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { CucinaRecipe, MealEntry, MealKind } from '../../lib/db'
 import { addMeal, MAX_TEXT_LENGTH } from '../../lib/mealDiarySync'
 import { dayKey, parseDayKey } from '../../lib/dates'
 import { Button } from '../../components/Button'
@@ -7,6 +7,8 @@ import { Chip } from '../../components/Chip'
 import { INPUT } from '../../components/field'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { MoodPicker, WeighedToggle } from './MealParts'
+import { pastNumbers, recipePortions, similarLines } from './mealPast'
+import { MACRO_EMOJI } from './nutrition'
 import { MEALS, dayLabel, defaultMeal } from './model'
 
 /** The likely meal for this hour, worked out again when the app comes back to the front. */
@@ -44,9 +46,20 @@ function usePickedDay() {
 
 /**
  * Writing a meal: one line and Aggiungi (the meal is already the likely one for the hour). Day, by eye / weighed and
- * mood are a small row below, touched only when needed.
+ * mood are a small row below, touched only when needed. Under the line, while typing (RV5): the calories it will take
+ * from the same line written before, past lines to tap and one portion of a recipe it names.
  */
-export function MealComposer({ today, now }: { today: string; now: Date }) {
+export function MealComposer({
+  today,
+  now,
+  entries,
+  recipes,
+}: {
+  today: string
+  now: Date
+  entries: readonly MealEntry[]
+  recipes: readonly CucinaRecipe[]
+}) {
   const [picked, setPicked] = usePickedDay()
   const day = picked ?? today
   const noon = parseDayKey(today)
@@ -63,10 +76,18 @@ export function MealComposer({ today, now }: { today: string; now: Date }) {
   // Not sticky: a mood belongs to one meal, so it resets after each one.
   const [mood, setMood] = useState<number | null>(null)
 
+  const same = useMemo(() => pastNumbers(text, entries), [text, entries])
+  const similar = useMemo(() => similarLines(text, entries), [text, entries])
+  const portions = useMemo(() => recipePortions(text, recipes), [text, recipes])
+  const [portionId, setPortionId] = useState<string | null>(null)
+  const portion = portions.find((p) => p.id === portionId)
+  const numbers = portion?.numbers ?? same
+
   async function add(e: FormEvent) {
     e.preventDefault()
-    if (await addMeal(day, meal, text, { weighed, mood })) {
+    if (await addMeal(day, meal, text, { weighed, mood, ...(numbers ? { nutrition: numbers } : {}) })) {
       setText('')
+      setPortionId(null)
       setMood(null)
     }
   }
@@ -96,6 +117,30 @@ export function MealComposer({ today, now }: { today: string; now: Date }) {
           Aggiungi
         </Button>
       </div>
+      {(numbers || similar.length > 0 || portions.length > 0) && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Suggerimenti"
+          data-testid="meal-hints"
+        >
+          {numbers && (
+            <span className="text-xs text-slate-600 tabular-nums dark:text-slate-300" role="status">
+              {MACRO_EMOJI.kcal} ≈ {numbers.kcal} {portion ? '' : 'come l’altra volta'}
+            </span>
+          )}
+          {portions.map((p) => (
+            <Chip key={p.id} active={p.id === portionId} onClick={() => setPortionId(p.id === portionId ? null : p.id)}>
+              ≈ 1 porzione di {p.name}
+            </Chip>
+          ))}
+          {similar.map((line) => (
+            <Chip key={line} active={false} onClick={() => setText(line)}>
+              {line}
+            </Chip>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex gap-2" role="group" aria-label="Giorno del pasto">
           <Chip

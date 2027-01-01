@@ -12,6 +12,10 @@ export function normalize(s: string): string {
     .toLowerCase()
 }
 
+/** Same words, whatever the case, accents and spaces. */
+export const sameText = (a: string, b: string) =>
+  normalize(a).trim().replace(/\s+/g, ' ') === normalize(b).trim().replace(/\s+/g, ' ')
+
 function isWordStart(text: string, i: number): boolean {
   return i === 0 || /[^a-z0-9]/.test(text[i - 1] ?? '')
 }
