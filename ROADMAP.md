@@ -1146,6 +1146,11 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       Steps: (1) project, card and dilemma formats with tests, daily round, 5 cards per head as a sample and the
       owner's opinion on them BEFORE writing more; (2) Ideas, 30; (3) Dilemmas, 15; (4) Business, 30;
       (5) History, 30; one head per task. After a month of use decide whether to write more.
+      Step 1 built 2027-01-01, as a trial: `/heads`, owner-only, 5 cards each for Ideas, History and Business and 5
+      dilemmas; formats in `src/projects/heads/types.ts` (checked by `round.test.ts`), the round in `round.ts`, every
+      source opened on the day in its `checked`. On this device only (Dexie v51): no cloud table, so phone and Mac each
+      have their own round, and these rows are not in "remove private data". **Waits for the owner's opinion on the 20
+      texts**; then sync (`docs/NEW_PROJECT.md` steps 4-5) before step 2, or the removal.
 - **🍲 Meal planner**: CANCELLED (owner, 2026-12-24). The recipe box is done (CU14).
 - **🥫 Pantry inventory**: now CU16 in Cucina.
 - [ ] **🎲 Games collection** [to define] (noted 2026-12-08; second home/hobby

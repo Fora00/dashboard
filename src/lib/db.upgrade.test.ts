@@ -65,7 +65,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 50
+const CURRENT_VERSION = 51
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -152,6 +152,9 @@ const CURRENT_STORES: Record<string, string> = {
   eserciziPlan: 'id', // v50
   eserciziSessions: 'id, startedAt', // v50
   eserciziRun: 'id', // v50
+  headsCards: 'id', // v51
+  headsAnswers: 'id', // v51
+  headsRounds: 'day', // v51
 }
 
 const V44_STORES = Object.fromEntries(Object.entries(V45_STORES).filter(([name]) => name !== 'cucinaFoodNotes'))

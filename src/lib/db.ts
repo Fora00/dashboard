@@ -393,6 +393,35 @@ export interface SiteNote {
   updatedAt: number
 }
 
+// Heads (/heads, a trial): on this device only. In the backup file like every local table, and not in "remove private
+// data" (privateData.ts), which promises a cloud copy these rows do not have.
+/** What was decided on a card: kept ones come back on `due`, skipped ones never. */
+export interface HeadsCardState {
+  id: string // the card's id (projects/heads/content)
+  state: 'kept' | 'skipped'
+  step: number // Learning's review step
+  due: string // YYYY-MM-DD
+  day: string // the day it was decided
+  updatedAt: number
+}
+
+/** One choice in a dilemma, one per day, so a later one can be compared with it. */
+export interface HeadsAnswer {
+  id: string // `${dilemmaId}:${day}`
+  dilemmaId: string
+  choiceId: string
+  day: string
+  updatedAt: number
+}
+
+/** The round picked for a day: it does not change once opened. */
+export interface HeadsRound {
+  day: string
+  cards: string[]
+  dilemma: string | null
+  updatedAt: number
+}
+
 // Tarocchi (tarocchi, owner-only sync by tarocchiSync.ts): one reading of the
 // Major Arcana. cards[i] = card id 0..21 in position i of the spread,
 // reversed[i] = that card came out upside down (same length as cards).
@@ -1418,6 +1447,9 @@ export const db = new Dexie('dashboard') as Dexie & {
   eserciziPlan: EntityTable<WorkoutPlan, 'id'>
   eserciziSessions: EntityTable<WorkoutSession, 'id'>
   eserciziRun: EntityTable<WorkoutRun, 'id'>
+  headsCards: EntityTable<HeadsCardState, 'id'>
+  headsAnswers: EntityTable<HeadsAnswer, 'id'>
+  headsRounds: EntityTable<HeadsRound, 'day'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1900,6 +1932,13 @@ db.version(50).stores({
   eserciziPlan: 'id',
   eserciziSessions: 'id, startedAt',
   eserciziRun: 'id',
+})
+
+// v51: Heads, a trial (ROADMAP "Heads", step 1): this device only, no sync yet. Brand-new and empty.
+db.version(51).stores({
+  headsCards: 'id',
+  headsAnswers: 'id',
+  headsRounds: 'day',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

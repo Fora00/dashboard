@@ -104,6 +104,11 @@
       "icon": "sparkles",
       "color": "#7c3aed",
       "area": "svago"
+    },
+    "heads": {
+      "icon": "brain",
+      "color": "#0d9488",
+      "area": "svago"
     }
   },
   "extras": {
