@@ -245,9 +245,9 @@ export function withPlace(adapter: Adapter, events: Event[], drops?: DropCounts)
     .map((e) => ({ ...e, area: e.area ?? areaFor(e.city ?? '', adapter.area ?? 'trentino'), ring: e.ring ?? ring }))
 }
 
-/** Two records of one event → the richer one, its gaps filled from the other. */
-function merge(a: Event, b: Event): Event {
-  const [keep, drop] = richness(b) > richness(a) ? [b, a] : [a, b]
+/** Two records of one event → the richer one (or `a` when told), its gaps filled from the other. */
+function merge(a: Event, b: Event, keepFirst = false): Event {
+  const [keep, drop] = !keepFirst && richness(b) > richness(a) ? [b, a] : [a, b]
   const kids = keep.tags.includes('kids') || drop.tags.includes('kids')
   const merged: TagId[] = [...keep.tags, ...drop.tags].filter(
     (t) => t !== 'kids' && t !== 'other' && !(kids && t === 'creative'),
@@ -374,6 +374,83 @@ function mergeCore(events: Event[]): Event[] {
   return events.filter((e) => !gone.has(e)).map((e) => replaced.get(e) ?? e)
 }
 
+/** Venue words too common to tell two places apart. */
+const PLAIN_VENUE = new Set(['teatro', 'teatri', 'biblioteca', 'sala', 'museo', 'palazzo', 'centro', 'comunale'])
+
+/** The two venues share a telling word ("Teatro Zandonai" / "Teatro comunale Riccardo Zandonai"). */
+function sameVenue(a: Event, b: Event): boolean {
+  const words = (e: Event) =>
+    normalize(e.venue ?? '')
+      .split(' ')
+      .filter((w) => w.length > 3 && !PLAIN_VENUE.has(w) && w !== normalize(e.city))
+  const other = new Set(words(b))
+  return words(a).some((w) => other.has(w))
+}
+
+/** The pieces of a title between its separators, plus all that follows the first one; normalised. */
+function titlePieces(title: string): string[] {
+  return [...title.split(/\s[-–—|]\s|[.:!?]\s/), title.replace(/^.*?\s[-–—|]\s/, '')].map(normalize)
+}
+
+/**
+ * Same event, one title bare and the other with something around it, at the
+ * same venue: timed at the same instant, "Asteroide" / "Stagione danza
+ * 2026-2027 | Asteroide"; or a theatre run without times, "Antigone", and a
+ * night of it, "Antigone di Alan Lucien Øyen".
+ */
+function sameNamed(a: Event, b: Event): boolean {
+  if (a.sources.some((s) => b.sources.includes(s)) || !sameVenue(a, b)) return false
+  const [ta, tb] = [normalize(a.title), normalize(b.title)]
+  if (!a.allDay && !b.allDay) {
+    return (
+      Date.parse(a.start) === Date.parse(b.start) &&
+      (titlePieces(a.title).includes(tb) || titlePieces(b.title).includes(ta))
+    )
+  }
+  if (a.allDay === b.allDay || a.category !== 'theatre' || b.category !== 'theatre') return false
+  const [run, night] = a.allDay ? [a, b] : [b, a]
+  return `${normalize(night.title)} `.startsWith(`${normalize(run.title)} `)
+}
+
+/** Every day of an all-day run has its own showing among `events`, so folding the run loses none. */
+function everyDayShown(run: Event, events: Event[]): boolean {
+  const last = (run.end ?? run.start).slice(0, 10)
+  const shown = new Set(events.filter((e) => !e.allDay && sameNamed(run, e)).map((e) => e.start.slice(0, 10)))
+  for (let day = run.start.slice(0, 10); day <= last; day = addDays(day, 1)) if (!shown.has(day)) return false
+  return true
+}
+
+/**
+ * Last pass: `sameNamed` pairs of one city and day. The shorter title stays
+ * (the season or the cast is in the text). An all-day run folds only into the
+ * one showing of its first day, which knows its time, and only when each of its
+ * other days has a showing too.
+ */
+function mergeNamed(events: Event[]): Event[] {
+  const groups = new Map<string, Event[]>()
+  for (const e of events) {
+    const key = `${e.start.slice(0, 10)}|${normalize(e.city)}`
+    groups.set(key, [...(groups.get(key) ?? []), e])
+  }
+  const out: Event[] = []
+  for (const group of groups.values()) {
+    const kept: Event[] = []
+    // Timed first, so a run meets the showings already merged.
+    for (const e of group.sort((a, b) => Number(a.allDay) - Number(b.allDay))) {
+      const same = kept.filter((k) => sameNamed(k, e))
+      const k = same[0]
+      if (!k || (e.allDay && (same.length > 1 || !everyDayShown(e, events)))) {
+        kept.push(e)
+        continue
+      }
+      const title = normalize(e.title).length < normalize(k.title).length ? e.title : k.title
+      kept[kept.indexOf(k)] = { ...merge(k, e, e.allDay && !k.allDay), title }
+    }
+    out.push(...kept)
+  }
+  return out
+}
+
 export function dedup(events: Event[]): Event[] {
   const byKey = new Map<string, Event>()
   for (const e of events) {
@@ -398,7 +475,7 @@ export function dedup(events: Event[]): Event[] {
   }
   // After every merge: a kept record may have changed category, and records
   // carried over from an older events.json have no subcategory yet.
-  return mergeCore(mergeSubtitled([...byKey.values()])).map(withSubcategory)
+  return mergeNamed(mergeCore(mergeSubtitled([...byKey.values()]))).map(withSubcategory)
 }
 
 export function sortEvents(events: Event[]): Event[] {

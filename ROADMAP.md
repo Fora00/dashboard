@@ -603,12 +603,9 @@ sync can come later).
       4. Parked: first-visit onboarding / personas, `sources.json` +
          "test this source" tool, national topic calendars (running,
          conventions). Revisit only if the owner shares the page more widely.
-- [ ] Crawler follow-ups [sonnet, each XS–S] (2026-12-02: keywords DONE for creative/talks from live misses; 2026-10-09: fuzzier dedup DONE via `mergeCore`, one extra merge on live data; images already covered by OG_SOURCES for cultura-trentino/verona/trentogiovani, capped by politeness, bibcom pages have no og:image; keywords not started, no named misses): images for bibcom,
-      trentogiovani and Verona (capped extra object reads); fuzzier dedup
-      (e.g. "Pietre di pane" on mart and comune-trento); more keywords
-      per category; shorter horizon for Verona if its roughly 30 MB per run is too heavy;
-      volkan 2027-01-01: feed moved to eventi.volkantdg.it/calendario.ics, check the first real event;
-      a visitrovereto source if it ever exposes a feed.
+- [x] Crawler follow-ups DONE 2027-01-01: bare/wrapped title duplicates merged (`mergeNamed`, 19 fewer on the
+      day's file), fun-run keywords; images and Verona's size already covered. To watch: volkan's first real event
+      (feed moved to eventi.volkantdg.it/calendario.ics); a visitrovereto source if it ever exposes a feed.
 - [ ] **Events: Cinema tab** (owner, 2026-10-20). Phase 1 [x] DONE 2026-10-20
       (`screenings.ts` + `Cinema.tsx`, own page `/events/shows` ("Spettacoli": cinema + theatre + concerts, kind chips; theatre and concerts also stay in Events) with an Events | Spettacoli nav (`EventsNav`), `showList.ts`, the same `EventCard` as the list (Save, Go, Hide, Like, Nope, Things, Calendar, Share; `useEventActions`), a film is one card on its first screening of the day (card UI to be refined with the owner): the 100 hall
       screenings of supercinema / trentinospettacoli / cultura-trentino /
@@ -642,6 +639,8 @@ sync can come later).
 - [ ] Later: more categories, one at a time (SAT/hikes, climbing,
       art/ceramics, the owner's Sunday sources: ViviRovereto, Visit
       Rovereto, Roveretogiovani).
+      SAT: source `sat` added 2027-01-01 (all sections; 2 events, no outings yet: look again in spring). SAT Rovereto
+      and SAT Trento 2027 are PDF only: by hand in spot.json if the owner wants them. Climbing: no readable source found.
 
 ## Full audit, round 2 (2026-10-08: events crawler + CI, Life, config/deps)
 

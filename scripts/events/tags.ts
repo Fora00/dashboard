@@ -741,6 +741,9 @@ export const CATEGORIES: Category[] = [
       'run club',
       'running',
       'corsa non competitiva',
+      // Garda fun runs listed with a title only (Lazise Love Run, Broccoletto BikeRun).
+      'love run',
+      'bikerun',
       'parapendio',
       'paragliding',
       'kayak',

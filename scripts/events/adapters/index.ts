@@ -14,6 +14,7 @@ import { spot } from './spot.ts'
 import { gardaveneto } from './gardaveneto.ts'
 import { padova } from './padova.ts'
 import { infinityboulder } from './infinityboulder.ts'
+import { sat } from './sat.ts'
 import { santachiara } from './santachiara.ts'
 import { tcvi } from './tcvi.ts'
 import { municipium } from './municipium.ts'
@@ -206,6 +207,8 @@ export const ADAPTERS: Adapter[] = [
   // MyMovies: Trento, Cles, Pergine, Tesero halls (today only), see adapters/mymovies.ts.
   mymovies,
   infinityboulder,
+  // Outings, courses and events of every SAT section, see adapters/sat.ts.
+  sat,
   santachiara,
   tebe,
   // Ring 1 outside Trentino (added 2026-09-29; Merano and Bressanone come

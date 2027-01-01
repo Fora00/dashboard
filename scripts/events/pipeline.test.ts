@@ -477,6 +477,50 @@ describe('dedup', () => {
   })
 })
 
+describe('dedup: one title bare, the other with something around it', () => {
+  const bare = event({ id: 'z', title: 'Asteroide', venue: 'Teatro Zandonai', source: 'z', sources: ['z'] })
+  const season = event({
+    id: 'r',
+    title: 'Stagione danza 2026-2027 | Asteroide',
+    venue: 'Teatro comunale Riccardo Zandonai',
+    source: 'r',
+    sources: ['r'],
+  })
+
+  it('merges them at the same instant and venue, under the bare title', () => {
+    const out = dedup([season, bare])
+    expect(out.map((e) => [e.title, e.sources])).toEqual([['Asteroide', ['r', 'z']]])
+  })
+
+  it('keeps them apart at another venue, at another time or with another title', () => {
+    expect(dedup([bare, { ...season, venue: 'Teatro Sociale' }])).toHaveLength(2)
+    expect(dedup([bare, { ...season, start: '2026-10-20T17:00:00+02:00' }])).toHaveLength(2)
+    expect(dedup([bare, { ...season, title: 'Stagione danza 2026-2027 | Asteroidi' }])).toHaveLength(2)
+  })
+
+  it('folds a theatre run into its first night, which keeps its time, only when no night is lost', () => {
+    const night = { ...season, title: 'Antigone di Alan Lucien Øyen', category: 'theatre' as const }
+    const run = {
+      ...bare,
+      title: 'Antigone',
+      category: 'theatre' as const,
+      allDay: true,
+      start: '2026-10-20T00:00:00+02:00',
+      end: '2026-10-22T00:00:00+02:00',
+      image: 'https://example.org/a.jpg',
+      description: 'x'.repeat(600),
+    }
+    const on = (day: number) => ({ ...night, id: `r${day}`, start: `2026-10-${day}T20:30:00+02:00` })
+    const out = dedup([run, night, on(21), on(22)])
+    expect(out.map((e) => [e.start, e.allDay])).toEqual([20, 21, 22].map((d) => [on(d).start, false]))
+    expect(out[0]?.title).toBe('Antigone')
+    expect(dedup([{ ...run, end: null }, night])).toHaveLength(1)
+    // The 22nd has no showing of its own: the run stays.
+    expect(dedup([run, night, on(21)])).toHaveLength(3)
+    expect(dedup([{ ...run, end: null, category: 'exhibitions' }, night])).toHaveLength(2)
+  })
+})
+
 describe('sortEvents', () => {
   it('by start, then title (Italian collation), then id', () => {
     const out = sortEvents([

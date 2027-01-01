@@ -164,6 +164,21 @@ segreto di Francesco" / "Il segreto di Francesco. Lo spirito del Santo di
 Assisi, oggi"). On the 2026-09-30 data it merged exactly two pairs, both
 right. Here the kept (richer) record's title stays.
 
+A last pass (`mergeNamed`, added 2027-01-01) merges **a bare title and the same
+one with something around it**, from different sources, at the same venue (the
+two venue names share a telling word, so "Teatro Zandonai" is "Teatro comunale
+Riccardo Zandonai"): timed records at the same instant where one title is a
+piece of the other ("Asteroide" / "Stagione danza 2026-2027 | Asteroide"), and
+a theatre run without times whose title starts that of its first day's only
+showing ("Antigone" / "Antigone di Alan Lucien Øyen"), which keeps its time.
+The run folds only when each of its days has a showing of its own, so no night
+is lost; otherwise both records stay ("Orlando", whose last nights are past the
+horizon). The shorter title stays. On the 2027-01-01 file it removed 19
+duplicates of 1398 records. Still apart on purpose: titles spelled differently
+("Confronto" / "Confronti") and venues named differently. Known leftover: a
+mark saved on the record that goes is found again by title, city and hour, so
+not when that record had the longer title.
+
 ### Ids
 
 `id = sha1(sourceId, nativeKey)[0..16]`. Native keys: the event URL
@@ -393,6 +408,7 @@ them (the dashboard's category chips match only category ids).
 | `stabileveneto` | Teatro Stabile del Veneto (ring 2): Teatro Verdi, Ridotto, Foyer, Teatro Maddalene | **POST** JSON `api.teatrostabileveneto.it/api/Public/eventslist` (`ctx.postJson`) | 1 request; Padova only (Treviso/Venezia dropped); one all-day range per production (no nightly times); genre "Concertistica" → `concerts`, anything else → `theatre` |
 | `tcvi` | www.tcvi.it (ring 2): Teatro Comunale Vicenza, Olimpico | one static HTML page, one card per performance | 1 request; school and family-show types dropped |
 | `infinityboulder` | infinityboulder.it: Infinity Boulder gym, Mattarello (Trento) | WP REST `wp/v2/evento` + one page per event (`Data evento: dd/mm/yyyy`) | all-day, no time of day; often 0 upcoming (`mayBeEmpty`). Block3 (Rovereto) has no public events source: its calendar is school courses, the rest is on Facebook. |
+| `sat` | SAT (Società Alpinisti Tridentini), all sections | the two HTML fragments on `piattaforma.sat.tn.it` that sat.tn.it loads in "Programma gite" (`tipo=0`, outings) and "Eventi Sezioni" (`tipo=1`, events and courses) | added 2027-01-01; robots.txt 404 = allowed; 2 requests. All-day, no times. `city` is the section's town, `venue` the place of the item (often a mountain). Sections fill the lists in during the year: 2 events and no outings on 2027-01-01 (`mayBeEmpty`). The yearly programmes of SAT Rovereto and SAT Trento are PDFs only: not read |
 | `santachiara` | www.centrosantachiara.it: Teatro Sociale, Auditorium, Cuminetti, SanbàPolis, Melotti Rovereto, Musicantica, Cinemart | form POST `/csc_shows` (`date-range=dd/mm/yyyy - dd/mm/yyyy`) → `{correct: html}`; `ctx.postForm` | 1 request for the whole window; Crawl-delay 10; no long descriptions (only a note such as "Ingresso libero") |
 | `arteven` | www.myarteven.it (ring 2): Arteven circuit — Bassano (Teatro Remondini), Vicenza, Thiene, Schio… | JSON array `rappresentazionitotal` inlined in the home page | 1 request, ~3.7 MB; only `(VI)` theatres + Padova; capitals title-cased; weekday-morning shows (school matinées) dropped; children's rassegne → `kids`; Vicenza shows merge with `tcvi` in dedup |
 | `mantova` | www.comune.mantova.it (ring 2) | Municipium HTML listing `/it/eventi?page=N` (`municipium()` factory) | ~5 requests; the date suffix of titles ("- dal 3 ottobre al 6 gennaio") is stripped and sets the range end |
