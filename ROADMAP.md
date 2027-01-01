@@ -741,6 +741,7 @@ through the outbox and sync when back online, like every engine.
 - [ ] CU13 Check the numbers [owner + sonnet, S]: nutrition values and the less sure content were
       written from memory (sources lines say "da memoria"/"stima"). Check a sample against the CREA
       tables online and fix; owner reads a few entries and lessons for wording.
+      Wrong for sure: `fave-secche`, whose nutrients add up to 105 g in 100; to look at: `cozze`, 66 kcal against ~80 from its nutrients (found 2027-01-01).
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
@@ -1038,6 +1039,12 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
       + routes in `src/solo/routes.tsx` + icons (`"solo": true` in `scripts/icons/choice.json`). No menu, sign-in or sync; any other
       route goes back to the project. Next: Zine, Cucina (foods and techniques only), Events. Known cost: the offline copy
       downloads the whole dashboard's files (~4.7 MB), not only the project's.
+- [x] TS1 **Fewer tests, and less time spent writing them** (owner, 2026-12-31) [M] **DONE 2027-01-01**. Rule in `WORKFLOW.md` and
+      in the builders' briefs (owner: only the essential things that break without them; tests needed while building are
+      throwaways in `tests.local/`, gitignored). From 273 files and 3,491 tests to 194 and ~3,070 (-4,500 lines): gone are the ones on
+      UI, texts, search, colours, drawing helpers of Zine, habit tips and patterns. Allergens and calories of the foods are now
+      one test over all of them. Most of what is left in number are generated cases (Esercizi: ~790 from three files), not
+      written ones. Any removed test is in git before this commit.
 
 Not to build for now (both sides of the future pair agreed): new projects, new event sources, new sharing code.
 

@@ -42,12 +42,19 @@ Dexie, sync wrapper, SQL template, SyncCard; the orchestrator does `db push`).
   in-flight files; the orchestrator runs the authoritative build after all
   agents land.
 
-## Tests: what to write (KS3, owner 2026-12-16)
+## Tests: what to write (TS1, owner 2027-01-01)
 
-The suite had grown to ~2500 tests that repeated each other. One question
-decides every test: **"if I delete it, which bug gets through that no other
-test catches?"** None: it does not get written (or it goes).
+Few, good, and only for what **breaks without them**. A test goes in the repo
+only if a mistake there **loses data or gives wrong numbers** (sync, migrations,
+backup, money, imports, how habits are judged), **shows private data**, **stops
+the events crawler**, or brings back **a bug that already happened**. It checks a
+behaviour, fails when that behaviour breaks, and no other test catches it.
 
+- **None by default** for UI, texts, colours, search, sorting, simple helpers.
+- **A test you need only while building is a throwaway**: write it in
+  `tests.local/` (gitignored), run it with `LOCAL_TESTS=1 npx vitest run`, then
+  delete it, or leave it there if it may serve again. Never commit it.
+- Prefer one more row in an existing test to a new file.
 - **The sync engine is tested once**: `src/lib/cloudSync.test.ts` (outbox,
   pull, realtime, errors) and `src/lib/engines.contract.test.ts` (every synced
   table: columns exist, mappers round-trip). A project's `*Sync.test.ts` tests
@@ -55,7 +62,7 @@ test catches?"** None: it does not get written (or it goes).
   stale realtime, RLS 42501 or snake_case rows again.
 - **Domain rules** (pure functions) are tested with `it.each` case tables, one
   row per case, not one `it` per example.
-- **UI**: no unit tests; a handful of smoke e2e specs (run in CI) cover the
+- **UI**: a handful of smoke e2e specs (run in CI) cover the
   main paths.
 - **Not tested**: content counts ("has 12 modules"), copy text, trivial
   getters, wrappers that only call the engine.

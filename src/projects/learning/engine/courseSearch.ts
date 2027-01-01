@@ -1,4 +1,4 @@
-// Search across every course (pure, unit-tested in courseSearch.test.ts). Matches are accent- and
+// Search across every course (pure). Matches are accent- and
 // case-insensitive (same folding as the Vocabolario search). Lesson hits point at the <h3> section
 // they fall in, numbered like headingsOf / HtmlText anchors, so the module page can scroll there.
 import { htmlToText } from './html'

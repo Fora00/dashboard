@@ -5,7 +5,7 @@ import type { ProjectLayout, ProjectMeta } from './projects'
 
 // Pure model behind the app shell (UI1): which sections the sidebar shows,
 // which entry is active, and how wide the content column is for a route.
-// Kept free of React so it is unit-tested (navModel.test.ts).
+// Kept free of React.
 
 /**
  * Sidebar sections: Starred first, then one per area in Home's stored area

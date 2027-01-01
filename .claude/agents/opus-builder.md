@@ -24,13 +24,12 @@ Hard rules:
   `supabase db push` or `config push` — creating the migration file is your
   job; applying it to the hosted project is the owner's.
 - Mobile-first: min ~40px touch targets, safe-area insets respected.
-- Tests (KS3): before adding one, ask "if I delete it, which bug gets
-  through that no other test catches?". None: don't write it. The sync engine
-  is tested once (`cloudSync.test.ts`, and `engines.contract.test.ts` for
-  every table's columns and mappers): never re-test queueing, pull, realtime
-  or RLS errors per project. Domain rules go in `it.each` case tables; UI
-  gets no unit tests (a few smoke e2e cover it). No tests that pin content
-  counts or copy text.
+- Tests (TS1, `WORKFLOW.md`): commit a test only where a mistake loses data,
+  gives wrong numbers, shows private data or stops the crawler, or for a bug
+  that already happened, and only if no other test catches it. None for UI,
+  texts and simple helpers. The sync engine is tested once: never re-test it
+  per project. Tests you need only while building go in `tests.local/`
+  (gitignored; `LOCAL_TESTS=1 npx vitest run`).
 - Verify with `npm run build` (and `npx tsc --noEmit` if in doubt) before
   declaring done.
 - Update ROADMAP.md checkboxes/notes for what you completed.

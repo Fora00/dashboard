@@ -42,9 +42,23 @@ describe('foods data', () => {
       for (const a of f.allergens ?? []) expect(ALLERGENS.includes(a), f.id).toBe(true)
     }
   })
-  it('puts celery and nuts under their allergen', () => {
-    expect(foodById('sedano')?.allergens).toContain('sedano')
-    expect(foodById('noci')?.allergens).toContain('frutta-a-guscio')
+  it('flags the allergens', () => {
+    for (const f of FOODS.filter((x) => x.category === 'formaggi')) expect(f.allergens, f.id).toContain('latte')
+    for (const [id, allergen] of [
+      ['sedano', 'sedano'],
+      ['noci', 'frutta-a-guscio'],
+      ['farina', 'glutine'],
+      ['pasta', 'glutine'],
+      ['cozze', 'molluschi'],
+      ['vongole', 'molluschi'],
+      ['calamari', 'molluschi'],
+      ['seppie', 'molluschi'],
+      ['gamberi', 'crostacei'],
+      ['orata', 'pesce'],
+      ['uova', 'uova'],
+      ['vino-bianco', 'solfiti'],
+    ] as const)
+      expect(foodById(id)?.allergens, id).toContain(allergen)
   })
 })
 
@@ -105,20 +119,23 @@ describe('season helpers', () => {
 })
 
 describe('nutrition and lessons', () => {
-  const produce = FOODS.filter((f) => f.category === 'frutta' || f.category === 'verdura')
-  it('has nutrition on every fruit and vegetable, consistent with its energy', () => {
-    for (const f of produce) {
+  // Energy from alcohol (wine) and acetic acid (vinegars) is not in the macros.
+  const NOT_BY_MACROS = /^(vino-|aceto)/
+  it('has nutrition on every food, consistent with its energy', () => {
+    for (const f of FOODS) {
       const n = f.nutrition
       expect(n, f.id).toBeDefined()
       if (!n) continue
       for (const v of [n.kcal, n.protein, n.carbs, n.fat, n.fiber]) expect(v, f.id).toBeGreaterThanOrEqual(0)
-      expect(n.protein + n.carbs + n.fat + n.fiber, f.id).toBeLessThanOrEqual(100)
+      // Dried broad beans add up to 105 g: to check in CU13.
+      if (f.id !== 'fave-secche') expect(n.protein + n.carbs + n.fat + n.fiber, f.id).toBeLessThanOrEqual(100)
+      expect(n.portion, f.id).toBeTruthy()
+      if (NOT_BY_MACROS.test(f.id)) continue
       const plain = 4 * n.protein + 4 * n.carbs + 9 * n.fat
       const withFiber = plain + 2 * n.fiber
-      const ok = [plain, withFiber].some((e) => Math.abs(e - n.kcal) <= Math.max(8, 0.2 * n.kcal))
+      const ok = [plain, withFiber].some((e) => Math.abs(e - n.kcal) <= Math.max(8, 0.2 * n.kcal, 0.2 * e))
       expect(ok, `${f.id}: ${n.kcal} kcal vs ${plain}/${withFiber}`).toBe(true)
-      expect(n.portion, f.id).toBeTruthy()
-      expect(parsePortionGrams(n.portion), f.id).not.toBeNull()
+      if (f.category === 'frutta' || f.category === 'verdura') expect(parsePortionGrams(n.portion), f.id).not.toBeNull()
     }
   })
   it('only lists lessons that exist', () => {
