@@ -1,0 +1,73 @@
+/* ds 8ae57d8470fb · copied by `pnpm ds` in website-template, do not edit: change the source and copy again */
+/*
+ * The one design system: shared base, plain CSS (no Tailwind, no build needed).
+ * Source: website-template/design-system/src/ds.css, copied by `pnpm ds <file>`.
+ * A project never edits its copy: its look lives in its own small theme file, which sets these roles,
+ * light and dark:
+ *   --surface-raised (cards)  --surface-overlay (toasts, fields; must be opaque)
+ *   --ink  --ink-muted  --line  --line-strong  --focus (3:1 on the page)  --danger (text)
+ *   --accent  --accent-hover  --accent-contrast (text on accent)  --accent-text (accent as text, 4.5:1)
+ * Everything read below as var(--x, fallback) is optional: sizes, radii, pressed and disabled shades.
+ * In a Tailwind project import it with layer(components), so a utility on the element still wins.
+ */
+
+/* -- everywhere ----------------------------------------------------------- */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* -- button: .btn, .btn.secondary, .btn.danger ------------------------------ */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; box-sizing: border-box;
+  min-width: var(--control-h, 2.75rem); min-height: var(--control-h, 2.75rem); padding: 0 var(--control-pad, 1rem);
+  border: 0; border-radius: var(--radius-control, .6rem); background: var(--accent); color: var(--accent-contrast);
+  font: inherit; font-size: var(--control-text, 1rem); font-weight: var(--control-weight, 600); text-decoration: none;
+  cursor: pointer; touch-action: manipulation; transition: color .15s, background-color .15s; }
+.btn.secondary { background: var(--control, transparent); color: var(--control-ink, var(--ink)); }
+.btn.danger { background: color-mix(in oklab, var(--danger-fill, var(--danger)) 10%, transparent); color: var(--danger); }
+@media (hover: hover) {
+  .btn:hover { background: var(--accent-hover); }
+  .btn.secondary:hover { background: var(--control-hover, var(--line)); }
+  .btn.danger:hover { background: color-mix(in oklab, var(--danger-fill, var(--danger)) 20%, transparent); }
+}
+.btn:active { background: var(--accent-active, var(--accent-hover)); }
+.btn.secondary:active { background: var(--control-active, var(--line-strong)); }
+.btn.danger:active { background: color-mix(in oklab, var(--danger-fill, var(--danger)) 30%, transparent); }
+.btn:disabled { cursor: not-allowed; }
+.btn:disabled:not(.danger) { color: var(--disabled-ink, var(--ink-muted)); }
+.btn:disabled:not(.danger, .secondary) { background: var(--disabled, var(--line)); }
+
+/* -- card ----------------------------------------------------------------- */
+.card { box-sizing: border-box; padding: var(--card-pad, 1rem); border: 1px solid var(--line);
+  border-radius: var(--radius-card, .75rem); background: var(--surface-raised); }
+
+/* -- field: .input on input, select, textarea ------------------------------- */
+.input { box-sizing: border-box; width: 100%; min-height: var(--control-h, 2.75rem); padding: 0 var(--field-pad, .75rem);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-control, .6rem);
+  background: var(--surface-overlay); color: var(--ink); font: inherit; font-size: 1rem; } /* 16px: iOS does not zoom */
+textarea.input { min-height: var(--textarea-h, 5.5rem); padding-block: .5rem; }
+.input::placeholder { color: var(--ink-muted); opacity: 1; }
+.input:focus { border-color: var(--focus); outline: none; }
+.input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+@media (min-width: 40rem) { .input { font-size: var(--control-text, 1rem); } }
+
+/* -- toast: one pill, bottom centre. role="status", or "alert" for an error -- */
+.toast { position: fixed; z-index: 30; inset-inline: 1rem; bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  box-sizing: border-box; width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: .25rem;
+  min-height: 2.25rem; padding: .5rem 1rem; border: 1px solid var(--line-strong); border-radius: 1.75rem;
+  background: var(--surface-overlay); color: var(--ink); font-size: .875rem; line-height: 1.43; font-weight: 500;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1); }
+.toast:has(button) { padding-right: .5rem; }
+.toast.error { color: var(--danger); }
+.toast button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  min-width: var(--control-h, 2.75rem); min-height: var(--control-h, 2.75rem); padding: 0 .75rem; border: 0; border-radius: 999px;
+  background: transparent; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+/* underlined: where the accent is a grey, colour alone does not say it can be pressed */
+.toast button:not(.close) { text-decoration: underline; text-underline-offset: 3px; }
+.toast button.close { padding: 0; color: var(--ink-muted); }
+@media (hover: hover) { .toast button:hover { background: var(--control-hover, var(--line)); } }
+.toast button:active { background: var(--control-active, var(--line-strong)); }

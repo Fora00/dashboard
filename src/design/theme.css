@@ -1,0 +1,61 @@
+/* The dashboard's look on the shared base (ds.css, a copy: see its first line). Every role points at a slate step
+   or at the project accent (index.css), so the base and the slate classes in the components move together: to
+   change the greys everywhere, redefine --color-slate-* in an @theme block here. */
+:root {
+  --surface-raised: var(--color-white);
+  --surface-overlay: var(--color-white);
+  --ink: var(--color-slate-900);
+  --ink-muted: var(--color-slate-500);
+  --line: var(--color-slate-200);
+  --line-strong: var(--color-slate-300);
+  --danger: var(--color-rose-700);
+  --danger-fill: var(--color-rose-500);
+  --control: var(--color-slate-100);
+  --control-hover: var(--color-slate-200);
+  --control-active: var(--color-slate-300);
+  --control-ink: var(--color-slate-800);
+  --disabled: var(--color-slate-200);
+  --disabled-ink: var(--color-slate-500);
+
+  --control-h: 2.5rem;
+  --control-text: 0.875rem;
+  --control-weight: 500;
+  --field-pad: 0.875rem;
+  --textarea-h: 0;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-raised: color-mix(in oklab, var(--color-slate-800) 50%, transparent);
+    --surface-overlay: var(--color-slate-800);
+    --ink: var(--color-slate-100);
+    --ink-muted: var(--color-slate-400);
+    --line: var(--color-slate-800);
+    --line-strong: var(--color-slate-700);
+    --danger: var(--color-rose-400);
+    --control: var(--color-slate-800);
+    --control-hover: var(--color-slate-700);
+    --control-active: var(--color-slate-600);
+    --control-ink: var(--color-slate-200);
+    --disabled: var(--color-slate-700);
+    --disabled-ink: var(--color-slate-400);
+  }
+}
+
+/* Resolved again inside a project, where Layout sets the accent. */
+:root,
+.accent-scope {
+  --accent-contrast: var(--accent-fg);
+  /* Darker than the border shade: organizzazione and svago would be under 4.5:1 on white. */
+  --accent-text: color-mix(in srgb, var(--accent-border) 82%, black);
+  --focus: var(--accent-ring);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  .accent-scope {
+    --accent-text: var(--accent-border);
+  }
+}

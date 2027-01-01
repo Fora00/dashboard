@@ -39,7 +39,7 @@ export function CopyBudgets({ rules }: { rules: MoneyBudget[] }) {
         <textarea
           readOnly
           aria-label="Budget in CSV"
-          className={`${TEXTAREA} h-32 font-mono text-xs`}
+          className={`${TEXTAREA} h-32 font-mono`}
           value={fallback}
           onFocus={(e) => e.currentTarget.select()}
         />

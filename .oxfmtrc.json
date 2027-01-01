@@ -11,6 +11,7 @@
     "*.md",
     "supabase",
     "src/lib/database.types.ts",
-    "package-lock.json"
+    "package-lock.json",
+    "src/design/ds.css"
   ]
 }

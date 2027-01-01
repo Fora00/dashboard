@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { EventCard } from './EventCard'
 import { FOCUS_RING } from '../../components/focus'
+import { Toast } from '../../components/Toast'
 import type { EventMark } from '../../lib/db'
 import { formatRange, isFlatGroup, isNew, nextDateLabel, type WeekGroup } from './model'
 import { eventPlace } from './display'
@@ -22,31 +23,22 @@ export function SelectionBar({
   onHide: () => void
 }) {
   return (
-    <div
-      className="fixed inset-x-0 z-20 flex justify-center px-4"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
-    >
-      <div className="flex items-center gap-1 rounded-full bg-white py-2 pl-4 pr-2 text-sm font-medium text-slate-900 shadow-lg ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700">
-        <span className="shrink-0">{count} selezionati</span>
-        <button
-          type="button"
-          onClick={onSelectAll}
-          className="flex min-h-10 min-w-10 items-center justify-center rounded-full px-3 text-(--accent-border)"
-        >
-          <ListChecksIcon />
-          <span className="sr-only">Seleziona tutti</span>
-        </button>
-        <button
-          type="button"
-          disabled={count === 0}
-          onClick={onHide}
-          className="flex min-h-10 min-w-12 items-center justify-center rounded-full bg-(color:--accent-selected) px-4 font-semibold text-(color:--accent-fg) disabled:opacity-40"
-        >
-          <EyeOffIcon />
-          <span className="sr-only">Nascondi i selezionati</span>
-        </button>
-      </div>
-    </div>
+    <Toast role="group" aria-label="Eventi selezionati" className="z-20">
+      <span className="shrink-0">{count} selezionati</span>
+      <button type="button" onClick={onSelectAll}>
+        <ListChecksIcon />
+        <span className="sr-only">Seleziona tutti</span>
+      </button>
+      <button
+        type="button"
+        disabled={count === 0}
+        onClick={onHide}
+        className="min-w-12 bg-(color:--accent-selected) px-4 text-(color:--accent-fg) disabled:opacity-40"
+      >
+        <EyeOffIcon />
+        <span className="sr-only">Nascondi i selezionati</span>
+      </button>
+    </Toast>
   )
 }
 

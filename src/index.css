@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import './design/ds.css' layer(components);
+@import './design/theme.css';
 
 html {
   /* Light by default; dark follows prefers-color-scheme via Tailwind's

@@ -3,18 +3,12 @@ import { FOCUS_RING } from './focus'
 
 export type ButtonVariant = 'primary' | 'ghost' | 'danger'
 
+// Look: .btn in design/ds.css. The sizes stay utilities, so the ones a caller adds sort with them as before.
 // Exported as plain class strings too, so non-React UI (the Zine editor builds its DOM by hand) uses the
 // exact same look: buttonClass(), ICON_BUTTON.
-const BUTTON_BASE = `inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed ${FOCUS_RING}`
+const BUTTON_BASE = 'btn min-h-10 min-w-10 px-3.5 text-sm'
 
-const styles: Record<ButtonVariant, string> = {
-  primary:
-    // Project accent (index.css / lib/accent.ts); indigo-500/400/600 + white off-project.
-    'bg-(color:--accent) text-(color:--accent-fg) hover:bg-(color:--accent-hover) active:bg-(color:--accent-active) disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400',
-  ghost:
-    'bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300 disabled:text-slate-500 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:active:bg-slate-600',
-  danger: 'bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 active:bg-rose-500/30 dark:text-rose-400',
-}
+const styles: Record<ButtonVariant, string> = { primary: '', ghost: 'secondary', danger: 'danger' }
 
 /** The <Button> classes for a variant, for markup built outside React. */
 export function buttonClass(variant: ButtonVariant = 'primary'): string {
