@@ -489,7 +489,7 @@ export const FORZA: readonly Exercise[] = [
     equipment: 'corpo',
     summary: 'Detti anche pike: spinta verso l’alto per le spalle, senza pesi.',
     primary: ['spalle', 'tricipiti'],
-    secondary: ['trapezio', 'addome'],
+    secondary: ['petto', 'trapezio', 'addome'],
     positions: [
       {
         label: 'Bacino in alto, braccia tese',

@@ -452,7 +452,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
       'Trattenere il respiro.',
       'Tirare con il collo.',
     ],
-    dose: '3-4 volte da 15-30 secondi.',
+    dose: '3-4 volte da 10-30 secondi.',
     easier: 'Ginocchia piegate e braccia avanti, come nel primo disegno.',
     harder: 'Dondola avanti e indietro senza cambiare forma.',
     stop: 'Fermati quando la schiena si stacca, o se fa male. Con l’osteoporosi evita di arrotolare la schiena: scegli il plank o il bird dog. Respira sempre: trattenere il fiato alza la pressione.',
@@ -1367,7 +1367,7 @@ export const ARRAMPICATA: readonly Exercise[] = [
       'Tieni e respira.',
     ],
     mistakes: ['Bacino che sale.', 'Schiena arrotondata o inarcata.', 'Trattenere il respiro.'],
-    dose: '3-4 tenute da 15-30 secondi.',
+    dose: '3-4 tenute da 10-30 secondi.',
     easier: 'Alza le ginocchia per 5 secondi alla volta.',
     harder: 'Stacca una mano o un piede alla volta.',
     stop: 'Fermati se senti dolore al polso: prova con i pugni chiusi. Respira sempre: trattenere il fiato alza la pressione.',
@@ -1565,8 +1565,8 @@ export const ARRAMPICATA: readonly Exercise[] = [
     groups: ['arrampicata', 'forza'],
     equipment: 'corpo',
     summary: 'La forza per riportare i piedi in parete.',
-    primary: ['addome', 'flessori-anca'],
-    secondary: ['quadricipiti'],
+    primary: ['addome'],
+    secondary: ['flessori-anca', 'quadricipiti'],
     positions: [
       {
         label: 'Gambe verso l’alto',
