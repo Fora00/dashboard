@@ -14,20 +14,46 @@ export type Box = (typeof BOXES)[number]
 export interface Adversary {
   id: string
   name: string
+  /** The name in English, to look it up. */
+  english: string
   box: Box
   /** Difficulty at levels 0 to 6. */
   levels: readonly [number, number, number, number, number, number, number]
 }
 
 export const ADVERSARIES: readonly Adversary[] = [
-  { id: 'prussia', name: 'Brandeburgo-Prussia', box: 'Gioco base', levels: [1, 2, 4, 6, 7, 9, 10] },
-  { id: 'england', name: 'Inghilterra', box: 'Gioco base', levels: [1, 3, 4, 6, 7, 9, 11] },
-  { id: 'sweden', name: 'Svezia', box: 'Gioco base', levels: [1, 2, 3, 5, 6, 7, 8] },
-  { id: 'france', name: 'Francia (piantagioni)', box: 'Branch & Claw', levels: [2, 3, 5, 7, 8, 9, 10] },
-  { id: 'habsburg', name: 'Asburgo (bestiame)', box: 'Jagged Earth', levels: [2, 3, 5, 6, 8, 9, 10] },
-  { id: 'russia', name: 'Russia', box: 'Jagged Earth', levels: [1, 3, 4, 6, 7, 9, 11] },
-  { id: 'scotland', name: 'Scozia', box: 'Promo Pack 2', levels: [1, 3, 4, 6, 7, 8, 10] },
-  { id: 'mining', name: 'Asburgo (spedizione mineraria)', box: 'Nature Incarnate', levels: [1, 3, 4, 5, 7, 9, 10] },
+  {
+    id: 'prussia',
+    name: 'Brandeburgo-Prussia',
+    english: 'Brandenburg-Prussia',
+    box: 'Gioco base',
+    levels: [1, 2, 4, 6, 7, 9, 10],
+  },
+  { id: 'england', name: 'Inghilterra', english: 'England', box: 'Gioco base', levels: [1, 3, 4, 6, 7, 9, 11] },
+  { id: 'sweden', name: 'Svezia', english: 'Sweden', box: 'Gioco base', levels: [1, 2, 3, 5, 6, 7, 8] },
+  {
+    id: 'france',
+    name: 'Francia (piantagioni)',
+    english: 'France',
+    box: 'Branch & Claw',
+    levels: [2, 3, 5, 7, 8, 9, 10],
+  },
+  {
+    id: 'habsburg',
+    name: 'Asburgo (bestiame)',
+    english: 'Habsburg Monarchy',
+    box: 'Jagged Earth',
+    levels: [2, 3, 5, 6, 8, 9, 10],
+  },
+  { id: 'russia', name: 'Russia', english: 'Russia', box: 'Jagged Earth', levels: [1, 3, 4, 6, 7, 9, 11] },
+  { id: 'scotland', name: 'Scozia', english: 'Scotland', box: 'Promo Pack 2', levels: [1, 3, 4, 6, 7, 8, 10] },
+  {
+    id: 'mining',
+    name: 'Asburgo (spedizione mineraria)',
+    english: 'Habsburg Mining Expedition',
+    box: 'Nature Incarnate',
+    levels: [1, 3, 4, 5, 7, 9, 10],
+  },
 ]
 
 export interface Scenario {

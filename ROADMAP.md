@@ -1181,13 +1181,15 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
 - [ ] **🎲 Board games** (`/giochi`, owner-only) [sonnet] (noted 2026-12-08; started by the owner 2027-01-01). One section per game.
       (1) BUILT 2027-01-01, **waits for the owner's test on the phone**: Spirit Island (`/giochi/spirit-island`, code in
       `src/projects/spirit-island/`): the calculator that was at `/spirit-island` (that address redirects; the solo app is still
-      the calculator alone) plus Scala, Spiriti, Partite and Numeri (`insights.ts`: wins against those expected at that difficulty), read from a BG Stats JSON export (`bgstats.ts`). The adversary and
+      the calculator alone) plus Scala, Spiriti, a page per spirit (box, complexity, link to the fan wiki: no text or picture is copied from it, the art is the publisher's and this repo is public), Partite and Numeri (`insights.ts`: wins against those expected at that difficulty), read from a BG Stats JSON export (`bgstats.ts`). The adversary and
       level come from the play's variant, else from the comment; spirit names typed by hand are matched in `spiritNames.ts`. The owner's solo
       games are all logged at one place, under several player names (owner, 2027-01-01): `soloPlace()` finds it, and every seat
       there is the owner (150 solo games, 49 in company). Dexie
       v52 `spiritPlays`: this device only, because it holds other people's names; each import replaces it. BG Stats stays the only
       place where games are logged. (2) To decide with the owner: sync between devices (`docs/NEW_PROJECT.md` steps 4-5), with or
-      without the names. (3) To decide: the shelf ("what do we play tonight", games never played) from the same export; the
+      without the names. (2b) The five bars on the back of each spirit board (offense, control, fear, defense, utility): no open
+      source found 2027-01-01, to be read from the owner's photos of the boards into `spiritNames.ts`; a bar is relative to the
+      others of the same spirit, never compared between spirits. (3) To decide: the shelf ("what do we play tonight", games never played) from the same export; the
       BoardGameGeek API needs a token since autumn 2025 (suggested player count, weight).
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live

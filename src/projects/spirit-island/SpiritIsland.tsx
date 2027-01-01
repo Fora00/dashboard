@@ -9,6 +9,7 @@ import { ImportBox } from './ImportBox'
 import { Ladder } from './Ladder'
 import { Numbers } from './Numbers'
 import { Plays } from './Plays'
+import { SpiritPage } from './SpiritPage'
 import { Spirits } from './Spirits'
 import { usePlays } from './store'
 
@@ -90,12 +91,24 @@ export function SpiritIsland() {
               options={COMPANY}
               value={company}
               onChange={(con) =>
-                tab === 'partite' ? show({ ...filter, company: con }, true) : go({ vista: tab, con }, true)
+                tab === 'partite'
+                  ? show({ ...filter, company: con }, true)
+                  : go({ vista: tab, con, ...(tab === 'spiriti' && { spirito: filter.spirit }) }, true)
               }
             />
           )}
           {here.length > 0 && tab === 'scala' && <Ladder plays={here} onPick={(f) => show({ ...f, company })} />}
-          {here.length > 0 && tab === 'spiriti' && <Spirits plays={here} onPick={(f) => show({ ...f, company })} />}
+          {plays.length > 0 && tab === 'spiriti' && filter.spirit && (
+            <SpiritPage
+              name={filter.spirit}
+              plays={here}
+              onPick={(f) => show({ ...f, company })}
+              onBack={() => go({ vista: 'spiriti', con: company }, false)}
+            />
+          )}
+          {here.length > 0 && tab === 'spiriti' && !filter.spirit && (
+            <Spirits plays={here} onOpen={(spirito) => go({ vista: 'spiriti', con: company, spirito }, false)} />
+          )}
           {here.length > 0 && tab === 'numeri' && <Numbers plays={here} />}
           {plays.length > 0 && tab === 'partite' && (
             <Plays plays={plays} filter={filter} onFilter={(f) => show(f, true)} />

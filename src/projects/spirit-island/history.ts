@@ -75,3 +75,8 @@ export function playerNames(plays: readonly SpiritPlay[]): string[] {
     for (const name of new Set(p.seats.map((s) => s.player))) count.set(name, (count.get(name) ?? 0) + 1)
   return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name)
 }
+
+/** The spirits that shared a table with this one, most games first. */
+export function companions(plays: readonly SpiritPlay[], spirit: string): SpiritRow[] {
+  return spiritRows(filterPlays(plays, { spirit })).rows.filter((r) => r.name !== spirit)
+}
