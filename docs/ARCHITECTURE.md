@@ -263,10 +263,12 @@ below, applied through the shared components in `src/components/`:
 
 One project alone at `/dashboard/app/only/<id>/`, to send to other people. A second html entry
 (`app/only/<id>/index.html` → `src/solo/main.tsx`) with only that project's routes: no menu, search, sign-in or
-sync, any other route goes back to the project. `SOLO_IDS` in `src/lib/soloProject.ts` lists them; the `soloApps()`
+sync, any other route goes back to its first page. `SOLO_IDS` in `src/lib/soloProject.ts` lists them; the `soloApps()`
 plugin in `vite.config.ts` emits `app.webmanifest` (scope = the solo folder) and links it. The service worker is the
 dashboard's own, so updates and offline work the same (`UpdateToast`, which also asks for a new version when the app
-comes back on screen, at most hourly). It limits what is shown, it is not access control: RLS is.
+comes back on screen, at most hourly). Inside a project, `SOLO_PAGE` (`src/lib/soloPage.ts`) leaves out what would lead
+out or is the owner's: the ☁️, the back link of a tool, in Events the Things button, the seed and the hand-picked events
+under Salvati, in Cucina everything but foods and techniques (`SOLO_PART` says so to who gets the link). It limits what is shown, it is not access control: RLS is.
 
 Which links a project can be shared with is decided in one place, `projectLinks()` in `src/lib/projectLinks.ts`: solo
 (in `SOLO_IDS`), in the dashboard (public projects and tools without a solo app yet), invite (`isInvitable`). The Sharing page lists them per

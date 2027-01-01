@@ -10,7 +10,6 @@ import { confirm } from '../../../lib/confirm'
 import { weekStart } from '../../../lib/dates'
 import type { WorkoutKey, WorkoutPlan, WorkoutPlanItem, WorkoutSession } from '../../../lib/db'
 import { acceptDose, editWorkout, replaceExercise, savePlan, sync } from '../../../lib/eserciziSync'
-import { SOLO_PAGE } from '../../../lib/soloPage'
 import { useGuestViewer } from '../../../lib/useGuestViewer'
 import { useToday } from '../../../lib/useToday'
 import { exerciseById } from '../exercises'
@@ -40,7 +39,7 @@ export function Workout() {
   return (
     <div>
       {/* The solo app and guests keep everything on the device: no sync to talk about. */}
-      <PageHeader emoji="🤸" title="Il mio allenamento" sync={SOLO_PAGE || guest ? undefined : sync} />
+      <PageHeader emoji="🤸" title="Il mio allenamento" sync={guest ? undefined : sync} />
       {run && (
         <Link
           to="/esercizi/allenamento/in-corso"

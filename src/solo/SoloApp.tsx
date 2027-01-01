@@ -19,11 +19,16 @@ export function SoloApp({ id }: { id: SoloId }) {
           {SOLO_ROUTES[id].map((r) => (
             <Route key={r.path} path={r.path} element={r.element} />
           ))}
-          <Route path="*" element={<Navigate to={`/${id}`} replace />} />
+          <Route path="*" element={<ToStart path={SOLO_ROUTES[id][0]!.path} />} />
         </Route>
       </Routes>
     </HashRouter>
   )
+}
+
+/** Keyed, so an address typed while this is still redirecting is sent back too. */
+function ToStart({ path }: { path: string }) {
+  return <Navigate key={useLocation().key} to={path} replace />
 }
 
 function SoloLayout() {

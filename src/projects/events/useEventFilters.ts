@@ -1,3 +1,4 @@
+import { SOLO_PAGE } from '../../lib/soloPage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { EventPrefs } from '../../lib/db'
 import { setFavouriteCategories } from '../../lib/eventMarksSync'
@@ -203,10 +204,14 @@ export function useEventFilters(
       const kept = marked.filter((m) => m.mark.state !== 'hidden').map((m) => m.event)
       const saved = [...new Map(kept.map((e) => [e.id, e])).values()]
       // Saved also holds everything the owner curates (hand-added + spot),
-      // unless it is over or hidden.
+      // unless it is over or hidden. In a solo app only the visitor's own: nobody saved the curated ones.
       const ids = new Set(saved.map((e) => e.id))
       const mine = events.filter(
-        (e) => (isManual(e) || isSpot(e)) && !ids.has(e.id) && !isOver(e, now) && marks.get(e.id)?.state !== 'hidden',
+        (e) =>
+          (isManual(e) || (isSpot(e) && !SOLO_PAGE)) &&
+          !ids.has(e.id) &&
+          !isOver(e, now) &&
+          marks.get(e.id)?.state !== 'hidden',
       )
       return [...saved, ...mine].sort(byStart)
     }

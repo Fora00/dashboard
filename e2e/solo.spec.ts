@@ -1,51 +1,102 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { projects } from '../src/lib/projects'
+import { SOLO_IDS, type SoloId } from '../src/lib/soloProject'
 
 // SH2: a project alone at app/only/<id>/, to send to other people.
 const URL = 'app/only/esercizi/'
 
-test('Esercizi alone: works, installs as itself, and leads nowhere else', async ({ page, request }) => {
-  await page.goto(URL)
-  await expect(page).toHaveTitle('Esercizi')
-  await expect(page.getByTestId('exercise-card').first()).toBeVisible()
+/** Every kind of page a solo app has, and something only that page shows. */
+const PAGES: Record<SoloId, [path: string, heading: RegExp][]> = {
+  esercizi: [
+    ['/esercizi', /Esercizi/],
+    ['/esercizi/goblet-squat', /Goblet/],
+    ['/esercizi/set', /Set consigliati/],
+    ['/esercizi/allenamento', /Il mio allenamento/],
+  ],
+  'spirit-island': [['/spirit-island', /Spirit Island/]],
+  zine: [['/zine', /Zine/]],
+  events: [
+    ['/events', /Events/],
+    ['/events/shows', /Spettacoli/],
+    ['/events/interests', /I tuoi interessi/],
+  ],
+  cucina: [
+    ['/cucina/glossario', /Cucina/],
+    ['/cucina/glossario/zucca', /Zucca/],
+    ['/cucina/calendario', /Calendario/],
+    ['/cucina/tecniche', /Cucina/],
+    ['/cucina/tecniche/soffritto', /offritto/],
+  ],
+}
 
-  const href = await page.locator('link[rel="manifest"]').getAttribute('href')
-  expect(href).toBe('/dashboard/app/only/esercizi/app.webmanifest')
-  const manifest = await (await request.get(href!)).json()
-  expect(manifest.scope).toBe('/dashboard/app/only/esercizi/')
-  for (const icon of manifest.icons) expect((await request.get(icon.src)).headers()['content-type']).toBe('image/png')
-
-  await page.getByTestId('exercise-card').first().click()
-  await expect(page.getByText('non sostituiscono un istruttore')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Apri menu' })).toHaveCount(0)
-  // Links stay in the project, except the sources: other sites, in a new tab.
-  const links = await page.locator('a').evaluateAll((as) =>
-    as.map((a) => ({
-      href: a.getAttribute('href') ?? '',
-      out: (a as HTMLAnchorElement).origin !== location.origin && a.getAttribute('target') === '_blank',
-    })),
-  )
-  const inside = links.filter((l) => !l.out)
-  expect(inside.length).toBeGreaterThan(0)
-  for (const l of inside) expect(l.href).toMatch(/^#\/esercizi/)
-  for (const l of links.filter((l) => l.out)) {
-    expect(l.href).toMatch(/^https:\/\//)
-    expect(l.href).not.toContain('/dashboard')
-  }
-
-  for (const other of ['life', 'soldi', 'settings', '']) {
-    await page.goto(`${URL}#/${other}`)
-    await expect(page).toHaveURL(/app\/only\/esercizi\/#\/esercizi$/)
-  }
+const soon = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+const event = (id: string, title: string, ring: string) => ({
+  ...{ id, title, ring, start: soon(2), city: 'Trento', area: 'trentino', url: 'https://example.com/e' },
+  ...{ category: 'outdoor', tags: ['outdoor'], source: ring, allDay: false },
 })
 
-test('Esercizi alone opens offline', async ({ page, context }) => {
-  await page.goto(URL)
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
-  await context.setOffline(true)
-  await page.reload()
-  await expect(page).toHaveTitle('Esercizi')
-  await page.getByTestId('exercise-card').first().click()
-  await expect(page.getByRole('heading', { name: 'Come si fa' })).toBeVisible()
+const withEvents = (page: Page) =>
+  page.route('**/events.json', (r) => {
+    const events = [event('a', 'Passeggiata di prova', 'home'), event('b', 'Fiera scelta a mano', 'spot')]
+    return r.fulfill({ json: { schemaVersion: 1, generatedAt: soon(0), sources: [], events } })
+  })
+
+for (const id of SOLO_IDS) {
+  test(`${id} alone: its own app, no sign-in, no way out`, async ({ page, request }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await withEvents(page)
+    const url = `app/only/${id}/`
+    await page.goto(url)
+    await expect(page).toHaveTitle(projects.find((p) => p.id === id)!.name)
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href')
+    expect(href).toBe(`/dashboard/${url}app.webmanifest`)
+    const manifest = await (await request.get(href!)).json()
+    expect(manifest.scope).toBe(`/dashboard/${url}`)
+    for (const icon of manifest.icons) expect((await request.get(icon.src)).headers()['content-type']).toBe('image/png')
+
+    for (const [path, heading] of PAGES[id]) {
+      await page.goto(`${url}#${path}`)
+      await expect(page.locator('h1, .logo').first()).toHaveText(heading)
+      // Menus too: their links exist only while open.
+      const more = page.getByRole('button', { name: /^Altro/ })
+      if ((await more.count()) > 0) await more.first().click()
+      await expect(page.getByText(/Accedi|Sincronizza|login/)).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /Apri menu|Sincronizza/ })).toHaveCount(0)
+      // Links stay in the project, except the sources: other sites, in a new tab.
+      const links = await page
+        .locator('a')
+        .evaluateAll((as) => as.map((a) => [a.getAttribute('href') ?? '', a.getAttribute('target') ?? '']))
+      for (const [to, target] of links) {
+        if (target === '_blank') expect(to).toMatch(/^https:\/\/(?!fora00)/)
+        else expect(to).toMatch(new RegExp(`^#/${id}(/|\\?|$)`))
+        // Foods and techniques only.
+        expect(to).not.toMatch(/cucina\/(ricettario|dispensa|ingredienti|manuale)/)
+      }
+    }
+    for (const other of ['life', 'strumenti', 'settings', 'cucina/ricettario', '']) {
+      await page.goto(`${url}#/${other}`)
+      await expect(page).toHaveURL(new RegExp(`/app/only/${id}/#/${id}(/glossario)?$`))
+    }
+    expect(errors).toEqual([])
+  })
+
+  test(`${id} alone opens offline`, async ({ page, context }) => {
+    await page.goto(`app/only/${id}/`)
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.locator('h1, .logo').first()).toHaveText(PAGES[id][0]![1])
+  })
+}
+
+test('Events alone: the events the owner picked by hand are not "saved" by the visitor', async ({ page }) => {
+  await withEvents(page)
+  await page.goto('app/only/events/')
+  await expect(page.getByText('Fiera scelta a mano').first()).toBeVisible()
+  await expect(page.getByText('Things')).toHaveCount(0)
+  await page.goto('app/only/events/#/events?v=saved')
+  await expect(page.getByText(/Passeggiata di prova|Fiera scelta a mano/)).toHaveCount(0)
 })
 
 test('Cosa hai: the list and the weight follow the equipment, also after a reload', async ({ page }) => {

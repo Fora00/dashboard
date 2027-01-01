@@ -1,4 +1,5 @@
 import { shareOrCopy } from '../../lib/share'
+import { SOLO_PAGE } from '../../lib/soloPage'
 import { useFlash } from '../../lib/useFlash'
 import { FOCUS_RING } from '../../components/focus'
 import type { EventItem } from './types'
@@ -92,15 +93,17 @@ export function EventActions({
         <CheckCircleIcon filled={going} />
         {going ? 'Ci vai' : 'Ci vado'}
       </button>
-      <a
-        href={buildThingsAddUrl(e)}
-        aria-label={`Aggiungi a Things: ${e.title}`}
-        title="Aggiungi a Things"
-        className={ICON}
-      >
-        <ThingsIcon />
-        Things
-      </a>
+      {!SOLO_PAGE && (
+        <a
+          href={buildThingsAddUrl(e)}
+          aria-label={`Aggiungi a Things: ${e.title}`}
+          title="Aggiungi a Things"
+          className={ICON}
+        >
+          <ThingsIcon />
+          Things
+        </a>
+      )}
       <button
         type="button"
         onClick={() => void addToCalendar(e)}

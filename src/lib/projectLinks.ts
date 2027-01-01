@@ -1,5 +1,5 @@
 import { isInvitable, type ProjectMeta } from './projects'
-import { isSolo, soloPath } from './soloProject'
+import { isSolo, SOLO_PART, soloPath } from './soloProject'
 
 // The links a project can be shared with. Pure: one place decides, for the Sharing page and the Strumenti rows.
 
@@ -20,10 +20,11 @@ export function projectLinks(p: ProjectMeta): ProjectLink[] {
   if (p.status !== 'live' || p.ownerOnly) return []
   const links: ProjectLink[] = []
   if (isSolo(p.id)) {
+    const part = SOLO_PART[p.id]
     links.push({
       kind: 'solo',
       label: `Solo ${p.name}`,
-      sees: `Vede solo ${p.name}, da installare anche come app. Senza account: i suoi dati restano sul suo dispositivo.`,
+      sees: `Vede solo ${p.name}${part ? ` (${part.replace(/\.$/, '').toLowerCase()})` : ''}, da installare anche come app. Senza account: i suoi dati restano sul suo dispositivo.`,
       url: `${APP_URL}${soloPath(p.id)}`,
     })
   } else if (p.public || p.tool) {

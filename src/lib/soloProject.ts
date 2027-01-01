@@ -6,8 +6,11 @@ import type { ProjectMeta } from './projects'
 // vite.config.ts imports it. The page itself is src/solo/.
 
 /** Projects with a solo app. Each needs app/only/<id>/index.html, its routes in src/solo/routes.tsx and its solo icons. */
-export const SOLO_IDS = ['esercizi'] as const
+export const SOLO_IDS = ['esercizi', 'spirit-island', 'zine', 'events', 'cucina'] as const
 export type SoloId = (typeof SOLO_IDS)[number]
+
+/** Where the solo app is only a part of the project: what it has, in place of the project's description. */
+export const SOLO_PART: Partial<Record<SoloId, string>> = { cucina: 'Alimenti di stagione e tecniche.' }
 
 export const isSolo = (id: string): id is SoloId => (SOLO_IDS as readonly string[]).includes(id)
 
@@ -25,7 +28,7 @@ export function soloManifest(
     id: url,
     name: p.name,
     short_name: p.name,
-    description: p.description,
+    description: SOLO_PART[p.id] ?? p.description,
     lang: 'it',
     start_url: url,
     scope: url,

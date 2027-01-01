@@ -11,6 +11,7 @@ import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { MUTED } from '../../components/text'
 import { MAX_NOTE_LENGTH, saveFoodNote, toggleFavourite } from '../../lib/cucinaNotesSync'
 import { db } from '../../lib/db'
+import { SOLO_PAGE } from '../../lib/soloPage'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 import {
   ALLERGEN_LABELS,
@@ -223,15 +224,17 @@ function IdeeTab({ food, guest }: { food: Food; guest: boolean }) {
   const i = food.idee
   return (
     <div className="space-y-3">
-      {!guest && <MyRecipes foodId={food.id} name={food.name} />}
+      {!guest && !SOLO_PAGE && <MyRecipes foodId={food.id} name={food.name} />}
       <Block title="Piatti">
         <Bullets items={i.dishes} />
-        <Link
-          to={`/cucina/ingredienti?con=${food.id}`}
-          className={`mt-3 inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
-        >
-          🧺 Con altri ingredienti
-        </Link>
+        {!SOLO_PAGE && (
+          <Link
+            to={`/cucina/ingredienti?con=${food.id}`}
+            className={`mt-3 inline-flex ${CHIP} items-center ${FOCUS_RING} ${CHIP_OFF}`}
+          >
+            🧺 Con altri ingredienti
+          </Link>
+        )}
       </Block>
       <Block title="Sta bene con">
         <p className="text-sm">{i.pairsWith.join(', ')}</p>
@@ -413,7 +416,7 @@ export function GlossarioEntry() {
         {tab === 'conserva' && <ConservaTab food={food} />}
         {tab === 'idee' && <IdeeTab food={food} guest={guest} />}
       </div>
-      {!guest && <MyCards foodId={food.id} name={food.name} />}
+      {!guest && !SOLO_PAGE && <MyCards foodId={food.id} name={food.name} />}
       {!guest && mine !== undefined && (
         <div className={`mt-4 ${FOLD_CARD}`}>
           <Fold key={food.id} title="Le mie note" summary={mine?.note ? shortNote(mine.note) : 'nessuna'}>

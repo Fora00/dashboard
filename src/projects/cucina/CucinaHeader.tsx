@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { segmentClass } from '../../components/SegmentedTabs'
 import { sync } from '../../lib/cucinaSync'
+import { SOLO_PAGE } from '../../lib/soloPage'
 import { useGuestViewer } from '../../lib/useGuestViewer'
 
 // Five sections must fit an iPhone's width: tighter there, scrolling if the text is larger.
@@ -43,6 +44,14 @@ function Tabs({ label, tabs, className = '' }: { label: string; tabs: readonly T
   )
 }
 
+/** A solo app has foods and techniques only; a signed-in guest the public sections. */
+const sections = (guest: boolean): readonly Tab[] =>
+  SOLO_PAGE
+    ? [ALIMENTI, TECNICHE]
+    : guest
+      ? [ALIMENTI, COSA_FACCIO, TECNICHE]
+      : [RICETTE, DISPENSA, ALIMENTI, TECNICHE, MANUALE]
+
 /** The project's sections, side by side on each of them (UR1); `children` are the page's own actions, beside the title.
  *  A signed-in guest gets the public ones only: recipes, pantry and manual are the owner's. */
 export function CucinaHeader({ children }: { children?: ReactNode }) {
@@ -53,11 +62,7 @@ export function CucinaHeader({ children }: { children?: ReactNode }) {
         {/* Always there, so the sections stay at the same height on every page. */}
         <div className="flex min-h-10 items-center gap-2">{children}</div>
       </PageHeader>
-      <Tabs
-        label="Sezioni di Cucina"
-        tabs={guest ? [ALIMENTI, COSA_FACCIO, TECNICHE] : [RICETTE, DISPENSA, ALIMENTI, TECNICHE, MANUALE]}
-        className="-mt-2 mb-4"
-      />
+      <Tabs label="Sezioni di Cucina" tabs={sections(guest)} className="-mt-2 mb-4" />
     </>
   )
 }

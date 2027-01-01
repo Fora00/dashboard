@@ -1,3 +1,4 @@
+import { SOLO_PAGE } from '../../lib/soloPage'
 import { COLORS, COLOR_NAMES } from './looks'
 import { KIND_LABEL, kindOf, pageSizeOf } from './kind'
 import { elementPanel } from './elementPanel'
@@ -197,7 +198,7 @@ export function renderPanel() {
     h(
       'p',
       { class: ui.hint, style: { marginBottom: '8px' } },
-      'La zine è salvata solo su questo dispositivo e non entra nel backup della dashboard: per una copia usa Salva .json.',
+      `La zine è salvata solo su questo dispositivo${SOLO_PAGE ? '' : ' e non entra nel backup della dashboard'}: per una copia usa Salva .json.`,
     ),
     field(
       'Titolo',

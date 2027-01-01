@@ -1,3 +1,4 @@
+import { SOLO_PAGE } from '../../lib/soloPage'
 import { Switch } from '../../components/Switch'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -262,7 +263,7 @@ export function Interests() {
         ← Events
       </Link>
 
-      {session === null && (
+      {session === null && !SOLO_PAGE && (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
           Non hai fatto il login: qui tutto resta su questo dispositivo.
         </p>
@@ -329,117 +330,120 @@ export function Interests() {
         </div>
 
         <div className="space-y-4">
-          <Card className="space-y-3">
-            <h2 className="text-base font-semibold">Punto di partenza (seed)</h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              Un’ipotesi data da te, non imparata. Sfuma con i segnali veri: ora conta{' '}
-              <strong>{Math.round(seedStrength * 100)}%</strong>, e niente da {INTEREST_WEIGHTS.seedFadeSignals} segnali
-              in su.
-            </p>
-            {seeded.length > 0 ? (
-              <>
-                <Grouped rows={seeded} />
-                {confirm === 'clear-seed' ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm">Togliere tutto il seed? I blocchi restano.</span>
-                    <Button
-                      variant="danger"
-                      onClick={() => {
-                        setConfirm(null)
-                        void saveSeed({}).then(() => setFlash({ where: 'seed', text: 'Seed tolto.' }))
-                      }}
-                    >
-                      Togli il seed
-                    </Button>
-                    <Button variant="ghost" onClick={() => setConfirm(null)}>
-                      Annulla
-                    </Button>
-                  </div>
-                ) : (
-                  <Button variant="ghost" onClick={() => setConfirm('clear-seed')}>
-                    Togli il seed…
-                  </Button>
-                )}
-              </>
-            ) : (
-              <p className={MUTED}>Ancora nessun seed.</p>
-            )}
-
-            <h3 className="pt-2 text-sm font-semibold">Importa un seed</h3>
-            <p className={MUTED}>
-              Incolla <code>{'{ "seed": { "<kind>:<value>": number } }'}</code>, valori da −1 a 1, al massimo 200
-              chiavi. Tipi: cat, sub, tag, city, src, ring, wd (1-7), hour (morning, afternoon, evening, night). Un seed
-              nuovo sostituisce il vecchio; i blocchi restano. Non si salva niente finché non tocchi Salva.
-            </p>
-            <textarea
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value)
-                setLinkErrors(null)
-                setFlash(null)
-              }}
-              placeholder={'{ "seed": { "tag:example": 0.5, "wd:1": -0.25 } }'}
-              aria-label="Seed JSON"
-              rows={6}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs placeholder:text-slate-500 focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:placeholder:text-slate-400"
-            />
-            {flash?.where === 'seed' && !text && (
-              <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-                {flash.text}
+          {/* The seed is the owner's tool (scripts/events-seed-link.ts). */}
+          {!SOLO_PAGE && (
+            <Card className="space-y-3">
+              <h2 className="text-base font-semibold">Punto di partenza (seed)</h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Un’ipotesi data da te, non imparata. Sfuma con i segnali veri: ora conta{' '}
+                <strong>{Math.round(seedStrength * 100)}%</strong>, e niente da {INTEREST_WEIGHTS.seedFadeSignals}{' '}
+                segnali in su.
               </p>
-            )}
-            {linkErrors && !text.trim() && <ErrorList title="Il link del seed non si legge:" errors={linkErrors} />}
-            {text.length > MAX_SEED_INPUT_CHARS && (
-              <p className="text-sm text-rose-600 dark:text-rose-400">Troppo grande.</p>
-            )}
-            {parsed && !parsed.ok && <ErrorList title="Questo seed non è valido:" errors={parsed.errors} />}
-            {parsed?.ok && diff && (
-              <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                <p className="text-sm font-medium">
-                  Anteprima: {Object.keys(parsed.seed).length} voci · {diff.added.length} nuove · {diff.changed.length}{' '}
-                  cambiate · {diff.removed.length} tolte · {diff.unchanged.length} uguali
+              {seeded.length > 0 ? (
+                <>
+                  <Grouped rows={seeded} />
+                  {confirm === 'clear-seed' ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm">Togliere tutto il seed? I blocchi restano.</span>
+                      <Button
+                        variant="danger"
+                        onClick={() => {
+                          setConfirm(null)
+                          void saveSeed({}).then(() => setFlash({ where: 'seed', text: 'Seed tolto.' }))
+                        }}
+                      >
+                        Togli il seed
+                      </Button>
+                      <Button variant="ghost" onClick={() => setConfirm(null)}>
+                        Annulla
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button variant="ghost" onClick={() => setConfirm('clear-seed')}>
+                      Togli il seed…
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <p className={MUTED}>Ancora nessun seed.</p>
+              )}
+
+              <h3 className="pt-2 text-sm font-semibold">Importa un seed</h3>
+              <p className={MUTED}>
+                Incolla <code>{'{ "seed": { "<kind>:<value>": number } }'}</code>, valori da −1 a 1, al massimo 200
+                chiavi. Tipi: cat, sub, tag, city, src, ring, wd (1-7), hour (morning, afternoon, evening, night). Un
+                seed nuovo sostituisce il vecchio; i blocchi restano. Non si salva niente finché non tocchi Salva.
+              </p>
+              <textarea
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value)
+                  setLinkErrors(null)
+                  setFlash(null)
+                }}
+                placeholder={'{ "seed": { "tag:example": 0.5, "wd:1": -0.25 } }'}
+                aria-label="Seed JSON"
+                rows={6}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs placeholder:text-slate-500 focus:border-(color:--accent-ring) focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:placeholder:text-slate-400"
+              />
+              {flash?.where === 'seed' && !text && (
+                <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+                  {flash.text}
                 </p>
-                <ul className="max-h-64 space-y-0.5 overflow-y-auto text-xs">
-                  {Object.entries(parsed.seed)
-                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-                    .map(([k, v]) => (
-                      <li key={k} className="flex justify-between gap-2">
-                        <span className="truncate">
-                          {featureLabel(k)} <span className="text-slate-500 dark:text-slate-400">({k})</span>
-                        </span>
-                        <span className="shrink-0 tabular-nums">
-                          {diff.added.includes(k) ? 'nuova ' : diff.changed.includes(k) ? 'cambiata ' : ''}
-                          {pct(v)}
-                        </span>
+              )}
+              {linkErrors && !text.trim() && <ErrorList title="Il link del seed non si legge:" errors={linkErrors} />}
+              {text.length > MAX_SEED_INPUT_CHARS && (
+                <p className="text-sm text-rose-600 dark:text-rose-400">Troppo grande.</p>
+              )}
+              {parsed && !parsed.ok && <ErrorList title="Questo seed non è valido:" errors={parsed.errors} />}
+              {parsed?.ok && diff && (
+                <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-sm font-medium">
+                    Anteprima: {Object.keys(parsed.seed).length} voci · {diff.added.length} nuove ·{' '}
+                    {diff.changed.length} cambiate · {diff.removed.length} tolte · {diff.unchanged.length} uguali
+                  </p>
+                  <ul className="max-h-64 space-y-0.5 overflow-y-auto text-xs">
+                    {Object.entries(parsed.seed)
+                      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                      .map(([k, v]) => (
+                        <li key={k} className="flex justify-between gap-2">
+                          <span className="truncate">
+                            {featureLabel(k)} <span className="text-slate-500 dark:text-slate-400">({k})</span>
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {diff.added.includes(k) ? 'nuova ' : diff.changed.includes(k) ? 'cambiata ' : ''}
+                            {pct(v)}
+                          </span>
+                        </li>
+                      ))}
+                    {diff.removed.map((k) => (
+                      <li key={k} className="flex justify-between gap-2 text-slate-500 dark:text-slate-400">
+                        <span className="truncate line-through">{featureLabel(k)}</span>
+                        <span className="shrink-0">tolta</span>
                       </li>
                     ))}
-                  {diff.removed.map((k) => (
-                    <li key={k} className="flex justify-between gap-2 text-slate-500 dark:text-slate-400">
-                      <span className="truncate line-through">{featureLabel(k)}</span>
-                      <span className="shrink-0">tolta</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex flex-wrap gap-2">
-                  <Button disabled={saving} onClick={() => void onSaveSeed()}>
-                    {saving ? 'Salvo…' : 'Salva il seed'}
-                  </Button>
-                  <Button variant="ghost" onClick={() => setText('')}>
-                    Scarta
-                  </Button>
+                  </ul>
+                  <div className="flex flex-wrap gap-2">
+                    <Button disabled={saving} onClick={() => void onSaveSeed()}>
+                      {saving ? 'Salvo…' : 'Salva il seed'}
+                    </Button>
+                    <Button variant="ghost" onClick={() => setText('')}>
+                      Scarta
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </Card>
+              )}
+            </Card>
+          )}
 
           <Card className="space-y-2">
             <h2 className="text-base font-semibold">Azzera quello che ha imparato</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Cancella i tuoi {explicit} 👍 / 👎 su tutti i dispositivi. Gli eventi salvati e nascosti restano (e
-              continuano a contare), come il seed e i blocchi.
+              Cancella i tuoi {explicit} 👍 / 👎{SOLO_PAGE ? '' : ' su tutti i dispositivi'}. Gli eventi salvati e
+              nascosti restano (e continuano a contare), come {SOLO_PAGE ? '' : 'il seed e '}i blocchi.
             </p>
             {confirm === 'reset' ? (
               <div className="flex flex-wrap items-center gap-2">

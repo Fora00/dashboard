@@ -1063,6 +1063,8 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
       downloads the whole dashboard's files (~4.7 MB), not only the project's.
       2027-01-01: links to hand out on /sharing, per project: solo, invite, or the dashboard page where there is no solo app yet,
       each with what the person sees (`projectLinks()` in `src/lib/projectLinks.ts`); Strumenti rows give the same link.
+      2027-01-01: solo apps also for Spirit Island, Zine, Events and Cucina (foods and techniques only, `SOLO_PART`); what a project
+      leaves out there is behind `SOLO_PAGE`. To try on the phone: install, icon, offline.
 - [ ] SH3 **Sharing, two kinds, per person** (owner, 2027-01-01) [opus] [M], design first. (1) By email: the guest sees the dashboard
       with only the projects granted, chosen finely where a project allows it (Learning courses). (2) Solo: no account, only the
       projects shared, also several in one link. Different for each person and changeable afterwards, from /sharing.
@@ -1070,6 +1072,12 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
       a `learning_invites` link's courses cannot be edited; access is copied at join. Missing: a table of links (label, projects,
       courses, revoked), the link id on the member and grant rows, RPCs to create / edit / revoke. A solo link carries no identity,
       so changing one already sent needs a code looked up on the server.
+      Guests by email, read in the code 2027-01-01: Home, menu and search list every project that is not `ownerOnly`, granted or not,
+      and a typed address opens any page (the data is protected by RLS). To show only the granted ones: read the guest's own
+      `project_members` rows (RLS allows it) into a cache like `learningAccess.ts`, and add the public projects to
+      `shareable_projects` (small migration). Files: `lib/projects.ts`, `lib/useVisibleProjects.ts`, `lib/projectInvites.ts`,
+      `components/Layout.tsx`, Settings, Strumenti, `sharing/shareable.ts`. To decide: what a signed-out visitor sees, and a guest
+      offline before the first read.
 - [x] TS1 **Fewer tests, and less time spent writing them** (owner, 2026-12-31) [M] **DONE 2027-01-01**. Rule in `WORKFLOW.md` and
       in the builders' briefs (owner: only the essential things that break without them; tests needed while building are
       throwaways in `tests.local/`, gitignored). From 273 files and 3,491 tests to 194 and ~3,070 (-4,500 lines): gone are the ones on
