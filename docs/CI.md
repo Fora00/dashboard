@@ -61,8 +61,15 @@ The `crawl_health` output of `_site.yml` comes from `jobs.build`. A failing
   `_site.yml` only the `deploy` job has Pages rights (permissions are per job).
   `deploy.yml` (reuse path) has no such job. To be told about a bad crawl, look
   at the run or run `npm run events:crawl` locally.
+- **Dependency check** (`crawl.yml` job `audit`, `scripts/ci-audit.mjs`): Monday's
+  run, and every run by hand, asks npm for known vulnerabilities in
+  `package-lock.json` and writes a `::warning::` for the high and critical ones.
+  Nothing depends on it and a finding never fails it, so it cannot hold a
+  deploy back. By hand: `node scripts/ci-audit.mjs`; the fix is `npm audit fix`,
+  then a clean `npm ci` in an empty folder before the commit (npm can write a
+  lockfile that only works with the modules already installed).
 - **Timeouts**: `_site.yml` `build` has `timeout-minutes: 30` (a normal crawl
-  takes minutes), `deploy` 10, the health job 5.
+  takes minutes), `deploy` 10, the health and audit jobs 5.
 - **Output gate**: "Require events.json" checks with node that the file is
   schemaVersion 1 with at least one event; a missing, invalid or
   `"events": []` file never deploys.

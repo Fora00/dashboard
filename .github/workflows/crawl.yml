@@ -64,3 +64,23 @@ jobs:
           else
             echo "Crawl healthy." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  # Known vulnerabilities in the dependencies, once a week (Monday's run) and on
+  # every run by hand. Warning only, high and critical only: nothing depends on
+  # this job and it never fails on a finding, so it cannot hold a deploy back.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - id: due
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(date -u +%u)" = 1 ]; then
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.due.outputs.run == 'yes'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the dependencies
+        if: steps.due.outputs.run == 'yes'
+        run: node scripts/ci-audit.mjs
