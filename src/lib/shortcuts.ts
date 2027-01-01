@@ -19,9 +19,9 @@ export const shortcuts: Shortcut[] = [
   {
     id: 'palette',
     combo: 'mod+k',
-    label: 'Vai a un progetto o a un’azione',
+    label: 'Cerca progetti, contenuti e azioni',
     description:
-      'Apre la ricerca: vai a un progetto o alla pagina iniziale, apri o chiudi la barra laterale, mostra questo aiuto.',
+      'Apre la ricerca: vai a un progetto, a una ricetta, a un link o alla pagina iniziale, apri o chiudi la barra laterale, mostra questo aiuto.',
     scope: 'global',
   },
   {

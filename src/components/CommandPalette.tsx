@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { areas } from '../lib/areas'
-import { rankItems } from '../lib/fuzzy'
+import { rankItems, scoreItem } from '../lib/fuzzy'
+import type { Found } from '../lib/searchEverywhere'
+import { useGuestViewer } from '../lib/useGuestViewer'
 import { useModalDialog } from '../lib/useModalDialog'
 import { shortcutFor } from '../lib/shortcuts'
 import { toggleSidebarCollapsed } from '../lib/useSidebarCollapsed'
@@ -12,7 +14,8 @@ import { ProjectIcon } from './ProjectIcon'
 import type { ProjectMeta } from '../lib/projects'
 
 // Command palette (mod+k): jump to any project the user may open (hidden ones
-// included, so everything is reachable) or run a global action. Native
+// included, so everything is reachable), to something inside one (searchEverywhere.ts,
+// loaded from the second letter typed) or run a global action. Native
 // <dialog> like Sheet: focus trap, Esc, top layer, and focus returns to the
 // opener on close. Local data only, so it works offline.
 
@@ -24,6 +27,14 @@ interface Entry {
   project?: ProjectMeta
   hint?: string
   run: () => void
+}
+
+/** Under this a project or action matched only by scattered letters: what is inside the projects goes first. */
+const REAL_MATCH = 20
+
+interface Inside {
+  items: readonly Found[]
+  search: (query: string, items: readonly Found[]) => Found[]
 }
 
 interface Props {
@@ -41,10 +52,29 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const listId = useId()
+  const guest = useGuestViewer()
+  const [inside, setInside] = useState<Inside | 'failed' | null>(null)
+  const searching = open && query.trim().length > 1
+  // A string, so the lists are read once per opening and not at every render.
+  const allowed = permitted.map((p) => p.id).join(' ')
+  useEffect(() => {
+    if (!searching) return
+    let current = true
+    import('../lib/searchEverywhere')
+      .then(async (m) => ({ items: await m.loadSearchable(new Set(allowed.split(' ')), guest), search: m.searchIn }))
+      .then(
+        (loaded) => current && setInside(loaded),
+        () => current && setInside('failed'),
+      )
+    return () => {
+      current = false
+    }
+  }, [searching, allowed, guest])
 
   useModalDialog(ref, open, () => {
     setQuery('')
     setActive(0)
+    setInside(null)
   })
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -94,14 +124,27 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
     return [...list, ...actions]
   }, [permitted, navigate, onClose, onShowShortcuts])
 
-  const results = useMemo(
-    () =>
-      rankItems(query, entries, (e) => ({
-        label: e.label,
-        keywords: e.keywords,
-      })),
-    [query, entries],
-  )
+  const results = useMemo(() => {
+    const own = rankItems(query, entries, (e) => ({ label: e.label, keywords: e.keywords }))
+    if (!inside || inside === 'failed' || query.trim() === '') return own
+    const found = inside.search(query, inside.items).map((f): Entry => {
+      const project = permitted.find((p) => p.id === f.projectId)
+      return {
+        key: f.key,
+        label: f.label,
+        detail: f.detail,
+        keywords: [],
+        ...(project ? { project } : {}),
+        run: () => {
+          onClose()
+          if ('url' in f.to) window.open(f.to.url, '_blank', 'noopener')
+          else void navigate(f.to.path)
+        },
+      }
+    })
+    const real = (e: Entry) => (scoreItem(query, e.label, e.keywords) ?? 0) >= REAL_MATCH
+    return [...own.filter(real), ...found, ...own.filter((e) => !real(e))]
+  }, [query, entries, inside, permitted, navigate, onClose])
   const idx = Math.min(active, Math.max(results.length - 1, 0))
 
   useEffect(() => {
@@ -169,8 +212,8 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
             aria-controls={listId}
             aria-activedescendant={results.length ? optionId(idx) : undefined}
             aria-autocomplete="list"
-            aria-label="Cerca progetti e azioni"
-            placeholder="Vai a un progetto o a un’azione"
+            aria-label="Cerca dappertutto"
+            placeholder="Cerca progetti, ricette, link…"
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="none"
@@ -228,6 +271,11 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: Props) {
               )}
             </li>
           ))}
+          {inside === 'failed' && (
+            <li role="presentation" className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+              Ora cerco solo tra i progetti: il resto non si è caricato.
+            </li>
+          )}
           {results.length === 0 && (
             <li role="presentation" className="px-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
               Niente per “{query}”
