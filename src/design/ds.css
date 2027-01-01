@@ -1,7 +1,7 @@
-/* ds 8ae57d8470fb · copied by `pnpm ds` in website-template, do not edit: change the source and copy again */
+/* ds 3fb4401fe687 · copied by ds.mjs in the design-system folder, do not edit: change the source there and copy again */
 /*
  * The one design system: shared base, plain CSS (no Tailwind, no build needed).
- * Source: website-template/design-system/src/ds.css, copied by `pnpm ds <file>`.
+ * Source: ds.css in the design-system folder, copied from there by `node ds.mjs <file>`.
  * A project never edits its copy: its look lives in its own small theme file, which sets these roles,
  * light and dark:
  *   --surface-raised (cards)  --surface-overlay (toasts, fields; must be opaque)
