@@ -795,6 +795,12 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
 
 ## Life, Habits, Events: enhancements (owner, 2026-12-02)
 
+- [x] Life: **month, quarter and year in numbers** (owner, 2027-01-01) DONE 2027-01-01 (not yet tried on real devices): `/life/periodi`
+      (`src/projects/life/periods/`), from the ⋯ menu of Life and of the Timeline. Focus, habits, Oggi and mood against the period before, by
+      week or by month, areas, weeks held per habit. Same readers as the Timeline and the month review. Owner: **numbers only**,
+      the plans' texts stay on the Mac.
+- [x] Habits: from 2027-01-01 the meal diary counts breakfast, lunch and dinner once each, never snacks (owner). The days before keep their marks.
+
 Owner's answers (2026-12-02): do all three pages, one task at a time; questions
 for a task are asked when it is reached, interactively. Order: Habits levels
 first (the export and the board depend on it), then Life, then Events.

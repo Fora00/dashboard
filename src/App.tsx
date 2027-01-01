@@ -27,6 +27,7 @@ const LifeEditor = page(() => import('./projects/life/LifeEditor'), 'LifeEditor'
 const LifeToday = page(() => import('./projects/life/LifeToday'), 'LifeToday')
 const LifeImport = page(() => import('./projects/life/LifeImport'), 'LifeImport')
 const LifeTimeline = page(() => import('./projects/life/timeline/LifeTimeline'), 'LifeTimeline')
+const LifePeriods = page(() => import('./projects/life/periods/LifePeriods'), 'LifePeriods')
 const YearPixels = page(() => import('./projects/life/year/YearPixels'), 'YearPixels')
 const Insieme = page(() => import('./projects/life/insieme/Insieme'), 'Insieme')
 const Learning = page(() => import('./projects/learning/Learning'), 'Learning')
@@ -147,6 +148,7 @@ export default function App() {
           <Route path="/life/import" element={<LifeImport />} />
           <Route path="/life/edit" element={<LifeEditor />} />
           <Route path="/life/timeline" element={<LifeTimeline />} />
+          <Route path="/life/periodi" element={<LifePeriods />} />
           <Route path="/life/anno" element={<YearPixels />} />
           <Route path="/life/insieme" element={<Insieme />} />
           <Route path="/soldi" element={<Money />} />

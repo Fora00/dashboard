@@ -6,14 +6,8 @@ import { insiemeDays, moodQuestion, pairings, type Pairing, type WeekMood } from
 
 export const INSIEME_DAYS = 90
 
-export async function loadInsieme(
-  today: string,
-  to = today,
-): Promise<{ pairings: Pairing[]; days: number; from: string }> {
-  const from = addDays(to, -(INSIEME_DAYS - 1))
-  const { habits, checks } = await readHabitsWithChecks(today)
-  const focus = await db.lifeDayFocus.where('day').between(from, to, true, true).toArray()
-  const meals = (await db.meals.toArray()).filter((m) => m.day >= from && m.day <= to).map((m) => m.day)
+/** The Sunday mood (1-5) of every week that has one. */
+export async function readMoods(): Promise<WeekMood[]> {
   const weeks = await db.lifeWeeks.toArray()
   const sunday = (await db.lifeEntries.filter((e) => e.kind === 'sunday').toArray()) as LifeSundayEntry[]
   const moods: WeekMood[] = []
@@ -22,6 +16,18 @@ export async function loadInsieme(
     const a = q && sunday.find((e) => e.week === w.week && e.ref === q.id)?.value.answer
     if (typeof a === 'number' && a >= 1 && a <= 5) moods.push({ week: w.week, mood: a })
   }
+  return moods
+}
+
+export async function loadInsieme(
+  today: string,
+  to = today,
+): Promise<{ pairings: Pairing[]; days: number; from: string }> {
+  const from = addDays(to, -(INSIEME_DAYS - 1))
+  const { habits, checks } = await readHabitsWithChecks(today)
+  const focus = await db.lifeDayFocus.where('day').between(from, to, true, true).toArray()
+  const meals = (await db.meals.toArray()).filter((m) => m.day >= from && m.day <= to).map((m) => m.day)
+  const moods = await readMoods()
   const days = insiemeDays(from, to, habits, checks, focus, meals, moods)
   return { pairings: pairings(days, habits), days: days.length, from }
 }

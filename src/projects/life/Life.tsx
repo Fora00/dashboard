@@ -86,6 +86,7 @@ export function Life() {
         </Link>
         <MoreMenu
           items={[
+            { to: '/life/periodi', label: '📊 Mese, trimestre, anno' },
             { to: '/life/import', label: 'Importa' },
             { to: `/life/edit?week=${week}`, label: 'Modifica settimana' },
             ...(weekRow

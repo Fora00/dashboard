@@ -82,6 +82,7 @@ export function LifeTimeline() {
           </Button>
           <MoreMenu
             items={[
+              { to: '/life/periodi', label: '📊 Mese, trimestre, anno' },
               { to: '/life/anno', label: '🟩 Anno in pixel' },
               { to: '/life/insieme', label: '🔗 Insieme' },
             ]}
