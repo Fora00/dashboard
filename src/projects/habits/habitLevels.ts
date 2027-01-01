@@ -165,11 +165,11 @@ export function mealPieno(h: KindFields): number {
 
 export { CHAT_REACH_MINIMO, CHAT_REACH_PIENO }
 
-/** "1 voce" / "3 persone" / "2 sessioni": a count of a count-based habit in its unit. */
+/** "1 pasto" / "3 persone" / "2 sessioni": a count of a count-based habit in its unit. */
 export function countUnit(measure: Habit['measure'], n: number): string {
   if (measure === 'chat-reach') return n === 1 ? 'persona' : 'persone'
   if (measure === 'sessions') return n === 1 ? 'sessione' : 'sessioni'
-  return n === 1 ? 'voce' : 'voci'
+  return n === 1 ? 'pasto' : 'pasti'
 }
 
 /** A count-based habit's Minimo a day (1..Pieno-1), or null. */

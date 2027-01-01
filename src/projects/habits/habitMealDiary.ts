@@ -13,7 +13,10 @@
 //   (a plain done tick); more than Pieno = Over ⚡ (amount = the entries);
 //   fewer but at least the habit's Minimo in entries (habitLevels.ts
 //   minimoMeal) = Minimo 🌱 ('floor'); below the Minimo nothing.
-// - Only the number of entries per day is read: never the meal text.
+// - Only the day and the kind of each entry are read: never the meal text.
+// - From MEALS_ONLY_FROM (owner, 2027-01-01) a day counts its meals: breakfast,
+//   lunch and dinner, once each however many entries they have; snacks don't
+//   count. Before that day every entry counts, so the past stays as it was.
 // - Before 14/12/2026: a day with any stored check of the habit (done,
 //   floor, rest, missed) keeps it: a manual mark wins.
 // - From 14/12/2026 (habitAutomatic.ts automaticFrom) the diary is the only
@@ -26,7 +29,7 @@
 // - Each day reads the rules valid that day (habitVersions.ts habitOn): the
 //   measure, the entries for Pieno and the Minimo of that day.
 
-import type { Habit, HabitCheck } from '../../lib/db'
+import type { Habit, HabitCheck, MealEntry } from '../../lib/db'
 import { cleanMealMin } from '../../lib/habitCaps'
 import { habitEndDay, habitStartDay } from './habitStore'
 import { minimoMeal } from './habitLevels'
@@ -48,10 +51,20 @@ export function mealMinOf(h: Pick<Habit, 'measureMealMin'>): number {
   return cleanMealMin(h.measureMealMin ?? 1)
 }
 
-/** How many meal entries each day has. Takes only the day of each entry. */
-export function mealDayCounts(entries: Iterable<{ day: string }>): Map<string, number> {
+/** The first day that counts meals (snacks out) instead of entries. */
+export const MEALS_ONLY_FROM = '2027-01-01'
+
+/** What each day counts for the habit: its entries before MEALS_ONLY_FROM, its different meals (no snacks) from then on. */
+export function mealDayCounts(entries: Iterable<Pick<MealEntry, 'day' | 'meal'>>): Map<string, number> {
   const out = new Map<string, number>()
-  for (const { day } of entries) out.set(day, (out.get(day) ?? 0) + 1)
+  const seen = new Set<string>()
+  for (const { day, meal } of entries) {
+    if (day >= MEALS_ONLY_FROM) {
+      if (meal === 'snack' || seen.has(`${day}|${meal}`)) continue
+      seen.add(`${day}|${meal}`)
+    }
+    out.set(day, (out.get(day) ?? 0) + 1)
+  }
   return out
 }
 
@@ -97,6 +110,6 @@ export function withMealDiaryChecks(
 export function mealDiaryLine(h: Pick<Habit, 'measureMealMin'>): string {
   const min = mealMinOf(h)
   return min === 1
-    ? 'si spunta da sola quando scrivi nel diario pasti'
-    : `si spunta da sola con almeno ${min} voci nel diario pasti`
+    ? 'si spunta da sola quando scrivi un pasto nel diario (snack esclusi)'
+    : `si spunta da sola con almeno ${min} pasti nel diario (snack esclusi)`
 }

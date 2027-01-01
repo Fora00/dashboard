@@ -727,9 +727,9 @@ describe('levelsProblem (precise levels are required)', () => {
     expect(levelsProblem(apps)).toMatch(/estensioni/)
     expect(levelsProblem({ ...apps, grace: 2 })).toBeNull()
     const meal = { ...blank, measure: 'meal-diary' as const, measureMealMin: 3 }
-    expect(levelsProblem(meal)).toMatch(/voci al giorno.*da 1 a 2/)
+    expect(levelsProblem(meal)).toMatch(/pasti al giorno.*da 1 a 2/)
     expect(levelsProblem({ ...meal, minimoMeal: 2 })).toBeNull()
-    expect(levelsProblem({ ...meal, minimoMeal: 2, measureMealMin: 2 })).toMatch(/sotto le 2 voci/)
+    expect(levelsProblem({ ...meal, minimoMeal: 2, measureMealMin: 2 })).toMatch(/sotto i 2 pasti/)
     // Pieno 1 entry has no Minimo to set.
     expect(levelsProblem({ ...blank, measure: 'meal-diary' })).toBeNull()
   })

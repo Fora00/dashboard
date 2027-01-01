@@ -251,9 +251,9 @@ function changeLines(
     line(out, `Limite ${l.app}`, was ? `${was.minutes}'` : DASH, now ? `${now.minutes}'` : 'tolto')
   }
   if (b.measure === 'meal-diary' && a.measure === 'meal-diary')
-    line(out, 'Voci nel diario al giorno', String(b.measureMealMin ?? 1), String(a.measureMealMin ?? 1))
+    line(out, 'Pasti nel diario al giorno', String(b.measureMealMin ?? 1), String(a.measureMealMin ?? 1))
   else if (a.measure === 'meal-diary' && (a.measureMealMin ?? 1) !== 1)
-    out.push(`Voci nel diario al giorno: ${DASH} → ${a.measureMealMin}`)
+    out.push(`Pasti nel diario al giorno: ${DASH} → ${a.measureMealMin}`)
   // HB-AUTO2: the sport of a sessions habit, the people a day of a chat-reach one (Pieno, in measureMealMin).
   const sport = (r: HabitRules) =>
     r.measure === 'sessions'

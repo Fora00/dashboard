@@ -27,8 +27,13 @@ const check = (day: string, extra: Partial<HabitCheck> = {}): HabitCheck => ({
   createdAt: 1,
   ...extra,
 })
-// Placeholder entries: only `day` is ever read.
-const counts = (...days: string[]) => mealDayCounts(days.map((day) => ({ day })))
+const counts = (...days: string[]) => mealDayCounts(days.map((day) => ({ day, meal: 'snack' as const })))
+
+it('counts every entry before 2027, then only different meals, never snacks', () => {
+  const day = (d: string) => (['lunch', 'lunch', 'snack', 'dinner'] as const).map((meal) => ({ day: d, meal }))
+  expect([...mealDayCounts([...day('2026-12-31'), ...day('2027-01-01')]).values()]).toEqual([4, 2])
+  expect(mealDayCounts([{ day: '2027-01-01', meal: 'snack' }]).size).toBe(0)
+})
 
 describe('meal-diary kind helpers', () => {
   it('defaults the minimum to 1 and caps it at 10', () => {
@@ -36,8 +41,8 @@ describe('meal-diary kind helpers', () => {
     expect(mealMinOf(habit({ measureMealMin: 3 }))).toBe(3)
     expect(mealMinOf(habit({ measureMealMin: 99 }))).toBe(10)
     expect(mealMinOf(habit({ measureMealMin: 0 }))).toBe(1)
-    expect(mealDiaryLine(habit())).toContain('diario pasti')
-    expect(mealDiaryLine(habit({ measureMealMin: 3 }))).toContain('almeno 3 voci')
+    expect(mealDiaryLine(habit())).toContain('diario')
+    expect(mealDiaryLine(habit({ measureMealMin: 3 }))).toContain('almeno 3 pasti')
   })
 })
 
@@ -91,10 +96,10 @@ describe('meal-diary habits in the Life week export', () => {
   it('reports done/target per week like any habit to do, without meal text', () => {
     const h = habit({ cycleStart: '2026-11-16' })
     const meals = [
-      { day: '2026-11-16', text: 'Meal A' },
-      { day: '2026-11-17', text: 'Meal B' },
-      { day: '2026-11-19', text: 'Meal C' },
-      { day: '2026-11-20', text: 'Meal D' },
+      { day: '2026-11-16', meal: 'lunch' as const, text: 'Meal A' },
+      { day: '2026-11-17', meal: 'lunch' as const, text: 'Meal B' },
+      { day: '2026-11-19', meal: 'lunch' as const, text: 'Meal C' },
+      { day: '2026-11-20', meal: 'lunch' as const, text: 'Meal D' },
     ]
     const checks = withMealDiaryChecks([h], [check('2026-11-18', { status: 'skip' })], mealDayCounts(meals), TODAY)
     const data = deriveHabitDays([h], checks, TODAY)

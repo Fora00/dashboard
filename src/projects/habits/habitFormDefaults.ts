@@ -212,8 +212,10 @@ export function levelsProblem(
     const pieno = v.measure === 'sessions' ? 1 : v.measureMealMin
     if (pieno <= 1) return null
     const unit = countUnit(v.measure, 2)
-    if (v.minimoMeal < 1) return `Serve il Minimo: quante ${unit} al giorno bastano (da 1 a ${pieno - 1}).`
-    if (v.minimoMeal >= pieno) return `Il Minimo deve essere sotto le ${pieno} ${unit} del Pieno.`
+    const meals = v.measure === 'meal-diary'
+    if (v.minimoMeal < 1)
+      return `Serve il Minimo: ${meals ? 'quanti' : 'quante'} ${unit} al giorno bastano (da 1 a ${pieno - 1}).`
+    if (v.minimoMeal >= pieno) return `Il Minimo deve essere sotto ${meals ? 'i' : 'le'} ${pieno} ${unit} del Pieno.`
     return null
   }
   if (kind === 'taps' || kind === 'taps-week') {

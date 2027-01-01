@@ -21,7 +21,7 @@ export const CHECK_KINDS: readonly HabitCheckKind[] = [
     measure: 'meal-diary',
     label: '🍽 diario pasti',
     direction: 'do',
-    hint: 'Si segna da sola: niente spunte a mano. Conta le voci del diario pasti di ogni giorno (solo quante, mai cosa). Senza voci il giorno resta vuoto, cioè non fatto; riposi solo da 🏖 Vacanza o pausa.',
+    hint: 'Si segna da sola: niente spunte a mano. Conta colazione, pranzo e cena scritti nel diario pasti, non gli snack (solo quanti, mai cosa). Senza pasti il giorno resta vuoto, cioè non fatto; riposi solo da 🏖 Vacanza o pausa.',
   },
   {
     measure: 'sessions',

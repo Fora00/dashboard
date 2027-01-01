@@ -41,7 +41,7 @@ export function automaticTodayLine(
   const until = states && dataUntilText(states, today)
   if (habit.measure === 'meal-diary') {
     const st = states?.get(today)
-    return st ? 'Oggi: segnata dal diario.' : `Oggi: ancora meno di ${mealMinOf(habit)} voci nel diario.`
+    return st ? 'Oggi: segnata dal diario.' : `Oggi: ancora meno di ${mealMinOf(habit)} pasti nel diario.`
   }
   if (habit.measure === 'sessions') {
     const none = notArrived(data.autoDays, today)

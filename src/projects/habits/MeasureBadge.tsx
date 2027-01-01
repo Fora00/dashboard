@@ -42,7 +42,7 @@ export function MeasureBadge({
 function badgeOf(habit: Pick<Habit, 'measure' | 'measureSport'>): [string, string, string] {
   switch (habit.measure) {
     case 'meal-diary':
-      return ['🍽', 'diario pasti', 'Si segna dai giorni con voci nel diario pasti']
+      return ['🍽', 'diario pasti', 'Si segna dai pasti scritti nel diario, snack esclusi']
     case 'sessions':
       return habit.measureSport === 'run'
         ? ['🏃', 'Notion', 'Si segna dalle sessioni di corsa fatte in Notion']

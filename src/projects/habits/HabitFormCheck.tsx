@@ -42,7 +42,7 @@ export function CheckSection({ v, set, update, kind, problemNote }: SectionProps
       <Hint>{checkKind(v.measure).hint}</Hint>
       {v.measure === 'meal-diary' && (
         <CountInput
-          label="Voci al giorno, almeno"
+          label="Pasti al giorno, almeno"
           value={v.measureMealMin}
           onChange={(n) => set('measureMealMin', n)}
         />
@@ -68,7 +68,7 @@ export function CheckSection({ v, set, update, kind, problemNote }: SectionProps
       )}
       {kind === 'count' && v.measure !== 'sessions' && v.measureMealMin > 1 && (
         <MinimoChips
-          label={v.measure === 'chat-reach' ? 'Minimo di persone' : 'Minimo di voci'}
+          label={v.measure === 'chat-reach' ? 'Minimo di persone' : 'Minimo di pasti'}
           max={v.measureMealMin - 1}
           value={v.minimoMeal}
           unit={(n) =>
