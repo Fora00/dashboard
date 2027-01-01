@@ -25,6 +25,7 @@ hidden from guests and signed-out visitors.
 | Strumenti | `/strumenti` | Small tools that work offline, no account |
 | Local Transfer | `/local-transfer` | Stash files on this device; share or sync when online |
 | Zine | `/zine` | A5 photocopy zine editor: lay out, print or download the PDF |
+| Spirit Island | `/spirit-island` | Score calculator for the board game, by the rulebook |
 | Habits | `/habits` | Habits with cycles, rest days, engines; checked by hand or by data (app limits, Soldi spending, meal diary) |
 | Links | `/links` | Read-later links, shareable |
 | Events | `/events` | Public events around Trentino, Bolzano and Verona, tagged by interest |

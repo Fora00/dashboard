@@ -13,6 +13,7 @@ import { Home } from './projects/home/Home'
 const page = <T extends Record<string, React.ComponentType>>(load: () => Promise<T>, name: keyof T & string) =>
   lazy(() => load().then((m) => ({ default: m[name] as React.ComponentType })))
 const Heads = page(() => import('./projects/heads/Heads'), 'Heads')
+const SpiritIsland = page(() => import('./projects/spirit-island/SpiritIsland'), 'SpiritIsland')
 const Tarocchi = page(() => import('./projects/tarocchi/Tarocchi'), 'Tarocchi')
 const MealDiary = page(() => import('./projects/meal-diary/MealDiary'), 'MealDiary')
 const Habits = page(() => import('./projects/habits/Habits'), 'Habits')
@@ -138,6 +139,7 @@ export default function App() {
           <Route path="/meal-diary" element={<MealDiary />} />
           <Route path="/tarocchi" element={<Tarocchi />} />
           <Route path="/heads" element={<Heads />} />
+          <Route path="/spirit-island" element={<SpiritIsland />} />
           <Route path="/links" element={<Links />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/shows" element={<Shows />} />
