@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db, resetDb } from '../../test/fakeDb'
 import { drain } from '../../test/drain'
 import { addDays, dayKey } from '../../lib/dates'
-import { addHabit, setDayState, updateHabit } from '../../lib/habitSync'
+import { addHabit, applyWaitingEdits, setDayState, updateHabit } from '../../lib/habitSync'
 import { parseHabitsPlanJson, planHabitsImport, type HabitsPlan } from './habitsPlan'
-import { habitOn, waitingOf, withHistory } from './habitVersions'
+import { habitLog, habitOn, rulesOf, waitingOf, withHistory } from './habitVersions'
+import { waitingEdits } from './habitWaiting'
 import { applyHabitsImport } from './habitsPlanApply'
 import { readHabits } from './readHabitChecks'
 import { FIXTURE } from './habitsPlan.fixture'
@@ -143,13 +144,75 @@ describe('validFrom: the day the changes count from', () => {
     expect(await targetOn(other.id, today)).toBe(3)
   })
 
-  it('an edit by hand while the change waits is not undone on its day', async () => {
+  const row = async (id: string) => (await db.habits.get(id))!
+  const shownAt = async (id: string, day: string) => (await readHabits(day)).find((x) => x.id === id)!
+
+  it('an edit by hand while the change waits counts from today; the change still comes on its day', async () => {
+    const h = await seed()
+    await applyHabitsImport(
+      plan({ validFrom: start, habits: [{ name: 'Habit test renamed', renamedFrom: h.name, target: 4 }] }),
+    )
+    const edit = async (patch: object) => {
+      const now = await row(h.id)
+      await updateHabit(now, now.name, now.emoji, { ...now, perDay: 1, ...patch })
+    }
+    await edit({ why: 'first' })
+    await edit({ why: 'second', pieno: { value: 20, unit: 'min' } })
+    const second = { why: 'second', pieno: { value: 20 } }
+    expect(await shownAt(h.id, today)).toMatchObject({ name: h.name, target: 7, ...second })
+    expect(await shownAt(h.id, start)).toMatchObject({ name: 'Habit test renamed', target: 4, ...second })
+    expect(await targetOn(h.id, addDays(today, -1))).toBe(7)
+    expect(habitOn(await shownAt(h.id, today), addDays(today, -1)).pieno).toBeUndefined()
+    // The edit is told once, today; the waiting change is still told on its day.
+    const log = habitLog(await shownAt(h.id, today)).entries
+    expect(log.filter((e) => e.lines.some((l) => l.startsWith('Pieno:'))).map((e) => e.day)).toEqual([today])
+    expect(log.filter((e) => e.day === start)).toHaveLength(1)
+    expect(waitingEdits(await shownAt(h.id, today), today)).toBeNull()
+    // The very field that waits: the hand wins, on both days.
+    await edit({ target: 2, pieno: { value: 20, unit: 'min' } })
+    expect([await targetOn(h.id, today), await targetOn(h.id, start)]).toEqual([2, 2])
+  })
+
+  it('a Minimo in days edited for a higher waiting target fits below the target of today', async () => {
+    const h = await addHabit('Habit test weekly', '🚶', {
+      target: 2,
+      minimo: { value: 1, unit: 'giorni', scope: 'week' },
+    })
+    await applyHabitsImport(plan({ validFrom: start, habits: [{ name: h.name, target: 5 }] }))
+    const now = await row(h.id)
+    await updateHabit(now, now.name, now.emoji, { ...now, minimo: { value: 3, unit: 'giorni', scope: 'week' } })
+    expect(await shownAt(h.id, start)).toMatchObject({ target: 5, minimo: { value: 3 } })
+    expect(await shownAt(h.id, today)).toMatchObject({ target: 2, minimo: { value: 1 } })
+  })
+
+  it('edits saved by an older version wait until "Fai valere da oggi"', async () => {
     const h = await seed()
     await applyHabitsImport(plan({ validFrom: start, habits: [{ name: h.name, target: 4 }] }))
-    const now = (await db.habits.get(h.id))!
-    await updateHabit(now, now.name, now.emoji, { ...now, target: 2 })
-    expect(await targetOn(h.id, today)).toBe(7)
-    expect(await targetOn(h.id, start)).toBe(2)
+    expect(waitingEdits(await shownAt(h.id, today), today)).toBeNull()
+    // What the old client wrote: the whole edit on the waiting day.
+    const before = await row(h.id)
+    const after = { ...before, emoji: '🆕', minimo: { value: 10, unit: 'min' } }
+    await db.habits.put(after)
+    const last = (await db.habitVersions.where('habitId').equals(h.id).toArray()).find((v) => v.validFrom === start)!
+    await db.habitVersions.put({
+      ...last,
+      id: crypto.randomUUID(),
+      source: 'form',
+      before: rulesOf(before),
+      rules: rulesOf(after),
+      updatedAt: last.updatedAt + 1,
+    })
+    expect(waitingEdits(await shownAt(h.id, today), today)).toMatchObject({
+      day: start,
+      lines: ['Emoji: 📓 → 🆕', 'Minimo: — → 10 min'],
+    })
+    await applyWaitingEdits(h.id)
+    expect(await shownAt(h.id, today)).toMatchObject({ target: 7, emoji: '🆕', minimo: { value: 10 } })
+    expect(await shownAt(h.id, start)).toMatchObject({ target: 4, emoji: '🆕', minimo: { value: 10 } })
+    expect(waitingEdits(await shownAt(h.id, today), today)).toBeNull()
+    const n = await db.habitVersions.count()
+    await applyWaitingEdits(h.id)
+    expect(await db.habitVersions.count()).toBe(n)
   })
 
   it('name, emoji, engine and words change on that day too, with nothing to tap', async () => {

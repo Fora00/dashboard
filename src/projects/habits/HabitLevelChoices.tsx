@@ -21,6 +21,8 @@ interface Props {
   onDone: () => void
   /** False for a second day in the same sheet: the week line and the "level from the data" note show once. */
   showNotes?: boolean
+  /** True where the Minimo has its own line above (HabitMinimoLine). */
+  hideMinimoNote?: boolean
 }
 
 /** Selected-card tint per level: Minimo lime, Pieno emerald, Over violet, as in every view. */
@@ -34,7 +36,16 @@ const TONE: Record<HabitLevelKey, string> = {
  *  with its exact value. Minimo and Pieno save on tap; Over opens a small
  *  amount row (optional, in the Pieno unit) and saves from there. A level the
  *  habit does not allow is disabled, with the reason under the cards. */
-export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDone, showNotes = true }: Props) {
+export function HabitLevelChoices({
+  habit,
+  day,
+  state,
+  dayChecks,
+  weekDone,
+  onDone,
+  showNotes = true,
+  hideMinimoNote = false,
+}: Props) {
   const location = useLocation()
   const [overOpen, setOverOpen] = useState(false)
   const [amount, setAmount] = useState('')
@@ -45,7 +56,7 @@ export function HabitLevelChoices({ habit, day, state, dayChecks, weekDone, onDo
   const parsed = parseAmount(amount)
   const low = parsed === 'invalid' ? null : overAmountError(habit, parsed)
   const options = levelOptions(habit, dayChecks)
-  const missing = options.filter((o) => o.needsValue && o.level !== 'over')
+  const missing = options.filter((o) => o.needsValue && o.level !== 'over' && !(hideMinimoNote && o.level === 'minimo'))
   const refused = options.filter((o) => o.error)
 
   const save = (level: HabitLevelKey, amt?: number) => {

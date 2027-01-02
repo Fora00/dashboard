@@ -389,7 +389,10 @@ export function shownOn<T extends object>(habit: T, today: string): T {
   const next = sorted?.find((v) => v.validFrom > today)
   if (!next?.before) return habit
   const out = { ...habitAsOf(habit, sorted, today), [WAITING]: habit } as Record<PropertyKey, unknown>
-  for (const k of SHOWN_KEYS) out[k] = copy(next.before[k])
+  // An edit made by hand while the change waits has its own row, newer than the waiting one (habitWaiting.ts).
+  const now = sorted!.findLast((v) => v.validFrom <= today && v.source !== 'ricostruito')
+  const names = now && now.updatedAt > next.updatedAt ? now.rules : next.before
+  for (const k of SHOWN_KEYS) out[k] = copy(names[k])
   return out as T
 }
 
@@ -511,18 +514,23 @@ export function versionDate(day: string): string {
   return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`
 }
 
+/** False for the row that only carries a hand edit into a change still waiting: today's row already tells it. */
+const tells = (v: HabitVersion) => v.changes.length > 0 || v.note !== undefined
+
 /** One period's changes for the exports: [{ day, lines, note? }], oldest first; [] when none. */
 export function periodChanges(
   habit: object,
   from: string,
   to: string,
 ): { day: string; lines: string[]; note?: string; rebuilt?: true }[] {
-  return versionsIn(habit, from, to).map((v) => ({
-    day: v.validFrom,
-    lines: versionLines(v),
-    ...(v.note ? { note: v.note } : {}),
-    ...(v.source === 'ricostruito' ? { rebuilt: true as const } : {}),
-  }))
+  return versionsIn(habit, from, to)
+    .filter(tells)
+    .map((v) => ({
+      day: v.validFrom,
+      lines: versionLines(v),
+      ...(v.note ? { note: v.note } : {}),
+      ...(v.source === 'ricostruito' ? { rebuilt: true as const } : {}),
+    }))
 }
 
 /** One entry of the habit page's "Storico". */
@@ -555,7 +563,7 @@ export function habitLog(habit: Pick<Habit, 'id' | 'createdAt' | 'archivedAt'>):
   partial: boolean
 } {
   const versions = historyOf(habit) ?? []
-  const entries: HabitLogEntry[] = versions.map((v) => ({
+  const entries: HabitLogEntry[] = versions.filter(tells).map((v) => ({
     id: v.id,
     day: v.validFrom,
     ...(v.source === 'ricostruito' ? {} : { at: v.createdAt }),

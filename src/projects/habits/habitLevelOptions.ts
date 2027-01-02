@@ -9,12 +9,15 @@ import {
   DONE_LABEL,
   LEVEL_ICON,
   daysCountText,
+  daysText,
   habitLevelKind,
   habitLevels,
   isWeekDaysKind,
   levelDetail,
   formatQty,
   minimoDays,
+  minimoTaps,
+  tapsText,
   type HabitLevelKey,
 } from './habitLevels'
 import { OVERSHOOT_ICON } from './habitStates'
@@ -89,6 +92,32 @@ export function weekProgress(
   if (!isWeekDaysKind(habitLevelKind(habit))) return null
   const min = minimoDays(habit)
   return `Questa settimana ${daysCountText(doneThisWeek)}/${habit.target ?? 7}${min !== null ? ` (minimo ${min})` : ''}`
+}
+
+/** The Minimo of a habit to do in one line ("10 min al giorno, 2 giorni a settimana · una pagina"); `missing` when a
+ *  number it needs is not set. Null for a "don't" habit and for a measured one: they say it their own way. Pure. */
+export function minimoLine(habit: Parameters<typeof levelOptions>[0]): { text: string; missing: boolean } | null {
+  if (habit.direction === 'avoid' || habit.measure) return null
+  const kind = habitLevelKind(habit)
+  const parts: string[] = []
+  let missing = false
+  const add = (t: string | null) => (t === null ? (missing = true) : parts.push(t))
+  if (kind === 'taps' || kind === 'taps-week') {
+    const n = minimoTaps(habit)
+    add(n === null ? null : `${tapsText(n)} al giorno`)
+  } else if (kind !== 'week') {
+    const m = habitLevels(habit).minimo
+    add(m?.value === undefined ? null : `${formatQty(m.value, m.unit)} al giorno`)
+  }
+  if (isWeekDaysKind(kind) && (habit.target ?? 7) > 1) {
+    const d = minimoDays(habit)
+    add(d === null ? null : `${daysText(d)} a settimana`)
+  }
+  const words = habit.floor?.trim()
+  return {
+    text: [parts.join(', '), words].filter(Boolean).join(' · '),
+    missing: missing || (parts.length === 0 && !words),
+  }
 }
 
 /** The amount typed for an Over day: "1,5" or "1.5". Blank = no amount (undefined);

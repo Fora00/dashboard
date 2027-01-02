@@ -1,5 +1,6 @@
 import { waitingOf } from './habitVersions'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import type { Habit, HabitDayState, LifeAutoDayData } from '../../lib/db'
 import { updateHabit } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
@@ -19,6 +20,8 @@ import { isAutomatic } from './habitAutomatic'
 import { autoDaysLine } from './habitAutoDays'
 import { HabitOverview } from './HabitOverview'
 import { HabitRestRanges } from './HabitRestRanges'
+import { HabitMinimoLine } from './HabitMinimoLine'
+import { HabitWaitingEdits } from './HabitWaitingEdits'
 import { HabitDanger } from './HabitDanger'
 import { HabitHistory } from './HabitHistory'
 import { closedArchiveSunday, closedArchiveWhen } from './habitDeleteRules'
@@ -73,6 +76,9 @@ export function HabitDetail({
   const s = habitStats(habit, states, today, { slips, apps })
   const archived = habit.archivedAt !== undefined
   const archiveOn = closedArchiveSunday(habit)
+  // "imposta" next to a missing Minimo (HabitMinimoLine): the form opens, in sight.
+  const location = useLocation()
+  const editAsked = (location.state as { edit?: unknown } | null)?.edit === true
 
   return (
     <div className="space-y-6">
@@ -106,16 +112,21 @@ export function HabitDetail({
         </div>
       )}
 
+      {!archived && <HabitWaitingEdits habit={habit} today={today} />}
+      <HabitMinimoLine habit={habit} />
+
       {!archived && (
         <HabitSuggestionList
           suggestions={suggest({ habit, stats: s, states, notes, today, openCount, amounts })}
           onApply={(sg) => {
+            // From what is saved, as the form: a change waiting for its day is not undone.
+            const saved = waitingOf(habit)
             if (sg.action)
-              void runSafe(updateHabit, 'Salvataggio non riuscito')(habit, habit.name, habit.emoji, {
-                ...toForm(habit),
+              void runSafe(updateHabit, 'Salvataggio non riuscito')(saved, saved.name, saved.emoji, {
+                ...toForm(saved),
                 // The form only fills these on submit: keep the stored levels unless the patch sets them.
-                minimo: habit.minimo,
-                pieno: habit.pieno,
+                minimo: saved.minimo,
+                pieno: saved.pieno,
                 ...sg.action.patch,
               })
           }}
@@ -157,7 +168,7 @@ export function HabitDetail({
 
       {!archived && <HabitRestRanges habit={habit} today={today} />}
 
-      <HabitSettings habit={habit} />
+      <HabitSettings key={editAsked ? location.key : 'settings'} habit={habit} asked={editAsked} />
 
       <HabitHistory habit={habit} />
 
@@ -168,13 +179,17 @@ export function HabitDetail({
 
 /** The full edit form, closed until asked (open at once when Minimo or Pieno is missing: Habits links here to fix
  *  it); stays on the page after saving. */
-function HabitSettings({ habit: shown }: { habit: Habit }) {
+function HabitSettings({ habit: shown, asked }: { habit: Habit; asked: boolean }) {
   // A change waiting for its day is edited as saved, not as shown today.
   const habit = waitingOf(shown)
   const [saved, setSaved] = useState(false)
-  const [open, setOpen] = useState(() => levelsProblem(toForm(habit)) !== null)
+  const [open, setOpen] = useState(() => asked || levelsProblem(toForm(habit)) !== null)
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (asked) section.current?.scrollIntoView({ block: 'start' })
+  }, [asked])
   return (
-    <section aria-label="Ciclo e impostazioni">
+    <section ref={section} aria-label="Ciclo e impostazioni">
       <CollapsibleSection
         title="✏️ Modifica abitudine"
         summary="ciclo e impostazioni"

@@ -25,10 +25,13 @@ import {
   VERSION_KINDS,
   VERSION_SOURCES,
   cleanRules,
+  habitChangeLines,
   planVersionWrite,
   rulesOf,
+  shownOn,
   withHistory,
 } from '../projects/habits/habitVersions'
+import { editSteps, waitingEdits, type RulesStep } from '../projects/habits/habitWaiting'
 // Caps and clipEmoji live in habitCaps.ts (pure, shared with the import link
 // script); re-exported so existing imports are untouched.
 import {
@@ -430,8 +433,8 @@ export interface HabitChangeOptions {
 /**
  * Record a change in the habit's history (habits/habitVersions.ts planVersionWrite): a row only when the
  * rules or a logged field (name, cycle, why…) changed (create / archive / unarchive always). Today is the day
- * the change counts from, or a later `validFrom`. An edit made while a change is still waiting for its day joins
- * it on that day: the habit row already holds the waiting rules, and an earlier row would be undone by them.
+ * the change counts from, or a later `validFrom`. While a change is waiting for its day, a hand edit counts from
+ * today and is carried into the waiting days too (habits/habitWaiting.ts); an import joins the waiting change.
  * Runs after the habit row's own write.
  */
 async function recordVersion(
@@ -443,21 +446,58 @@ async function recordVersion(
 ): Promise<void> {
   const existing = await db.habitVersions.where('habitId').equals(habitId).toArray()
   const today = dayKey(new Date())
+  const source = opts.source ?? 'form'
+  // Always after the habit's other rows: the day's last one judges it, also with another device's clock ahead.
+  const now = Math.max(Date.now(), ...existing.map((v) => v.updatedAt + 1))
+  const common = { habitId, note: opts.note, source, now, newId: () => crypto.randomUUID() }
+
+  if (before && kind === 'edit' && source === 'form' && !opts.validFrom) {
+    const steps = editSteps(withHistory(before, existing), before, after, today)
+    if (steps) {
+      const first = planVersionWrite({ ...common, ...steps.now, kind })
+      const told = new Set(first?.changes)
+      const later = steps.later.map((s) => carryRow(s, habitId, now, told))
+      const rows = [...(first ? [first] : []), ...later]
+      if (rows.length > 0) await engine.upsertMany('habit_versions', rows)
+      return
+    }
+  }
+  const waits = existing.some((v) => v.validFrom > today)
   const day =
     kind === 'edit' ? [today, opts.validFrom ?? today, ...existing.map((v) => v.validFrom)].sort().at(-1)! : today
-  const row = planVersionWrite({
-    habitId,
-    day,
-    kind,
-    before,
-    after,
-    note: opts.note,
-    source: opts.source ?? 'form',
-    // Always after the habit's other rows: the day's last one judges it, also with another device's clock ahead.
-    now: Math.max(Date.now(), ...existing.map((v) => v.updatedAt + 1)),
-    newId: () => crypto.randomUUID(),
-  })
+  // Archived or restored while a change waits: today's rules stay today's.
+  const shown = before && kind !== 'edit' && waits ? rulesOf(shownOn(withHistory(before, existing), today)) : null
+  const row = planVersionWrite({ ...common, day, kind, before: shown ?? before, after: shown ?? after })
   if (row) await engine.upsert('habit_versions', row)
+}
+
+/** The row that keeps a hand edit in a change still waiting; its lines leave out what today's row already says. */
+function carryRow(s: RulesStep, habitId: string, now: number, told: ReadonlySet<string>): HabitVersion {
+  return {
+    id: crypto.randomUUID(),
+    habitId,
+    validFrom: s.day,
+    kind: 'edit',
+    rules: rulesOf(s.after),
+    before: rulesOf(s.before),
+    changes: habitChangeLines(s.before, s.after).filter((l) => !told.has(l)),
+    source: 'form',
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+/** "Fai valere da oggi": the hand edits still waiting for a later day count from today (habits/habitWaiting.ts).
+ *  Adds history rows only; the habit's row already holds them. Nothing waiting = nothing written. */
+export async function applyWaitingEdits(habitId: string): Promise<void> {
+  const habit = await db.habits.get(habitId)
+  if (!habit) return
+  const existing = await db.habitVersions.where('habitId').equals(habitId).toArray()
+  const [first, ...later] = waitingEdits(withHistory(habit, existing), dayKey(new Date()))?.steps ?? []
+  if (!first) return
+  const now = Math.max(Date.now(), ...existing.map((v) => v.updatedAt + 1))
+  const row = carryRow(first, habitId, now, new Set())
+  await engine.upsertMany('habit_versions', [row, ...later.map((s) => carryRow(s, habitId, now, new Set(row.changes)))])
 }
 
 /** Only the stored fields of a habit (no in-memory extras such as its attached versions). */

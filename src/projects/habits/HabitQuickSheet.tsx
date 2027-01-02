@@ -7,6 +7,9 @@ import { buttonClass } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { setDayLevel } from '../../lib/habitSync'
 import { runSafe } from '../../lib/runSafe'
+import { minimoLine } from './habitLevelOptions'
+import { HabitMinimoLine } from './HabitMinimoLine'
+import { HabitWaitingEdits } from './HabitWaitingEdits'
 import { MeasureBadge } from './MeasureBadge'
 import { AutomaticNote } from './AutomaticNote'
 import { isAutomatic } from './habitAutomatic'
@@ -65,7 +68,12 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
         <span>{targetLine(habit)}</span>
         <MeasureBadge habit={habit} />
       </div>
-      {habit.floor && <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">Minimo: {habit.floor}</p>}
+      {minimoLine(habit) ? (
+        <HabitMinimoLine habit={habit} />
+      ) : (
+        habit.floor && <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">Minimo: {habit.floor}</p>
+      )}
+      <HabitWaitingEdits habit={habit} today={today} />
       {experiment.length > 0 && (
         <section
           aria-label="Esperimento"
@@ -120,6 +128,7 @@ function Body({ habit, data, today }: { habit: Habit; data: HabitDaysData; today
                 dayChecks={data.checks.filter((c) => c.habitId === habit.id && c.day === day)}
                 weekDone={day === today ? weekDone : undefined}
                 showNotes={day === today}
+                hideMinimoNote
                 onDone={() => undefined}
               />
               <div className="flex flex-wrap gap-2">
