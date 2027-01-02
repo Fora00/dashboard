@@ -30,6 +30,7 @@ test('every route renders without an error screen, signed out', async ({ page })
     'zine',
     'cucina',
     'esercizi',
+    'giochi',
     'strumenti',
     'local-transfer',
     'soldi',

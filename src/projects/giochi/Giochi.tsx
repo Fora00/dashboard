@@ -109,18 +109,23 @@ export function Giochi() {
   const con = params.get('con')
   const company: Company = con === 'solo' || con === 'group' ? con : ''
   const rows = gameRows(plays ?? [])
+  const sections = rows.filter((r) => r.section)
   const wanted = query.trim().toLowerCase()
   const others = rows.filter((r) => !r.section && r.name.toLowerCase().includes(wanted))
   return (
     <div>
       <PageHeader emoji="🎲" title="Giochi da tavolo" />
       <div className="space-y-4">
-        <GameList rows={rows.filter((r) => r.section)} />
+        {sections.length > 0 && <GameList rows={sections} />}
         {loading ? (
           skeleton
         ) : plays.length === 0 ? (
           <Card>
-            <h2 className="font-semibold">Importa lo storico</h2>
+            <h2 className="font-semibold">Le tue partite, viste meglio</h2>
+            <p className="mt-1 text-sm">
+              Segni le partite con l’app BG Stats? Qui trovi quanto giochi, con chi, quanto vinci e quali giochi lasci
+              fermi da più tempo. Non serve un account.
+            </p>
             <ImportBox plays={plays} />
           </Card>
         ) : (

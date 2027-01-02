@@ -69,6 +69,15 @@ describe('BG Stats import', () => {
     ])
   })
 
+  it('has no solo place without a second player: a game at home with friends is not a solo one', () => {
+    const plays = [
+      { ...at, uuid: 'a', gameRefId: 5, locationRefId: 7, playerScores: [seat(1)] },
+      { ...at, uuid: 'b', gameRefId: 5, locationRefId: 7, playerScores: [seat(1), seat(3)] },
+    ]
+    const read = parseBgStats(JSON.stringify({ ...file, plays, userInfo: { meRefId: 1, bggUsername: 'owner' } }))
+    expect(read.plays.map((p) => p.alone)).toEqual([true, false])
+  })
+
   it('gives each title one status: what is here first, and for trade only when it is here', () => {
     const status = (...copies: object[]) => {
       const { games } = parseBgStats(JSON.stringify({ ...file, games: [{ ...file.games[0], copies }, file.games[1]] }))

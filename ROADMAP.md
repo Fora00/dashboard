@@ -1187,7 +1187,7 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       texts**; then sync (`docs/NEW_PROJECT.md` steps 4-5) before step 2, or the removal.
 - **🍲 Meal planner**: CANCELLED (owner, 2026-12-24). The recipe box is done (CU14).
 - **🥫 Pantry inventory**: now CU16 in Cucina.
-- [ ] **🎲 Board games** (`/giochi`, owner-only) [sonnet] (noted 2026-12-08; started by the owner 2027-01-01).
+- [ ] **🎲 Board games** (`/giochi`, public since 2027-01-02) [sonnet] (noted 2026-12-08; started by the owner 2027-01-01).
       (1) BUILT 2027-01-01, **waits for the owner's test on the phone**: Spirit Island (`/giochi/spirit-island`, code in
       `src/projects/spirit-island/`): the calculator that was at `/spirit-island` (that address redirects; the solo app is still
       the calculator alone) plus Scala, Spiriti, a page per spirit (box, complexity, link to the fan wiki: no text or picture is copied from it, the art is the publisher's and this repo is public), Partite and Numeri (`insights.ts`: wins against those expected at that difficulty), read from the board games history by `reader.ts`. The history is imported in `/giochi` (owner, 2027-01-01), not in a game: every
@@ -1215,6 +1215,9 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       marked ★ and filtered in "I miei giochi" (`ESSENTIAL_PLAYS` in `owned.ts`).
       Status (owner, 2027-01-02): "I miei giochi" is split by the status in BG Stats (owned, preordered, had once, neither), with a
       mark and a filter for the copies to sell or swap; it needs a new import. The wishlist flags are not read.
+      Shareable (owner, 2027-01-02; it was owner-only until then): BUILT, public and a solo app (`app/only/giochi/`). Whoever opens it
+      imports their own BG Stats file, which stays on their device: no table, no sync. The money from Soldi is only for the
+      signed-in owner. To try on the phone: install, icon, offline.
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.

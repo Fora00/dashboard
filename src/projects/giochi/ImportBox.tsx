@@ -38,8 +38,8 @@ export function ImportBox({ plays }: { plays: readonly BoardPlay[] }) {
   return (
     <>
       <p className="mt-1 text-sm">
-        In BG Stats esporta tutti i dati in un file JSON, poi sceglilo qui. Entrano le partite di tutti i giochi e
-        l’elenco dei titoli, con quelli che hai o hai avuto.
+        In BG Stats apri le impostazioni, poi “Export, import and backup”, ed esporta tutto in un file JSON. Poi
+        sceglilo qui: entrano le partite di tutti i giochi e l’elenco dei titoli, con quelli che hai o hai avuto.
       </p>
       <label className={`${buttonClass()} mt-3 cursor-pointer focus-within:ring-2`}>
         Scegli il file
@@ -57,7 +57,9 @@ export function ImportBox({ plays }: { plays: readonly BoardPlay[] }) {
       <p role="status" className="mt-2 min-h-5 text-sm">
         {message}
       </p>
-      <p className={MUTED}>Resta su questo dispositivo, compresi i nomi di chi ha giocato.</p>
+      <p className={MUTED}>
+        Tutto resta su questo dispositivo, compresi i nomi di chi ha giocato: non viene inviato a nessuno.
+      </p>
     </>
   )
 }

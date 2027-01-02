@@ -116,7 +116,8 @@
     "giochi": {
       "icon": "dice-5",
       "color": "#ca8a04",
-      "area": "svago"
+      "area": "svago",
+      "solo": true
     },
     "spirit-island": {
       "icon": "mountain-snow",

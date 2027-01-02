@@ -13,6 +13,7 @@ const HistoryPage = lazy(() =>
 const SpiritIsland = lazy(() =>
   import('../projects/spirit-island/SpiritIsland').then((m) => ({ default: m.SpiritIsland })),
 )
+const Giochi = lazy(() => import('../projects/giochi/Giochi').then((m) => ({ default: m.Giochi })))
 const Zine = lazy(() => import('../projects/zine/Zine').then((m) => ({ default: m.Zine })))
 const Events = lazy(() => import('../projects/events/Events').then((m) => ({ default: m.Events })))
 const Shows = lazy(() => import('../projects/events/Shows').then((m) => ({ default: m.Shows })))
@@ -40,6 +41,7 @@ export const SOLO_ROUTES: Record<SoloId, { path: string; element: ReactElement }
     { path: '/esercizi/allenamento/storico', element: <HistoryPage /> },
   ],
   'spirit-island': [{ path: '/giochi/spirit-island', element: <SpiritIsland /> }],
+  giochi: [{ path: '/giochi', element: <Giochi /> }],
   zine: [{ path: '/zine', element: <Zine /> }],
   events: [
     { path: '/events', element: <Events /> },

@@ -4,7 +4,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { SkeletonList } from '../../components/Skeleton'
-import { SOLO_PAGE } from '../../lib/soloPage'
+import { reachable } from '../../lib/soloPage'
 import { Calculator } from './Calculator'
 import { filterPlays, type Company, type Filter } from './history'
 import { Ladder } from './Ladder'
@@ -21,6 +21,8 @@ const TABS = [
   { id: 'partite', label: 'Partite' },
   { id: 'numeri', label: 'Numeri' },
 ] as const
+/** The history is imported in Giochi: without it, as in the solo app of the calculator alone, there is only the calculator. */
+const HISTORY = reachable('giochi')
 type Tab = (typeof TABS)[number]['id']
 
 const COMPANY: readonly { id: Company; label: string }[] = [
@@ -29,12 +31,12 @@ const COMPANY: readonly { id: Company; label: string }[] = [
   { id: 'group', label: 'In compagnia' },
 ]
 
-/** Spirit Island (/giochi/spirit-island): the score calculator and its games from the board games history. The solo app is the
- *  calculator alone. The tab and the filters are in the address, so Back undoes a tap on the ladder. */
+/** Spirit Island (/giochi/spirit-island): the score calculator and its games from the board games history. Alone in a solo app it is
+ *  the calculator only. The tab and the filters are in the address, so Back undoes a tap on the ladder. */
 export function SpiritIsland() {
   const plays = usePlays()
   const [params, setParams] = useSearchParams()
-  const tab: Tab = (!SOLO_PAGE && TABS.find((t) => t.id === params.get('vista'))?.id) || 'punteggio'
+  const tab: Tab = (HISTORY && TABS.find((t) => t.id === params.get('vista'))?.id) || 'punteggio'
   const company = COMPANY.find((c) => c.id === params.get('con'))?.id ?? ''
   const filter: Filter = {
     company,
@@ -63,11 +65,11 @@ export function SpiritIsland() {
       <PageHeader
         emoji="🏝️"
         title="Spirit Island"
-        {...(SOLO_PAGE
-          ? { subtitle: 'Il punteggio della partita, secondo il regolamento.' }
-          : { back: { to: '/giochi', label: 'Giochi da tavolo' } })}
+        {...(HISTORY
+          ? { back: { to: '/giochi', label: 'Giochi da tavolo' } }
+          : { subtitle: 'Il punteggio della partita, secondo il regolamento.' })}
       />
-      {!SOLO_PAGE && (
+      {HISTORY && (
         <div className="mb-4">
           <SegmentedTabs
             label="Vista"

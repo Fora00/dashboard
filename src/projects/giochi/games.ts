@@ -1,4 +1,5 @@
 import type { BoardPlay } from '../../lib/db'
+import { reachable } from '../../lib/soloPage'
 import { projects, type ProjectMeta } from '../../lib/projects'
 import { SPIRIT_ISLAND } from '../spirit-island/reader'
 
@@ -15,7 +16,8 @@ export interface GameRow {
   section?: ProjectMeta
 }
 
-const sectionOf = (game: string) => projects.find((p) => p.id === SECTIONS[game])
+/** None where its project cannot be opened (a solo app without it): the title is then like any other. */
+const sectionOf = (game: string) => projects.find((p) => p.id === SECTIONS[game] && reachable(p.id))
 
 /** Its section, else its plain page. */
 export const gamePath = (game: string) => sectionOf(game)?.path ?? `/giochi?gioco=${encodeURIComponent(game)}`
@@ -27,8 +29,8 @@ export const personPath = (name: string) => `/giochi?persona=${encodeURIComponen
 export function gameRows(plays: readonly BoardPlay[]): GameRow[] {
   const rows = new Map<string, GameRow>()
   for (const game of Object.keys(SECTIONS)) {
-    const section = sectionOf(game)!
-    rows.set(game, { game, name: section.name, plays: 0, last: '', path: section.path, section })
+    const section = sectionOf(game)
+    if (section) rows.set(game, { game, name: section.name, plays: 0, last: '', path: section.path, section })
   }
   for (const p of plays) {
     const row = rows.get(p.game)

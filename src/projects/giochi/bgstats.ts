@@ -57,7 +57,7 @@ interface BgExport {
   userInfo?: { meRefId?: number; bggUsername?: string }
 }
 
-/** The place of the solo games: where the account's player is most often alone at the table. Every game there is the
+/** The place of the solo games, for who logs them under a second player: where the account's player is most often alone at the table. Every game there is the
  *  owner's alone, also when the other seats have a name. */
 function soloPlace(plays: readonly BgPlay[], account: number | undefined): number | undefined {
   const count = new Map<number, number>()
@@ -135,7 +135,7 @@ export function parseBgStats(text: string): { plays: BoardPlay[]; games: BoardGa
   // Solo games are often logged under a second player, named like the BoardGameGeek account.
   const username = userInfo?.bggUsername?.toLowerCase()
   const account = players.find((p) => p.name.toLowerCase() === username)?.id
-  const alone = soloPlace(plays, account)
+  const alone = userInfo?.meRefId && account !== userInfo.meRefId ? soloPlace(plays, account) : undefined
   const names = new Map(players.map((p) => [p.id, p.id === userInfo?.meRefId || p.id === account ? ME : p.name]))
   const places = new Map(locations.map((l) => [l.id, l.name]))
   const byId = new Map(games.map((g) => [g.id, g]))

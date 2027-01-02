@@ -174,11 +174,11 @@ export const projects: ProjectMeta[] = [
     area: 'svago',
     icon: 'dice-5',
     color: '#ca8a04',
-    description: 'Storico, statistiche e curiosità; una sezione per Spirit Island.',
+    description: 'Storico e statistiche delle tue partite, dall’export di BG Stats.',
     path: '/giochi',
     status: 'live',
     layout: 'narrow',
-    ownerOnly: true,
+    public: true,
   },
   {
     id: 'heads',

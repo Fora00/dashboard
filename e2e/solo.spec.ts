@@ -14,6 +14,7 @@ const PAGES: Record<SoloId, [path: string, heading: RegExp][]> = {
     ['/esercizi/allenamento', /Il mio allenamento/],
   ],
   'spirit-island': [['/giochi/spirit-island', /Spirit Island/]],
+  giochi: [['/giochi', /Giochi da tavolo/]],
   zine: [['/zine', /Zine/]],
   events: [
     ['/events', /Events/],
@@ -185,4 +186,71 @@ test('own workout: proposed, guided, picked up again after a reload, saved, and 
   await expect(page.getByText(/Accedi/)).toHaveCount(0)
   await page.getByRole('link', { name: /Storico e backup/ }).click()
   await expect(page.getByRole('button', { name: /Allenamento A/ })).toBeVisible()
+})
+
+/** A made-up BG Stats export: two people, one title owned and one sold, a solo game and one in company. */
+const BG_STATS = JSON.stringify({
+  userInfo: { meRefId: 1 },
+  players: [
+    { id: 1, name: 'Prova' },
+    { id: 2, name: 'Ada' },
+  ],
+  locations: [{ id: 1, name: 'Casa' }],
+  games: [
+    { id: 1, name: 'Spirit Island', bggId: 162886, cooperative: true, copies: [{ statusOwned: 1 }] },
+    { id: 2, name: 'Mulino Rosso', bggId: 900001, copies: [{ statusPrevOwned: 1 }] },
+  ],
+  plays: [
+    { uuid: 'a', gameRefId: 1, locationRefId: 1, playDate: '2026-01-02 21:00:00', playerScores: [{ playerRefId: 1 }] },
+    {
+      ...{ uuid: 'b', gameRefId: 2, locationRefId: 1, playDate: '2026-01-03 21:00:00' },
+      playerScores: [
+        { playerRefId: 1, score: '42', winner: true },
+        { playerRefId: 2, score: '30' },
+      ],
+    },
+  ],
+})
+const importBgStats = async (page: Page) => {
+  const buffer = Buffer.from(BG_STATS)
+  await page.locator('input[type=file]').setInputFiles({ name: 'prova.json', mimeType: 'application/json', buffer })
+  await expect(page.getByRole('tab', { name: 'I miei giochi' })).toBeVisible()
+}
+
+test('Giochi alone: a visitor imports their own file, no money, and it is still there offline', async ({
+  page,
+  context,
+}) => {
+  await page.goto('app/only/giochi/')
+  await expect(page.getByText(/resta su questo dispositivo/)).toBeVisible()
+  await importBgStats(page)
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('tab', { name: 'I miei giochi' }).click()
+  await expect(page.getByText(/Soldi|GreenBooks|Comprati/)).toHaveCount(0)
+  // Spirit Island is not in this link: a title like the others, with its plain page.
+  await page.getByRole('link', { name: /Spirit Island/ }).click()
+  await expect(page).toHaveURL(/#\/giochi\?gioco=162886$/)
+  await expect(page.getByText('Da solo').first()).toBeVisible()
+  await page.getByRole('link', { name: '← Giochi da tavolo' }).click()
+  await page.getByRole('tab', { name: 'I miei giochi' }).click()
+  await page.getByRole('radio', { name: /^Avuti/ }).click()
+  await page.getByRole('link', { name: /Mulino Rosso/ }).click()
+  await expect(page.getByText(/L’hai avuto/)).toBeVisible()
+})
+
+test('Giochi and Spirit Island in one link: its section opens with its games, and goes back', async ({ page }) => {
+  await page.goto('app/only/?p=giochi,spirit-island')
+  await page.getByRole('link', { name: /^Giochi da tavolo/ }).click()
+  await importBgStats(page)
+  await page
+    .getByRole('link', { name: /Spirit Island/ })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/#\/giochi\/spirit-island$/)
+  await page.getByRole('tab', { name: 'Partite' }).click()
+  await expect(page.getByText('Nessuna partita')).toHaveCount(0)
+  await page.getByRole('link', { name: '← Giochi da tavolo' }).click()
+  await expect(page.getByRole('tab', { name: 'Numeri' })).toBeVisible()
 })
