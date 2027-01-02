@@ -113,6 +113,12 @@
       "color": "#0d9488",
       "area": "svago"
     },
+    "viaggi": {
+      "icon": "map-pinned",
+      "color": "#8b5cf6",
+      "area": "sport",
+      "solo": true
+    },
     "giochi": {
       "icon": "dice-5",
       "color": "#ca8a04",

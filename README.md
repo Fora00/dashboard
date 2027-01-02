@@ -25,6 +25,7 @@ hidden from guests and signed-out visitors.
 | Strumenti | `/strumenti` | Small tools that work offline, no account |
 | Local Transfer | `/local-transfer` | Stash files on this device; share or sync when online |
 | Zine | `/zine` | A5 photocopy zine editor: lay out, print or download the PDF |
+| Viaggi | `/viaggi` | Trip guides to read while walking, offline; one's own plan from a file, kept on the device |
 | Giochi da tavolo | `/giochi` | Board games: history and figures from one's own BG Stats export, kept on the device |
 | Spirit Island | `/giochi/spirit-island` | Score calculator for the board game, by the rulebook, and its games |
 | Habits | `/habits` | Habits with cycles, rest days, engines; checked by hand or by data (app limits, Soldi spending, meal diary) |

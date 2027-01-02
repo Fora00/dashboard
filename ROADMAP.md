@@ -1218,6 +1218,8 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       Shareable (owner, 2027-01-02; it was owner-only until then): BUILT, public and a solo app (`app/only/giochi/`). Whoever opens it
       imports their own BG Stats file, which stays on their device: no table, no sync. The money from Soldi is only for the
       signed-in owner. To try on the phone: install, icon, offline.
+- [ ] **🧳 Trips** (`/viaggi`, public, solo app) BUILT 2027-01-02 (owner's idea), **waits for his test on a real trip**: one card per trip,
+      Ferrara only; the visitor's own plan is a `.json` kept on the device. More features only when there is a second trip.
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.

@@ -439,6 +439,22 @@ export interface BoardPlay {
   comment: string
 }
 
+/** One line of a trip's imported plan. */
+export interface TripPlanStep {
+  time?: string // HH:MM
+  title: string
+  note?: string
+  link?: string // http(s) only
+}
+
+/** The visitor's own plan for a trip (/viaggi), from the file they import (projects/viaggi/tripPlan.ts). This device only. */
+export interface TripPlan {
+  id: string // the trip
+  date: string // YYYY-MM-DD
+  plan: TripPlanStep[]
+  notes: string[]
+}
+
 /** owned = here now, coming = preordered, past = had once, other = only played or listed. */
 export type BoardGameStatus = 'owned' | 'coming' | 'past' | 'other'
 
@@ -1491,6 +1507,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   headsRounds: EntityTable<HeadsRound, 'day'>
   boardPlays: EntityTable<BoardPlay, 'id'>
   boardGames: EntityTable<BoardGame, 'id'>
+  tripPlans: EntityTable<TripPlan, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -2000,6 +2017,11 @@ db.version(53).stores({
 // v54: boardGames, the titles of the same export with the owned copies (this device only). Empty until the next import.
 db.version(54).stores({
   boardGames: 'id',
+})
+
+// v55: tripPlans, the plan imported for a trip (this device only). Brand-new and empty.
+db.version(55).stores({
+  tripPlans: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

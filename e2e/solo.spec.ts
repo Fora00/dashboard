@@ -15,6 +15,10 @@ const PAGES: Record<SoloId, [path: string, heading: RegExp][]> = {
   ],
   'spirit-island': [['/giochi/spirit-island', /Spirit Island/]],
   giochi: [['/giochi', /Giochi da tavolo/]],
+  viaggi: [
+    ['/viaggi', /Viaggi/],
+    ['/viaggi/ferrara', /Ferrara/],
+  ],
   zine: [['/zine', /Zine/]],
   events: [
     ['/events', /Events/],
@@ -69,6 +73,8 @@ for (const id of SOLO_IDS) {
         .locator('a')
         .evaluateAll((as) => as.map((a) => [a.getAttribute('href') ?? '', a.getAttribute('target') ?? '']))
       for (const [to, target] of links) {
+        // A phone number opens the phone, not another page.
+        if (to?.startsWith('tel:')) continue
         if (target === '_blank') expect(to).toMatch(/^https:\/\/(?!fora00)/)
         else expect(to).toMatch(new RegExp(`^#/${id}(/|\\?|$)`))
         // Foods and techniques only.
@@ -253,4 +259,32 @@ test('Giochi and Spirit Island in one link: its section opens with its games, an
   await expect(page.getByText('Nessuna partita')).toHaveCount(0)
   await page.getByRole('link', { name: '← Giochi da tavolo' }).click()
   await expect(page.getByRole('tab', { name: 'Numeri' })).toBeVisible()
+})
+
+test('Viaggi alone: the guide without a file; an imported plan on top, still there offline, then removed', async ({
+  page,
+  context,
+}) => {
+  const choose = (json: object) =>
+    page.locator('input[type=file]').setInputFiles({
+      name: 'prova.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ version: 1, trip: 'ferrara', date: '2030-05-20', ...json })),
+    })
+  await page.goto('app/only/viaggi/')
+  await page.getByRole('link', { name: /Ferrara/ }).click()
+  await expect(page.getByRole('heading', { name: 'Cosa notare' })).toBeVisible()
+  await choose({ plan: [{ title: 'Prova', link: 'javascript:alert(1)' }] })
+  await expect(page.getByRole('alert')).toContainText('http:// o https://')
+  await choose({ plan: [{ time: '09:30', title: '<b>Tappa</b> di prova' }], notes: ['Portare acqua'] })
+  await expect(page.getByText('<b>Tappa</b> di prova')).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Il tuo programma')
+  await expect(page.getByText('Portare acqua')).toBeVisible()
+  await page.getByRole('button', { name: 'Togli' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Togli' }).click()
+  await expect(page.getByText('Portare acqua')).toHaveCount(0)
+  await expect(page.getByText('Importa il file')).toBeVisible()
 })

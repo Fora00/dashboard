@@ -31,6 +31,8 @@ test('every route renders without an error screen, signed out', async ({ page })
     'cucina',
     'esercizi',
     'giochi',
+    'viaggi',
+    'viaggi/ferrara',
     'strumenti',
     'local-transfer',
     'soldi',

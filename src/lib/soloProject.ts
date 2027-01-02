@@ -6,7 +6,7 @@ import type { ProjectMeta } from './projects'
 // vite.config.ts imports it. The page itself is src/solo/.
 
 /** Projects with a solo app. Each needs app/only/<id>/index.html, its routes in src/solo/routes.tsx and its solo icons. */
-export const SOLO_IDS = ['esercizi', 'spirit-island', 'zine', 'events', 'cucina', 'giochi'] as const
+export const SOLO_IDS = ['esercizi', 'spirit-island', 'zine', 'events', 'cucina', 'giochi', 'viaggi'] as const
 export type SoloId = (typeof SOLO_IDS)[number]
 
 /** Where the solo app is only a part of the project: what it has, in place of the project's description. */

@@ -14,6 +14,8 @@ const SpiritIsland = lazy(() =>
   import('../projects/spirit-island/SpiritIsland').then((m) => ({ default: m.SpiritIsland })),
 )
 const Giochi = lazy(() => import('../projects/giochi/Giochi').then((m) => ({ default: m.Giochi })))
+const Viaggi = lazy(() => import('../projects/viaggi/Viaggi').then((m) => ({ default: m.Viaggi })))
+const TripPage = lazy(() => import('../projects/viaggi/TripPage').then((m) => ({ default: m.TripPage })))
 const Zine = lazy(() => import('../projects/zine/Zine').then((m) => ({ default: m.Zine })))
 const Events = lazy(() => import('../projects/events/Events').then((m) => ({ default: m.Events })))
 const Shows = lazy(() => import('../projects/events/Shows').then((m) => ({ default: m.Shows })))
@@ -42,6 +44,10 @@ export const SOLO_ROUTES: Record<SoloId, { path: string; element: ReactElement }
   ],
   'spirit-island': [{ path: '/giochi/spirit-island', element: <SpiritIsland /> }],
   giochi: [{ path: '/giochi', element: <Giochi /> }],
+  viaggi: [
+    { path: '/viaggi', element: <Viaggi /> },
+    { path: '/viaggi/:id', element: <TripPage /> },
+  ],
   zine: [{ path: '/zine', element: <Zine /> }],
   events: [
     { path: '/events', element: <Events /> },
