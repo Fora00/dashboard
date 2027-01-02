@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { SELECT } from '../../components/field'
 import { FOCUS_RING_INSET } from '../../components/focus'
+import { Fold, FOLD_CARD } from '../../components/Fold'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { Stat } from '../../components/Stat'
 import { MUTED } from '../../components/text'
 import { formatDate, parseDayKey } from '../../lib/dates'
 import type { BoardPlay } from '../../lib/db'
 import { Bars } from './Bars'
-import { gameRows } from './games'
+import { lengthBands, places, tableSizes, type Count } from './details'
+import { gameRows, personPath } from './games'
 import { people, pick, summary, timeline, wins, years, type Company } from './stats'
 
 const COMPANY: readonly { id: Company; label: string }[] = [
@@ -20,6 +22,11 @@ const TOP = 10
 
 const number = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 0 })
 const month = (key: string) => formatDate(parseDayKey(`${key}-01`).getTime(), { month: 'long' }, 'it-IT')
+
+function Counts({ rows }: { rows: readonly Count[] }) {
+  const most = Math.max(1, ...rows.map((r) => r.plays))
+  return <Bars rows={rows.map((r) => ({ label: r.label, text: number(r.plays), width: (100 * r.plays) / most }))} />
+}
 
 /** The figures of the whole history, or of one year, alone or in company. */
 export function Overview(props: {
@@ -116,14 +123,29 @@ export function Overview(props: {
       {friends.length > 0 && (
         <Card>
           <h2 className="font-semibold">Con chi giochi di più</h2>
+          <p className={`mt-1 ${MUTED}`}>Tocca un nome per vedere le partite insieme.</p>
           <Bars
             rows={friends.map((f) => ({
+              to: personPath(f.name),
               label: f.name,
               text: number(f.plays),
               width: (100 * f.plays) / friends[0]!.plays,
             }))}
           />
         </Card>
+      )}
+      {s.plays > 0 && (
+        <div className={FOLD_CARD}>
+          <Fold title="In quanti si gioca">
+            <Counts rows={tableSizes(here)} />
+          </Fold>
+          <Fold title="Quanto durano">
+            <Counts rows={lengthBands(here)} />
+          </Fold>
+          <Fold title="Dove">
+            <Counts rows={places(here).slice(0, TOP)} />
+          </Fold>
+        </div>
       )}
       {s.plays === 0 && <p className={MUTED}>Nessuna partita con questi filtri.</p>}
     </div>

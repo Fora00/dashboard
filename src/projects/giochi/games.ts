@@ -20,6 +20,8 @@ const sectionOf = (game: string) => projects.find((p) => p.id === SECTIONS[game]
 /** Its section, else its plain page. */
 export const gamePath = (game: string) => sectionOf(game)?.path ?? `/giochi?gioco=${encodeURIComponent(game)}`
 
+export const personPath = (name: string) => `/giochi?persona=${encodeURIComponent(name)}`
+
 /** One row per game, most played first; the games with a section are there even without plays. Takes the plays newest
  *  first. No wins here: who won a solo game (a second hand or the automa) only the game's own reader can tell. */
 export function gameRows(plays: readonly BoardPlay[]): GameRow[] {

@@ -4,7 +4,7 @@ import { Stat } from '../../components/Stat'
 import { MUTED } from '../../components/text'
 import type { SpiritPlay } from './reader'
 import { companions, filterPlays, tally, type Filter } from './history'
-import { bySpirit } from './insights'
+import { bySpirit, playersOf } from './insights'
 import { LadderGrid } from './Ladder'
 import { POWERS, SPIRIT_INFO } from './spiritNames'
 import { WikiLink } from './WikiLink'
@@ -23,6 +23,7 @@ export function SpiritPage(props: {
   const versus = bySpirit(plays).find((v) => v.name === name)
   const more = versus ? versus.won - versus.expected : 0
   const friends = companions(plays, name)
+  const players = playersOf(mine, name)
   return (
     <>
       <Button variant="ghost" onClick={onBack}>
@@ -91,6 +92,21 @@ export function SpiritPage(props: {
         <Card className="space-y-3">
           <h3 className="font-semibold">Avversari, con questo spirito</h3>
           <LadderGrid plays={mine} onPick={(f) => onPick({ ...f, spirit: name })} />
+        </Card>
+      )}
+      {players.length > 1 && (
+        <Card>
+          <h3 className="font-semibold">Chi l’ha giocato</h3>
+          <ul className="mt-2 space-y-1 text-sm">
+            {players.map((p) => (
+              <li key={p.name} className="flex justify-between gap-3">
+                <span>{p.name}</span>
+                <span className="shrink-0 tabular-nums">
+                  {p.won} vinte su {p.plays}
+                </span>
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
       {friends.length > 0 && (

@@ -14,7 +14,7 @@ export function pick(plays: readonly BoardPlay[], f: { year: string; company: Co
 
 export const years = (plays: readonly BoardPlay[]) => [...new Set(plays.map((p) => p.at.slice(0, 4)))].sort()
 
-const groupBy = <T>(items: readonly T[], keys: (item: T) => readonly string[]) => {
+export const groupBy = <T>(items: readonly T[], keys: (item: T) => readonly string[]) => {
   const groups = new Map<string, T[]>()
   for (const item of items)
     for (const key of keys(item)) {
@@ -54,11 +54,12 @@ export function timeline(plays: readonly BoardPlay[], year: string): { key: stri
   return keys.map((key) => ({ key, plays: plays.filter((p) => p.at.startsWith(key)).length }))
 }
 
-const wonByMe = (p: BoardPlay) => p.seats.some((s) => s.player === ME && s.winner)
+export const wonByMe = (p: BoardPlay) => p.seats.some((s) => s.player === ME && s.winner)
 const inCompany = (p: BoardPlay) => !p.alone && p.seats.some((s) => s.player === ME)
 /** Not one person: BG Stats' own name for any stranger, and the bots. */
 const NOBODY = /^Anonymous player$|^Bot\b|🤖/u
-const others = (p: BoardPlay) =>
+/** The other people at the table, each once. */
+export const others = (p: BoardPlay) =>
   p.alone ? [] : [...new Set(p.seats.map((s) => s.player))].filter((name) => name !== ME && !NOBODY.test(name))
 
 export function people(plays: readonly BoardPlay[]): { name: string; plays: number }[] {
@@ -76,9 +77,9 @@ export interface Versus {
   luck?: boolean
 }
 
-const competitive = (plays: readonly BoardPlay[]) => plays.filter((p) => !p.coop && inCompany(p))
+export const competitive = (plays: readonly BoardPlay[]) => plays.filter((p) => !p.coop && inCompany(p))
 
-function versus(name: string, plays: readonly BoardPlay[]): Versus {
+export function versus(name: string, plays: readonly BoardPlay[]): Versus {
   const chances = plays.map((p) => p.seats.filter((s) => s.winner).length / p.seats.length)
   const won = plays.filter(wonByMe).length
   const expected = chances.reduce((sum, q) => sum + q, 0)

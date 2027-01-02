@@ -28,7 +28,7 @@ const file = {
 
 describe('BG Stats import', () => {
   it('keeps every game as logged, the second name of the owner and the solo place included', () => {
-    const plays = parseBgStats(JSON.stringify(file))
+    const { plays } = parseBgStats(JSON.stringify(file))
     expect(plays.map((p) => [p.id, p.game, p.alone, p.seats.map((s) => s.player)])).toEqual([
       ['a', '162886', true, ['Io']],
       ['b', 'Homemade', true, ['Io', 'Friend']],
@@ -43,6 +43,30 @@ describe('BG Stats import', () => {
       comment: '',
       seats: [{ role: 'Role', score: '42', winner: true }, {}],
     })
+  })
+
+  it('keeps the titles: only a copy owned now is owned, since the last time it came in', () => {
+    const copies = (statusOwned: number, paid = {}) => [{ statusOwned, metaData: JSON.stringify(paid) }]
+    const metaData = (h: object) => JSON.stringify({ CollectionHistory: h })
+    const { games } = parseBgStats(
+      JSON.stringify({
+        ...file,
+        games: [
+          {
+            ...file.games[0],
+            copies: copies(1, { PricePaid: '12.5', PricePaidCurrency: 'USD' }),
+            metaData: metaData({ 20200103: 1, 20210203: 128, 20220303: 65 }),
+          },
+          { ...file.games[1], copies: copies(0), metaData: metaData({ 20200103: 1, 20210203: 128 }) },
+          { id: 9, name: 'Wished', copies: [{ wishlistStatus: 1 }] },
+        ],
+      }),
+    )
+    expect(games.map((g) => [g.id, g.owned, g.since, g.price])).toEqual([
+      ['162886', true, '2022-03-03', { amount: 12.5, currency: 'USD' }],
+      ['Homemade', false, '', null],
+      ['Wished', false, '', null],
+    ])
   })
 
   it('refuses a file without games', () => {

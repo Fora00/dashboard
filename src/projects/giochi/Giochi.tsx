@@ -5,6 +5,7 @@ import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { INPUT } from '../../components/field'
 import { FOCUS_RING_INSET } from '../../components/focus'
+import { Fold, FOLD_CARD } from '../../components/Fold'
 import { PageHeader } from '../../components/PageHeader'
 import { ProjectIcon } from '../../components/ProjectIcon'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
@@ -16,14 +17,17 @@ import { gameRows, type GameRow } from './games'
 import { ImportBox } from './ImportBox'
 import { Overview } from './Overview'
 import type { Company } from './stats'
-import { useBoardPlays } from './store'
+import { PersonPage } from './PersonPage'
+import { Shelf } from './Shelf'
+import { useBoardGames, useBoardPlays } from './store'
 import { countText, dayText } from './text'
 
 const PAGE = 30
 const TABS = [
   { id: 'numeri', label: 'Numeri' },
+  { id: 'miei', label: 'I miei giochi' },
+  { id: 'giochi', label: 'Giocati' },
   { id: 'curiosita', label: 'Curiosità' },
-  { id: 'giochi', label: 'Tutti i giochi' },
 ] as const
 
 function Row({ row }: { row: GameRow }) {
@@ -59,27 +63,42 @@ function GameList({ rows }: { rows: readonly GameRow[] }) {
  *  others open their plain list of games (?gioco=). */
 export function Giochi() {
   const plays = useBoardPlays()
+  const games = useBoardGames()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(PAGE)
   const game = params.get('gioco')
 
+  const loading = plays === undefined || games === undefined
+  const skeleton = <SkeletonList rows={5} rowClassName="h-14" />
+
+  const person = params.get('persona')
+  if (person)
+    return (
+      <div>
+        <PageHeader emoji="🎲" title={person} back={{ to: '/giochi', label: 'Giochi da tavolo' }} />
+        {loading ? skeleton : <PersonPage name={person} plays={plays} />}
+      </div>
+    )
+
   if (game) {
     const mine = plays?.filter((p) => p.game === game)
+    const box = games?.find((g) => g.id === game)
+    const title = mine?.[0]?.name ?? box?.name
     return (
       <div>
         <PageHeader
           emoji="🎲"
-          title={mine?.[0]?.name ?? 'Giochi da tavolo'}
+          title={title ?? 'Giochi da tavolo'}
           {...(mine?.length && { subtitle: countText(mine.length) })}
           back={{ to: '/giochi', label: 'Giochi da tavolo' }}
         />
-        {mine === undefined ? (
-          <SkeletonList rows={5} rowClassName="h-14" />
-        ) : mine.length === 0 ? (
-          <EmptyState emoji="🎲" title="Nessuna partita di questo gioco" />
+        {loading ? (
+          skeleton
+        ) : title === undefined ? (
+          <EmptyState emoji="🎲" title="Questo gioco non c’è" />
         ) : (
-          <GamePlays plays={mine} />
+          <GamePlays plays={mine ?? []} game={box} />
         )}
       </div>
     )
@@ -97,10 +116,13 @@ export function Giochi() {
       <PageHeader emoji="🎲" title="Giochi da tavolo" />
       <div className="space-y-4">
         <GameList rows={rows.filter((r) => r.section)} />
-        {plays === undefined ? (
-          <SkeletonList rows={5} rowClassName="h-14" />
+        {loading ? (
+          skeleton
         ) : plays.length === 0 ? (
-          <ImportBox plays={plays} />
+          <Card>
+            <h2 className="font-semibold">Importa lo storico</h2>
+            <ImportBox plays={plays} />
+          </Card>
         ) : (
           <>
             <SegmentedTabs
@@ -122,10 +144,10 @@ export function Giochi() {
                 }
               />
             )}
+            {tab === 'miei' && <Shelf games={games} plays={plays} />}
             {tab === 'curiosita' && <Curiosities plays={plays} />}
             {tab === 'giochi' && (
               <>
-                <ImportBox plays={plays} />
                 <input
                   type="search"
                   className={INPUT}
@@ -149,6 +171,11 @@ export function Giochi() {
                 )}
               </>
             )}
+            <div className={FOLD_CARD}>
+              <Fold title="Aggiorna da BG Stats" summary={`ultima partita ${dayText(plays[0]!.at)}`}>
+                <ImportBox plays={plays} />
+              </Fold>
+            </div>
           </>
         )}
       </div>

@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { buttonClass } from '../../components/Button'
-import { Card } from '../../components/Card'
 import { MUTED } from '../../components/text'
 import { confirm } from '../../lib/confirm'
-import type { BoardPlay } from '../../lib/db'
+import { requestPersistentStorage, type BoardPlay } from '../../lib/db'
 import { parseBgStats } from './bgstats'
-import { replacePlays } from './store'
+import { replaceAll } from './store'
 import { countText as count } from './text'
 
 /** Reads the BG Stats export. Each import replaces the history, so the games stay written in one place. */
@@ -13,7 +12,8 @@ export function ImportBox({ plays }: { plays: readonly BoardPlay[] }) {
   const [message, setMessage] = useState('')
   const load = async (file: File) => {
     try {
-      const next = parseBgStats(await file.text())
+      const read = parseBgStats(await file.text())
+      const next = read.plays
       if (next.length < plays.length) {
         const ok = await confirm({
           title: 'Il file ha meno partite',
@@ -23,19 +23,23 @@ export function ImportBox({ plays }: { plays: readonly BoardPlay[] }) {
         })
         if (!ok) return setMessage('Non è stato cambiato niente.')
       }
-      await replacePlays(next)
+      await replaceAll(read)
+      // There is no other copy on a server: ask the browser not to clear it when space runs low.
+      await requestPersistentStorage().catch(() => false)
       const before = new Set(plays.map((p) => p.id))
       const added = next.filter((p) => !before.has(p.id)).length
-      setMessage(`Importato: ${count(next.length)}, ${added} in più rispetto a prima.`)
+      setMessage(
+        `Importato: ${count(next.length)}, ${added} in più rispetto a prima. Hai ${read.games.filter((g) => g.owned).length} titoli.`,
+      )
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Il file non si legge.')
     }
   }
   return (
-    <Card>
-      <h2 className="font-semibold">{plays.length === 0 ? 'Importa lo storico' : 'Aggiorna lo storico'}</h2>
+    <>
       <p className="mt-1 text-sm">
-        In BG Stats esporta tutti i dati in un file JSON, poi sceglilo qui. Entrano le partite di tutti i giochi.
+        In BG Stats esporta tutti i dati in un file JSON, poi sceglilo qui. Entrano le partite di tutti i giochi e
+        l’elenco di quelli che hai.
       </p>
       <label className={`${buttonClass()} mt-3 cursor-pointer focus-within:ring-2`}>
         Scegli il file
@@ -54,6 +58,6 @@ export function ImportBox({ plays }: { plays: readonly BoardPlay[] }) {
         {message}
       </p>
       <p className={MUTED}>Resta su questo dispositivo, compresi i nomi di chi ha giocato.</p>
-    </Card>
+    </>
   )
 }

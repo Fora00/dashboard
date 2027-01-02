@@ -1,4 +1,4 @@
-import type { BoardPlay } from '../../lib/db'
+import type { BoardGame, BoardPlay } from '../../lib/db'
 
 // Reads every game out of a BG Stats export (the whole JSON file) as it is written there. What a role, a score or a
 // comment means is each game's own business: see the reader in its folder (spirit-island/reader.ts). Pure.
@@ -27,8 +27,25 @@ interface BgPlay {
   comments?: string | null
   playerScores: BgScore[]
 }
+interface BgCopy {
+  statusOwned?: number | boolean | null
+  metaData?: string | null
+}
+interface BgGame extends Named {
+  bggId?: number
+  cooperative?: boolean
+  isExpansion?: number | boolean
+  highestWins?: boolean
+  minPlayerCount?: number
+  maxPlayerCount?: number
+  minPlayTime?: number
+  maxPlayTime?: number
+  rating?: number
+  copies?: BgCopy[] | null
+  metaData?: string | null
+}
 interface BgExport {
-  games: (Named & { bggId?: number; cooperative?: boolean })[]
+  games: BgGame[]
   players: Named[]
   locations?: Named[]
   plays: BgPlay[]
@@ -45,8 +62,53 @@ function soloPlace(plays: readonly BgPlay[], account: number | undefined): numbe
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
+const gameKey = (g: BgGame) => String(g.bggId || g.name.trim())
+
+/** BG Stats keeps some fields as JSON inside a string. */
+function inner(text: string | null | undefined): Record<string, unknown> {
+  try {
+    const v: unknown = JSON.parse(text || '{}')
+    return v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** The day it last became owned. CollectionHistory is { YYYYMMDD: status }, where the lowest bit means owned. */
+function ownedSince(history: unknown): string {
+  let since = ''
+  for (const [day, status] of Object.entries((history ?? {}) as Record<string, unknown>).sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    if (Number(status) % 2 !== 1) since = ''
+    else since ||= day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
+  }
+  return since
+}
+
+function readGame(g: BgGame): BoardGame {
+  const copy = g.copies?.find((c) => c.statusOwned)
+  const paid = inner(copy?.metaData)
+  const amount = Number(paid.PricePaid)
+  const currency = paid.PricePaidCurrency
+  return {
+    id: gameKey(g),
+    name: g.name.trim(),
+    owned: copy !== undefined,
+    expansion: Boolean(g.isExpansion),
+    minPlayers: g.minPlayerCount || null,
+    maxPlayers: g.maxPlayerCount || null,
+    minMinutes: g.minPlayTime || null,
+    maxMinutes: g.maxPlayTime || null,
+    lowWins: g.highestWins === false,
+    rating: g.rating ? g.rating / 10 : null,
+    since: copy ? ownedSince(inner(g.metaData).CollectionHistory) : '',
+    price: amount > 0 && typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? { amount, currency } : null,
+  }
+}
+
 /** Throws a readable message when the file is not a BG Stats export with games in it. */
-export function parseBgStats(text: string): BoardPlay[] {
+export function parseBgStats(text: string): { plays: BoardPlay[]; games: BoardGame[] } {
   let data: Partial<BgExport> | null
   try {
     data = JSON.parse(text) as Partial<BgExport> | null
@@ -69,7 +131,7 @@ export function parseBgStats(text: string): BoardPlay[] {
     return [
       {
         id: p.uuid,
-        game: String(game.bggId || game.name.trim()),
+        game: gameKey(game),
         name: game.name.trim(),
         at: p.playDate.slice(0, 16),
         minutes: p.durationMin || null,
@@ -88,5 +150,5 @@ export function parseBgStats(text: string): BoardPlay[] {
     ]
   })
   if (found.length === 0) throw new Error('Nel file non ci sono partite.')
-  return found
+  return { plays: found, games: games.map(readGame) }
 }

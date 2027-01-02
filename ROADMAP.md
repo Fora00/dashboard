@@ -1202,6 +1202,12 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       BoardGameGeek API needs a token since autumn 2025 (suggested player count, weight).
       Owner, 2027-01-02: yes to one list of the games he owns, here, from BG Stats, kept in sync; he also wants to see how much he
       bought and spent; the Kickstarter wishlist stays in Notion, and a game enters the list only when it physically arrives. Details: `~/life/mind/games-project.md`.
+      (4) BUILT 2027-01-02, **waits for the owner's test, after a new import**: "I miei giochi" (owned copies, expansions apart, by number of
+      players, never played or untouched for longest), "Comprati e spesi" by year (money from Soldi's Gdt category, arrivals from BG Stats'
+      collection history; BG Stats prices only on each game's page, never summed), a page per person, finer figures per title and for
+      Spirit Island. The import stays by hand. The history imported on 2027-01-01 was lost at the update because v53 dropped v52's table:
+      v54 only adds, a test seeds every v53 table and checks that no row is lost, and an import asks for persistent storage.
+      Open: how many plays make a game "essential".
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.

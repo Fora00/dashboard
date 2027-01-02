@@ -439,6 +439,22 @@ export interface BoardPlay {
   comment: string
 }
 
+/** A title of the same BG Stats export (giochi): what the owner has on the shelf, and how it is scored. This device only. */
+export interface BoardGame {
+  id: string // as BoardPlay.game
+  name: string
+  owned: boolean // a copy is here now; preordered, wished and sold copies are not
+  expansion: boolean
+  minPlayers: number | null
+  maxPlayers: number | null
+  minMinutes: number | null
+  maxMinutes: number | null
+  lowWins: boolean // the lowest score wins
+  rating: number | null // the owner's, 1 to 10
+  since: string // the day BG Stats first had it as owned, YYYY-MM-DD; '' = not known or not owned
+  price: { amount: number; currency: string } | null // as typed in BG Stats, where it was
+}
+
 // Tarocchi (tarocchi, owner-only sync by tarocchiSync.ts): one reading of the
 // Major Arcana. cards[i] = card id 0..21 in position i of the spread,
 // reversed[i] = that card came out upside down (same length as cards).
@@ -1468,6 +1484,7 @@ export const db = new Dexie('dashboard') as Dexie & {
   headsAnswers: EntityTable<HeadsAnswer, 'id'>
   headsRounds: EntityTable<HeadsRound, 'day'>
   boardPlays: EntityTable<BoardPlay, 'id'>
+  boardGames: EntityTable<BoardGame, 'id'>
   learningQuiz: EntityTable<LearningQuizAnswer, 'id'>
   learningCards: EntityTable<LearningCard, 'id'>
   learningPractice: EntityTable<LearningPractice, 'id'>
@@ -1969,6 +1986,14 @@ db.version(52).stores({
 db.version(53).stores({
   spiritPlays: null,
   boardPlays: 'id, at, game',
+})
+
+// From here on a version never drops a table that may hold rows kept only on this device: v53 did, and the games imported
+// under v52 were gone after the update. Add beside it, or copy the rows over in upgrade().
+
+// v54: boardGames, the titles of the same export with the owned copies (this device only). Empty until the next import.
+db.version(54).stores({
+  boardGames: 'id',
 })
 
 // Ask the browser not to evict our data under storage pressure (important on iOS).

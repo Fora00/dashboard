@@ -1,0 +1,154 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { EmptyState } from '../../components/EmptyState'
+import { INPUT, SELECT } from '../../components/field'
+import { FOCUS_RING_INSET } from '../../components/focus'
+import { SegmentedTabs } from '../../components/SegmentedTabs'
+import { Stat } from '../../components/Stat'
+import { MUTED } from '../../components/text'
+import type { BoardGame, BoardPlay } from '../../lib/db'
+import { gamePath } from './games'
+import { seatsFit, shelf, sortShelf, type ShelfOrder, type ShelfRow } from './owned'
+import { Spending } from './Spending'
+import { boxText, countText, dayText } from './text'
+
+const PAGE = 30
+const KINDS = [
+  { id: 'games', label: 'Giochi' },
+  { id: 'expansions', label: 'Espansioni' },
+  { id: 'never', label: 'Mai giocati' },
+] as const
+type Kind = (typeof KINDS)[number]['id']
+
+const ORDERS: readonly { id: ShelfOrder; label: string }[] = [
+  { id: 'plays', label: 'I più giocati' },
+  { id: 'rest', label: 'Fermi da più tempo' },
+  { id: 'new', label: 'Ultimi arrivati' },
+  { id: 'name', label: 'In ordine alfabetico' },
+]
+const SEATS = [1, 2, 3, 4, 5, 6, 7, 8]
+
+const isKind = (r: ShelfRow, kind: Kind) =>
+  kind === 'expansions' ? r.game.expansion : !r.game.expansion && (kind === 'games' || r.plays === 0)
+
+function Row({ row }: { row: ShelfRow }) {
+  const { game, plays, last, sizes } = row
+  const about = [
+    boxText(game),
+    plays > 0 && `${countText(plays)}, l’ultima il ${dayText(last)}`,
+    sizes.length > 1 && `giocato in ${sizes.join(', ')}`,
+  ]
+  return (
+    <li>
+      <Link to={gamePath(game.id)} className={`flex min-h-14 items-center gap-3 px-4 py-2 ${FOCUS_RING_INSET}`}>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{game.name}</span>
+          <span className={`block ${MUTED}`}>{about.filter(Boolean).join(' · ')}</span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </Link>
+    </li>
+  )
+}
+
+/** The games the owner has, from the copies marked as owned in BG Stats. */
+export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: readonly BoardPlay[] }) {
+  const [kind, setKind] = useState<Kind>('games')
+  const [order, setOrder] = useState<ShelfOrder>('plays')
+  const [seats, setSeats] = useState(0)
+  const [query, setQuery] = useState('')
+  const [shown, setShown] = useState(PAGE)
+  const rows = shelf(games, plays)
+  if (rows.length === 0)
+    return (
+      <EmptyState
+        emoji="📦"
+        title="L’elenco dei tuoi giochi non c’è ancora"
+        hint="Importa di nuovo l’export di BG Stats, qui sotto: l’elenco arriva con le partite."
+      />
+    )
+  const change = (apply: () => void) => {
+    apply()
+    setShown(PAGE)
+  }
+  const wanted = query.trim().toLowerCase()
+  const found = sortShelf(
+    rows.filter((r) => isKind(r, kind) && seatsFit(r.game, seats) && r.game.name.toLowerCase().includes(wanted)),
+    order,
+  )
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-2">
+        <Stat label="giochi" value={String(rows.filter((r) => isKind(r, 'games')).length)} />
+        <Stat label="espansioni" value={String(rows.filter((r) => isKind(r, 'expansions')).length)} />
+        <Stat label="giochi mai giocati" value={String(rows.filter((r) => isKind(r, 'never')).length)} />
+      </div>
+      <Spending games={games} />
+      <SegmentedTabs
+        kind="choice"
+        variant="chips"
+        label="Quali"
+        className="grid grid-cols-3 gap-1"
+        options={KINDS}
+        value={kind}
+        onChange={(k) => change(() => setKind(k))}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <select
+          className={SELECT}
+          aria-label="In quanti siete"
+          value={seats}
+          onChange={(e) => change(() => setSeats(Number(e.target.value)))}
+        >
+          <option value={0}>Per quanti siete</option>
+          {SEATS.map((n) => (
+            <option key={n} value={n}>
+              {n === 1 ? 'Da solo' : `In ${n}`}
+            </option>
+          ))}
+        </select>
+        <select
+          className={SELECT}
+          aria-label="Ordine"
+          value={order}
+          onChange={(e) => change(() => setOrder(e.target.value as ShelfOrder))}
+        >
+          {ORDERS.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <input
+        type="search"
+        className={INPUT}
+        aria-label="Cerca tra i tuoi giochi"
+        placeholder="Cerca tra i tuoi giochi"
+        value={query}
+        onChange={(e) => change(() => setQuery(e.target.value))}
+      />
+      <p role="status" className={MUTED}>
+        {found.length === 1 ? '1 titolo' : `${found.length} titoli`}
+      </p>
+      {found.length === 0 ? (
+        <EmptyState emoji="📦" title="Nessun titolo così" />
+      ) : (
+        <Card className="overflow-hidden p-0!">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {found.slice(0, shown).map((r) => (
+              <Row key={r.game.id} row={r} />
+            ))}
+          </ul>
+        </Card>
+      )}
+      {found.length > shown && (
+        <Button variant="ghost" className="w-full" onClick={() => setShown(shown + PAGE)}>
+          Mostra altri {Math.min(PAGE, found.length - shown)}
+        </Button>
+      )}
+    </div>
+  )
+}

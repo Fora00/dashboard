@@ -1,0 +1,78 @@
+import type { BoardGame, BoardPlay, MoneyTransaction } from '../../lib/db'
+import { groupBy } from './stats'
+
+// The games the owner has, and what they cost. Pure.
+
+export interface ShelfRow {
+  game: BoardGame
+  plays: number
+  /** Day of the latest game, '' = never played. */
+  last: string
+  /** How many were at the table, each size once, smallest first; 1 = alone. */
+  sizes: number[]
+}
+
+export type ShelfOrder = 'plays' | 'rest' | 'new' | 'name'
+
+/** The owned titles with their games. Plays come newest first. */
+export function shelf(games: readonly BoardGame[], plays: readonly BoardPlay[]): ShelfRow[] {
+  const by = groupBy(plays, (p) => [p.game])
+  return games
+    .filter((g) => g.owned)
+    .map((game) => {
+      const mine = by.get(game.id) ?? []
+      const sizes = [...new Set(mine.map((p) => (p.alone ? 1 : p.seats.length)))].sort((a, b) => a - b)
+      return { game, plays: mine.length, last: mine[0]?.at.slice(0, 10) ?? '', sizes }
+    })
+}
+
+export function seatsFit(g: BoardGame, seats: number): boolean {
+  return (
+    seats === 0 || (g.minPlayers !== null && g.maxPlayers !== null && g.minPlayers <= seats && seats <= g.maxPlayers)
+  )
+}
+
+const ORDER: Record<ShelfOrder, (a: ShelfRow, b: ShelfRow) => number> = {
+  plays: (a, b) => b.plays - a.plays,
+  // Never played first, then the ones untouched for longest.
+  rest: (a, b) => a.last.localeCompare(b.last),
+  new: (a, b) => b.game.since.localeCompare(a.game.since),
+  name: () => 0,
+}
+
+export const sortShelf = (rows: readonly ShelfRow[], order: ShelfOrder): ShelfRow[] =>
+  rows.toSorted((a, b) => ORDER[order](a, b) || a.game.name.localeCompare(b.game.name))
+
+/** The category of the board games in Soldi. */
+const CATEGORY = 'gdt'
+
+export interface GamesYear {
+  year: string
+  /** Cents, both positive. */
+  bought: number
+  sold: number
+  /** Titles that entered the list and are still in it, expansions included. */
+  arrived: number
+}
+
+/** The day of the first import: every title owned until then has it, so it says nothing about when it arrived. */
+export const firstImport = (games: readonly BoardGame[]) =>
+  games.reduce((day, g) => (g.since && (!day || g.since < day) ? g.since : day), '')
+
+/** Year by year, newest first: money from Soldi, arrivals from BG Stats. */
+export function gameYears(tx: readonly MoneyTransaction[], games: readonly BoardGame[]): GamesYear[] {
+  const first = firstImport(games)
+  const rows = new Map<string, GamesYear>()
+  const row = (year: string) => {
+    const r = rows.get(year) ?? { year, bought: 0, sold: 0, arrived: 0 }
+    rows.set(year, r)
+    return r
+  }
+  for (const t of tx) {
+    if (t.category.trim().toLowerCase() !== CATEGORY) continue
+    if (t.amount < 0) row(t.date.slice(0, 4)).bought -= t.amount
+    else row(t.date.slice(0, 4)).sold += t.amount
+  }
+  for (const g of games) if (g.owned && g.since > first) row(g.since.slice(0, 4)).arrived++
+  return [...rows.values()].sort((a, b) => b.year.localeCompare(a.year))
+}

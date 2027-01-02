@@ -5,7 +5,7 @@ import { FOCUS_RING_INSET } from '../../components/focus'
 import { MUTED } from '../../components/text'
 import { dayKey } from '../../lib/dates'
 import type { BoardPlay } from '../../lib/db'
-import { gamePath } from './games'
+import { gamePath, personPath } from './games'
 import { byGame, byPerson, byPractice, byWeekday, ENOUGH, forgotten, slowStart, type Versus } from './stats'
 import { countText, dayText } from './text'
 import { VersusList } from './VersusList'
@@ -13,13 +13,19 @@ import { VersusList } from './VersusList'
 const EDGE = 5
 const percent = (x: number) => `${Math.round(100 * x)}%`
 
-function VersusCard({ title, rows, children }: { title: string; rows: readonly Versus[]; children: ReactNode }) {
+function VersusCard(props: {
+  title: string
+  rows: readonly Versus[]
+  link?: (name: string) => string
+  children: ReactNode
+}) {
+  const { title, rows, link, children } = props
   if (rows.length === 0) return null
   return (
     <Card>
       <h2 className="font-semibold">{title}</h2>
       <p className={`mt-1 ${MUTED}`}>{children}</p>
-      <VersusList rows={rows} />
+      <VersusList rows={rows} {...(link && { link })} />
     </Card>
   )
 }
@@ -48,7 +54,7 @@ export function Curiosities({ plays }: { plays: readonly BoardPlay[] }) {
       <VersusCard title="L’esperienza conta?" rows={byPractice(plays)}>
         Che partita era, per quel gioco. Contano come pratica anche quelle da solo.
       </VersusCard>
-      <VersusCard title="Con chi vinci di più" rows={byPerson(plays)}>
+      <VersusCard title="Con chi vinci di più" rows={byPerson(plays)} link={personPath}>
         Quando questa persona è al tavolo, con almeno {ENOUGH} partite.
       </VersusCard>
       <VersusCard title="I giochi dove rendi di più" rows={games.slice(0, EDGE)}>

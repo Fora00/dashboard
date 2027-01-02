@@ -65,7 +65,7 @@ const V21_STORES = {
 
 const V22_STORES = { ...V21_STORES, lifeEngines: 'id, month' }
 
-const CURRENT_VERSION = 53
+const CURRENT_VERSION = 54
 
 /** The full current schema, written out (D4: db.ts lists only each version's
  *  changes, so this is the check that the sum of them is still this). */
@@ -156,6 +156,7 @@ const CURRENT_STORES: Record<string, string> = {
   headsAnswers: 'id', // v51
   headsRounds: 'day', // v51
   boardPlays: 'id, at, game', // v53
+  boardGames: 'id', // v54
 }
 
 const V44_STORES = Object.fromEntries(Object.entries(V45_STORES).filter(([name]) => name !== 'cucinaFoodNotes'))
@@ -246,6 +247,18 @@ describe('current schema', () => {
 })
 
 describe('db upgrade paths', () => {
+  it('v53 → current: an app update loses no row of any table, the imported board games included', async () => {
+    const { boardGames: _new, ...v53 } = CURRENT_STORES
+    const names = Object.keys(v53).filter((name) => name !== 'outbox')
+    const row = (name: string) => ({ [v53[name]!.split(',')[0]!]: 'a', kept: name })
+    await writeOld(53, v53, async (old) => {
+      for (const name of names) await old.table(name).add(row(name))
+    })
+    await db.open()
+    for (const name of names) expect(await db.table(name).toArray()).toEqual([row(name)])
+    expect(await db.boardGames.count()).toBe(0)
+  })
+
   it("v45 → current: the removed projects' tables and rows are gone; the rest and the outbox are kept", async () => {
     await writeOld(45, V45_STORES, async (old) => {
       await old.table('todos').add({ id: 't1', text: 'x', done: 0, createdAt: 1, updatedAt: 1 })
