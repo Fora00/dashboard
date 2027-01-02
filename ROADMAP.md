@@ -1079,8 +1079,11 @@ Synthesis (2026-12-27, whole text in `reviews.local/10-sintesi/SINTESI.md`):
       and a typed address opens any page (the data is protected by RLS). To show only the granted ones: read the guest's own
       `project_members` rows (RLS allows it) into a cache like `learningAccess.ts`, and add the public projects to
       `shareable_projects` (small migration). Files: `lib/projects.ts`, `lib/useVisibleProjects.ts`, `lib/projectInvites.ts`,
-      `components/Layout.tsx`, Settings, Strumenti, `sharing/shareable.ts`. To decide: what a signed-out visitor sees, and a guest
-      offline before the first read.
+      `components/Layout.tsx`, Settings, Strumenti, `sharing/shareable.ts`.
+      **Decided by the owner 2027-01-02: everyone sees only what they were given.** Signed out: only the projects of the link
+      received; public ones still open by address, but no list shows them. Guest by email: Home, menu and search show only the
+      granted projects; offline before the first read, a notice asks to connect, never the full list. His condition: `app/only/`
+      links stay respected, i.e. locked on their projects with no way from there to the rest.
 - [x] TS1 **Fewer tests, and less time spent writing them** (owner, 2026-12-31) [M] **DONE 2027-01-01**. Rule in `WORKFLOW.md` and
       in the builders' briefs (owner: only the essential things that break without them; tests needed while building are
       throwaways in `tests.local/`, gitignored). From 273 files and 3,491 tests to 194 and ~3,070 (-4,500 lines): gone are the ones on
@@ -1145,15 +1148,17 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       → OK 2026-12-30, a finished trip read in full, shares add up, foreign currency already converted; the server
       refuses old app versions, so the declared version will need an update now and then;
       (2) a small CSV imports well (categories, transfers, duplicates) and how many clicks it takes.
-      Proposed, to confirm: a GreenBooks account "Tricount": what the owner paid = transfer card → Tricount; his
-      share = expense from Tricount in the trip's category; the balance is what is owed. Script in `~/life/_sync`
-      (private), run again safely: only new or changed expenses.
+      **Decided by the owner 2027-01-02: no "Tricount" account** (it was proposed here, now dropped). A group's expenses
+      follow the method he already uses: his share goes in the expense's category, the other side in a "<Name> Debiti"
+      category of the person, and the file is imported in the account he paid with. Script in `~/life/_sync` (private),
+      run again safely: only new or changed expenses.
       Two kinds of group (owner, 2026-12-30), one config line each (key, who the owner is in it, kind): a trip = one
-      GreenBooks category; an open account = Tricount categories mapped once to GreenBooks ones, unmapped → ask.
+      GreenBooks category; an open account = Tricount categories mapped once to GreenBooks ones, unmapped → ask; a trip
+      named in the expense's title wins over the category.
       The config stays in `~/life/_sync` (whoever has a key can read the group), never in this repo.
       Built 2026-12-30: `npm run sync:tricount` (`~/life/_sync/tricount-sync.py`): a tag in each note, only the
-      difference with GreenBooks at each run (new, changed, deleted). Still open: check (2), then the card side of
-      the advances.
+      difference with GreenBooks at each run (new, changed, deleted). Still open: the first real import with the
+      new method (check 2); dates in the file are month/day/year, to choose in the import window.
       Later, separate: a quick expense field in Soldi → GreenBooks through the same import.
 - [ ] **🧠 Heads: a five-minute daily round** [opus for step 1, then sonnet] (Things "App tipo Smartheads"; decided with the owner
       2026-12-30; name to choose). Inspired by smartheads.app (Deepstash, Dilemmo, Paladin, Empirio; not Protocol:
@@ -1195,6 +1200,8 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       fear, defense, utility) are in `spiritNames.ts`, read from the wiki in the owner's Chrome 2027-01-02; a bar is relative to the
       others of the same spirit, never compared between spirits. (3) To decide: the shelf ("what do we play tonight", games never played) from the same export; the
       BoardGameGeek API needs a token since autumn 2025 (suggested player count, weight).
+      Owner, 2027-01-02: yes to one list of the games he owns, here, from BG Stats, kept in sync; he also wants to see how much he
+      bought and spent; the Kickstarter wishlist stays in Notion, and a game enters the list only when it physically arrives. Details: `~/life/mind/games-project.md`.
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.
