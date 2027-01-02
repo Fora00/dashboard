@@ -1,0 +1,16 @@
+/* The greys: Tailwind's slate steps with a warm tint, like the Life launcher. Each step keeps the luminance slate had,
+   so every contrast stays what it was. Without this file the greys are slate blue again. The page background is also
+   written by hand, for the time before the CSS loads: index.html, app/only/, vite.config.ts, lib/accent.ts. */
+@theme {
+  --color-slate-50: #fafaf7;
+  --color-slate-100: #f6f5f0;
+  --color-slate-200: #e9e8e1;
+  --color-slate-300: #d6d4cc;
+  --color-slate-400: #a2a097;
+  --color-slate-500: #74736b;
+  --color-slate-600: #55544e;
+  --color-slate-700: #41403c;
+  --color-slate-800: #292825;
+  --color-slate-900: #181714;
+  --color-slate-950: #070705;
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { projects } from './projects'
 import { SOLO_IDS, soloManifest, soloPath } from './soloProject'
 
-const SHARED = { theme_color: '#0f172a', background_color: '#0f172a', display: 'standalone' } as const
+const SHARED = { theme_color: '#181714', background_color: '#181714', display: 'standalone' } as const
 const pages = import.meta.glob<string>('../../app/only/*/index.html', { eager: true, query: '?raw', import: 'default' })
 const icons = Object.keys(import.meta.glob('../../public/icons/solo/*.png'))
 

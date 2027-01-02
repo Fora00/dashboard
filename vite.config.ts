@@ -89,8 +89,8 @@ const BASE = '/dashboard/'
 
 // Shared by the app manifest and every per-project manifest.
 const APP_MANIFEST_BASE: AppManifestBase = {
-  theme_color: '#0f172a',
-  background_color: '#0f172a',
+  theme_color: '#181714',
+  background_color: '#181714',
   display: 'standalone',
 }
 

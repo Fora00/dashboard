@@ -49,7 +49,7 @@ export function mixHex(a: string, b: string, amount: number): string {
 
 export const WHITE = '#ffffff'
 /** slate-900: the dark text colour and the dark page background. */
-export const SLATE_900 = '#0f172a'
+export const SLATE_900 = '#181714'
 
 /** Text colour for a filled `bg`: white or slate-900, whichever contrasts more. */
 export function readableForeground(bg: string): string {
