@@ -1,5 +1,6 @@
+import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { parseTripPlan } from './tripPlan'
+import { parseTripPlan, unpackTripPlan } from './tripPlan'
 
 const FILE = {
   version: 1,
@@ -31,5 +32,14 @@ describe('parseTripPlan', () => {
   it('only http(s) links', () => {
     for (const link of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', 'example.com', 'http://'])
       expect(step({ link }), link).toThrow('http:// o https://')
+  })
+})
+
+describe('unpackTripPlan', () => {
+  it('reads the plan in a link; a cut link is refused, in words', async () => {
+    const text = JSON.stringify({ ...FILE, notes: ['perché 🚆 è così'] })
+    const packed = deflateRawSync(text).toString('base64url')
+    expect(await unpackTripPlan(packed)).toBe(text)
+    await expect(unpackTripPlan(packed.slice(0, -20))).rejects.toThrow('non si legge')
   })
 })

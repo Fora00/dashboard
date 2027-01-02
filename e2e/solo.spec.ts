@@ -1,3 +1,4 @@
+import { deflateRawSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { projects } from '../src/lib/projects'
 import { SOLO_IDS, type SoloId } from '../src/lib/soloProject'
@@ -287,4 +288,20 @@ test('Viaggi alone: the guide without a file; an imported plan on top, still the
   await page.getByRole('dialog').getByRole('button', { name: 'Togli' }).click()
   await expect(page.getByText('Portare acqua')).toHaveCount(0)
   await expect(page.getByText('Importa il file')).toBeVisible()
+})
+
+test('Viaggi alone: a link that carries a plan imports it, and asks before replacing another', async ({ page }) => {
+  const open = async (title: string) => {
+    const plan = { version: 1, trip: 'ferrara', date: '2030-05-20', plan: [{ title }] }
+    const packed = deflateRawSync(JSON.stringify(plan)).toString('base64url')
+    await page.goto('about:blank')
+    await page.goto(`app/only/viaggi/#/viaggi/ferrara?piano=${packed}`)
+  }
+  await open('Tappa dal link')
+  await expect(page.getByText('Tappa dal link')).toBeVisible()
+  await expect(page).not.toHaveURL(/piano/)
+  await open('Altra tappa')
+  await page.getByRole('dialog').getByRole('button', { name: 'Sostituisci' }).click()
+  await expect(page.getByText('Altra tappa')).toBeVisible()
+  await expect(page.getByText('Tappa dal link')).toHaveCount(0)
 })

@@ -3,7 +3,8 @@ import { Navigate, useParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { ExternalLink } from './ExternalLink'
-import { TripPlanCard, TripPlanImport, useTripPlan } from './TripPlanBox'
+import { TripPlanCard, TripPlanImport, useTripPlan, useTripPlanFromLink } from './TripPlanBox'
+import { TripRoute } from './TripRoute'
 import { TRIPS } from './trips'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -33,13 +34,23 @@ export function TripPage() {
   const { id } = useParams()
   const trip = TRIPS.find((t) => t.id === id)
   const plan = useTripPlan(id ?? '')
+  const linkError = useTripPlanFromLink(id ?? '', plan)
   if (!trip) return <Navigate to="/viaggi" replace />
   const { show } = trip
   return (
     <div>
       <PageHeader emoji={trip.emoji} title={trip.name} />
       <div className="space-y-4 leading-relaxed">
+        {linkError && (
+          <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
+            {linkError}
+          </p>
+        )}
         {plan && <TripPlanCard plan={plan} />}
+
+        <Section title="Mappa e percorso">
+          <TripRoute route={trip.route} />
+        </Section>
 
         <Section title={`La storia in ${trip.history.length} date`}>
           <ol className="space-y-3">
@@ -70,7 +81,17 @@ export function TripPage() {
             <strong>Il filo:</strong> {show.path.join(' → ')}.
           </p>
           <h3 className="mt-5 mb-3 font-semibold">Opere a cui fermarsi</h3>
-          <Entries items={show.works} />
+          <ul className="space-y-5">
+            {show.works.map((w) => (
+              <li key={w.title}>
+                <h4 className="font-semibold">{w.title}</h4>
+                <p>{w.text}</p>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  <strong>{w.artist.name}</strong> ({w.artist.life}). {w.artist.story}
+                </p>
+              </li>
+            ))}
+          </ul>
         </Section>
 
         <Section title="Prezzi e orari">

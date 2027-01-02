@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Button, buttonClass } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -7,7 +8,7 @@ import { confirm } from '../../lib/confirm'
 import { db, requestPersistentStorage, type TripPlan } from '../../lib/db'
 import { runSafe } from '../../lib/runSafe'
 import { ExternalLink } from './ExternalLink'
-import { parseTripPlan } from './tripPlan'
+import { parseTripPlan, unpackTripPlan } from './tripPlan'
 
 const dateText = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -17,14 +18,50 @@ export function useTripPlan(id: string): TripPlan | null | undefined {
   return useLiveQuery(async () => (await db.tripPlans.get(id)) ?? null, [id])
 }
 
+async function savePlan(plan: TripPlan) {
+  await db.tripPlans.put(plan)
+  // The only copy is here: ask the browser not to clear it when space runs low.
+  await requestPersistentStorage().catch(() => false)
+}
+
+/** Imports the plan a link carries (?piano=), asking first if it would replace a different one. Returns the error, if any. */
+export function useTripPlanFromLink(tripId: string, current: TripPlan | null | undefined): string {
+  const [params, setParams] = useSearchParams()
+  const [error, setError] = useState('')
+  const handled = useRef('')
+  const packed = params.get('piano')
+  useEffect(() => {
+    if (!packed || current === undefined || handled.current === packed) return
+    handled.current = packed
+    const load = async () => {
+      try {
+        const next = parseTripPlan(await unpackTripPlan(packed), tripId)
+        const replaces = current !== null && JSON.stringify(current) !== JSON.stringify(next)
+        const ok =
+          !replaces ||
+          (await confirm({
+            title: 'Sostituire il programma?',
+            body: 'Il link ne contiene uno diverso da quello che hai su questo dispositivo.',
+            confirmLabel: 'Sostituisci',
+          }))
+        if (ok) await savePlan(next)
+        setError('')
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Il programma nel link non si legge.')
+      }
+      setParams({}, { replace: true })
+    }
+    void load()
+  }, [packed, current, tripId, setParams])
+  return error
+}
+
 function FileButton({ label, tripId }: { label: string; tripId: string }) {
   const [error, setError] = useState('')
   const load = async (file: File) => {
     try {
-      await db.tripPlans.put(parseTripPlan(await file.text(), tripId))
+      await savePlan(parseTripPlan(await file.text(), tripId))
       setError('')
-      // The only copy is here: ask the browser not to clear it when space runs low.
-      await requestPersistentStorage().catch(() => false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Il file non si legge.')
     }

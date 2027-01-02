@@ -1,6 +1,8 @@
 // A trip's personal plan, from a .json file (version 1):
 // { "version": 1, "trip": "ferrara", "date": "YYYY-MM-DD",
 //   "plan": [{ "time": "HH:MM", "title": "", "note": "", "link": "" }], "notes": [""] }
+// A link can carry the same file: #/viaggi/<trip>?piano=<the JSON, deflate-raw, base64url>. It sits after the #, so the
+// browser never sends it to the server.
 // time, note, link and notes are optional. It stays on this device: never synced, never sent. Pure: no React, no Dexie.
 
 import type { TripPlan, TripPlanStep } from '../../lib/db'
@@ -66,5 +68,16 @@ export function parseTripPlan(text: string, id: string): TripPlan {
     notes: (r.notes === undefined ? [] : listOf(r.notes, 'notes'))
       .map((n, i) => textOf(n, `Nota ${i + 1}`))
       .filter(Boolean),
+  }
+}
+
+/** The file's text inside a link's `piano`; throws an Error in plain Italian when it cannot be read. */
+export async function unpackTripPlan(packed: string): Promise<string> {
+  try {
+    const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+    return await new Response(stream).text()
+  } catch {
+    return fail('Il programma nel link non si legge: forse il link è stato tagliato. Chiedi il file .json.')
   }
 }
