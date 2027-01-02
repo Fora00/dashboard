@@ -920,13 +920,13 @@ export const CARNE: readonly Food[] = [
       substitutes: [{ use: 'carne salada o prosciutto crudo magro', ratio: '1 a 1' }],
     },
     nutrition: {
-      kcal: 151,
-      protein: 32.0,
-      carbs: 0.5,
-      fat: 2.0,
+      kcal: 152,
+      protein: 33.1,
+      carbs: 0.4,
+      fat: 2,
       fiber: 0,
       portion: '60 g (circa 90 kcal)',
-      source: 'approssimato (CREA, bresaola della Valtellina), da memoria',
+      source: 'CREA: Bresaola della Valtellina IGP',
     },
   },
   {

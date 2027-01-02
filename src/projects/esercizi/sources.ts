@@ -80,6 +80,23 @@ const WRIST_BAND = english(
   'https://www.qvh.nhs.uk/wp-content/uploads/2026/05/Wrist-Resistance-Band-Exercises-0151.pdf',
 )
 
+// Written for climbers (ES17, read and approved by the owner 2027-01-02). "Variante" = a close movement, not ours.
+const gripped = (name: string) =>
+  english(
+    `Gripped, per arrampicatori: ${name}`,
+    'https://gripped.com/indoor-climbing/get-balanced-how-to-train-antagonist-muscles/',
+  )
+const nicros = (path: string, name: string) =>
+  english(`Nicros, per arrampicatori: ${name}`, `https://nicros.com/training/training-articles/physical/${path}/`)
+const climbingDoctor = (path: string, name: string) =>
+  english(`The Climbing Doctor: ${name}`, `https://theclimbingdoctor.com/${path}/`)
+const climbFit = (name: string) =>
+  english(`Climb Fit, palestra di Sydney: ${name}`, 'https://www.climbfit.com.au/stretching-for-tight-hips/')
+const NICROS_SHOULDER = nicros(
+  'antagonist-muscle-training-to-prevent-injury',
+  'la stessa rotazione su un fianco, con un manubrio (variante)',
+)
+
 const TUSCANY: Source = {
   label: 'Sanità toscana: esercizi di Attività Fisica Adattata (2025)',
   url: 'https://sds-firenzesudest.055055.it/sites/www.sdssudestfirenze.it/files/2025-03/PROTOCOLLO%20AFA%20A.pdf',
@@ -183,7 +200,7 @@ export const ITALIAN: Readonly<Record<string, readonly Source[]>> = {
 export const ENGLISH: Readonly<Record<string, readonly Source[]>> = {
   // Forza
   piegamenti: [PUSH_UP],
-  'piegamenti-stretti': [PUSH_UP],
+  'piegamenti-stretti': [PUSH_UP, gripped('piegamenti a mani larghe quanto le spalle (variante)')],
   'piegamenti-elastico': [PUSH_UP],
   'rematore-elastico': [ROW, SHOULDER],
   squat: [SQUAT, KNEE],
@@ -271,7 +288,10 @@ export const ENGLISH: Readonly<Record<string, readonly Source[]>> = {
   'quadricipiti-in-piedi': [KNEE],
   'piegamento-seduto': [ace('273/modified-hurdler-s-stretch', 'modified hurdler’s stretch')],
   'dorsali-sedia': [ace('141/kneeling-lat-stretch-w-bench', 'kneeling lat stretch')],
-  'divaricata-terra': [ace('210/seated-straddle-stretch', 'seated straddle stretch')],
+  'divaricata-terra': [
+    ace('210/seated-straddle-stretch', 'seated straddle stretch'),
+    climbFit('pancake con piccole spinte (variante)'),
+  ],
   'ginocchia-petto': [SPINE, HIP],
   'rotazioni-schiena': [
     english(
@@ -294,11 +314,25 @@ export const ENGLISH: Readonly<Record<string, readonly Source[]>> = {
       'https://wwl.nhs.uk/media/.leaflets/657835078579f6.40903995.pdf',
     ),
   ],
-  'bambino-felice': [queensland('happy-baby', 'bambino felice')],
+  'bambino-felice': [queensland('happy-baby', 'bambino felice'), climbFit('happy baby')],
+  'angeli-muro': [
+    climbingDoctor(
+      'rock-climbing-injury-tips-antagonist-strength-exercises',
+      'angeli al muro in piedi, da fermi (variante)',
+    ),
+  ],
   'rotolata-in-piedi': [queensland('roll-down', 'rotolata in piedi')],
   // Arrampicata
-  'rotazione-esterna-elastico': [SHOULDER, ace('352/rotator-cuff-external-rotation', 'external rotation')],
-  'rotazione-interna-elastico': [SHOULDER, ace('351/rotator-cuff-internal-rotation', 'internal rotation')],
+  'rotazione-esterna-elastico': [
+    SHOULDER,
+    ace('352/rotator-cuff-external-rotation', 'external rotation'),
+    NICROS_SHOULDER,
+  ],
+  'rotazione-interna-elastico': [
+    SHOULDER,
+    ace('351/rotator-cuff-internal-rotation', 'internal rotation'),
+    NICROS_SHOULDER,
+  ],
   ytw: [ace('249/prone-scapular-shoulder-stabilization-series', 'I-Y-T-W a pancia in giù')],
   'piegamenti-scapolari': [pubmed(14977678, 'Studio (2004): dentato anteriore e trapezio nei piegamenti')],
   'estensione-polsi-elastico': [
@@ -307,6 +341,7 @@ export const ENGLISH: Readonly<Record<string, readonly Source[]>> = {
       url: 'https://rightdecisions.scot.nhs.uk/media/je5g5qzk/tennis-elbow-exercise-booklet.pdf',
       english: true,
     },
+    gripped('estensione dei polsi con un peso'),
   ],
   'equilibrio-una-gamba': [FOOT],
   'tirata-scapolare-elastico': [ace('334/straight-arm-pressdown', 'straight-arm pressdown')],
@@ -317,6 +352,8 @@ export const ENGLISH: Readonly<Record<string, readonly Source[]>> = {
       'NHS, Mersey and West Lancashire: elastico per le dita (PDF)',
       'https://sthk.merseywestlancs.nhs.uk/leaflets/download/sthk-606efef48b3094.15603317',
     ),
+    gripped('aprire le dita contro l’elastico'),
+    nicros('wrist-stabilizer-and-finger-extensor-training', 'estensori delle dita'),
   ],
   'face-pull-elastico': [english('Healthline: face pull', 'https://www.healthline.com/health/face-pulls')],
   'allungamento-avambracci': [
@@ -334,7 +371,13 @@ export const ENGLISH: Readonly<Record<string, readonly Source[]>> = {
       'https://tomsguide.com/wellness/fitness/how-to-do-l-sit-holds-to-build-core-strength-and-boost-your-stability',
     ),
   ],
-  'pronazione-elastico': [WRIST_BAND],
+  'pronazione-elastico': [
+    WRIST_BAND,
+    climbingDoctor(
+      'a-complete-program-for-climbing-lateral-elbow-pain',
+      'solo da giù a su; programma di recupero, da fare con un fisioterapista',
+    ),
+  ],
   'flessione-polsi-elastico': [WRIST_BAND],
   'tirata-gomiti-terra': [
     english(
@@ -445,7 +488,24 @@ const CLIMBING: Advice = {
   },
 }
 
-export function adviceFor(e: Pick<Exercise, 'groups' | 'equipment' | 'stretch'>): readonly Advice[] {
+const ANTAGONISTS: Advice = {
+  text: 'Questo esercizio allena muscoli che arrampicando lavorano meno. Che da solo eviti gli infortuni non è dimostrato: gli studi sono pochi.',
+  source: {
+    label: 'La Crux: allenare gli antagonisti',
+    url: 'https://www.lacrux.com/it/formazione/allenamento-antagonista-arrampicata/',
+  },
+}
+/** The exercises a climbing source lists as work for the antagonists. */
+const ANTAGONIST_IDS = new Set([
+  'estensione-polsi-elastico',
+  'apertura-dita-elastico',
+  'piegamenti-stretti',
+  'rotazione-esterna-elastico',
+  'rotazione-interna-elastico',
+  'angeli-muro',
+])
+
+export function adviceFor(e: Pick<Exercise, 'id' | 'groups' | 'equipment' | 'stretch'>): readonly Advice[] {
   const mobility = e.stretch || e.groups[0] === 'mobilita'
   return [
     WARM_UP,
@@ -454,6 +514,7 @@ export function adviceFor(e: Pick<Exercise, 'groups' | 'equipment' | 'stretch'>)
     ...(e.equipment === 'elastico' ? [BAND] : []),
     ...(e.equipment === 'kettlebell' ? [BELL] : []),
     ...(e.groups.includes('arrampicata') ? [CLIMBING] : []),
+    ...(ANTAGONIST_IDS.has(e.id) ? [ANTAGONISTS] : []),
     PREGNANCY,
   ]
 }

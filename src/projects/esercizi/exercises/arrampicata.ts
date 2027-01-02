@@ -110,7 +110,8 @@ export const ARRAMPICATA: readonly Exercise[] = [
     mistakes: ['Aprire solo pollice e indice.', 'Piegare il polso.', 'Lasciar chiudere l’elastico di colpo.'],
     dose: '2-3 serie da 15-20 per mano, anche dopo aver arrampicato.',
     easier: 'Un elastico sottile, o nessun elastico.',
-    harder: 'Due elastici, o 5 secondi in apertura.',
+    harder:
+      'Due elastici, o 5 secondi in apertura. L’elastico basta per scaldarsi, per cominciare e dopo un infortunio; chi è già forte ha bisogno di più resistenza.',
     stop: 'Fermati se senti dolore alle dita o al gomito.',
   },
   {
