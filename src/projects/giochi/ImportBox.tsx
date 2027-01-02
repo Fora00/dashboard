@@ -39,7 +39,7 @@ export function ImportBox({ plays }: { plays: readonly BoardPlay[] }) {
     <>
       <p className="mt-1 text-sm">
         In BG Stats esporta tutti i dati in un file JSON, poi sceglilo qui. Entrano le partite di tutti i giochi e
-        l’elenco di quelli che hai.
+        l’elenco dei titoli, con quelli che hai o hai avuto.
       </p>
       <label className={`${buttonClass()} mt-3 cursor-pointer focus-within:ring-2`}>
         Scegli il file

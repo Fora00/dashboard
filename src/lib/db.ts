@@ -439,11 +439,17 @@ export interface BoardPlay {
   comment: string
 }
 
+/** owned = here now, coming = preordered, past = had once, other = only played or listed. */
+export type BoardGameStatus = 'owned' | 'coming' | 'past' | 'other'
+
 /** A title of the same BG Stats export (giochi): what the owner has on the shelf, and how it is scored. This device only. */
 export interface BoardGame {
   id: string // as BoardPlay.game
   name: string
   owned: boolean // a copy is here now; preordered, wished and sold copies are not
+  // Absent on rows imported before 2027-01-02: read it through statusOf (projects/giochi/owned.ts).
+  status?: BoardGameStatus
+  forTrade?: boolean // an owned copy the owner would swap or sell
   expansion: boolean
   minPlayers: number | null
   maxPlayers: number | null

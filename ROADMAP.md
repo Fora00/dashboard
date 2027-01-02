@@ -1213,6 +1213,8 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       v54 only adds, a test seeds every v53 table and checks that no row is lost, and an import asks for persistent storage.
       "Essential" (owner, 2027-01-02: about 15 plays): owned, not an expansion, 15 plays or more at more than one table size;
       marked ★ and filtered in "I miei giochi" (`ESSENTIAL_PLAYS` in `owned.ts`).
+      Status (owner, 2027-01-02): "I miei giochi" is split by the status in BG Stats (owned, preordered, had once, neither), with a
+      mark and a filter for the copies to sell or swap; it needs a new import. The wishlist flags are not read.
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { BoardGame, MoneyTransaction } from '../../lib/db'
 import { points } from './details'
-import { ESSENTIAL_PLAYS, gameYears, isEssential } from './owned'
+import { ESSENTIAL_PLAYS, gameYears, isEssential, shelf } from './owned'
 
 const game = (since: string, owned = true) => ({ owned, since }) as BoardGame
 const tx = (date: string, amount: number, category = 'Gdt') => ({ date, amount, category }) as MoneyTransaction
@@ -29,4 +29,16 @@ it('essential: played often and at more than one table size, never an expansion'
     isEssential({ game: { expansion } as BoardGame, plays, last: '', sizes })
   expect(row(ESSENTIAL_PLAYS, [1, 2])).toBe(true)
   expect([row(ESSENTIAL_PLAYS - 1, [1, 2]), row(99, [2]), row(99, [1, 2], true)]).toEqual([false, false, false])
+})
+
+it('shelf: one status at a time; a title imported before the status existed only counts when owned', () => {
+  const titles = [
+    { id: 'old', owned: true },
+    { id: 'old-not', owned: false },
+    { id: 'new', owned: true, status: 'owned' },
+    { id: 'sold', owned: false, status: 'past' },
+  ] as BoardGame[]
+  const ids = (...status: Parameters<typeof shelf>[2][]) =>
+    status.map((s) => shelf(titles, [], s).map((r) => r.game.id))
+  expect(ids('owned', 'past', 'other', 'coming')).toEqual([['old', 'new'], ['sold'], [], []])
 })

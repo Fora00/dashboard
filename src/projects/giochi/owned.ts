@@ -1,7 +1,7 @@
-import type { BoardGame, BoardPlay, MoneyTransaction } from '../../lib/db'
+import type { BoardGame, BoardGameStatus, BoardPlay, MoneyTransaction } from '../../lib/db'
 import { groupBy } from './stats'
 
-// The games the owner has, and what they cost. Pure.
+// The titles by status, with their games, and what the owned ones cost. Pure.
 
 export interface ShelfRow {
   game: BoardGame
@@ -14,11 +14,18 @@ export interface ShelfRow {
 
 export type ShelfOrder = 'plays' | 'rest' | 'new' | 'name'
 
-/** The owned titles with their games. Plays come newest first. */
-export function shelf(games: readonly BoardGame[], plays: readonly BoardPlay[]): ShelfRow[] {
+/** Titles imported before the status was read only say whether they are owned: undefined = not known. */
+export const statusOf = (g: BoardGame): BoardGameStatus | undefined => g.status ?? (g.owned ? 'owned' : undefined)
+
+/** The titles in one status with their games. Plays come newest first. */
+export function shelf(
+  games: readonly BoardGame[],
+  plays: readonly BoardPlay[],
+  status: BoardGameStatus = 'owned',
+): ShelfRow[] {
   const by = groupBy(plays, (p) => [p.game])
   return games
-    .filter((g) => g.owned)
+    .filter((g) => statusOf(g) === status)
     .map((game) => {
       const mine = by.get(game.id) ?? []
       const sizes = [...new Set(mine.map((p) => (p.alone ? 1 : p.seats.length)))].sort((a, b) => a - b)

@@ -9,6 +9,7 @@ import type { BoardGame, BoardPlay } from '../../lib/db'
 import { Bars } from './Bars'
 import { byOpponent, byRole, byTable, byVariant, scores, type Scores, type Used } from './details'
 import { personPath } from './games'
+import { statusOf } from './owned'
 import { lengths, others, people, summary, timeline, wins, years } from './stats'
 import { boxText, countText, dayText, decimal } from './text'
 import { VersusList } from './VersusList'
@@ -44,11 +45,27 @@ function ScoreLines({ label, s }: { label: string; s: Scores }) {
   )
 }
 
+function statusText(game: BoardGame): string {
+  switch (statusOf(game)) {
+    case 'owned':
+      return game.since ? `Tra i tuoi giochi dal ${dayText(game.since)}` : 'Tra i tuoi giochi'
+    case 'coming':
+      return 'In arrivo'
+    case 'past':
+      return 'L’hai avuto, ora non più'
+    case 'other':
+      return 'Non è tra i tuoi giochi'
+    case undefined:
+      return ''
+  }
+}
+
 /** What BG Stats knows of the box and of the owner's copy. */
 function Copy({ game }: { game: BoardGame }) {
   const facts = [
     boxText(game),
-    game.owned && (game.since ? `Tra i tuoi giochi dal ${dayText(game.since)}` : 'Tra i tuoi giochi'),
+    statusText(game),
+    game.forTrade && 'Da vendere o scambiare',
     game.price &&
       `Prezzo segnato: ${game.price.amount.toLocaleString('it-IT', { style: 'currency', currency: game.price.currency })}`,
     game.rating !== null && `Il tuo voto: ${decimal(game.rating)}`,

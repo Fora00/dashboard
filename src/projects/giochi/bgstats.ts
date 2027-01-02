@@ -1,4 +1,4 @@
-import type { BoardGame, BoardPlay } from '../../lib/db'
+import type { BoardGame, BoardGameStatus, BoardPlay } from '../../lib/db'
 
 // Reads every game out of a BG Stats export (the whole JSON file) as it is written there. What a role, a score or a
 // comment means is each game's own business: see the reader in its folder (spirit-island/reader.ts). Pure.
@@ -27,8 +27,13 @@ interface BgPlay {
   comments?: string | null
   playerScores: BgScore[]
 }
+type Flag = number | boolean | null
+/** The wishlist and "want in trade" flags are left out: BG Stats keeps them on sold titles too, so they say nothing. */
 interface BgCopy {
-  statusOwned?: number | boolean | null
+  statusOwned?: Flag
+  statusPreordered?: Flag
+  statusPrevOwned?: Flag
+  statusForTrade?: Flag
   metaData?: string | null
 }
 interface BgGame extends Named {
@@ -86,6 +91,13 @@ function ownedSince(history: unknown): string {
   return since
 }
 
+/** One status per title, also with more than one copy: what is here wins over what is coming, then over what is gone. */
+function readStatus(copies: readonly BgCopy[]): BoardGameStatus {
+  if (copies.some((c) => c.statusOwned)) return 'owned'
+  if (copies.some((c) => c.statusPreordered)) return 'coming'
+  return copies.some((c) => c.statusPrevOwned) ? 'past' : 'other'
+}
+
 function readGame(g: BgGame): BoardGame {
   const copy = g.copies?.find((c) => c.statusOwned)
   const paid = inner(copy?.metaData)
@@ -95,6 +107,8 @@ function readGame(g: BgGame): BoardGame {
     id: gameKey(g),
     name: g.name.trim(),
     owned: copy !== undefined,
+    status: readStatus(g.copies ?? []),
+    forTrade: g.copies?.some((c) => c.statusOwned && c.statusForTrade) ?? false,
     expansion: Boolean(g.isExpansion),
     minPlayers: g.minPlayerCount || null,
     maxPlayers: g.maxPlayerCount || null,

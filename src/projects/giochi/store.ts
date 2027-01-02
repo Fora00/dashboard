@@ -6,7 +6,7 @@ export function useBoardPlays(): BoardPlay[] | undefined {
   return useLiveQuery(() => db.boardPlays.orderBy('at').reverse().toArray())
 }
 
-/** Every title of the export, owned or not; empty until an import made after 2027-01-02. */
+/** Every title of the export, whatever its status; empty until an import made after 2027-01-02. */
 export function useBoardGames(): BoardGame[] | undefined {
   return useLiveQuery(() => db.boardGames.toArray())
 }

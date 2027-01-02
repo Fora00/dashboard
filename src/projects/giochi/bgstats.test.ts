@@ -69,6 +69,22 @@ describe('BG Stats import', () => {
     ])
   })
 
+  it('gives each title one status: what is here first, and for trade only when it is here', () => {
+    const status = (...copies: object[]) => {
+      const { games } = parseBgStats(JSON.stringify({ ...file, games: [{ ...file.games[0], copies }, file.games[1]] }))
+      return [games[0]!.status, games[0]!.forTrade]
+    }
+    expect(status({ statusOwned: 1, statusForTrade: 1, statusPrevOwned: 1 })).toEqual(['owned', true])
+    expect(status({ statusPrevOwned: 1, statusForTrade: 1 }, { statusOwned: 1 })).toEqual(['owned', false])
+    expect(status({ statusPrevOwned: 1 }, { statusPreordered: 1 })).toEqual(['coming', false])
+    expect(status({ statusOwned: 0, statusPrevOwned: 1, wishlistStatus: 3, statusForTrade: 1 })).toEqual([
+      'past',
+      false,
+    ])
+    expect(status({ statusOwned: 0, wishlistStatus: 3, statusWantInTrade: 1 })).toEqual(['other', false])
+    expect(status()).toEqual(['other', false])
+  })
+
   it('refuses a file without games', () => {
     expect(() => parseBgStats('{"games":[],"players":[],"plays":[]}')).toThrow('non ci sono partite')
     expect(() => parseBgStats('x')).toThrow('non si legge')

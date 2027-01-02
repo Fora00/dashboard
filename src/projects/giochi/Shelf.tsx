@@ -8,18 +8,34 @@ import { FOCUS_RING_INSET } from '../../components/focus'
 import { SegmentedTabs } from '../../components/SegmentedTabs'
 import { Stat } from '../../components/Stat'
 import { MUTED } from '../../components/text'
-import type { BoardGame, BoardPlay } from '../../lib/db'
+import type { BoardGame, BoardGameStatus, BoardPlay } from '../../lib/db'
 import { gamePath } from './games'
-import { ESSENTIAL_PLAYS, isEssential, seatsFit, shelf, sortShelf, type ShelfOrder, type ShelfRow } from './owned'
+import {
+  ESSENTIAL_PLAYS,
+  isEssential,
+  seatsFit,
+  shelf,
+  sortShelf,
+  statusOf,
+  type ShelfOrder,
+  type ShelfRow,
+} from './owned'
 import { Spending } from './Spending'
 import { boxText, countText, dayText } from './text'
 
 const PAGE = 30
+const STATUSES: readonly { id: BoardGameStatus; label: string }[] = [
+  { id: 'owned', label: 'Ce l’ho' },
+  { id: 'coming', label: 'In arrivo' },
+  { id: 'past', label: 'Avuti' },
+  { id: 'other', label: 'Non miei' },
+]
 const KINDS = [
   { id: 'games', label: 'Giochi' },
   { id: 'essential', label: '★ Essenziali' },
   { id: 'never', label: 'Mai giocati' },
   { id: 'expansions', label: 'Espansioni' },
+  { id: 'trade', label: 'Da vendere o scambiare' },
 ] as const
 type Kind = (typeof KINDS)[number]['id']
 
@@ -36,12 +52,14 @@ const IS_KIND: Record<Kind, (r: ShelfRow) => boolean> = {
   essential: isEssential,
   never: (r) => !r.game.expansion && r.plays === 0,
   expansions: (r) => r.game.expansion,
+  trade: (r) => r.game.forTrade === true,
 }
 
 function Row({ row }: { row: ShelfRow }) {
   const { game, plays, last, sizes } = row
   const about = [
     boxText(game),
+    game.forTrade && 'da vendere o scambiare',
     plays > 0 && `${countText(plays)}, l’ultima il ${dayText(last)}`,
     sizes.length > 1 && `giocato in ${sizes.join(', ')}`,
   ]
@@ -65,15 +83,17 @@ function Row({ row }: { row: ShelfRow }) {
   )
 }
 
-/** The games the owner has, from the copies marked as owned in BG Stats. */
+/** Every title by its status in BG Stats, the owned ones first; the figures and the money are of the owned ones only. */
 export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: readonly BoardPlay[] }) {
-  const [kind, setKind] = useState<Kind>('games')
-  const [order, setOrder] = useState<ShelfOrder>('plays')
+  const [status, setStatus] = useState<BoardGameStatus>('owned')
+  const [chosenKind, setKind] = useState<Kind>('games')
+  const [chosenOrder, setOrder] = useState<ShelfOrder>('plays')
   const [seats, setSeats] = useState(0)
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(PAGE)
-  const rows = shelf(games, plays)
-  if (rows.length === 0)
+  const count = (s: BoardGameStatus) => games.filter((g) => statusOf(g) === s).length
+  const known = games.some((g) => g.status !== undefined)
+  if (!known && count('owned') === 0)
     return (
       <EmptyState
         emoji="📦"
@@ -81,6 +101,13 @@ export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: re
         hint="Importa di nuovo l’export di BG Stats, qui sotto: l’elenco arriva con le partite."
       />
     )
+  const rows = shelf(games, plays, status)
+  const owned = status === 'owned'
+  // Two choices exist only for some titles: elsewhere the first one takes their place.
+  const kinds = KINDS.filter((k) => k.id !== 'trade' || rows.some(IS_KIND.trade))
+  const kind = kinds.some((k) => k.id === chosenKind) ? chosenKind : 'games'
+  const orders = ORDERS.filter((o) => o.id !== 'new' || owned)
+  const order = orders.some((o) => o.id === chosenOrder) ? chosenOrder : 'plays'
   const change = (apply: () => void) => {
     apply()
     setShown(PAGE)
@@ -92,18 +119,41 @@ export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: re
   )
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2">
-        <Stat label="giochi" value={String(rows.filter((r) => IS_KIND.games(r)).length)} />
-        <Stat label="espansioni" value={String(rows.filter((r) => IS_KIND.expansions(r)).length)} />
-        <Stat label="giochi mai giocati" value={String(rows.filter((r) => IS_KIND.never(r)).length)} />
-      </div>
-      <Spending games={games} />
+      {known ? (
+        <SegmentedTabs
+          kind="choice"
+          variant="chips"
+          label="Stato"
+          className="flex flex-wrap gap-1 *:flex-1 *:whitespace-nowrap"
+          options={STATUSES.filter((s) => s.id !== 'coming' || count('coming') > 0).map((s) => ({
+            id: s.id,
+            label: `${s.label} ${count(s.id)}`,
+          }))}
+          value={status}
+          onChange={(s) => change(() => setStatus(s))}
+        />
+      ) : (
+        <p className={MUTED}>
+          Importa di nuovo l’export di BG Stats, qui sotto, per vedere anche i giochi avuti, quelli non tuoi e quelli da
+          vendere o scambiare.
+        </p>
+      )}
+      {owned && (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="giochi" value={String(rows.filter((r) => IS_KIND.games(r)).length)} />
+            <Stat label="espansioni" value={String(rows.filter((r) => IS_KIND.expansions(r)).length)} />
+            <Stat label="giochi mai giocati" value={String(rows.filter((r) => IS_KIND.never(r)).length)} />
+          </div>
+          <Spending games={games} />
+        </>
+      )}
       <SegmentedTabs
         kind="choice"
         variant="chips"
         label="Quali"
-        className="grid grid-cols-2 gap-1 sm:grid-cols-4"
-        options={KINDS}
+        className="grid grid-cols-2 gap-1 *:last:odd:col-span-2 sm:flex sm:*:flex-1"
+        options={kinds}
         value={kind}
         onChange={(k) => change(() => setKind(k))}
       />
@@ -127,7 +177,7 @@ export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: re
           value={order}
           onChange={(e) => change(() => setOrder(e.target.value as ShelfOrder))}
         >
-          {ORDERS.map((o) => (
+          {orders.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
             </option>
@@ -137,8 +187,8 @@ export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: re
       <input
         type="search"
         className={INPUT}
-        aria-label="Cerca tra i tuoi giochi"
-        placeholder="Cerca tra i tuoi giochi"
+        aria-label="Cerca un titolo"
+        placeholder="Cerca un titolo"
         value={query}
         onChange={(e) => change(() => setQuery(e.target.value))}
       />
