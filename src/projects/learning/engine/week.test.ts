@@ -13,7 +13,6 @@ const mod = (id: string, n: number) => ({
   id,
   title: `Module ${id}`,
   subtitle: '',
-  vault: '',
   lesson: '',
   quiz: Array.from({ length: n }, (_, i) => ({ id: `q${i}`, q: '', options: [], answer: 0, explanation: '' })),
   cards: [{ id: 'c0', front: '', back: '' }],

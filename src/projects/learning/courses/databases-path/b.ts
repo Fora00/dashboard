@@ -120,7 +120,10 @@ UPDATE prodotti
       'Read Committed: ogni statement vede lo stato committato in quel momento (rileggere può dare risultati diversi). Repeatable Read: tutta la transazione vede un unico snapshot, a costo di possibili conflitti da ritentare.',
     ),
   ],
-  'Note del vault: backend/databases/postgresql/transactions-and-isolation.md, postgresql/locking.md',
+  [
+    'knowledge/programming/backend/databases/postgresql/transactions-and-isolation.md',
+    'knowledge/programming/backend/databases/postgresql/locking.md',
+  ],
 )
 
 export const locks = mod(
@@ -243,7 +246,7 @@ SELECT pg_blocking_pids(pid)
       "<pre><code>WITH p AS (\n  SELECT id FROM lavori WHERE stato = 'nuovo'\n    ORDER BY id\n      LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lavori SET stato = 'in_corso' FROM p\n  WHERE lavori.id = p.id RETURNING lavori.*;</code></pre>",
     ),
   ],
-  'Note del vault: backend/databases/postgresql/locking.md',
+  ['knowledge/programming/backend/databases/postgresql/locking.md'],
 )
 
 export const pgops = mod(
@@ -351,7 +354,10 @@ export const pgops = mod(
       'Connessioni, latenza e query lente, cache hit ratio, lock/attese, lag di replica, bloat, spazio disco e WAL, età transazioni, errori.',
     ),
   ],
-  'Note del vault: backend/databases/postgresql/postgresql_index.md, psql-cli.md',
+  [
+    'knowledge/programming/backend/databases/postgresql/postgresql_index.md',
+    'knowledge/programming/backend/databases/postgresql/psql-cli.md',
+  ],
 )
 
 export const scaling = mod(
@@ -460,7 +466,11 @@ CREATE TABLE eventi_2026_11 PARTITION OF eventi
       'Archiviazione continua del WAL con pgBackRest/WAL-G (RPO di pochi minuti), base backup periodici, replica, test mensili di PITR con misura del RTO, allarmi sul lag di archiviazione.',
     ),
   ],
-  'Note del vault: backend/databases/connection-pooling.md, postgresql/partitioning-and-replication.md, cap-theorem-distributed.md',
+  [
+    'knowledge/programming/backend/databases/connection-pooling.md',
+    'knowledge/programming/backend/databases/postgresql/partitioning-and-replication.md',
+    'knowledge/programming/backend/databases/cap-theorem-distributed.md',
+  ],
 )
 
 export const migrations = mod(
@@ -571,7 +581,10 @@ ALTER TABLE ordini ADD COLUMN note text;</code></pre>
       'Lock forte dietro una transazione lunga e coda di query; prevenzione: lock_timeout, migrazioni in orari tranquilli, nessuna transazione lunga, operazioni online (CONCURRENTLY, NOT VALID).',
     ),
   ],
-  'Note del vault: backend/databases/zero-downtime-migrations.md, prisma/prisma-migrations.md',
+  [
+    'knowledge/programming/backend/databases/zero-downtime-migrations.md',
+    'knowledge/programming/backend/databases/prisma/prisma-migrations.md',
+  ],
 )
 
 export const nosql = mod(
@@ -683,7 +696,12 @@ export const nosql = mod(
       'Mongo se il dato è per natura documento, con accessi per documento intero e scala di scrittura orizzontale; Postgres+jsonb se ti servono anche relazioni, transazioni e query ad hoc, che è il caso più comune.',
     ),
   ],
-  'Note del vault: backend/databases/mongodb.md, nosql-databases.md, vector-databases.md, redis/*',
+  [
+    'knowledge/programming/backend/databases/mongodb.md',
+    'knowledge/programming/backend/databases/nosql-databases.md',
+    'knowledge/programming/backend/databases/vector-databases.md',
+    'knowledge/programming/backend/redis/',
+  ],
 )
 
 export const orm = mod(
@@ -787,7 +805,11 @@ for ordine in session.scalars(stmt):
       'Con report analitici, operazioni di massa, query con window function e CTE, o quando le query nascoste dietro attributi lazy superano il controllo: passa a SQL esplicito o a un query builder per quei casi.',
     ),
   ],
-  'Note del vault: backend/databases/prisma/*, django/models-orm.md, python/db-api-parameterized-queries.md',
+  [
+    'knowledge/programming/backend/databases/prisma/',
+    'knowledge/programming/backend/django/models-orm.md',
+    'knowledge/programming/backend/python/db-api-parameterized-queries.md',
+  ],
 )
 
 export const dbDrills = mod(

@@ -1,5 +1,5 @@
-// Hand-written modules added after the prototype extraction, from what Farina
-// said in chat on 2026-10-22 (the generated .modules.ts file stays untouched).
+// Hand-written modules added after the prototype extraction, from advice the
+// owner received (the generated .modules.ts file stays untouched).
 import type { CourseModule } from '../../engine/types'
 
 export const langs: CourseModule = {
@@ -7,8 +7,8 @@ export const langs: CourseModule = {
   title: 'Altri linguaggi: Go, Rust, Python, Java',
   subtitle: 'Non devi scriverli: devi sapere a cosa servono e cosa cambia rispetto a Node',
   group: 'stack',
-  vault:
-    'Nessuna nota collegata: modulo scritto da quello che ha detto Farina (qualche componente in Go, Rust, Python o Java).',
+  notesTip:
+    'Nessuna nota collegata: modulo scritto da consigli ricevuti (qualche componente in Go, Rust, Python o Java).',
   lesson:
     '<p class="lead">Lo stack è soprattutto JS, ma qua e là ci sono componenti in altri linguaggi. Al colloquio non ti chiederanno di scriverli: vogliono capire se sai ragionare sulle differenze.</p>' +
     '<h3>La mappa in una tabella</h3><div class="tblw"><table><tr><th></th><th>Go</th><th>Rust</th><th>Python</th><th>Java</th></tr>' +
@@ -108,9 +108,9 @@ export const gaps: CourseModule = {
   title: 'Cosa dire su ciò che non conosci',
   subtitle: 'Mongo, Fastify, RabbitMQ, Helm: quanto basta e come ammetterlo bene',
   group: 'finale',
-  vault: 'Nessuna nota collegata: modulo scritto dalle indicazioni di Farina (chat del 22/10/2026).',
+  notesTip: 'Nessuna nota collegata: modulo scritto da consigli ricevuti.',
   lesson:
-    '<p class="lead">Farina ha detto che di Fastify, Mongo e Helm serve poco, e che RabbitMQ non lo usa quasi nessuno. Il punto non è fingere: è dire cosa sai, collegarlo a quello che usi già e mostrare come imparerai il resto.</p>' +
+    '<p class="lead">Il consiglio ricevuto: di Fastify, Mongo e Helm serve poco, e RabbitMQ non lo usa quasi nessuno. Il punto non è fingere: è dire cosa sai, collegarlo a quello che usi già e mostrare come imparerai il resto.</p>' +
     '<h3>Una frase per tecnologia</h3><div class="tblw"><table><tr><th>Tecnologia</th><th>Cosa dire</th><th>Ponte con quello che sai</th></tr>' +
     '<tr><td>Fastify</td><td>Framework HTTP per Node, simile a Express, con plugin e validazione via JSON Schema.</td><td>Route e middleware li usi già; cambiano l’API e il sistema di plugin.</td></tr>' +
     '<tr><td>MongoDB</td><td>Database a documenti: oggetti JSON-like in collezioni, senza schema rigido.</td><td>Ragioni già in JSON; chiediti quando uno schema flessibile aiuta e quando serve Postgres.</td></tr>' +

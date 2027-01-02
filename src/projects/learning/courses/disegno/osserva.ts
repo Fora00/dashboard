@@ -7,7 +7,6 @@ const riempire: CourseModule = {
   id: 'riempire',
   title: 'Riempire lo spazio',
   subtitle: 'Forme semplici e sovrapposizione = profondità',
-  vault: '',
   lesson: `<p class="lead">Prima di disegnare cose, impara a <b>occupare il foglio</b>. Cerchi e quadrati bastano: se uno ne copre un altro, l'occhio lo legge come "davanti" e "dietro". È il primo trucco della profondità, e non costa niente.</p>
 <fig id="osserva-riempire">
 <h3>Il trucco: far coprire</h3>
@@ -72,7 +71,6 @@ const cieco: CourseModule = {
   id: 'cieco',
   title: 'Contorno cieco',
   subtitle: 'La tua mano, senza guardare il foglio',
-  vault: '',
   lesson: `<p class="lead">Il disegno peggiora quando smetti di guardare l'oggetto per controllare la matita. Il <b>contorno cieco</b> (Edwards) fa il contrario: guardi solo l'oggetto, e la matita segue. Il risultato è brutto, ed è normale: l'esercizio serve a guardare.</p>
 <h3>Preparazione</h3>
 <ul><li>Siediti con la mano <b>non dominante</b> aperta davanti a te, appoggiata. Il foglio sta dall'altra parte, e con l'altro braccio non vedi cosa fai.</li>
@@ -142,7 +140,6 @@ const negativo: CourseModule = {
   id: 'negativo',
   title: 'Spazi negativi',
   subtitle: 'Una sedia disegnata dagli spazi vuoti',
-  vault: '',
   lesson: `<p class="lead">Ogni oggetto ha un <b>contorno</b> e uno spazio attorno. Lo spazio tra le parti (tra le gambe di una sedia, nel manico di una tazza) è <b>lo spazio negativo</b>: ha forme chiare e semplici, e non ha un nome in testa. Per questo si disegna bene.</p>
 <fig id="osserva-negativo">
 <h3>Il trucco</h3>
@@ -206,7 +203,6 @@ const capovolto: CourseModule = {
   id: 'capovolto',
   title: 'Copiare capovolto',
   subtitle: 'Perché funziona: simboli contro ciò che vedi',
-  vault: '',
   lesson: `<p class="lead">Se capovolgi un disegno, lo copi meglio. Non è magia: capovolto non riconosci più "un vaso" e il cervello smette di usare il simbolo. Rimangono linee, curve e distanze, che sai copiare.</p>
 <fig id="osserva-capovolto">
 <h3>Simboli e cose viste</h3>
@@ -270,7 +266,6 @@ const misurare: CourseModule = {
   id: 'misurare',
   title: 'Proporzioni e misura',
   subtitle: 'La matita a braccio teso come righello',
-  vault: '',
   lesson: `<p class="lead">Quando una proporzione è sbagliata, di solito non l'hai misurata. Con la matita a <b>braccio teso</b> trasformi "mi sembra più largo" in un numero: due unità e mezza, una e mezza. Poi confronti.</p>
 <fig id="osserva-braccio">
 <h3>La posizione</h3>
@@ -348,7 +343,6 @@ const angoli: CourseModule = {
   id: 'angoli',
   title: 'Angoli e linee guida',
   subtitle: 'Verticale e orizzontale come riferimenti',
-  vault: '',
   lesson: `<p class="lead">Un angolo è difficile da vedere "nel vuoto". Se lo confronti con la <b>verticale</b> e l'<b>orizzontale</b> diventa facile: sai già com'è dritto, quindi vedi quanto una linea si allontana.</p>
 <fig id="osserva-angoli">
 <h3>Gli angoli che ti servono</h3>

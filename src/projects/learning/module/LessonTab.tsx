@@ -94,10 +94,24 @@ export function LessonTab({
     <div ref={root}>
       <JumpList html={mod.lesson} />
       <HtmlText html={mod.lesson} block anchorPrefix={ANCHOR} />
-      {mod.vault && (
-        <p className="mt-6 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-          <strong>Dal tuo vault.</strong> <HtmlText html={mod.vault} />
-        </p>
+      {(mod.notes || mod.notesTip) && (
+        <div className="mt-6 flex flex-col gap-1 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+          <strong>Dal tuo vault</strong>
+          {mod.notes && (
+            <ul className="flex flex-col gap-1">
+              {mod.notes.map((path) => (
+                <li key={path} className="wrap-anywhere">
+                  {path}
+                </li>
+              ))}
+            </ul>
+          )}
+          {mod.notesTip && (
+            <p>
+              <HtmlText html={mod.notesTip} />
+            </p>
+          )}
+        </div>
       )}
       <div className="mt-6 flex justify-center">
         {read ? (

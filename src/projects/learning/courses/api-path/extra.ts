@@ -103,7 +103,10 @@ export const apisec = mod(
       'Solo http/https, allowlist di domini, risolvi il DNS e blocca IP privati/link-local/loopback, no redirect o ricontrolla a ogni salto, timeout e limite di dimensione, scarica da un servizio isolato.',
     ),
   ],
-  'Note del vault: computer science/security/web-security.md, backend/rest-api-design.md',
+  [
+    'knowledge/programming/computer science/security/web-security.md',
+    'knowledge/programming/backend/rest-api-design.md',
+  ],
 )
 
 export const runner = mod(
@@ -250,7 +253,11 @@ jobs:
       "Job che parte alla fine del deploy, installa la CLI, esegue la collezione con l'ambiente di staging e il token dai secrets, produce JUnit, carica l'artefatto sempre e blocca la promozione se fallisce; notifica e rollback.",
     ),
   ],
-  'Note del vault: tooling/testing/bruno-api-smoke-tests.md, tooling/testing/api-clients-bruno-postman-curl.md, tooling/github-actions.md',
+  [
+    'knowledge/programming/tooling/testing/bruno-api-smoke-tests.md',
+    'knowledge/programming/tooling/testing/api-clients-bruno-postman-curl.md',
+    'knowledge/programming/tooling/github-actions.md',
+  ],
 )
 
 export const asyncapi = mod(
@@ -365,7 +372,10 @@ Location: /report/risultati/981</code></pre>
       'Richiesta 1 crea il job e salva jobId; richiesta 2 fa GET dello stato e, se non completato, bru.setNextRequest sulla stessa richiesta con un contatore (max N, attesa tra i tentativi); richiesta 3 verifica il risultato e lo status 200.',
     ),
   ],
-  'Note del vault: backend/rest-api-design.md, python/python-task-queue-patterns.md',
+  [
+    'knowledge/programming/backend/rest-api-design.md',
+    'knowledge/programming/backend/python/python-task-queue-patterns.md',
+  ],
 )
 
 export const apiobs = mod(
@@ -462,5 +472,9 @@ export const apiobs = mod(
       'Request id, ora (UTC), endpoint e un esempio curl senza segreti; con il request id trovo log e traccia, controllo errori a valle, limiti e deploy recenti.',
     ),
   ],
-  'Note del vault: tooling/opentelemetry/*, tooling/prometheus-grafana.md, python/logging-structured.md',
+  [
+    'knowledge/programming/tooling/opentelemetry/',
+    'knowledge/programming/tooling/opentelemetry/prometheus-grafana.md',
+    'knowledge/programming/backend/python/logging-structured.md',
+  ],
 )

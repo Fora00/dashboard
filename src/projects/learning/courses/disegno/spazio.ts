@@ -6,7 +6,6 @@ const orizzonte: CourseModule = {
   id: 'orizzonte',
   title: "La linea dell'orizzonte",
   subtitle: 'Altezza dei tuoi occhi: cosa vedi sopra e cosa sotto',
-  vault: '',
   lesson: `<p class="lead">Prima di ogni prospettiva c'è una sola linea: l'<b>orizzonte</b>. È <b>l'altezza dei tuoi occhi</b>, sempre, anche in una stanza chiusa. Tutto il resto (scatole, ellissi, strade) si costruisce rispetto a lei.</p>
 <h3>Dove sta l'orizzonte</h3>
 <p>Alza la mano all'altezza degli occhi e guarda dritto: quella linea immaginaria che taglia la stanza è il tuo orizzonte. Se ti siedi, scende; se sali su una sedia, sale. Sul foglio è una linea orizzontale, leggera, che disegni <b>per prima</b>.</p>
@@ -82,7 +81,6 @@ const punto1: CourseModule = {
   id: 'punto1',
   title: 'Un punto di fuga',
   subtitle: 'Strade e scatole che si allontanano',
-  vault: '',
   lesson: `<p class="lead">Le linee parallele che si allontanano da te sembrano incontrarsi in un punto sull'orizzonte: il <b>punto di fuga</b>. Pensa ai binari del treno. Con <b>un solo</b> punto di fuga disegni cose viste di fronte: un corridoio, una strada, una scatola frontale.</p>
 <h3>La strada</h3>
 <p>I bordi della strada sono paralleli nella realtà, ma sul foglio vanno tutti al punto di fuga. Le <b>linee frontali</b> (orizzontali e verticali, quelle parallele al foglio) restano orizzontali e verticali: <b>convergono solo le linee di profondità</b>.</p>
@@ -155,7 +153,6 @@ const punti2: CourseModule = {
   id: 'punti2',
   title: 'Due punti di fuga',
   subtitle: 'Il cubo ad angolo e gli errori tipici',
-  vault: '',
   lesson: `<p class="lead">Quando vedi una scatola <b>dall'angolo</b>, nessun lato è frontale: servono <b>due punti di fuga</b>, entrambi sull'orizzonte, uno a sinistra e uno a destra. I verticali restano verticali.</p>
 <h3>Il cubo ad angolo</h3>
 <ol><li>Orizzonte, e due punti di fuga lontani tra loro (anche ai bordi del foglio).</li>
@@ -224,7 +221,6 @@ const combinare: CourseModule = {
   id: 'combinare',
   title: 'Combinare le forme',
   subtitle: 'Tazza, bottiglia, libro: scatole e cilindri',
-  vault: '',
   lesson: `<p class="lead">Ogni oggetto quotidiano è fatto di scatole e cilindri messi insieme. Se li trovi <b>prima</b> dei dettagli, il disegno sta in piedi; se parti dai dettagli, si storce.</p>
 <h3>Scomporre</h3>
 <ul><li>La <b>tazza</b> è un cilindro con un manico ad anello.</li>

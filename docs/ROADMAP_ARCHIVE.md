@@ -1152,7 +1152,7 @@ The dashboard only receives numbers, never text from `life`.
 - [x] L2 Dexie tables + v21; registry entry, route `/learning/*`, icon tile.
 - [x] L3 Course page (grouped modules, per-module + overall progress, open
       vault note as plain text, GCP "da verificare").
-- [x] L4b Hand-written modules from Farina's chat (2026-10-22): `langs` (Go, Rust, Python, Java) and `gaps` (what to say about Mongo/Fastify/RabbitMQ/Helm), in `courses/backend-interview-lab/extra.ts`.
+- [x] L4b Hand-written modules from advice received: `langs` (Go, Rust, Python, Java) and `gaps` (what to say about Mongo/Fastify/RabbitMQ/Helm), in `courses/backend-interview-lab/extra.ts`.
 - [x] L4 Module page: Lesson / Quiz / Flashcards / Practice tabs.
 - [x] L5 Tests: progress, store (Dexie), HTML allowlist, course data counts;
       e2e `e2e/learning.spec.ts` (answer persists across reload).

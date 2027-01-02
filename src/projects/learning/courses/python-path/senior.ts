@@ -1,7 +1,7 @@
 import { card, mod, prac, q } from '../kit'
 
 // Group "master" (round 4, from the council review): the senior-interview areas.
-// Vault notes already exist for all of these (see each module's `vault` line).
+// Vault notes already exist for all of these (see each module's notes).
 
 export const sqldeep = mod(
   'sqldeep',
@@ -128,7 +128,12 @@ SELECT mese, tot, tot - LAG(tot) OVER (ORDER BY mese) AS delta
       'Aggiungi nullable, backfill a lotti, aggiungi il vincolo (NOT VALID poi VALIDATE), imposta NOT NULL; codice compatibile in ogni passaggio.',
     ),
   ],
-  'Note del vault: backend/databases/sql-advanced.md, postgresql/transactions-and-isolation.md, zero-downtime-migrations.md, connection-pooling.md',
+  [
+    'knowledge/programming/backend/databases/sql-advanced.md',
+    'knowledge/programming/backend/databases/postgresql/transactions-and-isolation.md',
+    'knowledge/programming/backend/databases/zero-downtime-migrations.md',
+    'knowledge/programming/backend/databases/connection-pooling.md',
+  ],
 )
 
 export const redis = mod(
@@ -262,7 +267,12 @@ if n &gt; 100:
       'Sorted set con timestamp per finestra scorrevole, oppure INCR con scadenza per finestra fissa; risposta 429 con Retry-After; chiave per utente o IP.',
     ),
   ],
-  'Note del vault: backend/redis/caching-patterns.md, data-structures.md, lua-scripting-atomic-ops.md, pub-sub-and-streams.md',
+  [
+    'knowledge/programming/backend/redis/caching-patterns.md',
+    'knowledge/programming/backend/redis/data-structures.md',
+    'knowledge/programming/backend/redis/lua-scripting-atomic-ops.md',
+    'knowledge/programming/backend/redis/pub-sub-and-streams.md',
+  ],
 )
 
 export const security = mod(
@@ -377,7 +387,11 @@ subprocess.run(
       'Asset: storage e utenti; rischi: file malevoli, dimensioni enormi, path traversal, esecuzione; difese: limiti, validazione tipo e contenuto, rinomina, storage isolato, scansione antivirus, URL firmati.',
     ),
   ],
-  'Note del vault: computer science/security/web-security.md, python/security-patterns.md, python/serialization.md',
+  [
+    'knowledge/programming/computer science/security/web-security.md',
+    'knowledge/programming/backend/python/security-patterns.md',
+    'knowledge/programming/backend/python/serialization.md',
+  ],
 )
 
 export const observability = mod(
@@ -493,7 +507,12 @@ pytest --pdb</code></pre>
       'Metriche per confermare; tracemalloc o memray con snapshot a intervalli; cerco cache senza limite, riferimenti in strutture globali, cicli con __del__; correggo e verifico.',
     ),
   ],
-  'Note del vault: tooling/opentelemetry/*, prometheus-grafana.md, logs-vs-traces.md, python/logging-structured.md',
+  [
+    'knowledge/programming/tooling/opentelemetry/',
+    'knowledge/programming/tooling/opentelemetry/prometheus-grafana.md',
+    'knowledge/programming/tooling/opentelemetry/logs-vs-traces.md',
+    'knowledge/programming/backend/python/logging-structured.md',
+  ],
 )
 
 export const sysdesign = mod(
@@ -593,7 +612,11 @@ export const sysdesign = mod(
       'Timeout, retry con backoff solo su errori transitori, circuit breaker, cache dove possibile, coda per decoupling, degradazione controllata e allarmi.',
     ),
   ],
-  'Note del vault: computer science/system-design.md, distributed-systems-patterns.md, databases/cap-theorem-distributed.md',
+  [
+    'knowledge/programming/computer science/system-design.md',
+    'knowledge/programming/computer science/distributed-systems-patterns.md',
+    'knowledge/programming/backend/databases/cap-theorem-distributed.md',
+  ],
 )
 
 export const review = mod(
@@ -695,5 +718,9 @@ git bisect start / good / bad</code></pre>
       'Autorizzazione per oggetto, validazione input, transazioni e N+1, errori e log, test, retrocompatibilità, migrazioni, metriche; commenti con il perché.',
     ),
   ],
-  'Note del vault: tooling/code-review.md, tooling/code-review-fundamentals.md, tooling/git/*',
+  [
+    'knowledge/programming/tooling/code-review.md',
+    'knowledge/programming/tooling/code-review-fundamentals.md',
+    'knowledge/programming/tooling/git/',
+  ],
 )

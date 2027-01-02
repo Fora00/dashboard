@@ -9,7 +9,6 @@ const segno: CourseModule = {
   id: 'segno',
   title: 'Il segno',
   subtitle: 'Strumenti, presa e linee sicure',
-  vault: '',
   lesson: `<p class="lead">Disegnare è prima di tutto <b>guardare</b>, e poi fare segni controllati. La mano si allena come un muscolo: 10 minuti al giorno valgono più di 2 ore una volta a settimana.</p>
 <h3>Cosa ti serve</h3>
 <ul><li>Fogli di carta normale (anche da stampante), tanti: sono da buttare.</li>
@@ -89,7 +88,6 @@ const forme: CourseModule = {
   id: 'forme',
   title: 'Dalle forme piatte ai solidi',
   subtitle: 'Sfera, cubo, cono e cilindro (e la scatola)',
-  vault: '',
   lesson: `<p class="lead">Quasi ogni oggetto si scompone in pochi solidi: sfera, cubo, cono, cilindro. La <b>scatola</b> (il cubo allungato) è la forma più utile: serve per tutto ciò che è costruito, dal telefono alla casa.</p>
 <fig id="forms">
 <h3>Da piatto a solido</h3>
@@ -152,7 +150,6 @@ const luce: CourseModule = {
   id: 'luce',
   title: 'Luce e valori',
   subtitle: 'Far sembrare tonda una sfera',
-  vault: '',
   lesson: `<p class="lead">Un solido sembra solido grazie alla luce. Con la sola matita dai volume con i <b>valori</b>: quanto è chiaro o scuro un punto. Scegli <b>da dove arriva la luce</b> e non cambiarla a metà disegno.</p>
 <fig id="light">
 <h3>Le zone dell'ombra</h3>

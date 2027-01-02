@@ -141,6 +141,11 @@ export const COMMANDS: Command[] = [
   },
   { name: 'backup:cloud', group: 'Manutenzione', desc: 'copia JSON delle tabelle cloud (settimanale, launchd)' },
   { name: 'events:crawl', group: 'Manutenzione', desc: 'crawler degli eventi' },
+  {
+    name: 'courses:vault-check',
+    group: 'Manutenzione',
+    desc: 'controlla che le note del vault citate nei corsi esistano (solo sul Mac)',
+  },
   { name: 'learning:bias', group: 'Manutenzione', desc: 'controlla la posizione delle risposte nei quiz' },
 ]
 

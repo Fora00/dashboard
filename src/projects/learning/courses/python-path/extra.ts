@@ -107,7 +107,11 @@ def notifica(
       'Probabile accodamento prima del commit o signal ripetuto; uso on_commit, rendo il task idempotente e tolgo logica dai signal.',
     ),
   ],
-  'Note del vault: django/django-internals.md, django/models-orm.md, django/middleware.md',
+  [
+    'knowledge/programming/backend/django/django-internals.md',
+    'knowledge/programming/backend/django/models-orm.md',
+    'knowledge/programming/backend/django/middleware.md',
+  ],
 )
 
 export const native = mod(
@@ -221,7 +225,7 @@ fn fast(m: &amp;Bound&lt;'_, PyModule&gt;) -&gt; PyResult&lt;()&gt; {
       'Fa già il lavoro in C su memoria contigua, è testato e non devi mantenere codice nativo.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/python-native-extensions.md',
+  ['knowledge/programming/backend/python/python-native-extensions.md'],
 )
 
 export const publish = mod(
@@ -330,7 +334,7 @@ twine check dist/*</code></pre>
       "Si bloccherebbe i progetti che la usano su versioni specifiche e creerebbe conflitti; si fissa nell'applicazione con un lockfile.",
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/python-packaging-publishing.md',
+  ['knowledge/programming/backend/python/python-packaging-publishing.md'],
 )
 
 export const queues = mod(
@@ -440,5 +444,9 @@ def addebita(self, ordine_id):
       'Controllo età e profondità, throughput dei worker, task lenti o bloccati, limiti di prefetch, dipendenze esterne lente; scalo i worker o separo le code per durata.',
     ),
   ],
-  'Note del vault: python/python-task-queue-patterns.md, celery/tasks.md, rabbitmq/rabbitmq-reliability-and-retry.md',
+  [
+    'knowledge/programming/backend/python/python-task-queue-patterns.md',
+    'knowledge/programming/backend/celery/tasks.md',
+    'knowledge/programming/backend/rabbitmq/rabbitmq-reliability-and-retry.md',
+  ],
 )

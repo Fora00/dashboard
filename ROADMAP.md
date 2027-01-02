@@ -336,7 +336,8 @@ Order: R1, R2 first (cheap, safe), then R5a/c/d (quick wins), R3, R5b, R6, R7, R
       `content/<course>/<module>.md` (front matter + sections for lesson, quiz, cards, practice) into
       the TS data using the same allowlist, so no escaping and diffs are readable; the existing TS
       courses stay valid. Do only if more courses are planned.
-- [ ] R7 **Vault links as data** [sonnet, S]: replace the free-text `vault` HTML by `notes: string[]`
+- [x] R7 **Vault links as data** [sonnet, S] **DONE 2027-01-02** (not yet tried on real devices; text that was more than a link is kept in
+      `notesTip`; the check also covers the courses' `references` into the vault): replace the free-text `vault` HTML by `notes: string[]`
       (vault-relative paths, shown as plain text) and add `npm run courses:vault-check` that verifies
       the notes exist; runs on the owner's Mac only, never in CI (the vault never leaves the Mac).
 

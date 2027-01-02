@@ -32,7 +32,7 @@ Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) an
    progress rows are keyed by it), `title`, `emoji`, `summary`, `intro`, `groups`, `modules`, optional
    `notes`/`references`. Split modules over several files (`a.ts`, `b.ts`…) to keep files readable.
 2. Build modules with the kit (`courses/kit.ts`): `mod(id, title, subtitle, group, lesson, quiz, cards,
-   practice, vault?)`, `q(id, text, options, answerIndex, explanation)`, `card(id, front, back)`,
+   practice, notes?, notesTip?)`, `q(id, text, options, answerIndex, explanation)`, `card(id, front, back)`,
    `prac(id, question, answer)`. `q()` shuffles the options with a seed, so write the right answer
    anywhere and never rely on its slot. Saved answers store the option's position as written (author
    order, `engine/quizAnswer.ts`), so rewording a question or its options is safe; reordering, inserting
@@ -59,6 +59,9 @@ Rule of thumb: pages read through `engine/store.ts` (or `review/useQueue.ts`) an
   courses).
 - Ids of modules, questions, cards and practice items are progress keys: never rename them once shipped, never
   start one with `_` (reserved).
+- `notes` are paths from the vault's root (a folder ends with `/`), `notesTip` is the sentence shown under them.
+  After touching them run `npm run courses:vault-check` (on the Mac only, never in CI). The repo is public: no
+  note contents, and no path that says something personal.
 - `verify` on a module shows a "Da verificare" banner (facts that may age: prices, exam formats).
 
 ## Language courses

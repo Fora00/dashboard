@@ -128,7 +128,11 @@ SELECT set_config(
       'Abilito la RLS e scrivo policy basate su auth.uid() (lettura del proprio profilo, modifica solo dei propri campi), niente accesso anonimo se non serve, uso la chiave di servizio solo lato server, e testo con utenti diversi.',
     ),
   ],
-  'Note del vault: computer science/security/web-security.md, backend/databases/database-design-normalization.md, backend/django/multi-tenancy.md',
+  [
+    'knowledge/programming/computer science/security/web-security.md',
+    'knowledge/programming/backend/databases/database-design-normalization.md',
+    'knowledge/programming/backend/django/multi-tenancy.md',
+  ],
 )
 
 export const cachecdc = mod(
@@ -266,7 +270,11 @@ SELECT * FROM pg_replication_slots;</code></pre>
       'Il database è la fonte di verità; propaga le modifiche con outbox o CDC; indicizzazione idempotente e rieseguibile; job di riconciliazione/reindex periodico; accetta ritardo e monitoralo.',
     ),
   ],
-  'Note del vault: backend/redis/caching-patterns.md, python/python-task-queue-patterns.md, backend/databases/postgresql/partitioning-and-replication.md',
+  [
+    'knowledge/programming/backend/redis/caching-patterns.md',
+    'knowledge/programming/backend/python/python-task-queue-patterns.md',
+    'knowledge/programming/backend/databases/postgresql/partitioning-and-replication.md',
+  ],
 )
 
 export const dbtest = mod(
@@ -392,7 +400,11 @@ def db(engine):
       'Dialetti diversi (tipi, funzioni, vincoli, transazioni): uso lo stesso Postgres in container nei test e in CI, così la query è provata sul motore reale.',
     ),
   ],
-  'Note del vault: tooling/testing/testcontainers-contract-testing.md, python/testing.md, backend/databases/zero-downtime-migrations.md',
+  [
+    'knowledge/programming/tooling/testing/testcontainers-contract-testing.md',
+    'knowledge/programming/backend/python/testing.md',
+    'knowledge/programming/backend/databases/zero-downtime-migrations.md',
+  ],
 )
 
 export const workloads = mod(
@@ -518,5 +530,10 @@ SELECT categoria, sum(importo)
       'Tabella (o ipertabella) partizionata per tempo, indice su (sensore_id, ts) o BRIN, inserimenti in batch, retention con DROP delle partizioni, aggregati precalcolati per i grafici, e valuto TimescaleDB o ClickHouse se cresce.',
     ),
   ],
-  'Note del vault: backend/databases/nosql-databases.md, vector-databases.md, postgresql/indexing.md, postgresql/partitioning-and-replication.md',
+  [
+    'knowledge/programming/backend/databases/nosql-databases.md',
+    'knowledge/programming/backend/databases/vector-databases.md',
+    'knowledge/programming/backend/databases/postgresql/indexing.md',
+    'knowledge/programming/backend/databases/postgresql/partitioning-and-replication.md',
+  ],
 )

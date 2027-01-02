@@ -100,7 +100,7 @@ const nodes = (n: ReturnType<typeof parseHtml>): number =>
 /** Every text field that is rendered as HTML. */
 const fieldsOf = (m: CourseModule): string[] => [
   m.lesson,
-  m.vault,
+  m.notesTip ?? '',
   m.verify ?? '',
   ...m.cards.flatMap((x) => [x.front, x.back]),
   ...m.practice.flatMap((x) => [x.question, x.answer, ...(x.checklist ?? [])]),

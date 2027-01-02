@@ -122,7 +122,11 @@ X-Request-Id: 9f2c...
       'Un gateway/proxy non ha avuto risposta in tempo dal servizio a monte: controllo timeout del proxy, latenza e salute del servizio, code e dipendenze lente; log con request id.',
     ),
   ],
-  'Note del vault: tooling/networking-http.md, computer science/patterns/http-errors.md, tooling/https-tls.md',
+  [
+    'knowledge/programming/tooling/networking-http.md',
+    'knowledge/programming/computer science/patterns/http-errors.md',
+    'knowledge/programming/tooling/https-tls.md',
+  ],
 )
 
 export const rest = mod(
@@ -232,7 +236,7 @@ export const rest = mod(
       'Il client invia Idempotency-Key; il server salva risultato per chiave e restituisce la stessa risposta al secondo tentativo; vincolo di unicità sulla chiave.',
     ),
   ],
-  'Note del vault: backend/rest-api-design.md, openapi-fundamentals.md',
+  ['knowledge/programming/backend/rest-api-design.md', 'knowledge/programming/backend/openapi-fundamentals.md'],
 )
 
 export const formats = mod(
@@ -354,7 +358,7 @@ curl "$BASE/ordini?stato=aperto&amp;limit=5" \
       '<code>curl -F "file=@doc.pdf" -F "tipo=fattura" -F "nota=ok" $BASE/documenti</code> (multipart/form-data).',
     ),
   ],
-  'Note del vault: tooling/networking-http.md, python/serialization.md',
+  ['knowledge/programming/tooling/networking-http.md', 'knowledge/programming/backend/python/serialization.md'],
 )
 
 export const curl = mod(
@@ -486,7 +490,10 @@ http --download $BASE/report.pdf</code></pre><p>Più leggibile di curl per l'uso
       '<code>curl -w</code> con <code>%{time_namelookup} %{time_connect} %{time_starttransfer} %{time_total}</code> per capire dove va il tempo (DNS, connessione, TLS, server, trasferimento); ripeti più volte.',
     ),
   ],
-  'Note del vault: tooling/testing/api-clients-bruno-postman-curl.md, tooling/networking-http.md',
+  [
+    'knowledge/programming/tooling/testing/api-clients-bruno-postman-curl.md',
+    'knowledge/programming/tooling/networking-http.md',
+  ],
 )
 
 export const bruno = mod(
@@ -639,7 +646,10 @@ bru run --env staging --env-var token=$TOKEN</code></pre><p>In CI: smoke test do
       "Variabili d'ambiente segrete non committate (o .env ignorato), --env-var in CI, utenti di test dedicati con permessi minimi, rotazione periodica.",
     ),
   ],
-  'Note del vault: tooling/testing/bruno-api-smoke-tests.md, tooling/testing/api-clients-bruno-postman-curl.md',
+  [
+    'knowledge/programming/tooling/testing/bruno-api-smoke-tests.md',
+    'knowledge/programming/tooling/testing/api-clients-bruno-postman-curl.md',
+  ],
 )
 
 export const postman = mod(
@@ -751,7 +761,7 @@ pm.test("rispetta lo schema", () =&gt; pm.response.to.have.jsonSchema(schema));<
       "Quando le verifiche devono essere ripetibili e parte della CI: test di integrazione (pytest/supertest) o una collezione versionata e eseguita da CLI; Postman resta per l'esplorazione.",
     ),
   ],
-  'Note del vault: tooling/testing/api-clients-bruno-postman-curl.md',
+  ['knowledge/programming/tooling/testing/api-clients-bruno-postman-curl.md'],
 )
 
 export const httpfiles = mod(
@@ -871,5 +881,5 @@ Content-Type: application/json
       'Variabili in un env privato ignorato da git, template di esempio senza segreti, scansione dei segreti in CI.',
     ),
   ],
-  'Nota del vault: tooling/testing/api-clients-bruno-postman-curl.md',
+  ['knowledge/programming/tooling/testing/api-clients-bruno-postman-curl.md'],
 )

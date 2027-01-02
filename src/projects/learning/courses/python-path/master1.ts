@@ -152,7 +152,7 @@ class Version:
       '__enter__ salva perf_counter e ritorna self; __exit__ calcola elapsed e ritorna False per non nascondere errori.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/python-data-model.md',
+  ['knowledge/programming/backend/python/python-data-model.md'],
 )
 
 export const memory = mod(
@@ -302,7 +302,7 @@ cache = weakref.WeakValueDictionary()</code></pre>
       'Per strutture annidate mutabili che devi isolare; evitalo su grafi grandi (lento): meglio costruire nuovi oggetti.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/memory-model-and-gc.md',
+  ['knowledge/programming/backend/python/memory-model-and-gc.md'],
 )
 
 export const idioms = mod(
@@ -428,7 +428,7 @@ sorted(utenti, key=lambda u: (u.cognome, u.nome))</code></pre>
       'Se hai solo dati: dataclass o dict; se hai solo una funzione con stato leggero: closure o functools.partial.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/python-idioms.md',
+  ['knowledge/programming/backend/python/python-idioms.md'],
 )
 
 export const modern = mod(
@@ -575,7 +575,7 @@ except* ValueError as eg:
       'La più recente supportata dalla piattaforma e dalle dipendenze (3.11+), fissata in requires-python e testata in CI.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/modern-python-syntax.md',
+  ['knowledge/programming/backend/python/modern-python-syntax.md'],
 )
 
 export const internals = mod(
@@ -698,5 +698,5 @@ dis.dis(f)
       "Una lista contiene puntatori a oggetti int separati (~28 byte l'uno); array o NumPy memorizzano i valori contigui.",
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/cpython-internals.md',
+  ['knowledge/programming/backend/python/cpython-internals.md'],
 )

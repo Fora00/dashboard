@@ -122,7 +122,7 @@ def carica(uid: int) -&gt; "Utente": ...</code></pre>
       'Lo esegue come script (nome <code>__main__</code>, senza pacchetto): gli import relativi non hanno un pacchetto di riferimento. Si usa <code>python -m app.cli</code> dalla cartella <code>src</code>.',
     ),
   ],
-  'Note del vault: python/package-structure.md',
+  ['knowledge/programming/backend/python/package-structure.md'],
 )
 
 export const algos = mod(
@@ -265,7 +265,10 @@ for k, g in groupby(
       'deque con (nodo, distanza); set di visitati; al primo arrivo al target ritorna la distanza.',
     ),
   ],
-  'Note del vault: knowledge/programming/computer science/data-structures-algorithms.md, python/sets-and-maps.md',
+  [
+    'knowledge/programming/computer science/data-structures-algorithms.md',
+    'knowledge/programming/backend/python/sets-and-maps.md',
+  ],
 )
 
 export const patterns = mod(
@@ -386,7 +389,7 @@ from config import settings</code></pre>
       'Funzioni di prima classe, decorator, moduli singleton e duck typing sostituiscono classi e interfacce.',
     ),
   ],
-  'Note del vault: knowledge/programming/computer science (patterns), python/class-patterns.md',
+  ['knowledge/programming/computer science/patterns/', 'knowledge/programming/backend/python/class-patterns.md'],
 )
 
 export const advasync = mod(
@@ -530,7 +533,7 @@ async def consumatore():
       "Nessuno ne ha letto l'eccezione. Usa TaskGroup, oppure await/gather(return_exceptions=True) e logga gli errori.",
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/async-await.md',
+  ['knowledge/programming/backend/python/async-await.md'],
 )
 
 export const advtyping = mod(
@@ -680,7 +683,7 @@ def f(x: int | str):
       'Protocol per interfacce leggere con più implementazioni esterne (duck typing tipizzato); ABC quando vuoi comportamento condiviso o istanze controllate.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/annotations.md',
+  ['knowledge/programming/backend/python/annotations.md'],
 )
 
 export const metaprog = mod(
@@ -819,7 +822,7 @@ class Modello(metaclass=Meta): ...</code></pre>
       'La metaclasse ModelBase scorre gli attributi della classe, registra i Field e li usa per costruire _meta e le colonne.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/metaclasses-descriptors.md',
+  ['knowledge/programming/backend/python/metaclasses-descriptors.md'],
 )
 
 export const prod = mod(
@@ -928,7 +931,11 @@ settings = Settings()</code></pre>
       'Eccezione di dominio con causa (raise from), log una volta al confine, traduzione in risposta HTTP adeguata, nessun dato sensibile nel messaggio.',
     ),
   ],
-  'Note del vault: python/logging-structured.md, python/config-env.md, python/security-patterns.md',
+  [
+    'knowledge/programming/backend/python/logging-structured.md',
+    'knowledge/programming/backend/python/config-env.md',
+    'knowledge/programming/backend/python/security-patterns.md',
+  ],
 )
 
 export const datasci = mod(
@@ -1053,5 +1060,5 @@ df.pivot_table(
       'Sposti la logica in moduli, aggiungi test (pytest), fissi le dipendenze, e il notebook importa i moduli.',
     ),
   ],
-  'Nota del vault: knowledge/programming/backend/python/data-analysis-pandas.md',
+  ['knowledge/programming/backend/python/data-analysis-pandas.md'],
 )

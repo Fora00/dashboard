@@ -50,8 +50,13 @@ export interface CourseModule {
   subtitle: string
   /** Id of one of the course's `groups`; absent = the first group. */
   group?: string
-  /** HTML hint about related notes in the owner's vault. */
-  vault: string
+  /**
+   * Related notes in the owner's vault: paths from its root, a folder ends with "/". Shown as plain
+   * text, checked on the Mac by `npm run courses:vault-check`.
+   */
+  notes?: string[]
+  /** Light HTML: what to do with those notes, or why there are none. */
+  notesTip?: string
   /** HTML: <p>, <h3>, <ul>/<ol>, <table>, <pre><code>, <div class="say">. */
   lesson: string
   quiz: QuizQuestion[]

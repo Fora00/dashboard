@@ -7,7 +7,6 @@ const mod = (id: string, q: number, c: number, p: number): CourseModule => ({
   id,
   title: id,
   subtitle: '',
-  vault: '',
   lesson: '',
   quiz: Array.from({ length: q }, (_, i) => ({ id: `q${i}`, q: '', options: ['a', 'b'], answer: 0, explanation: '' })),
   cards: Array.from({ length: c }, (_, i) => ({ id: `c${i}`, front: '', back: '' })),

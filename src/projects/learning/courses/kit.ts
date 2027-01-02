@@ -61,14 +61,16 @@ export function mod(
   quiz: QuizQuestion[],
   cards: Flashcard[],
   practice: PracticeItem[],
-  vault = '',
+  notes?: string[],
+  notesTip?: string,
 ): CourseModule {
   return {
     id,
     title,
     subtitle,
     group,
-    vault,
+    ...(notes?.length ? { notes } : {}),
+    ...(notesTip ? { notesTip } : {}),
     lesson,
     quiz,
     cards,

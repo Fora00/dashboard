@@ -380,6 +380,7 @@ ${PRON_FULL}
       'Il pleut ↘ [il PLÖ]; Tu viens ? ↗ [tü VYẼ]; Où vas-tu ? ↘ [u va-TÜ]; du pain ↗, du lait ↗, des œufs ↘. Nota: la domanda sì/no sale alla fine, tutte le altre frasi scendono.',
     ),
   ],
+  [],
   'Nessuna nota collegata: modulo scritto per questo percorso.',
 )
 

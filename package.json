@@ -51,6 +51,7 @@
     "new-project": "node scripts/new-project.mjs",
     "db:types": "node scripts/db-types.mjs",
     "learning:bias": "node scripts/learning/quiz-bias.mjs",
+    "courses:vault-check": "node scripts/learning/vault-check.mjs",
     "events:crawl": "node --disable-warning=ExperimentalWarning scripts/events/crawl.ts",
     "backup:cloud": "node --disable-warning=ExperimentalWarning scripts/cloud-backup.ts",
     "backup:restore": "node --disable-warning=ExperimentalWarning scripts/cloud-restore.ts"

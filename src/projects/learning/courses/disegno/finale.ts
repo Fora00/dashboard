@@ -5,7 +5,6 @@ const naturaMorta: CourseModule = {
   id: 'natura-morta',
   title: 'Natura morta',
   subtitle: 'Tre oggetti dal vero in 20 minuti',
-  vault: '',
   lesson: `<p class="lead">Finora hai disegnato forme e luce separate. Ora le metti insieme su un soggetto vero: <b>tre oggetti</b> sul tavolo. Niente di nuovo da imparare: devi solo usare nell'ordine giusto quello che sai già.</p>
 <h3>Prepara la scena</h3>
 <ul><li>Scegli <b>tre oggetti semplici</b> di dimensioni diverse: una tazza (cilindro), una mela o un'arancia (sfera), una scatola o un libro (scatola).</li>
@@ -90,7 +89,6 @@ const gesti: CourseModule = {
   id: 'gesti',
   title: 'Disegno di gesto',
   subtitle: "Linea d'azione, manichino a blocchi, la mano",
-  vault: '',
   lesson: `<p class="lead">Il disegno di gesto cattura <b>il movimento</b>, non i dettagli: lo fai veloce, con tutto il braccio, e quasi senza guardare il foglio. Serve a sciogliere la mano e a vedere la posa prima della forma.</p>
 <h3>Tre tempi</h3>
 <ul><li><b>30 secondi</b>: una linea sola, la linea d'azione, e poco altro.</li>
@@ -175,7 +173,6 @@ const composizione: CourseModule = {
   id: 'composizione',
   title: 'Composizione',
   subtitle: 'Terzi, tre piani, bozzetti in 3 valori',
-  vault: '',
   lesson: `<p class="lead">La composizione è decidere <b>dove mettere le cose</b> nel foglio. Un disegno discreto ben composto vale più di uno bravo messo male. Si decide prima di disegnare, con bozzetti di un minuto.</p>
 <h3>Regola dei terzi</h3>
 <fig id="finale-terzi">
@@ -242,7 +239,6 @@ const revisione: CourseModule = {
   id: 'revisione',
   title: 'Revisione e piano',
   subtitle: 'Ridisegna il primo disegno e guarda i progressi',
-  vault: '',
   lesson: `<p class="lead">Ora <b>ridisegna il primo disegno</b> del corso, quello fatto nel primo modulo, e mettilo accanto al nuovo. Non è un esame: è l'unico modo per vedere cosa è cambiato davvero.</p>
 <h3>Guardare i progressi senza giudizio</h3>
 <ul><li>Metti i due fogli affiancati, stessa soggetto, stesse condizioni.</li>

@@ -9,7 +9,7 @@ import { modules } from './modules'
 const GROUP_OVERRIDE: Record<string, string> = { col: 'finale' }
 
 const VERIFY: Record<string, string> = {
-  gcp: 'Mappa generica dei servizi, non verificata su quello che Open Move usa davvero: da confermare con Farina.',
+  gcp: 'Mappa generica dei servizi, non verificata su quello che Open Move usa davvero: da confermare con loro.',
 }
 
 export const backendInterviewLab: Course = {

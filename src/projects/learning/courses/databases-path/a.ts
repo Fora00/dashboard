@@ -98,7 +98,11 @@ export const dbIntro = mod(
       'Chiedo il carico e il modello dei dati: relazioni e transazioni favoriscono Postgres (JSONB per la parte flessibile); misuro con dati reali prima di cambiare.',
     ),
   ],
-  'Note del vault: backend/databases/databases_index.md, nosql-databases.md, vector-databases.md',
+  [
+    'knowledge/programming/backend/databases/databases_index.md',
+    'knowledge/programming/backend/databases/nosql-databases.md',
+    'knowledge/programming/backend/databases/vector-databases.md',
+  ],
 )
 
 export const sqlBase = mod(
@@ -237,7 +241,7 @@ SELECT * FROM clienti c
       "Ogni ordine compare una volta per riga: la somma si ripete. Aggrega prima (sottoquery/CTE) o somma sulle righe, non sul totale d'ordine.",
     ),
   ],
-  'Note del vault: backend/databases/sql-basics.md',
+  ['knowledge/programming/backend/databases/sql-basics.md'],
 )
 
 export const sqlWrite = mod(
@@ -363,7 +367,10 @@ CREATE INDEX ON ordini (cliente_id);</code></pre>
       'SELECT con lo stesso WHERE per contare; cancello a lotti in transazioni brevi (LIMIT con CTE) per non tenere lock lunghi; verifico e poi VACUUM/ANALYZE; oppure partizioni da eliminare.',
     ),
   ],
-  'Note del vault: backend/databases/sql-basics.md, database-design-normalization.md',
+  [
+    'knowledge/programming/backend/databases/sql-basics.md',
+    'knowledge/programming/backend/databases/database-design-normalization.md',
+  ],
 )
 
 export const design = mod(
@@ -474,7 +481,7 @@ righe_ordine(
       'Tabella tags e tabella ponte (N-N), oppure un array/jsonb con indice GIN se non servono relazioni; così puoi filtrare e indicizzare.',
     ),
   ],
-  'Note del vault: backend/databases/database-design-normalization.md',
+  ['knowledge/programming/backend/databases/database-design-normalization.md'],
 )
 
 export const sqlAdv = mod(
@@ -625,7 +632,7 @@ FROM ordini ORDER BY cliente_id, creato DESC;</code></pre>
       "<pre><code>SELECT d::date\n  FROM generate_series(\n      '2026-01-01'::date, '2026-01-31',\n      '1 day') d\nLEFT JOIN ordini o\n  ON o.creato::date = d::date\nWHERE o.id IS NULL;</code></pre>",
     ),
   ],
-  'Note del vault: backend/databases/sql-advanced.md',
+  ['knowledge/programming/backend/databases/sql-advanced.md'],
 )
 
 export const indexes = mod(
@@ -744,7 +751,7 @@ REINDEX INDEX CONCURRENTLY idx_ordini_cliente;</code></pre>
       'CREATE INDEX CONCURRENTLY in una finestra a basso carico, controlla spazio e I/O, verifica che sia valido (indisvalid) e che il piano lo usi; elimina eventuali indici ridondanti.',
     ),
   ],
-  'Note del vault: backend/databases/postgresql/indexing.md',
+  ['knowledge/programming/backend/databases/postgresql/indexing.md'],
 )
 
 export const explain = mod(
@@ -850,5 +857,5 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT ...;</code></pre>
       'Conto le query (log, debug toolbar, pg_stat_statements), riconosco il pattern N+1 e uso eager loading/JOIN o una query con IN; aggiungo un test che asserisce il numero di query.',
     ),
   ],
-  ['Note del vault: backend/databases/postgresql/query-optimization.md'].join(''),
+  ['knowledge/programming/backend/databases/postgresql/query-optimization.md'],
 )

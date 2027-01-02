@@ -114,7 +114,10 @@ export const authModule = mod(
       "Il server non invia gli header CORS per quell'origine (o manca la risposta alla pre-flight OPTIONS): il browser blocca la risposta. Si configura il server (origin consentiti, metodi, header), non il client.",
     ),
   ],
-  'Note del vault: computer science/security/web-security.md, backend/rest-api-design.md',
+  [
+    'knowledge/programming/computer science/security/web-security.md',
+    'knowledge/programming/backend/rest-api-design.md',
+  ],
 )
 
 export const openapi = mod(
@@ -245,7 +248,11 @@ security:
       'Scrivo la specifica OpenAPI, avvio un mock con Prism e genero tipi/client con openapi-typescript; il frontend lavora subito e poi si passa al backend reale.',
     ),
   ],
-  'Note del vault: backend/openapi-fundamentals.md, openapi-generated-schema-sync.md, openapi-reverse-doc-sync.md',
+  [
+    'knowledge/programming/backend/openapi-fundamentals.md',
+    'knowledge/programming/backend/openapi-generated-schema-sync.md',
+    'knowledge/programming/backend/openapi-reverse-doc-sync.md',
+  ],
 )
 
 export const graphql = mod(
@@ -368,7 +375,11 @@ export const graphql = mod(
       'GraphQL può rispondere 200 con errors e dati parziali: il test deve verificare che errors sia assente (o i codici attesi) e la forma di data.',
     ),
   ],
-  'Note del vault: backend/graphql/graphql_index.md, graphql-client.md, graphql-schema.md',
+  [
+    'knowledge/programming/backend/graphql/graphql_index.md',
+    'knowledge/programming/backend/graphql/graphql-client.md',
+    'knowledge/programming/backend/graphql/graphql-schema.md',
+  ],
 )
 
 export const realtime = mod(
@@ -474,7 +485,11 @@ grpcurl -plaintext \
       'SSE se il flusso è solo dal server (più semplice, riconnessione automatica, funziona su HTTP); WebSocket se il client deve anche inviare messaggi frequenti.',
     ),
   ],
-  'Note del vault: backend/grpc-patterns.md, graphql/*, tooling/networking-http.md',
+  [
+    'knowledge/programming/backend/grpc-patterns.md',
+    'knowledge/programming/backend/graphql/',
+    'knowledge/programming/tooling/networking-http.md',
+  ],
 )
 
 export const apiTesting = mod(
@@ -579,7 +594,11 @@ newman run smoke.json -e staging.json</code></pre><p>Se fallisce, la pipeline bl
       "Dopo il deploy in staging eseguo <code>bru run</code> o <code>newman run</code> con l'ambiente di staging; se fallisce blocco la promozione; dopo la produzione lancio un sottoinsieme di sola lettura con un utente di test; allarme e rollback in caso di errore.",
     ),
   ],
-  'Note del vault: tooling/testing/bruno-api-smoke-tests.md, testcontainers-contract-testing.md, regression-testing.md',
+  [
+    'knowledge/programming/tooling/testing/bruno-api-smoke-tests.md',
+    'knowledge/programming/tooling/testing/testcontainers-contract-testing.md',
+    'knowledge/programming/tooling/testing/regression-testing.md',
+  ],
 )
 
 export const debug = mod(
@@ -684,7 +703,11 @@ export const debug = mod(
       'CORS (origin, pre-flight), header mancanti nel browser, cookie/credenziali, mixed content, differenze di Content-Type o redirect; guardo la scheda Network e la console.',
     ),
   ],
-  'Note del vault: tooling/networking-http.md, python/http-clients.md, tooling/opentelemetry/*',
+  [
+    'knowledge/programming/tooling/networking-http.md',
+    'knowledge/programming/backend/python/http-clients.md',
+    'knowledge/programming/tooling/opentelemetry/',
+  ],
 )
 
 export const resilient = mod(
@@ -811,7 +834,7 @@ r.raise_for_status()</code></pre><p>Mai chiamate senza timeout: un servizio lent
       'Paginazione a cursore con generatore, concorrenza limitata, rispetto dei rate limit e Retry-After, checkpoint del cursore per riprendere, scrittura in batch idempotente, metriche e allarmi.',
     ),
   ],
-  'Note del vault: python/http-clients.md, backend/rest-api-design.md',
+  ['knowledge/programming/backend/python/http-clients.md', 'knowledge/programming/backend/rest-api-design.md'],
 )
 
 export const apiDrills = mod(

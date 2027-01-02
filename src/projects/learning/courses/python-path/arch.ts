@@ -103,7 +103,11 @@ infra/</code></pre><p>La regola: le dipendenze vanno <b>verso il dominio</b>. Il
       "Quale problema reale risolve, quali confini sono stabili, come gestiremo coerenza, osservabilità, deploy e on-call; propongo prima un monolite modulare e l'estrazione di un solo servizio dove serve.",
     ),
   ],
-  'Note del vault: computer science/patterns/*, python/class-patterns.md, python/abc-abstract-classes.md',
+  [
+    'knowledge/programming/computer science/patterns/',
+    'knowledge/programming/backend/python/class-patterns.md',
+    'knowledge/programming/backend/python/abc-abstract-classes.md',
+  ],
 )
 
 export const perf = mod(
@@ -198,7 +202,10 @@ py-spy record -o flame.svg --pid 1234</code></pre>
       'La media nasconde le code lente; p95/p99 mostrano ciò che subisce una parte degli utenti e rivelano contesa e timeout.',
     ),
   ],
-  'Note del vault: python/performance-profiling.md, python/cpython-internals.md',
+  [
+    'knowledge/programming/backend/python/performance-profiling.md',
+    'knowledge/programming/backend/python/cpython-internals.md',
+  ],
 )
 
 export const deploy = mod(
@@ -319,5 +326,10 @@ CMD [
       'Probabile mancanza di shutdown pulito o readiness: il traffico arriva a istanze che chiudono; imposto SIGTERM gestito, readiness e un periodo di drenaggio.',
     ),
   ],
-  'Note del vault: tooling/docker/*, tooling/kubernetes/*, databases/zero-downtime-migrations.md, tooling/github-actions.md',
+  [
+    'knowledge/programming/tooling/docker/',
+    'knowledge/programming/tooling/kubernetes/',
+    'knowledge/programming/backend/databases/zero-downtime-migrations.md',
+    'knowledge/programming/tooling/github-actions.md',
+  ],
 )
