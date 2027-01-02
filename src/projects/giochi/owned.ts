@@ -26,6 +26,12 @@ export function shelf(games: readonly BoardGame[], plays: readonly BoardPlay[]):
     })
 }
 
+/** Plays that make "often" (the owner, 2027-01-02: "about 15"). */
+export const ESSENTIAL_PLAYS = 15
+
+/** The owner's rule: a game he plays often and that works in more than one setup, here sizes of the table. */
+export const isEssential = (r: ShelfRow) => !r.game.expansion && r.plays >= ESSENTIAL_PLAYS && r.sizes.length > 1
+
 export function seatsFit(g: BoardGame, seats: number): boolean {
   return (
     seats === 0 || (g.minPlayers !== null && g.maxPlayers !== null && g.minPlayers <= seats && seats <= g.maxPlayers)

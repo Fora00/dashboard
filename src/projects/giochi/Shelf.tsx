@@ -10,15 +10,16 @@ import { Stat } from '../../components/Stat'
 import { MUTED } from '../../components/text'
 import type { BoardGame, BoardPlay } from '../../lib/db'
 import { gamePath } from './games'
-import { seatsFit, shelf, sortShelf, type ShelfOrder, type ShelfRow } from './owned'
+import { ESSENTIAL_PLAYS, isEssential, seatsFit, shelf, sortShelf, type ShelfOrder, type ShelfRow } from './owned'
 import { Spending } from './Spending'
 import { boxText, countText, dayText } from './text'
 
 const PAGE = 30
 const KINDS = [
   { id: 'games', label: 'Giochi' },
-  { id: 'expansions', label: 'Espansioni' },
+  { id: 'essential', label: '★ Essenziali' },
   { id: 'never', label: 'Mai giocati' },
+  { id: 'expansions', label: 'Espansioni' },
 ] as const
 type Kind = (typeof KINDS)[number]['id']
 
@@ -30,8 +31,12 @@ const ORDERS: readonly { id: ShelfOrder; label: string }[] = [
 ]
 const SEATS = [1, 2, 3, 4, 5, 6, 7, 8]
 
-const isKind = (r: ShelfRow, kind: Kind) =>
-  kind === 'expansions' ? r.game.expansion : !r.game.expansion && (kind === 'games' || r.plays === 0)
+const IS_KIND: Record<Kind, (r: ShelfRow) => boolean> = {
+  games: (r) => !r.game.expansion,
+  essential: isEssential,
+  never: (r) => !r.game.expansion && r.plays === 0,
+  expansions: (r) => r.game.expansion,
+}
 
 function Row({ row }: { row: ShelfRow }) {
   const { game, plays, last, sizes } = row
@@ -44,7 +49,14 @@ function Row({ row }: { row: ShelfRow }) {
     <li>
       <Link to={gamePath(game.id)} className={`flex min-h-14 items-center gap-3 px-4 py-2 ${FOCUS_RING_INSET}`}>
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{game.name}</span>
+          <span className="block font-medium">
+            {game.name}
+            {isEssential(row) && (
+              <span role="img" aria-label="essenziale" className="ml-1.5 text-(--accent-border)">
+                ★
+              </span>
+            )}
+          </span>
           <span className={`block ${MUTED}`}>{about.filter(Boolean).join(' · ')}</span>
         </span>
         <span aria-hidden="true">→</span>
@@ -75,22 +87,22 @@ export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: re
   }
   const wanted = query.trim().toLowerCase()
   const found = sortShelf(
-    rows.filter((r) => isKind(r, kind) && seatsFit(r.game, seats) && r.game.name.toLowerCase().includes(wanted)),
+    rows.filter((r) => IS_KIND[kind](r) && seatsFit(r.game, seats) && r.game.name.toLowerCase().includes(wanted)),
     order,
   )
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
-        <Stat label="giochi" value={String(rows.filter((r) => isKind(r, 'games')).length)} />
-        <Stat label="espansioni" value={String(rows.filter((r) => isKind(r, 'expansions')).length)} />
-        <Stat label="giochi mai giocati" value={String(rows.filter((r) => isKind(r, 'never')).length)} />
+        <Stat label="giochi" value={String(rows.filter((r) => IS_KIND.games(r)).length)} />
+        <Stat label="espansioni" value={String(rows.filter((r) => IS_KIND.expansions(r)).length)} />
+        <Stat label="giochi mai giocati" value={String(rows.filter((r) => IS_KIND.never(r)).length)} />
       </div>
       <Spending games={games} />
       <SegmentedTabs
         kind="choice"
         variant="chips"
         label="Quali"
-        className="grid grid-cols-3 gap-1"
+        className="grid grid-cols-2 gap-1 sm:grid-cols-4"
         options={KINDS}
         value={kind}
         onChange={(k) => change(() => setKind(k))}
@@ -132,6 +144,7 @@ export function Shelf({ games, plays }: { games: readonly BoardGame[]; plays: re
       />
       <p role="status" className={MUTED}>
         {found.length === 1 ? '1 titolo' : `${found.length} titoli`}
+        {kind === 'essential' && `: almeno ${ESSENTIAL_PLAYS} partite, e non sempre nello stesso numero`}
       </p>
       {found.length === 0 ? (
         <EmptyState emoji="📦" title="Nessun titolo così" />

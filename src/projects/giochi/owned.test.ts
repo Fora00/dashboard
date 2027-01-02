@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { BoardGame, MoneyTransaction } from '../../lib/db'
 import { points } from './details'
-import { gameYears } from './owned'
+import { ESSENTIAL_PLAYS, gameYears, isEssential } from './owned'
 
 const game = (since: string, owned = true) => ({ owned, since }) as BoardGame
 const tx = (date: string, amount: number, category = 'Gdt') => ({ date, amount, category }) as MoneyTransaction
@@ -22,4 +22,11 @@ it('years: money in and out apart, other categories out, the first import is not
 
 it('scores: numbers and sums typed while counting', () => {
   expect(['42', '-3', '12+5-3', '1,5', '', 'vinto', '3-'].map(points)).toEqual([42, -3, 14, 1.5, null, null, null])
+})
+
+it('essential: played often and at more than one table size, never an expansion', () => {
+  const row = (plays: number, sizes: number[], expansion = false) =>
+    isEssential({ game: { expansion } as BoardGame, plays, last: '', sizes })
+  expect(row(ESSENTIAL_PLAYS, [1, 2])).toBe(true)
+  expect([row(ESSENTIAL_PLAYS - 1, [1, 2]), row(99, [2]), row(99, [1, 2], true)]).toEqual([false, false, false])
 })

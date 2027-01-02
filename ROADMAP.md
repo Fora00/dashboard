@@ -741,6 +741,8 @@ through the outbox and sync when back online, like every engine.
       written from memory (sources lines say "da memoria"/"stima"). Check a sample against the CREA
       tables online and fix; owner reads a few entries and lessons for wording.
       Wrong for sure: `fave-secche`, whose nutrients add up to 105 g in 100; to look at: `cozze`, 66 kcal against ~80 from its nutrients (found 2027-01-01).
+      Numbers DONE 2027-01-02 for 80 foods: all five values are now CREA's, and the source line names the CREA entry (`fave-secche`: fibre
+      25 → 7 g; `cozze`: 66 → 84 kcal). Left: the other foods (163), and the owner's read of some entries and lessons.
 
 **Tecniche** (owner, 2026-12-15): some theory on cuts and basic techniques. Owner choices: knife
 cuts, meat cuts, cleaning fish; cooking methods, bases and stocks, doughs, the "why" (science).
@@ -783,7 +785,8 @@ Pattern to copy: Cucina's static content (`src/projects/cucina/foods.ts` + `food
       pike (chest helps too), alzate-gambe (hip flexors are secondary), hollow-body and orso (start from 10 seconds). Many of these
       sources name no dose or no muscle: there the text stays general knowledge. Variant in the source: filo-ago is
       2 x 10 moving, ours is held. For (3): the QVH hospital leaflet ties the band to the handle of a closed door.
-      (2) Climbing: sources written for climbers, not general fitness pages. (3) Bands: the owner measures the long and the short
+      (2) DONE 2027-01-02 for 9 exercises (Gripped, Nicros, The Climbing Doctor, Climb Fit; text on the antagonists from La Crux); the other climbing
+      exercises have no source for climbers yet. (3) Bands: the owner measures the long and the short
       loop, then the texts for each; does the door knot hold, and does it weaken the band (no source found yet).
 - Own workout plans and the diary: ES16.
 
@@ -1207,7 +1210,8 @@ audit, see "Audit 2026-11-18" D1). Dropped ideas are archived in `docs/ROADMAP_A
       collection history; BG Stats prices only on each game's page, never summed), a page per person, finer figures per title and for
       Spirit Island. The import stays by hand. The history imported on 2027-01-01 was lost at the update because v53 dropped v52's table:
       v54 only adds, a test seeds every v53 table and checks that no row is lost, and an import asks for persistent storage.
-      Open: how many plays make a game "essential".
+      "Essential" (owner, 2027-01-02: about 15 plays): owned, not an expansion, 15 plays or more at more than one table size;
+      marked ★ and filtered in "I miei giochi" (`ESSENTIAL_PLAYS` in `owned.ts`).
 - [ ] **🗓️ Countdowns & dates** [sonnet] — birthdays, renewals, trips; home
       grid badge shows the nearest one ("Trip in 12d"), reusing the live
       badge pattern. Effort S.
