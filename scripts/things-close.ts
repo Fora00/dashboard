@@ -11,18 +11,19 @@
 // the CLI already logged in on the Mac). A title
 // matches an OPEN to-do whose name, without emoji prefix, equals it (case
 // ignored), like `npm run sync` writes them; no match or several matches are
-// listed and left alone, never guessed — except a repeating to-do (template
-// without activation date + one active instance): the active one is closed.
-// A template (no activation date, in Upcoming = TMCalendarListSource) is never
-// closed, even as the only match. A title whose latest Oggi line is
+// listed and left alone, never guessed (of several, a single one planned for
+// today or before is the one). The to-dos are read from the to-dos file
+// (todosFile.ts), which leaves out the models of repeating ones. A title whose latest Oggi line is
 // still open (carried over to a later day) is left alone. Writes to Things
 // only after the confirmation: status → completed / canceled, nothing else.
 // Shows titles: it is meant to be run by the owner in his own terminal.
 import { execFileSync } from 'node:child_process'
 import { createInterface } from 'node:readline/promises'
-import { planClose, type FocusRow, type OpenTodo } from './thingsCloseMatch.ts'
+import { dayKey } from '../src/lib/dates.ts'
+import { openTodos, planClose, type FocusRow, type OpenTodo } from './thingsCloseMatch.ts'
 import { supabaseRows } from './supabaseQuery.ts'
 import { cleanTitle } from './syncThings.ts'
+import { loadTodos } from './todosFile.ts'
 
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -47,37 +48,6 @@ function readFocus(): FocusRow[] {
   }
 }
 
-const SEP = '\u001f'
-
-/** Open to-dos whose name contains each title (the exact check is planClose's). */
-function findOpen(titles: string[]): Map<string, OpenTodo[]> {
-  const script = `on run argv
-  set out to ""
-  tell application "Things3"
-    repeat with i from 1 to count of argv
-      set t to item i of argv
-      repeat with td in (to dos whose name contains t and status is open)
-        set a to activation date of td
-        set act to (a is not missing value) and (a ≤ (current date))
-        set tid to id of td
-        set tpl to (a is missing value) and ((count of (to dos of list id "TMCalendarListSource" whose id is tid)) > 0)
-        set out to out & i & "${SEP}" & tid & "${SEP}" & act & "${SEP}" & tpl & "${SEP}" & (name of td) & linefeed
-      end repeat
-    end repeat
-  end tell
-  return out
-end run`
-  const out = execFileSync('osascript', ['-e', script, ...titles.map(cleanTitle)], { encoding: 'utf8' })
-  const map = new Map<string, OpenTodo[]>(titles.map((t) => [t, []]))
-  for (const line of out.split('\n')) {
-    const [i, id, act, tpl, name] = line.split(SEP)
-    const title = titles[Number(i) - 1]
-    if (title !== undefined && id && name !== undefined)
-      map.get(title)?.push({ id, name, active: act === 'true', template: tpl === 'true' })
-  }
-  return map
-}
-
 function setStatus(id: string, status: 'completed' | 'canceled'): void {
   const script = `on run argv
   tell application "Things3" to set status of to do id (item 1 of argv) to ${status}
@@ -93,15 +63,15 @@ if (closedTitles.length === 0) {
   console.log(`Nessuna riga di Oggi fatta o annullata negli ultimi ${days} giorni.`)
   process.exit(0)
 }
-let candidates: Map<string, OpenTodo[]>
+let open: Map<string, OpenTodo[]>
 try {
-  candidates = findOpen(closedTitles)
+  open = openTodos(loadTodos(), dayKey(new Date()))
 } catch (err) {
-  console.error(`Things non risponde: ${err instanceof Error ? err.message : String(err)}`)
+  console.error(`To-do non letti: ${err instanceof Error ? err.message : String(err)}`)
   process.exit(1)
 }
 
-const plans = planClose(rows, candidates)
+const plans = planClose(rows, open)
 const todo = plans.filter((p) => p.kind === 'close')
 const verb = { complete: '✓ completa', cancel: '✗ annulla' } as const
 for (const p of todo) console.log(`${verb[p.action]}  ${p.title}`)

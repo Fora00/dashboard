@@ -21,7 +21,7 @@ app, a script. This page is the target for whoever writes such a connector.
 | `engines-history.json` | `_sync/dashboard` | `sync:engines:link` | `life/model/engineHistory.ts` | none |
 
 Parsers are under `src/projects/`. Not here: what a person or a command writes (week plan, day focus: see
-[HANDOFF-life.md](HANDOFF-life.md)), the lines closed in Things (`life/model/ticks.ts`, it pairs them with the plan), and
+[HANDOFF-life.md](HANDOFF-life.md)), the to-dos (`_sync/todos/todos.json`, described beside it, read by `scripts/todosFile.ts`), the lines closed in Things (`life/model/ticks.ts`, it pairs them with the plan), and
 what the dashboard writes itself (`budgets-dashboard.csv`).
 
 ## Rules for every CSV

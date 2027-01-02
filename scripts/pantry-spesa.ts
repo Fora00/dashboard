@@ -12,21 +12,20 @@
 // is asked, so it only does what can be undone: it never deletes, and never
 // closes a to-do written by hand. The project's id is private: it is read from
 // ~/life/_sync/things-lists.tsv (alias `spesa`), like things-add.sh does.
-// Things is read from its database, read-only (AppleScript cannot list a
-// project's logged to-dos quickly) and written through its URL scheme /
-// AppleScript. A pantry row is written only if it is still as read.
+// The to-dos are read from the to-dos file (todosFile.ts) and written in Things
+// through its URL scheme / AppleScript. A pantry row is written only if it is still as read.
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
-import { MARKER, planSpesa, type PantryRow, type SpesaAction, type SpesaTodo } from './spesaMatch.ts'
+import { dayKey } from '../src/lib/dates.ts'
+import { MARKER, planSpesa, spesaTodos, type PantryRow, type SpesaAction } from './spesaMatch.ts'
 import { supabaseRows } from './supabaseQuery.ts'
+import { loadTodos } from './todosFile.ts'
 
 const dryRun = process.argv.includes('--dry-run')
 const json = process.argv.includes('--json')
 const LISTS = join(homedir(), 'life/_sync/things-lists.tsv')
-const THINGS = join(homedir(), 'Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac')
 
 function readPantry(): PantryRow[] {
   return supabaseRows(
@@ -48,42 +47,6 @@ function projectId(): string {
     .find(([alias]) => alias === 'spesa')?.[1]
   if (!id) throw new Error('Alias "spesa" non trovato in ~/life/_sync/things-lists.tsv.')
   return id
-}
-
-function readSpesa(project: string): SpesaTodo[] {
-  const dir = readdirSync(THINGS).find((d) => d.startsWith('ThingsData-'))
-  if (!dir) throw new Error('Database di Things non trovato.')
-  const db = new DatabaseSync(join(THINGS, dir, 'Things Database.thingsdatabase/main.sqlite'), { readOnly: true })
-  try {
-    const live = db.prepare('select 1 from TMTask where uuid = ? and type = 1 and status = 0 and trashed = 0')
-    if (!live.get(project)) throw new Error('Il progetto Spesa non è più aperto in Things.')
-    // status: 0 open, 2 cancelled, 3 completed. Under a heading, `project` is empty.
-    const rows = db
-      .prepare(
-        `select uuid, title, notes, status, trashed, startDate, creationDate, stopDate, userModificationDate from TMTask
-         where type = 0 and rt1_recurrenceRule is null
-           and (project = ? or heading in (select uuid from TMTask where type = 2 and project = ?))`,
-      )
-      .all(project, project)
-    // startDate is packed: year << 16 | month << 12 | day << 7.
-    const now = new Date()
-    const today = (now.getFullYear() << 16) | ((now.getMonth() + 1) << 12) | (now.getDate() << 7)
-    const ms = (v: unknown) => Math.round(Number(v ?? 0) * 1000)
-    return rows.map((r) => {
-      const state = r.status === 3 ? 'bought' : r.status === 2 || r.trashed === 1 ? 'dropped' : 'open'
-      return {
-        id: String(r.uuid),
-        name: String(r.title ?? ''),
-        state,
-        ours: String(r.notes ?? '').includes(MARKER),
-        planned: Number(r.startDate ?? 0) > today,
-        createdAt: ms(r.creationDate),
-        closedAt: state === 'open' ? null : ms(r.stopDate ?? r.userModificationDate),
-      }
-    })
-  } finally {
-    db.close()
-  }
 }
 
 /** False when the row changed since it was read. */
@@ -121,7 +84,7 @@ function apply(a: SpesaAction, project: string): boolean {
 
 function main(): void {
   const project = projectId()
-  const todos = readSpesa(project)
+  const todos = spesaTodos(loadTodos(), project, dayKey(new Date()))
   const items = readPantry()
   const plan = planSpesa(items, todos)
   if (json) {

@@ -5,6 +5,7 @@
 // names; anything less certain is asked or left alone. Tested in spesaMatch.test.ts.
 import { normalize } from '../src/lib/fuzzy.ts'
 import { cleanTitle } from './syncThings.ts'
+import type { TodosFile } from './todosFile.ts'
 
 export interface PantryRow {
   id: string
@@ -34,6 +35,23 @@ export interface SpesaTodo {
 
 /** The note of the to-dos this sync creates: how it knows them again. */
 export const MARKER = 'Dalla Dispensa'
+
+/** The shopping project's to-dos, `today` as YYYY-MM-DD. Throws when the project is not open any more. */
+export function spesaTodos(d: TodosFile, project: string, today: string): SpesaTodo[] {
+  if (!d.lists.some((l) => l.id === project && l.kind === 'project' && l.state === 'open'))
+    throw new Error('Il progetto Spesa non è più aperto in Things.')
+  return d.todos
+    .filter((t) => t.list === project)
+    .map((t) => ({
+      id: t.id,
+      name: t.title,
+      state: t.state === 'open' ? 'open' : t.state === 'done' ? 'bought' : 'dropped',
+      ours: t.notes.includes(MARKER),
+      planned: t.planned !== null && t.planned > today,
+      createdAt: Date.parse(t.created),
+      closedAt: t.closed ? Date.parse(t.closed) : null,
+    }))
+}
 
 export type SpesaAction =
   /** Bought in Things: the item is there again. */

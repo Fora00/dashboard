@@ -1,6 +1,6 @@
 // Reports what happened in Things to the tasks a Life week sent there.
-// Read-only: asks Things (via AppleScript, macOS only) for to-dos created
-// around each recorded send time, then matches them to the week's tasks.
+// Read-only: takes from the to-dos file (todosFile.ts) the ones created around
+// each recorded send time, then matches them to the week's tasks.
 //
 //   pbpaste | npm run --silent sync:week:status      (a Life export)
 //
@@ -8,10 +8,10 @@
 // changes, and every send is timestamped in the export (`sends`). Within a
 // batch, exact titles match first; the rest match by order (Things creates
 // a batch in array order). Anything uncertain is reported, never guessed.
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { extractJsonFence } from '../src/projects/life/model/fence.ts'
-import { BEFORE_MS, matchBatch, type Status, type Task, type ThingsTodo } from './life-things-match.ts'
+import { BEFORE_MS, matchBatch, sentTodos, type Task, type ThingsTodo } from './life-things-match.ts'
+import { loadTodos } from './todosFile.ts'
 
 interface ExportJson {
   plan: { week: string; tasks: Task[] }
@@ -26,82 +26,6 @@ function readExport(text: string): ExportJson {
   const json = extractJsonFence(text)
   if (!json) throw new Error('No Life export on the input: tap "Export week" first.')
   return JSON.parse(json) as ExportJson
-}
-
-// Seconds-ago rather than absolute dates: AppleScript date <-> epoch
-// conversion is locale- and timezone-fragile, a difference from `now` isn't.
-function readThings(sinceMs: number): ThingsTodo[] {
-  const days = Math.ceil((Date.now() - sinceMs) / 86_400_000) + 1
-  // Completions get a wider window (at least two weeks), so a /settimana run
-  // days late still sees them. It can't cause a wrong match: a to-do is
-  // completed after it's created, and matching stays tied to creation time.
-  const doneDays = Math.max(days, 14)
-  const script = `
-on clean(s)
-  set AppleScript's text item delimiters to {tab, linefeed, return}
-  set parts to text items of s
-  set AppleScript's text item delimiters to " "
-  set s to parts as text
-  set AppleScript's text item delimiters to ""
-  return s
-end clean
--- Rows from property lists fetched in bulk. Iterating a "whose" reference
--- re-runs the query on every step and fetches one property per Apple
--- event, which took minutes. Five bulk gets per list take seconds.
-on rows(ids, names, sts, cds, cps, fixedStatus, nowD)
-  set out to ""
-  repeat with i from 1 to count of ids
-    set statusText to fixedStatus
-    if statusText is "" then
-      tell application "Things3"
-        set s to item i of sts
-        if s is open then
-          set statusText to "open"
-        else if s is completed then
-          set statusText to "completed"
-        else
-          set statusText to "canceled"
-        end if
-      end tell
-    end if
-    set c to ""
-    set cp to item i of cps
-    if cp is not missing value then set c to ((nowD - cp) as integer) as text
-    set out to out & (item i of ids) & tab & ((nowD - (item i of cds)) as integer) & tab & statusText & tab & c & tab & my clean(item i of names) & linefeed
-  end repeat
-  return out
-end rows
-tell application "Things3"
-  set nowD to current date
-  set cutoff to nowD - (${days} * days)
-  set doneCutoff to nowD - (${doneDays} * days)
-  set out to my rows(id of (to dos whose creation date > cutoff), name of (to dos whose creation date > cutoff), status of (to dos whose creation date > cutoff), creation date of (to dos whose creation date > cutoff), completion date of (to dos whose creation date > cutoff), "", nowD)
-  -- The app-level list excludes the Logbook, so completed and canceled
-  -- to-dos need their own pass, filtered by completion date because the
-  -- Logbook holds years of items.
-  set lb to list id "TMLogbookListSource"
-  set out to out & my rows(id of (to dos of lb whose completion date > doneCutoff), name of (to dos of lb whose completion date > doneCutoff), status of (to dos of lb whose completion date > doneCutoff), creation date of (to dos of lb whose completion date > doneCutoff), completion date of (to dos of lb whose completion date > doneCutoff), "", nowD)
-  set tr to list id "TMTrashListSource"
-  set out to out & my rows(id of (to dos of tr whose creation date > cutoff), name of (to dos of tr whose creation date > cutoff), status of (to dos of tr whose creation date > cutoff), creation date of (to dos of tr whose creation date > cutoff), completion date of (to dos of tr whose creation date > cutoff), "deleted", nowD)
-  return out
-end tell`
-  const raw = execFileSync('osascript', ['-e', script], { encoding: 'utf8' })
-  const now = Date.now()
-  const byId = new Map<string, ThingsTodo>()
-  for (const line of raw.split('\n')) {
-    const [id, created, status, completed, name] = line.split('\t')
-    if (!id || !created || !status || name === undefined) continue
-    const todo: ThingsTodo = {
-      id,
-      name,
-      status: status as Status,
-      createdAt: now - Number(created) * 1000,
-      completedAt: completed ? now - Number(completed) * 1000 : null,
-    }
-    // Later passes (Logbook, Trash) win over the open-list pass.
-    if (!byId.has(id) || todo.status !== 'open') byId.set(id, todo)
-  }
-  return [...byId.values()]
 }
 
 let input: ExportJson
@@ -127,11 +51,10 @@ for (const t of tasks) {
   for (const at of sends) batches.set(at, [...(batches.get(at) ?? []), t])
 }
 
-const allSends = [...batches.keys()]
-const things =
-  allSends.length || noTimestamp.length
-    ? readThings(Math.min(...allSends, Date.parse(`${input.plan.week}T00:00:00`)) - BEFORE_MS)
-    : []
+const file = batches.size || noTimestamp.length ? loadTodos() : null
+const things = file ? sentTodos(file) : []
+if (file && input.plan.week < file.closed_since)
+  console.error(`To-dos closed before ${file.closed_since} are not in the file: they show as NOT FOUND.`)
 
 const found = new Map<string, ThingsTodo[]>() // task id -> Things to-dos (>1 = duplicates)
 const unexplained: ThingsTodo[] = []

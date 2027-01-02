@@ -39,14 +39,16 @@
 // Picking the focus, the week plan and the habits plan stay with /oggi,
 // /settimana and Claude. Prints only step names and counts, never titles
 // or figures.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { dayKey } from '../src/lib/dates.ts'
 import { DAY_FOCUS_LINK_MAX_PARAM } from '../src/projects/life/linkLimits.ts'
 import { encodeDayFocusLink, parseDayFocusJson } from '../src/projects/life/model/index.ts'
 import { queuePart } from './importQueue.ts'
 import { moneyOutput } from './moneyCli.ts'
-import { oggiLines, parseTagged, THINGS_TAGS } from './syncThings.ts'
+import { oggiLines, taggedTitles, THINGS_TAGS } from './syncThings.ts'
+import { loadTodos, type TodosFile } from './todosFile.ts'
 
 const STEPS = ['pull', 'soldi', 'engines', 'sites', 'things', 'ticks', 'spesa', 'screen', 'auto', 'check'] as const
 type Step = (typeof STEPS)[number]
@@ -83,40 +85,20 @@ function run(cmd: string, cmdArgs: string[], opts: { cwd?: string; env?: NodeJS.
   return r.status === 0
 }
 
-function today(): string {
-  const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
-
 function thingsToOggi(): boolean {
-  const tags = Object.values(THINGS_TAGS)
-    .map((t) => `"${t}"`)
-    .join(', ')
-  const script = `tell application "Things3"
-set out to ""
-repeat with tn in {${tags}}
-  try
-    repeat with td in (to dos of tag tn whose status is open)
-      set out to out & tn & tab & (name of td) & linefeed
-    end repeat
-  end try
-end repeat
-return out
-end tell`
-  let out: string
+  let todos: TodosFile
   try {
-    out = execFileSync('osascript', ['-e', script], { encoding: 'utf8' })
+    todos = loadTodos()
   } catch (err) {
-    console.error(`Things non risponde: ${err instanceof Error ? err.message : String(err)}`)
+    console.error(`To-do non letti: ${err instanceof Error ? err.message : String(err)}`)
     return false
   }
-  const { lines, dropped } = oggiLines(parseTagged(out))
+  const { lines, dropped } = oggiLines(taggedTitles(todos))
   if (lines.length === 0) {
     console.log('Oggi: nessun to-do con 🚨 / 🎯 / 🐌.')
     return true
   }
-  const result = parseDayFocusJson(JSON.stringify({ day: today(), lines }))
+  const result = parseDayFocusJson(JSON.stringify({ day: dayKey(new Date()), lines }))
   if (!result.ok) {
     console.error(result.errors.join('\n'))
     return false

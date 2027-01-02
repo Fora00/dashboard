@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { itemKey, planSpesa, type PantryRow, type SpesaTodo } from './spesaMatch.ts'
+import { itemKey, MARKER, planSpesa, spesaTodos, type PantryRow, type SpesaTodo } from './spesaMatch.ts'
+import { todosFile } from './todosFile.fixture.ts'
 
 const item = (name: string, o: Partial<PantryRow> = {}): PantryRow => ({
   id: name.toLowerCase(),
@@ -82,5 +83,33 @@ describe('sync:spesa plan', () => {
     const planned = todo('Uova (6)', { planned: true })
     expect(kinds([item('Uova', { status: 'ok' })], [planned])).toEqual([])
     expect(kinds([item('Uova')], [planned])).toEqual([])
+  })
+})
+
+describe('sync:spesa from the to-dos file', () => {
+  const spesa = { id: 'p1', name: 'Spesa', kind: 'project' as const, area: null, state: 'open' as const, sections: [] }
+  const list = 'p1'
+
+  it('takes only the project, with state, mark and planned day', () => {
+    const d = todosFile(
+      [
+        { list, planned: '2030-01-06', notes: MARKER },
+        { list, planned: '2030-01-05' },
+        { list, state: 'done' },
+        { list, state: 'cancelled' },
+        { list, state: 'deleted' },
+        { list: 'p2' },
+      ],
+      [spesa],
+    )
+    const r = spesaTodos(d, list, '2030-01-05')
+    expect(r.map((t) => t.state)).toEqual(['open', 'open', 'bought', 'dropped', 'dropped'])
+    expect(r.map((t) => t.planned)).toEqual([true, false, false, false, false])
+    expect(r.map((t) => t.ours)).toEqual([true, false, false, false, false])
+    expect(r.map((t) => t.closedAt !== null)).toEqual([false, false, true, true, true])
+  })
+  it('stops when the project is closed or gone, instead of reading an empty list', () => {
+    expect(() => spesaTodos(todosFile([], [{ ...spesa, state: 'done' }]), list, '2030-01-05')).toThrow()
+    expect(() => spesaTodos(todosFile([]), list, '2030-01-05')).toThrow()
   })
 })

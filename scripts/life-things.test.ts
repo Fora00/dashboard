@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { match, matchBatch, norm, sharedWords, BEFORE_MS, type ThingsTodo } from './life-things-match.ts'
+import {
+  match,
+  matchBatch,
+  norm,
+  openLists,
+  sentTodos,
+  sharedWords,
+  BEFORE_MS,
+  type ThingsTodo,
+} from './life-things-match.ts'
+import { todosFile } from './todosFile.fixture.ts'
 
 const L = [
   { id: 'a1', name: '🏡Casa' },
@@ -89,5 +99,30 @@ describe('life-things matchBatch', () => {
     const none = matchBatch([task('t1', 'Uno')], [todo('old', 'Uno', -BEFORE_MS - 1)], AT)
     expect(none.pairs).toEqual([])
     expect(none.unmatched.map((t) => t.id)).toEqual(['t1'])
+  })
+})
+
+describe('life-things from the to-dos file', () => {
+  it('offers only open areas and projects', () => {
+    const d = todosFile(
+      [],
+      [
+        { id: 'a1', name: '🏡Casa', kind: 'area', area: null, state: 'open', sections: [] },
+        { id: 'p1', name: 'Trasloco ', kind: 'project', area: null, state: 'open', sections: [] },
+        { id: 'p2', name: 'Trasloco', kind: 'project', area: null, state: 'done', sections: [] },
+      ],
+    )
+    expect(openLists(d)).toEqual({ areas: [{ id: 'a1', name: '🏡Casa' }], projects: [{ id: 'p1', name: 'Trasloco' }] })
+  })
+  it('translates the states; a deleted to-do was not completed', () => {
+    const d = todosFile([{}, { state: 'done' }, { state: 'cancelled' }, { state: 'deleted' }])
+    const closed = Date.parse('2030-01-05T10:00:00+01:00')
+    expect(sentTodos(d).map((t) => [t.status, t.completedAt])).toEqual([
+      ['open', null],
+      ['completed', closed],
+      ['canceled', closed],
+      ['deleted', null],
+    ])
+    expect(sentTodos(d)[0]?.createdAt).toBe(Date.parse('2030-01-04T18:30:00+01:00'))
   })
 })

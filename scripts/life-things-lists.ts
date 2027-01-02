@@ -1,6 +1,6 @@
 // Resolves each task's area/project in a Life week JSON to its Things id
-// (`listId`) and exact name (emoji included), reading Things read-only via
-// AppleScript. Used by the /settimana command before life-link.ts.
+// (`listId`) and exact name (emoji included), read from the to-dos file
+// (todosFile.ts). Used by the /settimana command before life-link.ts.
 //
 //   npm run sync:week:things -- <week.json>     (or JSON on stdin)
 //
@@ -9,40 +9,9 @@
 // → "🏡Casa"); an exact match wins, else a single substring match. Anything
 // unmatched or ambiguous is reported on stderr (exit 1) and left untouched —
 // never guessed. A task with a project goes into the project, else the area.
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { match, type ThingsList } from './life-things-match.ts'
-
-// Bulk property gets: one Apple Event per list instead of one per item.
-const SCRIPT = `
-tell application "Things3"
-  set out to ""
-  set aIds to id of every area
-  set aNames to name of every area
-  repeat with i from 1 to count of aIds
-    set out to out & "area" & tab & item i of aIds & tab & item i of aNames & linefeed
-  end repeat
-  set pIds to id of every project
-  set pNames to name of every project
-  repeat with i from 1 to count of pIds
-    set out to out & "project" & tab & item i of pIds & tab & item i of pNames & linefeed
-  end repeat
-  return out
-end tell`
-
-function readThings(): { areas: ThingsList[]; projects: ThingsList[] } {
-  const raw = execFileSync('osascript', ['-e', SCRIPT], { encoding: 'utf8' })
-  const areas: ThingsList[] = []
-  const projects: ThingsList[] = []
-  for (const line of raw.split(/\r?\n/)) {
-    const [kind, id, ...rest] = line.split('\t')
-    if (!id) continue
-    const item = { id, name: rest.join('\t').trim() }
-    if (kind === 'area') areas.push(item)
-    else if (kind === 'project') projects.push(item)
-  }
-  return { areas, projects }
-}
+import { match, openLists } from './life-things-match.ts'
+import { loadTodos } from './todosFile.ts'
 
 type Task = {
   title?: string
@@ -53,7 +22,7 @@ type Task = {
 
 const file = process.argv[2]
 const week = JSON.parse(readFileSync(file ?? 0, 'utf8')) as { tasks?: Task[] }
-const { areas, projects } = readThings()
+const { areas, projects } = openLists(loadTodos())
 const problems: string[] = []
 
 for (const task of week.tasks ?? []) {

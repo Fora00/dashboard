@@ -1,5 +1,6 @@
-// Pure matching logic of the life-things-* scripts, kept free of osascript and
+// Pure matching logic of the life-things-* scripts, kept free of files and
 // stdin so it can be tested (scripts/life-things.test.ts).
+import type { Todo, TodosFile } from './todosFile.ts'
 
 export interface ThingsList {
   id: string
@@ -17,6 +18,31 @@ export interface ThingsTodo {
 export interface Task {
   id: string
   title: string
+}
+
+/** The areas and projects a task can go to: closed projects stay out. */
+export function openLists(d: TodosFile): { areas: ThingsList[]; projects: ThingsList[] } {
+  const of = (kind: 'area' | 'project') =>
+    d.lists.filter((l) => l.kind === kind && l.state === 'open').map((l) => ({ id: l.id, name: l.name.trim() }))
+  return { areas: of('area'), projects: of('project') }
+}
+
+const STATUS: Record<Todo['state'], Status> = {
+  open: 'open',
+  done: 'completed',
+  cancelled: 'canceled',
+  deleted: 'deleted',
+}
+
+/** The file's to-dos as the matching wants them. A deleted one has no completion date. */
+export function sentTodos(d: TodosFile): ThingsTodo[] {
+  return d.todos.map((t) => ({
+    id: t.id,
+    name: t.title,
+    status: STATUS[t.state],
+    createdAt: Date.parse(t.created),
+    completedAt: t.closed && t.state !== 'deleted' ? Date.parse(t.closed) : null,
+  }))
 }
 
 // A Things batch lands within seconds of the tap; allow for phone/Mac clock
